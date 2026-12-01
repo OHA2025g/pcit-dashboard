@@ -336,7 +336,7 @@ function resolveDistrict(unit, districtNames) {
   return null;
 }
 
-function labelSize(name, fontSize = 8.5) {
+function labelSize(name, fontSize = 10) {
   // Approx Source Sans glyph width — keep boxes conservative so names never overlap
   const w = Math.max(28, String(name).length * fontSize * 0.58);
   const h = fontSize + 4;
@@ -700,7 +700,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
                         <text
                           x={m.lx}
                           y={m.ly}
-                          fontSize={active ? 10 : 8.5}
+                          fontSize={10}
                           fontWeight={active ? 700 : 600}
                           fill={active ? "#0F3D5E" : "#0F172A"}
                           stroke="#FFFFFF"
