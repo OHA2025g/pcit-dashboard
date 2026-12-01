@@ -35,6 +35,7 @@ const FORMS_SECTION = {
   icon: ClipboardList,
   items: [
     { to: "/forms", label: "All forms", icon: ClipboardList, id: "nav-forms", end: true },
+    { to: "/forms/conviction", label: "Conviction", icon: Scale, id: "nav-forms-conviction" },
   ],
 };
 

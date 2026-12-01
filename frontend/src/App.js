@@ -15,6 +15,7 @@ import TrendsPage from "@/pages/TrendsPage";
 import ReportsPage from "@/pages/ReportsPage";
 import ApprovalsPage from "@/pages/ApprovalsPage";
 import FormsPage from "@/pages/FormsPage";
+import ConvictionFormPage from "@/pages/forms/ConvictionFormPage";
 
 const Protected = () => {
   const { isAuthenticated } = useAuth();
@@ -54,6 +55,7 @@ function App() {
                 <Route path="reports" element={<ReportsPage />} />
                 <Route path="approvals" element={<ApprovalsPage />} />
                 <Route path="forms" element={<FormsPage />} />
+                <Route path="forms/conviction" element={<ConvictionFormPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

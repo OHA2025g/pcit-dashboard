@@ -1,0 +1,167 @@
+/** Shared helpers for DISHA Conviction monthly entry form. */
+
+export const STORAGE_KEY = "pcit-conviction-form-v1";
+
+export const NUM_FIELDS = ["jTrial", "jFined", "jUnfined", "jConv", "sTrial", "sConv"];
+
+/** Sample range → units from DISHA Conviction Form.html (fallback if /meta unavailable). */
+export const SAMPLE_RANGES = {
+  Commissionerates: [
+    "Mumbai", "Thane City", "Navi Mumbai", "Mira-Bhayandar Vasai-Virar",
+    "Pune City", "Pimpri-Chinchwad", "Nagpur City", "Nashik City",
+    "Amravati City", "Chhatrapati Sambhajinagar City", "Solapur City",
+  ],
+  "Konkan Range": ["Thane Rural", "Palghar", "Raigad", "Ratnagiri", "Sindhudurg"],
+  "Nashik Range": ["Nashik Rural", "Ahilyanagar", "Dhule", "Jalgaon", "Nandurbar"],
+  "Kolhapur Range": ["Kolhapur", "Pune Rural", "Sangli", "Satara", "Solapur Rural"],
+  "Chhatrapati Sambhajinagar Range": [
+    "Chhatrapati Sambhajinagar Rural", "Jalna", "Beed", "Dharashiv",
+  ],
+  "Nanded Range": ["Nanded", "Latur", "Parbhani", "Hingoli"],
+  "Amravati Range": ["Amravati Rural", "Akola", "Buldhana", "Washim", "Yavatmal"],
+  "Nagpur Range": ["Nagpur Rural", "Wardha", "Bhandara", "Gondia", "Chandrapur", "Gadchiroli"],
+};
+
+export function ym(y, m) {
+  return `${y}-${String(m).padStart(2, "0")}`;
+}
+
+export function currentYm(d = new Date()) {
+  return ym(d.getFullYear(), d.getMonth() + 1);
+}
+
+export function previousYm(d = new Date()) {
+  const p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  return ym(p.getFullYear(), p.getMonth() + 1);
+}
+
+export function monthLabel(value) {
+  if (!value) return "";
+  const [y, m] = value.split("-");
+  return new Date(+y, +m - 1, 1).toLocaleString("en-IN", { month: "short", year: "numeric" });
+}
+
+export function parseNum(raw) {
+  const s = String(raw ?? "").trim();
+  if (s === "") return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export function pct(num, den) {
+  if (num == null || den == null || !den) return null;
+  return (num / den) * 100;
+}
+
+export function fmtPct(p) {
+  return p == null ? "—" : `${p.toFixed(1)}%`;
+}
+
+export function yearOf(month, mode) {
+  const [y, mm] = month.split("-").map(Number);
+  return mode === "FY" ? (mm >= 4 ? y : y - 1) : y;
+}
+
+export function monthsInYear(year, mode) {
+  const out = [];
+  for (let i = 0; i < 12; i += 1) {
+    const d = mode === "FY" ? new Date(year, 3 + i, 1) : new Date(year, i, 1);
+    out.push(ym(d.getFullYear(), d.getMonth() + 1));
+  }
+  return out;
+}
+
+export function loadRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveRecords(recs) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+export function recordKey(unit, month) {
+  return unit && month ? `${unit}|${month}` : "";
+}
+
+/**
+ * Validate conviction entry values (same rules as DISHA Conviction Form.html).
+ * @returns {{ values, jp, sp, ok, filled, hasErr, errors, warnings, bad }}
+ */
+export function validateConviction(values, { range, unit, month }) {
+  const v = {};
+  NUM_FIELDS.forEach((k) => { v[k] = parseNum(values[k]); });
+
+  const je = [];
+  const jw = [];
+  const se = [];
+  const bad = new Set();
+
+  NUM_FIELDS.forEach((k) => {
+    const x = v[k];
+    if (x != null && (Number.isNaN(x) || x < 0 || !Number.isInteger(x))) bad.add(k);
+  });
+  if (bad.size) je.push("Enter whole numbers (0 or more) only.");
+
+  const { jTrial: t, jFined: f, jUnfined: u, jConv: c, sTrial: st, sConv: sc } = v;
+
+  if (f != null && t != null && f > t) {
+    je.push("Fined cases cannot be more than Trial cases.");
+    bad.add("jFined");
+  }
+  if (u != null && t != null && u > t) {
+    je.push("UnFined cases cannot be more than Trial cases.");
+    bad.add("jUnfined");
+  }
+  if (c != null && u != null && c > u) {
+    je.push("Convicted cases cannot be more than UnFined cases.");
+    bad.add("jConv");
+  }
+  if (t != null && f != null && u != null && !bad.size && f + u !== t) {
+    jw.push(`Fined (${f}) + UnFined (${u}) = ${f + u}, which is not equal to Trial cases (${t}). Please re-check.`);
+  }
+  if (sc != null && st != null && sc > st) {
+    se.push("Convicted cases cannot be more than Trial cases.");
+    bad.add("sConv");
+  }
+
+  const jp = bad.has("jConv") || bad.has("jUnfined") ? null : pct(c, u);
+  const sp = bad.has("sConv") ? null : pct(sc, st);
+
+  const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;
+  const hasErr = je.length + se.length > 0;
+  const ok = filled && !hasErr;
+
+  return {
+    values: v,
+    jp,
+    sp,
+    ok,
+    filled,
+    hasErr,
+    errors: { jmfc: je, sessions: se },
+    warnings: { jmfc: jw },
+    bad,
+  };
+}
+
+/** Build range → units map from /meta unit_ranges. */
+export function rangesFromMeta(meta) {
+  if (!meta?.unit_ranges) return null;
+  const map = {};
+  Object.entries(meta.unit_ranges).forEach(([unit, range]) => {
+    if (!range) return;
+    if (!map[range]) map[range] = [];
+    map[range].push(unit);
+  });
+  Object.keys(map).forEach((r) => map[r].sort((a, b) => a.localeCompare(b)));
+  if (!Object.keys(map).length) return null;
+  return map;
+}

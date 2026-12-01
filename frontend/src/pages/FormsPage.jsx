@@ -1,4 +1,15 @@
-import { ClipboardList } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ClipboardList, Scale, ArrowRight } from "lucide-react";
+
+const FORMS = [
+  {
+    to: "/forms/conviction",
+    title: "Conviction",
+    description: "Monthly JMFC and Sessions court trial / conviction counts for your unit.",
+    icon: Scale,
+    testId: "forms-card-conviction",
+  },
+];
 
 /** Landing page for the Forms parent section in the sidebar. */
 export default function FormsPage() {
@@ -13,16 +24,34 @@ export default function FormsPage() {
               Forms
             </h1>
             <p className="text-slate-400 mt-1 max-w-xl text-[10px] md:text-[11px] leading-snug">
-              Data collection and submission forms will appear here.
+              Data collection and submission forms for unit monthly entry.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="surface-panel rounded-sm p-6 text-center">
-        <ClipboardList className="h-8 w-8 text-slate-400 mx-auto" aria-hidden />
-        <p className="mt-3 text-sm text-slate-600">No forms are available yet.</p>
-        <p className="mt-1 text-xs text-slate-500">New form links will be listed under this section in the sidebar.</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {FORMS.map((f) => (
+          <Link
+            key={f.to}
+            to={f.to}
+            data-testid={f.testId}
+            className="surface-panel rounded-sm p-4 hover:shadow-md hover:shadow-slate-900/5 transition-shadow group"
+          >
+            <div className="flex items-start gap-3">
+              <f.icon className="h-5 w-5 text-brand-navy shrink-0 mt-0.5" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-sm font-semibold text-brand-navy group-hover:text-teal-800 transition-colors">
+                  {f.title}
+                </div>
+                <p className="mt-1 text-[12px] text-slate-600 leading-snug">{f.description}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-navy">
+                  Open form <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </div>
+          </Link>
+        ))}
       </div>
     </div>
   );
