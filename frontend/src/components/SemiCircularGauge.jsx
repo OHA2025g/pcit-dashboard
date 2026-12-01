@@ -5,15 +5,15 @@ export default function SemiCircularGauge({
   value,
   color = "#FFBF00",
   trackColor = "#E2E8F0",
-  size = 168,
+  size = 124,
   testId,
 }) {
   const score = value == null || Number.isNaN(Number(value))
     ? null
     : Math.max(0, Math.min(100, Number(value)));
 
-  const stroke = Math.max(12, Math.round(size * 0.085));
-  const pad = stroke + 6;
+  const stroke = Math.max(9, Math.round(size * 0.08));
+  const pad = stroke + 4;
   const width = size;
   const height = size / 2 + pad;
   const cx = width / 2;
@@ -56,28 +56,28 @@ export default function SemiCircularGauge({
         )}
         <text
           x={cx - r}
-          y={cy + Math.min(16, pad * 0.55)}
+          y={cy + Math.min(12, pad * 0.5)}
           textAnchor="middle"
           fill="#94A3B8"
-          style={{ fontSize: 10, fontWeight: 600 }}
+          style={{ fontSize: 9, fontWeight: 600 }}
         >
           0
         </text>
         <text
           x={cx + r}
-          y={cy + Math.min(16, pad * 0.55)}
+          y={cy + Math.min(12, pad * 0.5)}
           textAnchor="middle"
           fill="#94A3B8"
-          style={{ fontSize: 10, fontWeight: 600 }}
+          style={{ fontSize: 9, fontWeight: 600 }}
         >
           100
         </text>
       </svg>
       <div
         className="absolute inset-x-0 flex justify-center pointer-events-none"
-        style={{ top: `${Math.round(height * 0.42)}px` }}
+        style={{ top: `${Math.round(height * 0.38)}px` }}
       >
-        <span className="font-num text-2xl sm:text-[1.65rem] font-bold text-slate-900 leading-none tracking-tight">
+        <span className="font-num text-xl sm:text-[1.35rem] font-bold text-slate-900 leading-none tracking-tight">
           {score == null ? "—" : fmt(score)}
         </span>
       </div>

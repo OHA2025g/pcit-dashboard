@@ -86,15 +86,15 @@ function ScoreCard({
       data-testid={testId}
       aria-pressed={selected}
       className={cn(
-        "text-left rounded-sm bg-white px-3 pt-3 pb-3.5 transition-shadow w-full h-full",
+        "text-left rounded-sm bg-white px-2.5 py-2 transition-shadow w-full h-full",
         "border shadow-sm shadow-slate-900/5 hover:shadow-md hover:shadow-slate-900/10",
         selected ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200",
       )}
     >
-      <div className="font-display text-sm sm:text-[15px] font-semibold text-brand-navy tracking-tight leading-snug">
+      <div className="font-display text-[13px] sm:text-sm font-semibold text-brand-navy tracking-tight leading-tight">
         {meta.title}
       </div>
-      <div className="mt-1 min-h-[1.1rem] text-[11px] text-slate-500 flex items-center gap-1.5">
+      <div className="mt-0.5 text-[10px] text-slate-500 flex items-center gap-1.5 leading-tight">
         {selected ? (
           <>
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden />
@@ -105,32 +105,33 @@ function ScoreCard({
         )}
       </div>
 
-      <div className="mt-2">
+      <div className="mt-1">
         <SemiCircularGauge
           value={score}
           color={arcColor}
+          size={124}
           testId={`${testId}-gauge`}
         />
       </div>
 
-      <div className="mt-1 flex justify-center">
+      <div className="mt-0.5 flex justify-center">
         {band ? (
           <span
             className={cn(
-              "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+              "inline-flex items-center rounded-full border px-2 py-px text-[10px] font-semibold",
               styles?.cls || "bg-amber-50 text-amber-900 border-amber-200",
             )}
           >
             {badgeLabel(band)}
           </span>
         ) : (
-          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-px text-[10px] font-semibold text-slate-500">
             Not scored
           </span>
         )}
       </div>
 
-      <div className="mt-2.5 text-center text-[11px] sm:text-xs text-slate-600 leading-snug">
+      <div className="mt-1 text-center text-[10px] sm:text-[11px] text-slate-600 leading-snug">
         {footer}
       </div>
     </button>
