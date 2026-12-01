@@ -13,7 +13,10 @@ export default function SemiCircularGauge({
     : Math.max(0, Math.min(100, Number(value)));
 
   const stroke = Math.max(9, Math.round(size * 0.08));
-  const labelPad = 14;
+  // Round stroke caps hang stroke/2 below the arc baseline; keep labels clear of them.
+  const endLabelGap = 6;
+  const endLabelSize = 9;
+  const labelPad = Math.ceil(stroke / 2) + endLabelGap + endLabelSize + 2;
   const pad = stroke / 2 + 2;
   const width = size;
   const height = size / 2 + pad + labelPad;
@@ -28,6 +31,7 @@ export default function SemiCircularGauge({
   // Sit the value in the open bowl, clear of the stroke.
   const scoreY = cy - Math.max(10, r * 0.22);
   const scoreFont = Math.max(15, Math.round(size * 0.145));
+  const endLabelY = cy + stroke / 2 + endLabelGap;
 
   return (
     <div
@@ -71,19 +75,21 @@ export default function SemiCircularGauge({
         </text>
         <text
           x={cx - r}
-          y={cy + 11}
+          y={endLabelY}
           textAnchor="middle"
+          dominantBaseline="hanging"
           fill="#94A3B8"
-          style={{ fontSize: 9, fontWeight: 600 }}
+          style={{ fontSize: endLabelSize, fontWeight: 600 }}
         >
           0
         </text>
         <text
           x={cx + r}
-          y={cy + 11}
+          y={endLabelY}
           textAnchor="middle"
+          dominantBaseline="hanging"
           fill="#94A3B8"
-          style={{ fontSize: 9, fontWeight: 600 }}
+          style={{ fontSize: endLabelSize, fontWeight: 600 }}
         >
           100
         </text>
