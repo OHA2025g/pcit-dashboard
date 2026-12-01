@@ -215,25 +215,11 @@ export default function Overview() {
                 </TabsContent>
               ))}
               <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">
-                <MaharashtraMap
-                  overview={data}
-                  domain={mapDomain}
-                  onDomainChange={(next) => {
-                    setMapDomain(next);
-                    setSelectedScoreKey(next);
-                  }}
-                />
+                <MaharashtraMap overview={data} domain={mapDomain} />
               </TabsContent>
             </Tabs>
           ) : (
-            <MaharashtraMap
-              overview={data}
-              domain={mapDomain}
-              onDomainChange={(next) => {
-                setMapDomain(next);
-                setSelectedScoreKey(next);
-              }}
-            />
+            <MaharashtraMap overview={data} domain={mapDomain} />
           )}
         </div>
       </motion.div>

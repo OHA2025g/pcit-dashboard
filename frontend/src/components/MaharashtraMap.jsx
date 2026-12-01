@@ -403,20 +403,17 @@ function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
   return items;
 }
 
-export default function MaharashtraMap({ overview, domain: domainProp, onDomainChange }) {
+export default function MaharashtraMap({ overview, domain: domainProp }) {
   const api = useApi();
   const [domainInternal, setDomainInternal] = useState(domainProp || "conviction");
   const domain = domainProp ?? domainInternal;
-  const setDomain = (next) => {
-    if (onDomainChange) onDomainChange(next);
-    if (domainProp === undefined) setDomainInternal(next);
-  };
   const [domainRows, setDomainRows] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
   const [size, setSize] = useState({ w: 720, h: 520 });
 
+  // Domain is selected via Overview DISHA gauge cards.
   useEffect(() => {
     if (domainProp == null) return undefined;
     if (!DOMAIN_OPTIONS.some((o) => o.key === domainProp)) return undefined;
@@ -596,37 +593,24 @@ export default function MaharashtraMap({ overview, domain: domainProp, onDomainC
   const snap = overview?.[domain];
   const unplaced = markers.total - markers.placed;
 
+  const domainLabel = DOMAIN_OPTIONS.find((o) => o.key === domain)?.label || domain;
+
   return (
     <div className="space-y-4" data-testid="overview-map">
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra map</h2>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            All units plotted on district boundaries · tahasils from{" "}
-            <a
-              className="text-teal-700 hover:underline"
-              href="https://gist.github.com/maheshwarLigade/f0ae609cf7e68480622c2acc20b06a7f"
-              target="_blank"
-              rel="noreferrer"
-            >
-              gist
-            </a>
-            {snap ? ` · ${snap.base} → ${snap.latest}` : ""}.
-          </p>
-        </div>
-        <label className="text-xs text-slate-600 w-full sm:w-auto">
-          <span className="block text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Score domain</span>
-          <select
-            value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            className="h-9 w-full sm:w-auto min-w-[11rem] rounded-sm border border-slate-200 bg-white px-2 text-sm"
-            data-testid="map-domain-select"
+      <div className="min-w-0">
+        <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra map</h2>
+        <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
+          {domainLabel} · All units plotted on district boundaries · tahasils from{" "}
+          <a
+            className="text-teal-700 hover:underline"
+            href="https://gist.github.com/maheshwarLigade/f0ae609cf7e68480622c2acc20b06a7f"
+            target="_blank"
+            rel="noreferrer"
           >
-            {DOMAIN_OPTIONS.filter((o) => overview?.[o.key]).map((o) => (
-              <option key={o.key} value={o.key}>{o.label}</option>
-            ))}
-          </select>
-        </label>
+            gist
+          </a>
+          {snap ? ` · ${snap.base} → ${snap.latest}` : ""}.
+        </p>
       </div>
 
       {error && <div className="text-sm text-rose-700" data-testid="map-error">{error}</div>}
