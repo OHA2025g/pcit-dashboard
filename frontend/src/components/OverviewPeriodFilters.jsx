@@ -3,12 +3,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { clampLatestToBase, periodsAtOrBefore } from "@/lib/periodFilters";
 
-const DarkField = ({ label, value, onChange, options, testId, disabledOptions = [] }) => (
+const Field = ({ label, value, onChange, options, testId, disabledOptions = [] }) => (
   <div className="min-w-0">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-400 mb-1.5">{label}</div>
+    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
-        className="h-9 rounded-sm bg-[#0B1220] text-sm text-white border-slate-600 focus:ring-2 focus:ring-teal-500/40"
+        className="h-9 rounded-sm bg-white text-sm border-slate-200 focus:ring-2 focus:ring-teal-600/35"
         data-testid={testId}
       >
         <SelectValue />
@@ -53,12 +53,12 @@ export default function OverviewPeriodFilters({
 
   return (
     <div
-      className="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-3 lg:gap-4"
+      className="surface-panel rounded-sm p-3 flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-3 lg:gap-4"
       data-testid="overview-period-filters"
     >
       <div className="min-w-0">
-        <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-400 mb-1.5">Comparison</div>
-        <div className="inline-flex h-9 items-center rounded-sm border border-slate-600 bg-[#0B1220] p-0.5">
+        <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Comparison</div>
+        <div className="inline-flex h-9 items-center rounded-sm border border-slate-200 bg-slate-50 p-0.5">
           <button
             type="button"
             data-testid="overview-comparison-selected"
@@ -66,8 +66,8 @@ export default function OverviewPeriodFilters({
             className={cn(
               "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
               comparison === "selected"
-                ? "bg-teal-700 text-white font-semibold"
-                : "text-slate-300 hover:text-white",
+                ? "bg-teal-700 text-white font-semibold shadow-sm"
+                : "text-slate-600 hover:text-slate-900",
             )}
           >
             Selected period
@@ -79,8 +79,8 @@ export default function OverviewPeriodFilters({
             className={cn(
               "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
               comparison === "base_vs_latest"
-                ? "bg-teal-700 text-white font-semibold"
-                : "text-slate-300 hover:text-white",
+                ? "bg-teal-700 text-white font-semibold shadow-sm"
+                : "text-slate-600 hover:text-slate-900",
             )}
           >
             Base vs Latest
@@ -89,7 +89,7 @@ export default function OverviewPeriodFilters({
       </div>
 
       {periodTypeOptions.length > 0 && (
-        <DarkField
+        <Field
           label="Period type"
           value={periodType}
           onChange={onPeriodTypeChange}
@@ -99,7 +99,7 @@ export default function OverviewPeriodFilters({
       )}
 
       {comparison === "selected" ? (
-        <DarkField
+        <Field
           label="Period"
           value={latest}
           onChange={onPeriodChange}
@@ -108,7 +108,7 @@ export default function OverviewPeriodFilters({
         />
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
-          <DarkField
+          <Field
             label="Base period"
             value={base}
             onChange={(v) => {
@@ -118,10 +118,10 @@ export default function OverviewPeriodFilters({
             options={periods}
             testId="overview-filter-base"
           />
-          <div className="hidden sm:flex h-9 items-center text-slate-500 pb-0.5" aria-hidden>
+          <div className="hidden sm:flex h-9 items-center text-slate-400 pb-0.5" aria-hidden>
             <ArrowRight className="h-4 w-4" />
           </div>
-          <DarkField
+          <Field
             label="Latest period"
             value={latest}
             onChange={onLatestChange}
