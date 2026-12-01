@@ -13,17 +13,21 @@ export default function SemiCircularGauge({
     : Math.max(0, Math.min(100, Number(value)));
 
   const stroke = Math.max(9, Math.round(size * 0.08));
-  const pad = stroke + 4;
+  const labelPad = 14;
+  const pad = stroke / 2 + 2;
   const width = size;
-  const height = size / 2 + pad;
+  const height = size / 2 + pad + labelPad;
   const cx = width / 2;
-  const cy = height - pad / 2;
-  const r = Math.max(8, Math.min(cx, cy) - stroke / 2 - 2);
+  const cy = pad + (size / 2 - pad);
+  const r = Math.max(8, (size / 2) - pad - stroke / 2);
   const arcLen = Math.PI * r;
   const progress = score == null ? 0 : (score / 100) * arcLen;
 
   // Semicircle from left (−180°) to right (0°), drawn above the baseline.
   const d = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  // Sit the value in the open bowl, clear of the stroke.
+  const scoreY = cy - Math.max(10, r * 0.22);
+  const scoreFont = Math.max(15, Math.round(size * 0.145));
 
   return (
     <div
@@ -55,8 +59,19 @@ export default function SemiCircularGauge({
           />
         )}
         <text
+          x={cx}
+          y={scoreY}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fill="#0F172A"
+          className="font-num"
+          style={{ fontSize: scoreFont, fontWeight: 700 }}
+        >
+          {score == null ? "—" : fmt(score)}
+        </text>
+        <text
           x={cx - r}
-          y={cy + Math.min(12, pad * 0.5)}
+          y={cy + 11}
           textAnchor="middle"
           fill="#94A3B8"
           style={{ fontSize: 9, fontWeight: 600 }}
@@ -65,7 +80,7 @@ export default function SemiCircularGauge({
         </text>
         <text
           x={cx + r}
-          y={cy + Math.min(12, pad * 0.5)}
+          y={cy + 11}
           textAnchor="middle"
           fill="#94A3B8"
           style={{ fontSize: 9, fontWeight: 600 }}
@@ -73,14 +88,6 @@ export default function SemiCircularGauge({
           100
         </text>
       </svg>
-      <div
-        className="absolute inset-x-0 flex justify-center pointer-events-none"
-        style={{ top: `${Math.round(height * 0.38)}px` }}
-      >
-        <span className="font-num text-xl sm:text-[1.35rem] font-bold text-slate-900 leading-none tracking-tight">
-          {score == null ? "—" : fmt(score)}
-        </span>
-      </div>
     </div>
   );
 }
