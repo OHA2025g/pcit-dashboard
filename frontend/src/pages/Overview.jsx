@@ -230,12 +230,6 @@ export default function Overview() {
     return filterMeta.period_grains?.[periodType]?.periods || filterMeta.periods || [];
   }, [filterMeta, periodType]);
 
-  const scopeLabel = useMemo(() => {
-    if (!domainPayload) return null;
-    const first = Object.values(domainPayload).find((d) => d && typeof d === "object" && d.scope_range);
-    return first?.scope_range || null;
-  }, [domainPayload]);
-
   const onSelectScoreCard = (meta) => {
     setSelectedScoreKey(meta.key);
     if (meta.mapDomain) setMapDomain(meta.mapDomain);
@@ -274,10 +268,8 @@ export default function Overview() {
           <div className="absolute inset-0 grid-texture grid-texture-animated opacity-60" />
           <div className="absolute -top-8 right-0 h-20 w-20 rounded-full bg-teal-500/10 blur-2xl pointer-events-none" />
           <div className="relative">
-            <div className="text-[8px] uppercase tracking-[0.2em] text-teal-400 font-semibold">Executive overview</div>
-            <div className="h-0.5 w-4 bg-teal-500 mt-1 mb-1.5 rounded-full" />
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
-              {scopeLabel ? `${scopeLabel} at a glance` : "State performance at a glance"}
+              Sr. Police Officers Dashboard
             </h1>
             <p className="text-slate-400 mt-1 max-w-xl text-[10px] md:text-[11px] leading-snug">
               Conviction, charge-sheet timeliness, 112, and HSP are scored separately, then combined.
