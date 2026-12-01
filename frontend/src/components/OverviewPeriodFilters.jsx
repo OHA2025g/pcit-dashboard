@@ -66,7 +66,7 @@ export default function OverviewPeriodFilters({
               className={cn(
                 "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
                 comparison === "base_vs_latest"
-                  ? "bg-teal-700 text-white font-semibold shadow-sm"
+                  ? "bg-brand-chrome text-white font-semibold shadow-sm"
                   : "text-slate-600 hover:text-slate-900",
               )}
             >
@@ -79,7 +79,7 @@ export default function OverviewPeriodFilters({
               className={cn(
                 "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
                 comparison === "selected"
-                  ? "bg-teal-700 text-white font-semibold shadow-sm"
+                  ? "bg-brand-chrome text-white font-semibold shadow-sm"
                   : "text-slate-600 hover:text-slate-900",
               )}
             >
