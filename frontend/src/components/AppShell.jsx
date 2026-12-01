@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { LayoutGrid, Scale, Timer, PhoneCall, GraduationCap, Users, CarFront, Settings2, Loader2, Clock, Stamp, Mail, LogOut, X } from "lucide-react";
+import {
+  LayoutGrid, Scale, Timer, PhoneCall, GraduationCap, Users, CarFront,
+  Settings2, Loader2, Clock, Stamp, Mail, LogOut, X, ClipboardList, ChevronDown,
+} from "lucide-react";
 import { useMe } from "@/lib/api";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ROLE_LABELS } from "@/lib/format";
@@ -24,6 +27,16 @@ const NAV_ALL = [
   { to: "/admin", label: "Admin", icon: Settings2, id: "nav-admin", roles: ["admin"] },
 ];
 const NAV = NAV_ALL.filter((item) => !NAV_HIDDEN.has(item.to));
+
+/** Parent section: Forms (children can be extended later). */
+const FORMS_SECTION = {
+  id: "forms",
+  label: "Forms",
+  icon: ClipboardList,
+  items: [
+    { to: "/forms", label: "All forms", icon: ClipboardList, id: "nav-forms", end: true },
+  ],
+};
 
 const SIDEBAR_EXPANDED = 208;
 const SIDEBAR_COLLAPSED = 64;
@@ -50,14 +63,54 @@ const PendingScreen = ({ me }) => (
   </div>
 );
 
+function NavItem({ item, expanded, onNavigate }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      title={item.title || item.label}
+      data-testid={item.id}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          "relative flex items-center h-9 rounded-sm text-[12.5px] transition-colors",
+          expanded ? "gap-2 px-2" : "justify-center px-0",
+          isActive ? "text-white" : "text-slate-400 hover:text-white hover:bg-white/5",
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId="nav-active"
+              className="absolute inset-0 rounded-sm bg-white/10 border border-white/5"
+              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            />
+          )}
+          {isActive && (
+            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-teal-400" />
+          )}
+          <span className={cn("relative flex items-center min-w-0", expanded ? "gap-2" : "justify-center")}>
+            <item.icon className="h-4 w-4 shrink-0" />
+            {expanded && <span className="truncate leading-tight">{item.label}</span>}
+          </span>
+        </>
+      )}
+    </NavLink>
+  );
+}
+
 export default function AppShell() {
   const { me, error } = useMe();
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(() => (
     typeof window !== "undefined" ? window.innerWidth >= MOBILE_BP : true
   ));
+  const [formsOpen, setFormsOpen] = useState(true);
 
   useEffect(() => {
     if (isMobile) setDrawerOpen(false);
@@ -71,6 +124,10 @@ export default function AppShell() {
     return () => { document.body.style.overflow = prev; };
   }, [isMobile, drawerOpen]);
 
+  useEffect(() => {
+    if (location.pathname.startsWith("/forms")) setFormsOpen(true);
+  }, [location.pathname]);
+
   const onLogout = async () => {
     await logout();
     navigate("/sign-in", { replace: true });
@@ -80,9 +137,18 @@ export default function AppShell() {
     if (isMobile) setDrawerOpen(false);
   };
 
+  const navExpanded = isMobile || drawerOpen;
+
   const navItems = me && me.role !== "pending"
     ? NAV.filter((n) => !n.roles || n.roles.includes(me.role))
     : [];
+
+  const formsItems = useMemo(() => {
+    if (!me || me.role === "pending") return [];
+    return FORMS_SECTION.items.filter((n) => !n.roles || n.roles.includes(me.role));
+  }, [me]);
+
+  const formsActive = location.pathname.startsWith("/forms");
 
   const sidebarInner = (
     <div
@@ -106,50 +172,64 @@ export default function AppShell() {
         </div>
       )}
 
-      {navItems.length > 0 && (
+      {(navItems.length > 0 || formsItems.length > 0) && (
         <nav
           className={cn(
             "relative flex-1 overflow-y-auto py-3 space-y-0.5",
-            (isMobile || drawerOpen) ? "px-2" : "px-1.5",
+            navExpanded ? "px-2" : "px-1.5",
           )}
           data-testid="app-nav"
         >
           {navItems.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.end}
-              title={n.title || n.label}
-              data-testid={n.id}
-              onClick={closeMobileNav}
-              className={({ isActive }) =>
-                cn(
-                  "relative flex items-center h-9 rounded-sm text-[12.5px] transition-colors",
-                  (isMobile || drawerOpen) ? "gap-2 px-2" : "justify-center px-0",
-                  isActive ? "text-white" : "text-slate-400 hover:text-white hover:bg-white/5",
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-active"
-                      className="absolute inset-0 rounded-sm bg-white/10 border border-white/5"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                  {isActive && (
-                    <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-teal-400" />
-                  )}
-                  <span className={cn("relative flex items-center min-w-0", (isMobile || drawerOpen) ? "gap-2" : "justify-center")}>
-                    <n.icon className="h-4 w-4 shrink-0" />
-                    {(isMobile || drawerOpen) && <span className="truncate leading-tight">{n.label}</span>}
-                  </span>
-                </>
-              )}
-            </NavLink>
+            <NavItem key={n.to} item={n} expanded={navExpanded} onNavigate={closeMobileNav} />
           ))}
+
+          {formsItems.length > 0 && (
+            <div className="pt-2 mt-1.5 border-t border-white/10" data-testid="nav-section-forms">
+              <button
+                type="button"
+                data-testid="nav-forms-parent"
+                title={FORMS_SECTION.label}
+                aria-expanded={formsOpen}
+                onClick={() => {
+                  if (!navExpanded) {
+                    navigate("/forms");
+                    closeMobileNav();
+                    return;
+                  }
+                  setFormsOpen((open) => !open);
+                }}
+                className={cn(
+                  "relative flex items-center h-9 w-full rounded-sm text-[12.5px] transition-colors",
+                  navExpanded ? "gap-2 px-2" : "justify-center px-0",
+                  formsActive ? "text-white" : "text-slate-400 hover:text-white hover:bg-white/5",
+                )}
+              >
+                <FORMS_SECTION.icon className="h-4 w-4 shrink-0" />
+                {navExpanded && (
+                  <>
+                    <span className="truncate leading-tight font-semibold uppercase tracking-[0.12em] text-[10px] flex-1 text-left">
+                      {FORMS_SECTION.label}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 shrink-0 opacity-70 transition-transform",
+                        formsOpen ? "rotate-0" : "-rotate-90",
+                      )}
+                    />
+                  </>
+                )}
+              </button>
+
+              {navExpanded && formsOpen && (
+                <div className="mt-0.5 space-y-0.5 pl-2 border-l border-white/10 ml-3">
+                  {formsItems.map((n) => (
+                    <NavItem key={n.to} item={n} expanded={navExpanded} onNavigate={closeMobileNav} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
       )}
 
