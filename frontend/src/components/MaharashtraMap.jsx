@@ -403,14 +403,26 @@ function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
   return items;
 }
 
-export default function MaharashtraMap({ overview }) {
+export default function MaharashtraMap({ overview, domain: domainProp, onDomainChange }) {
   const api = useApi();
-  const [domain, setDomain] = useState("conviction");
+  const [domainInternal, setDomainInternal] = useState(domainProp || "conviction");
+  const domain = domainProp ?? domainInternal;
+  const setDomain = (next) => {
+    if (onDomainChange) onDomainChange(next);
+    if (domainProp === undefined) setDomainInternal(next);
+  };
   const [domainRows, setDomainRows] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
   const [size, setSize] = useState({ w: 720, h: 520 });
+
+  useEffect(() => {
+    if (domainProp == null) return undefined;
+    if (!DOMAIN_OPTIONS.some((o) => o.key === domainProp)) return undefined;
+    setDomainInternal(domainProp);
+    return undefined;
+  }, [domainProp]);
 
   useEffect(() => {
     const onResize = () => {

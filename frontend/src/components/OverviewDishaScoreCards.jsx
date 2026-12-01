@@ -1,0 +1,188 @@
+import { useMemo } from "react";
+import SemiCircularGauge from "@/components/SemiCircularGauge";
+import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp"];
+
+const CARD_META = {
+  disha: {
+    key: "disha",
+    title: "Overall DISHA score",
+    mapDomain: null,
+    footer: () => "Average of the 4 domain scores",
+  },
+  conviction: {
+    key: "conviction",
+    title: "Conviction",
+    mapDomain: "conviction",
+    footer: (t) => (t?.latest_rate == null ? "Conviction rate —" : `Conviction rate ${fmt(t.latest_rate)}%`),
+  },
+  timeliness: {
+    key: "timeliness",
+    title: "60-90 Charge Sheet",
+    mapDomain: "timeliness",
+    footer: (t) => (t?.latest_rate == null
+      ? "Filed within 60/90 days —"
+      : `Filed within 60/90 days ${fmt(t.latest_rate)}%`),
+  },
+  emergency112: {
+    key: "emergency112",
+    title: "112",
+    mapDomain: "emergency112",
+    footer: (t) => (t?.latest_rate == null
+      ? "Calls attended in target time —"
+      : `Calls attended in target time ${fmt(t.latest_rate)}%`),
+  },
+  hsp: {
+    key: "hsp",
+    title: "HSP",
+    mapDomain: "hsp",
+    footer: (t) => (t?.latest_rate == null
+      ? "Deaths per 100 accidents —"
+      : `Deaths per 100 accidents ${fmt(t.latest_rate)}`),
+  },
+};
+
+/** Statewide average score → performer band (aligned with 112 score bands). */
+export function performerFromScore(score) {
+  if (score == null || Number.isNaN(Number(score))) return null;
+  const v = Number(score);
+  if (v >= 90) return "Excellent Performer";
+  if (v >= 75) return "Good Performer";
+  if (v >= 60) return "Moderate Performer";
+  if (v >= 40) return "Needs Improvement";
+  return "Low Performer";
+}
+
+function badgeLabel(category) {
+  if (!category) return null;
+  // Match mock copy: "Moderate performer"
+  if (category.endsWith("Performer")) {
+    return category.replace(/ Performer$/, " performer");
+  }
+  return category;
+}
+
+function ScoreCard({
+  meta,
+  score,
+  footer,
+  selected,
+  onSelect,
+  testId,
+}) {
+  const band = performerFromScore(score);
+  const styles = band ? CATEGORY_STYLES[band] : null;
+  const arcColor = band
+    ? (MAP_CATEGORY_COLORS[band]
+      || (band === "Excellent Performer" ? MAP_CATEGORY_COLORS["Top Performer"] : "#FFBF00"))
+    : "#FFBF00";
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      data-testid={testId}
+      aria-pressed={selected}
+      className={cn(
+        "text-left rounded-sm bg-white px-3 pt-3 pb-3.5 transition-shadow w-full h-full",
+        "border shadow-sm shadow-slate-900/5 hover:shadow-md hover:shadow-slate-900/10",
+        selected ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200",
+      )}
+    >
+      <div className="font-display text-sm sm:text-[15px] font-semibold text-brand-navy tracking-tight leading-snug">
+        {meta.title}
+      </div>
+      <div className="mt-1 min-h-[1.1rem] text-[11px] text-slate-500 flex items-center gap-1.5">
+        {selected ? (
+          <>
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden />
+            <span className="text-emerald-700 font-medium">Shown on map</span>
+          </>
+        ) : (
+          <span>Click to show on map</span>
+        )}
+      </div>
+
+      <div className="mt-2">
+        <SemiCircularGauge
+          value={score}
+          color={arcColor}
+          testId={`${testId}-gauge`}
+        />
+      </div>
+
+      <div className="mt-1 flex justify-center">
+        {band ? (
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+              styles?.cls || "bg-amber-50 text-amber-900 border-amber-200",
+            )}
+          >
+            {badgeLabel(band)}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+            Not scored
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2.5 text-center text-[11px] sm:text-xs text-slate-600 leading-snug">
+        {footer}
+      </div>
+    </button>
+  );
+}
+
+export default function OverviewDishaScoreCards({
+  overview,
+  selectedKey = "disha",
+  onSelect,
+}) {
+  const cards = useMemo(() => {
+    const scores = DOMAIN_KEYS.map((k) => overview?.[k]?.totals?.avg_overall_score)
+      .filter((v) => v != null && !Number.isNaN(Number(v)))
+      .map(Number);
+    const dishaScore = scores.length
+      ? scores.reduce((a, b) => a + b, 0) / scores.length
+      : null;
+
+    return [
+      {
+        meta: CARD_META.disha,
+        score: dishaScore,
+        footer: CARD_META.disha.footer(),
+      },
+      ...DOMAIN_KEYS.map((k) => {
+        const tot = overview?.[k]?.totals;
+        return {
+          meta: CARD_META[k],
+          score: tot?.avg_overall_score ?? null,
+          footer: CARD_META[k].footer(tot),
+        };
+      }),
+    ];
+  }, [overview]);
+
+  return (
+    <div
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+      data-testid="overview-disha-score-cards"
+    >
+      {cards.map((c) => (
+        <ScoreCard
+          key={c.meta.key}
+          meta={c.meta}
+          score={c.score}
+          footer={c.footer}
+          selected={selectedKey === c.meta.key}
+          onSelect={() => onSelect?.(c.meta)}
+          testId={`overview-score-card-${c.meta.key}`}
+        />
+      ))}
+    </div>
+  );
+}

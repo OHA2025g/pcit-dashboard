@@ -7,6 +7,7 @@ import { Panel, Kpi, Delta } from "@/components/Primitives";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import MaharashtraMap from "@/components/MaharashtraMap";
+import OverviewDishaScoreCards from "@/components/OverviewDishaScoreCards";
 import CategoryDistributionChart from "@/components/CategoryDistributionChart";
 import ConvictionExecutiveOverview from "@/components/ConvictionExecutiveOverview";
 import TimelinessExecutiveOverview from "@/components/TimelinessExecutiveOverview";
@@ -143,6 +144,8 @@ export default function Overview() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(null);
+  const [selectedScoreKey, setSelectedScoreKey] = useState("disha");
+  const [mapDomain, setMapDomain] = useState("conviction");
   useEffect(() => { api("get", "/overview").then(setData).catch((e) => setError(errMsg(e))); }, [api]);
 
   const domains = useMemo(
@@ -152,6 +155,11 @@ export default function Overview() {
   const tabs = useMemo(() => [MAP_TAB, ...domains], [domains]);
   const activeTab = tab && tabs.includes(tab) ? tab : tabs[0];
   const showTabBar = domains.length > 0;
+
+  const onSelectScoreCard = (meta) => {
+    setSelectedScoreKey(meta.key);
+    if (meta.mapDomain) setMapDomain(meta.mapDomain);
+  };
 
   if (error) return <div className="text-rose-700 text-sm mt-10" data-testid="overview-error">{error}</div>;
   if (!data) return <div className="flex items-center gap-2 text-slate-500 mt-20 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Loading overview…</div>;
@@ -173,42 +181,61 @@ export default function Overview() {
           </div>
         </div>
 
-        {showTabBar ? (
-          <Tabs value={activeTab} onValueChange={setTab} data-testid="overview-domain-tabs">
-            <TabsList className="rounded-none rounded-b-sm bg-white border border-t-0 border-slate-200 h-auto p-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1 w-full">
-              {tabs.map((k) => (
-                <TabsTrigger
-                  key={k}
-                  value={k}
-                  className="rounded-sm px-2 sm:px-3 py-2 text-[11px] sm:text-sm w-full justify-center whitespace-normal text-center leading-snug data-[state=active]:bg-brand-chrome data-[state=active]:text-white data-[state=active]:shadow-none"
-                  data-testid={`overview-tab-${k}`}
-                >
-                  {TAB_LABELS[k] || TITLES[k]}
-                </TabsTrigger>
+        <div className="mt-4 space-y-4" data-testid="overview-map-only">
+          <OverviewDishaScoreCards
+            overview={data}
+            selectedKey={selectedScoreKey}
+            onSelect={onSelectScoreCard}
+          />
+          {showTabBar ? (
+            <Tabs value={activeTab} onValueChange={setTab} data-testid="overview-domain-tabs">
+              <TabsList className="rounded-sm bg-white border border-slate-200 h-auto p-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1 w-full">
+                {tabs.map((k) => (
+                  <TabsTrigger
+                    key={k}
+                    value={k}
+                    className="rounded-sm px-2 sm:px-3 py-2 text-[11px] sm:text-sm w-full justify-center whitespace-normal text-center leading-snug data-[state=active]:bg-brand-chrome data-[state=active]:text-white data-[state=active]:shadow-none"
+                    data-testid={`overview-tab-${k}`}
+                  >
+                    {TAB_LABELS[k] || TITLES[k]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {domains.map((k) => (
+                <TabsContent key={k} value={k} className="mt-5 focus-visible:ring-0">
+                  {k === "conviction"
+                    ? <ConvictionExecutiveOverview d={data[k]} />
+                    : k === "timeliness"
+                      ? <TimelinessExecutiveOverview d={data[k]} />
+                      : k === "emergency112"
+                        ? <Emergency112ExecutiveOverview d={data[k]} />
+                        : k === "hsp"
+                          ? <HspExecutiveOverview d={data[k]} />
+                          : <DomainBlock domain={k} d={data[k]} />}
+                </TabsContent>
               ))}
-            </TabsList>
-            {domains.map((k) => (
-              <TabsContent key={k} value={k} className="mt-5 focus-visible:ring-0">
-                {k === "conviction"
-                  ? <ConvictionExecutiveOverview d={data[k]} />
-                  : k === "timeliness"
-                    ? <TimelinessExecutiveOverview d={data[k]} />
-                    : k === "emergency112"
-                      ? <Emergency112ExecutiveOverview d={data[k]} />
-                      : k === "hsp"
-                        ? <HspExecutiveOverview d={data[k]} />
-                        : <DomainBlock domain={k} d={data[k]} />}
+              <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">
+                <MaharashtraMap
+                  overview={data}
+                  domain={mapDomain}
+                  onDomainChange={(next) => {
+                    setMapDomain(next);
+                    setSelectedScoreKey(next);
+                  }}
+                />
               </TabsContent>
-            ))}
-            <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">
-              <MaharashtraMap overview={data} />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <div className="mt-5" data-testid="overview-map-only">
-            <MaharashtraMap overview={data} />
-          </div>
-        )}
+            </Tabs>
+          ) : (
+            <MaharashtraMap
+              overview={data}
+              domain={mapDomain}
+              onDomainChange={(next) => {
+                setMapDomain(next);
+                setSelectedScoreKey(next);
+              }}
+            />
+          )}
+        </div>
       </motion.div>
 
     </motion.div>
