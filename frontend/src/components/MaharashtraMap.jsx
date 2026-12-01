@@ -446,14 +446,16 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     Promise.all(
       available.map((o) => {
         const snap = overview[o.key];
-        return api("get", "/dashboard", {
-          params: {
-            domain: o.key,
-            type: snap.type,
-            base: snap.base,
-            latest: snap.latest,
-          },
-        })
+        const params = {
+          domain: o.key,
+          type: snap.type,
+          base: snap.base,
+          latest: snap.latest,
+        };
+        if ((o.key === "emergency112" || o.key === "hsp") && snap.period_grain) {
+          params.grain = snap.period_grain;
+        }
+        return api("get", "/dashboard", { params })
           .then((d) => [o.key, d.rows || []])
           .catch(() => [o.key, []]);
       }),

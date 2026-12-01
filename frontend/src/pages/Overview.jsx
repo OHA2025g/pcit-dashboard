@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import MaharashtraMap from "@/components/MaharashtraMap";
 import OverviewDishaScoreCards from "@/components/OverviewDishaScoreCards";
+import OverviewPeriodFilters from "@/components/OverviewPeriodFilters";
 import CategoryDistributionChart from "@/components/CategoryDistributionChart";
 import ConvictionExecutiveOverview from "@/components/ConvictionExecutiveOverview";
 import TimelinessExecutiveOverview from "@/components/TimelinessExecutiveOverview";
@@ -139,51 +140,179 @@ const DomainBlock = ({ domain, d }) => (
   </motion.section>
 );
 
+function splitOverviewPayload(payload) {
+  if (!payload) return { domains: null, filter: null };
+  const { filter, ...rest } = payload;
+  return { domains: rest, filter: filter || null };
+}
+
 export default function Overview() {
   const api = useApi();
   const [data, setData] = useState(null);
+  const [filterMeta, setFilterMeta] = useState(null);
   const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(null);
   const [selectedScoreKey, setSelectedScoreKey] = useState("disha");
   const [mapDomain, setMapDomain] = useState("conviction");
-  useEffect(() => { api("get", "/overview").then(setData).catch((e) => setError(errMsg(e))); }, [api]);
+  const [comparison, setComparison] = useState("base_vs_latest");
+  const [periodType, setPeriodType] = useState("half_yearly");
+  const [base, setBase] = useState(null);
+  const [latest, setLatest] = useState(null);
+  const [filtersReady, setFiltersReady] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const params = {};
+    if (filtersReady) {
+      if (periodType) params.grain = periodType;
+      if (comparison === "selected" && latest) {
+        params.base = latest;
+        params.latest = latest;
+      } else {
+        if (base) params.base = base;
+        if (latest) params.latest = latest;
+      }
+    } else {
+      params.grain = periodType || "half_yearly";
+    }
+    api("get", "/overview", { params })
+      .then((res) => {
+        if (cancelled) return;
+        const { domains, filter } = splitOverviewPayload(res);
+        setData(domains);
+        if (filter) {
+          setFilterMeta(filter);
+          if (!filtersReady) {
+            setPeriodType(filter.default_period_grain || "half_yearly");
+            setBase(filter.default_base || null);
+            setLatest(filter.default_latest || null);
+            setFiltersReady(true);
+          } else {
+            const nextPeriods = filter.period_grains?.[periodType]?.periods || filter.periods || [];
+            if (base && nextPeriods.length && !nextPeriods.includes(base)) {
+              setBase(filter.default_base || nextPeriods[0] || null);
+            }
+            if (latest && nextPeriods.length && !nextPeriods.includes(latest)) {
+              setLatest(filter.default_latest || nextPeriods[nextPeriods.length - 1] || null);
+            }
+          }
+        } else {
+          setFiltersReady(true);
+        }
+        setError(null);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(errMsg(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [api, filtersReady, comparison, periodType, base, latest]);
+
+  const domainPayload = data;
   const domains = useMemo(
-    () => (data ? DOMAIN_ORDER.filter((k) => data[k]) : []),
-    [data],
+    () => (domainPayload ? DOMAIN_ORDER.filter((k) => domainPayload[k]) : []),
+    [domainPayload],
   );
   const tabs = useMemo(() => [MAP_TAB, ...domains], [domains]);
   const activeTab = tab && tabs.includes(tab) ? tab : tabs[0];
   const showTabBar = domains.length > 0;
+
+  const periodTypeOptions = useMemo(
+    () => (filterMeta?.period_grain_options || []).map((o) => ({ value: o.id, label: o.label })),
+    [filterMeta],
+  );
+  const periods = useMemo(() => {
+    if (!filterMeta) return [];
+    return filterMeta.period_grains?.[periodType]?.periods || filterMeta.periods || [];
+  }, [filterMeta, periodType]);
+
+  const scopeLabel = useMemo(() => {
+    if (!domainPayload) return null;
+    const first = Object.values(domainPayload).find((d) => d && typeof d === "object" && d.scope_range);
+    return first?.scope_range || null;
+  }, [domainPayload]);
 
   const onSelectScoreCard = (meta) => {
     setSelectedScoreKey(meta.key);
     if (meta.mapDomain) setMapDomain(meta.mapDomain);
   };
 
+  const onComparisonChange = (mode) => {
+    setComparison(mode);
+    if (mode === "selected" && latest) {
+      setBase(latest);
+    } else if (mode === "base_vs_latest" && filterMeta) {
+      const block = filterMeta.period_grains?.[periodType];
+      if (block?.default_base) setBase(block.default_base);
+      if (block?.default_latest) setLatest(block.default_latest);
+    }
+  };
+
+  const onPeriodTypeChange = (next) => {
+    setPeriodType(next);
+    const block = filterMeta?.period_grains?.[next];
+    if (block) {
+      setBase(block.default_base || null);
+      setLatest(block.default_latest || null);
+    }
+  };
+
   if (error) return <div className="text-rose-700 text-sm mt-10" data-testid="overview-error">{error}</div>;
-  if (!data) return <div className="flex items-center gap-2 text-slate-500 mt-20 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Loading overview…</div>;
+  if (!domainPayload && loading) {
+    return <div className="flex items-center gap-2 text-slate-500 mt-20 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Loading overview…</div>;
+  }
+  if (!domainPayload) return <div className="text-rose-700 text-sm mt-10">No overview data.</div>;
+
   return (
     <motion.div className="space-y-8" data-testid="overview-page" variants={staggerContainer} initial="hidden" animate="show">
       <motion.div variants={fadeUp} className="space-y-0">
-        <div className={`bg-brand-chrome text-white px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden ${showTabBar ? "rounded-t-sm rounded-b-none" : "rounded-sm"}`}>
+        <div className="bg-brand-chrome text-white rounded-sm px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
           <div className="absolute inset-0 grid-texture grid-texture-animated opacity-60" />
           <div className="absolute -top-8 right-0 h-20 w-20 rounded-full bg-teal-500/10 blur-2xl pointer-events-none" />
-          <div className="relative">
-            <div className="text-[8px] uppercase tracking-[0.2em] text-teal-400 font-semibold">Executive overview</div>
-            <div className="h-0.5 w-4 bg-teal-500 mt-1 mb-1.5 rounded-full" />
-            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
-              {Object.values(data)[0]?.scope_range ? `${Object.values(data)[0].scope_range} at a glance` : "State performance at a glance"}
-            </h1>
-            <p className="text-slate-400 mt-1 max-w-xl text-[10px] md:text-[11px] leading-snug">
-              Conviction, charge-sheet timeliness, 112, and HSP are scored separately, then combined.
-            </p>
+          <div className="relative space-y-4">
+            <div>
+              <div className="text-[8px] uppercase tracking-[0.2em] text-teal-400 font-semibold">Executive overview</div>
+              <div className="h-0.5 w-4 bg-teal-500 mt-1 mb-1.5 rounded-full" />
+              <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
+                {scopeLabel ? `${scopeLabel} at a glance` : "State performance at a glance"}
+              </h1>
+              <p className="text-slate-400 mt-1 max-w-xl text-[10px] md:text-[11px] leading-snug">
+                Conviction, charge-sheet timeliness, 112, and HSP are scored separately, then combined.
+              </p>
+            </div>
+            {filterMeta && base && latest && (
+              <OverviewPeriodFilters
+                comparison={comparison}
+                onComparisonChange={onComparisonChange}
+                periodType={periodType}
+                onPeriodTypeChange={onPeriodTypeChange}
+                periodTypeOptions={periodTypeOptions}
+                periods={periods}
+                base={base}
+                latest={latest}
+                onBaseChange={setBase}
+                onLatestChange={setLatest}
+                onPeriodChange={(p) => {
+                  setLatest(p);
+                  setBase(p);
+                }}
+              />
+            )}
           </div>
         </div>
 
-        <div className="mt-4 space-y-4" data-testid="overview-map-only">
+        <div className="mt-4 space-y-4 relative" data-testid="overview-map-only">
+          {loading && (
+            <div className="absolute inset-0 z-10 bg-white/50 flex items-start justify-center pt-10 rounded-sm">
+              <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
+            </div>
+          )}
           <OverviewDishaScoreCards
-            overview={data}
+            overview={domainPayload}
             selectedKey={selectedScoreKey}
             onSelect={onSelectScoreCard}
           />
@@ -204,22 +333,22 @@ export default function Overview() {
               {domains.map((k) => (
                 <TabsContent key={k} value={k} className="mt-5 focus-visible:ring-0">
                   {k === "conviction"
-                    ? <ConvictionExecutiveOverview d={data[k]} />
+                    ? <ConvictionExecutiveOverview d={domainPayload[k]} />
                     : k === "timeliness"
-                      ? <TimelinessExecutiveOverview d={data[k]} />
+                      ? <TimelinessExecutiveOverview d={domainPayload[k]} />
                       : k === "emergency112"
-                        ? <Emergency112ExecutiveOverview d={data[k]} />
+                        ? <Emergency112ExecutiveOverview d={domainPayload[k]} />
                         : k === "hsp"
-                          ? <HspExecutiveOverview d={data[k]} />
-                          : <DomainBlock domain={k} d={data[k]} />}
+                          ? <HspExecutiveOverview d={domainPayload[k]} />
+                          : <DomainBlock domain={k} d={domainPayload[k]} />}
                 </TabsContent>
               ))}
               <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">
-                <MaharashtraMap overview={data} domain={mapDomain} />
+                <MaharashtraMap overview={domainPayload} domain={mapDomain} />
               </TabsContent>
             </Tabs>
           ) : (
-            <MaharashtraMap overview={data} domain={mapDomain} />
+            <MaharashtraMap overview={domainPayload} domain={mapDomain} />
           )}
         </div>
       </motion.div>

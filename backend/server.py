@@ -40,7 +40,8 @@ try:
     from backend.period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
-        hsp_source_kind, hsp_default_grain, hsp_grain_options,
+        hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
+        default_grain_window,
     )
 except ModuleNotFoundError:
     from auth import auth_router, bind_auth, bootstrap_admin, require_user
@@ -56,7 +57,8 @@ except ModuleNotFoundError:
     from period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
-        hsp_source_kind, hsp_default_grain, hsp_grain_options,
+        hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
+        default_grain_window,
     )
 
 mongo_url = os.environ['MONGO_URL']
@@ -796,17 +798,75 @@ async def hsp_detailed_view(
     return out
 
 
+def _overview_pick_periods(periods, base, latest):
+    """Resolve base/latest against a period list; allow base == latest for selected-period mode."""
+    periods = list(periods or [])
+    if not periods:
+        return None, None
+    if base and latest and base == latest and base in periods:
+        return base, latest
+    b = base if base in periods else (periods[-2] if len(periods) >= 2 else periods[0])
+    l = latest if latest in periods else periods[-1]
+    bi, li = periods.index(b), periods.index(l)
+    if li < bi:
+        if bi + 1 < len(periods):
+            l = periods[bi + 1]
+        elif bi > 0:
+            b = periods[bi - 1]
+            l = periods[bi]
+        else:
+            l = b
+    return b, l
+
+
+async def _overview_domain_periods(domain, ds, type_, grain):
+    """Period labels available for a domain under the requested grain."""
+    if domain == "emergency112":
+        return list_grain_periods(ds.get("periods") or [], grain)
+    if domain == "hsp":
+        data = await load_facts(ds)
+        entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+        _facts, periods, _g, _src = resolve_hsp_facts(entry["facts"], ds.get("periods") or [], grain)
+        return periods
+    return list(ds.get("periods") or [])
+
+
 @api_router.get("/overview")
-async def overview(member: dict = Depends(viewer)):
+async def overview(
+    member: dict = Depends(viewer),
+    base: Optional[str] = Query(None),
+    latest: Optional[str] = Query(None),
+    grain: Optional[str] = Query(None),
+):
     out = {}
+    filter_meta = None
+    req_grain = normalize_grain(grain) if grain else "half_yearly"
+
     for domain in DOMAINS:
         try:
             ds = await active_dataset(domain)
         except HTTPException:
             continue
-        b, l = default_periods(ds)
         type_ = ds["types"][-1]
-        _, _, rows, cohort, rng = await compute(domain, type_, b, l, member)
+        grain_for_domain = req_grain if domain in ("emergency112", "hsp") else None
+
+        try:
+            if grain_for_domain:
+                periods_view = await _overview_domain_periods(domain, ds, type_, grain_for_domain)
+                b0, l0 = default_grain_window(periods_view)
+                b, l = _overview_pick_periods(periods_view, base or b0, latest or l0)
+                _, _, rows, cohort, rng = await compute(
+                    domain, type_, b, l, member, grain=grain_for_domain,
+                )
+                periods_view = cohort.get("periods") or periods_view
+            else:
+                b0, l0 = default_periods(ds)
+                b, l = _overview_pick_periods(ds["periods"], base or b0, latest or l0)
+                _, _, rows, cohort, rng = await compute(domain, type_, b, l, member)
+                periods_view = ds["periods"]
+        except HTTPException:
+            continue
+
         ranges = {}
         for r in rows:
             ranges.setdefault(r["range"], []).append(r)
@@ -840,34 +900,99 @@ async def overview(member: dict = Depends(viewer)):
             payload["deadline_options"] = [{"value": t, "label": t} for t in ds["types"]]
         elif domain == "emergency112":
             data = await load_facts(ds)
-            payload["executive"] = emergency112_executive(data, rows, ds["periods"], b, l, type_)
+            payload["executive"] = emergency112_executive(data, rows, periods_view, b, l, type_)
             payload["types"] = ds["types"]
-            payload["periods"] = ds["periods"]
+            payload["periods"] = periods_view
+            payload["period_grain"] = cohort.get("period_grain") or grain_for_domain
+            payload["period_grains"] = grain_meta_payload(ds["periods"])
+            payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
+            payload["default_period_grain"] = grain_for_domain
+            if filter_meta is None:
+                g_block = (payload["period_grains"] or {}).get(grain_for_domain) or {}
+                periods_f = g_block.get("periods") or periods_view
+                db, dl = default_grain_window(periods_f)
+                filter_meta = {
+                    "period_grain_options": payload["period_grain_options"],
+                    "period_grains": payload["period_grains"],
+                    "default_period_grain": grain_for_domain,
+                    "periods": periods_f,
+                    "default_base": db,
+                    "default_latest": dl,
+                }
         elif domain == "hsp":
             data = await load_facts(ds)
             entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
             source = hsp_source_kind(ds.get("periods") or [])
-            default_grain = hsp_default_grain(source)
+            grain_norm = cohort.get("period_grain") or grain_for_domain
             facts_hsp, periods_hsp, grain_norm, _src = resolve_hsp_facts(
-                entry["facts"], ds.get("periods") or [], default_grain,
+                entry["facts"], ds.get("periods") or [], grain_norm,
             )
             data_view = {type_: {"facts": facts_hsp, "units": entry["units"]}}
-            if periods_hsp:
-                b = periods_hsp[-2] if len(periods_hsp) >= 2 else periods_hsp[0]
-                l = periods_hsp[-1]
-                payload["base"], payload["latest"] = b, l
-                _, _, rows, _, _ = await compute(domain, type_, b, l, member, grain=grain_norm)
-                payload["totals"] = totals(domain, rows)
-                scored = sorted([r for r in rows if r["rank"]], key=lambda r: r["rank"])
-                payload["top"], payload["bottom"] = scored[:5], scored[-5:][::-1]
             payload["executive"] = hsp_executive(data_view, rows, periods_hsp, b, l, type_)
             payload["types"] = ds["types"]
             payload["periods"] = periods_hsp
             payload["period_grain"] = grain_norm
             payload["period_grains"] = grain_meta_payload_hsp(ds["periods"])
             payload["period_grain_options"] = hsp_grain_options(source)
-            payload["default_period_grain"] = default_grain
+            payload["default_period_grain"] = grain_norm
+            if filter_meta is None:
+                g_block = (payload["period_grains"] or {}).get(grain_norm) or {}
+                periods_f = g_block.get("periods") or periods_hsp
+                db, dl = default_grain_window(periods_f)
+                filter_meta = {
+                    "period_grain_options": payload["period_grain_options"],
+                    "period_grains": payload["period_grains"],
+                    "default_period_grain": grain_norm,
+                    "periods": periods_f,
+                    "default_base": db,
+                    "default_latest": dl,
+                }
         out[domain] = payload
+
+    if filter_meta is None:
+        for key in ("conviction", "timeliness"):
+            if key not in out:
+                continue
+            periods_f = out[key].get("periods") or []
+            if not periods_f:
+                continue
+            db, dl = out[key].get("base"), out[key].get("latest")
+            if not db or not dl:
+                db, dl = default_grain_window(periods_f)
+            filter_meta = {
+                "period_grain_options": [{"id": "half_yearly", "label": GRAIN_LABELS["half_yearly"]}],
+                "period_grains": {
+                    "half_yearly": {
+                        "label": GRAIN_LABELS["half_yearly"],
+                        "periods": periods_f,
+                        "default_base": db,
+                        "default_latest": dl,
+                    },
+                },
+                "default_period_grain": "half_yearly",
+                "periods": periods_f,
+                "default_base": db,
+                "default_latest": dl,
+            }
+            break
+
+    if filter_meta:
+        periods_f = filter_meta.get("periods") or []
+        g_id = req_grain
+        if filter_meta.get("period_grains", {}).get(g_id):
+            block = filter_meta["period_grains"][g_id]
+            periods_f = block.get("periods") or periods_f
+            filter_meta["default_period_grain"] = g_id
+            filter_meta["periods"] = periods_f
+            filter_meta["default_base"] = block.get("default_base")
+            filter_meta["default_latest"] = block.get("default_latest")
+        b_f, l_f = _overview_pick_periods(
+            periods_f,
+            base or filter_meta.get("default_base"),
+            latest or filter_meta.get("default_latest"),
+        )
+        filter_meta["default_base"], filter_meta["default_latest"] = b_f, l_f
+        out["filter"] = filter_meta
     return out
 
 
