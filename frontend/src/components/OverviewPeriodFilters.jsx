@@ -5,10 +5,10 @@ import { clampLatestToBase, periodsAtOrBefore } from "@/lib/periodFilters";
 
 const Field = ({ label, value, onChange, options, testId, disabledOptions = [] }) => (
   <div className="min-w-0">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
+    <div className="text-[9px] uppercase tracking-[0.12em] font-semibold text-slate-500 mb-0.5 leading-none">{label}</div>
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
-        className="h-9 rounded-sm bg-white text-sm border-slate-200 focus:ring-2 focus:ring-teal-600/35"
+        className="h-7 rounded-sm bg-white text-xs border-slate-200 focus:ring-2 focus:ring-teal-600/35"
         data-testid={testId}
       >
         <SelectValue />
@@ -53,18 +53,18 @@ export default function OverviewPeriodFilters({
 
   return (
     <div
-      className="surface-panel rounded-sm p-3 flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-3 lg:gap-4"
+      className="surface-panel rounded-sm px-3 py-1.5 flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-2 lg:gap-3"
       data-testid="overview-period-filters"
     >
       <div className="min-w-0">
-        <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Comparison</div>
-        <div className="inline-flex h-9 items-center rounded-sm border border-slate-200 bg-slate-50 p-0.5">
+        <div className="text-[9px] uppercase tracking-[0.12em] font-semibold text-slate-500 mb-0.5 leading-none">Comparison</div>
+        <div className="inline-flex h-7 items-center rounded-sm border border-slate-200 bg-slate-50 p-0.5">
           <button
             type="button"
             data-testid="overview-comparison-base-latest"
             onClick={() => onComparisonChange("base_vs_latest")}
             className={cn(
-              "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+              "h-6 px-2.5 rounded-sm text-xs whitespace-nowrap transition-colors",
               comparison === "base_vs_latest"
                 ? "bg-teal-700 text-white font-semibold shadow-sm"
                 : "text-slate-600 hover:text-slate-900",
@@ -77,7 +77,7 @@ export default function OverviewPeriodFilters({
             data-testid="overview-comparison-selected"
             onClick={() => onComparisonChange("selected")}
             className={cn(
-              "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+              "h-6 px-2.5 rounded-sm text-xs whitespace-nowrap transition-colors",
               comparison === "selected"
                 ? "bg-teal-700 text-white font-semibold shadow-sm"
                 : "text-slate-600 hover:text-slate-900",
@@ -107,7 +107,7 @@ export default function OverviewPeriodFilters({
           testId="overview-filter-period"
         />
       ) : (
-        <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-2 min-w-0">
           <Field
             label="Base period"
             value={base}
@@ -118,8 +118,8 @@ export default function OverviewPeriodFilters({
             options={periods}
             testId="overview-filter-base"
           />
-          <div className="hidden sm:flex h-9 items-center text-slate-400 pb-0.5" aria-hidden>
-            <ArrowRight className="h-4 w-4" />
+          <div className="hidden sm:flex h-7 items-center text-slate-400" aria-hidden>
+            <ArrowRight className="h-3.5 w-3.5" />
           </div>
           <Field
             label="Latest period"
