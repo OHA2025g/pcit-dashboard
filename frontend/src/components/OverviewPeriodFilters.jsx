@@ -61,19 +61,6 @@ export default function OverviewPeriodFilters({
         <div className="inline-flex h-9 items-center rounded-sm border border-slate-200 bg-slate-50 p-0.5">
           <button
             type="button"
-            data-testid="overview-comparison-selected"
-            onClick={() => onComparisonChange("selected")}
-            className={cn(
-              "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
-              comparison === "selected"
-                ? "bg-teal-700 text-white font-semibold shadow-sm"
-                : "text-slate-600 hover:text-slate-900",
-            )}
-          >
-            Selected period
-          </button>
-          <button
-            type="button"
             data-testid="overview-comparison-base-latest"
             onClick={() => onComparisonChange("base_vs_latest")}
             className={cn(
@@ -84,6 +71,19 @@ export default function OverviewPeriodFilters({
             )}
           >
             Base vs Latest
+          </button>
+          <button
+            type="button"
+            data-testid="overview-comparison-selected"
+            onClick={() => onComparisonChange("selected")}
+            className={cn(
+              "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+              comparison === "selected"
+                ? "bg-teal-700 text-white font-semibold shadow-sm"
+                : "text-slate-600 hover:text-slate-900",
+            )}
+          >
+            Selected period
           </button>
         </div>
       </div>
