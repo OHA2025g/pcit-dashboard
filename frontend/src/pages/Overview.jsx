@@ -14,8 +14,8 @@ import Emergency112ExecutiveOverview from "@/components/Emergency112ExecutiveOve
 import HspExecutiveOverview from "@/components/HspExecutiveOverview";
 import { fadeUp, staggerContainer, staggerFast } from "@/lib/motion";
 
-// Training & ANTF kept for DomainBlock/API; temporarily omitted from Overview tabs only.
-const DOMAIN_ORDER = ["conviction", "timeliness", "emergency112", "hsp"];
+// Domain executives kept for DomainBlock/API; temporarily omitted from Overview tabs (Map only).
+const DOMAIN_ORDER = [];
 const TITLES = { conviction: "Conviction", timeliness: "Charge Sheet Timeliness", emergency112: "112 Performance", hsp: "HSP Performance", training: "Training Performance", antf: "ANTF Meetings" };
 const TAB_LABELS = { conviction: "Conviction", timeliness: "60-90 Charge Sheet", emergency112: "112", hsp: "HSP", map: "Map" };
 const MAP_TAB = "map";
@@ -149,15 +149,16 @@ export default function Overview() {
     () => (data ? DOMAIN_ORDER.filter((k) => data[k]) : []),
     [data],
   );
-  const tabs = useMemo(() => (domains.length ? [MAP_TAB, ...domains] : []), [domains]);
+  const tabs = useMemo(() => [MAP_TAB, ...domains], [domains]);
   const activeTab = tab && tabs.includes(tab) ? tab : tabs[0];
+  const showTabBar = domains.length > 0;
 
   if (error) return <div className="text-rose-700 text-sm mt-10" data-testid="overview-error">{error}</div>;
   if (!data) return <div className="flex items-center gap-2 text-slate-500 mt-20 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Loading overview…</div>;
   return (
     <motion.div className="space-y-8" data-testid="overview-page" variants={staggerContainer} initial="hidden" animate="show">
       <motion.div variants={fadeUp} className="space-y-0">
-        <div className="bg-brand-chrome text-white rounded-t-sm rounded-b-none px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
+        <div className={`bg-brand-chrome text-white px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden ${showTabBar ? "rounded-t-sm rounded-b-none" : "rounded-sm"}`}>
           <div className="absolute inset-0 grid-texture grid-texture-animated opacity-60" />
           <div className="absolute -top-8 right-0 h-20 w-20 rounded-full bg-teal-500/10 blur-2xl pointer-events-none" />
           <div className="relative">
@@ -172,7 +173,7 @@ export default function Overview() {
           </div>
         </div>
 
-        {tabs.length > 0 && (
+        {showTabBar ? (
           <Tabs value={activeTab} onValueChange={setTab} data-testid="overview-domain-tabs">
             <TabsList className="rounded-none rounded-b-sm bg-white border border-t-0 border-slate-200 h-auto p-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1 w-full">
               {tabs.map((k) => (
@@ -203,6 +204,10 @@ export default function Overview() {
               <MaharashtraMap overview={data} />
             </TabsContent>
           </Tabs>
+        ) : (
+          <div className="mt-5" data-testid="overview-map-only">
+            <MaharashtraMap overview={data} />
+          </div>
         )}
       </motion.div>
 
