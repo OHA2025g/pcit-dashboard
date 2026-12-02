@@ -69,7 +69,7 @@ export default function CybercrimeFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(previousYm());
+  const [month, setMonth] = useState("");
   const [rows, setRows] = useState(() => [EMPTY_ROW()]);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -428,7 +428,7 @@ export default function CybercrimeFormPage() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Month / Year" id="cyber-month" hint="Enter data for the completed month.">
+          <Field label="Month / Year" id="cyber-month" hint="Select the completed month to continue.">
             <Input
               id="cyber-month"
               type="month"

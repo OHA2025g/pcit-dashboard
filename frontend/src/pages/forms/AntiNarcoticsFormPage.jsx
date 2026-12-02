@@ -68,7 +68,7 @@ export default function AntiNarcoticsFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(previousYm());
+  const [month, setMonth] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -420,7 +420,7 @@ export default function AntiNarcoticsFormPage() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Month / Year" id="an-month" hint="Enter data for the completed month.">
+          <Field label="Month / Year" id="an-month" hint="Select the completed month to continue.">
             <Input
               id="an-month"
               type="month"

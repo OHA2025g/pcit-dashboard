@@ -85,7 +85,7 @@ export default function ConvictionFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(previousYm());
+  const [month, setMonth] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -466,7 +466,7 @@ export default function ConvictionFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month / Year" id="conv-month" hint="Data for the completed month.">
+              <Field label="Month / Year" id="conv-month" hint="Select the completed month to continue.">
                 <Input
                   id="conv-month"
                   type="month"

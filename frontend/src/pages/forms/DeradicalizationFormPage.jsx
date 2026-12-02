@@ -107,7 +107,7 @@ export default function DeradicalizationFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(previousYm());
+  const [month, setMonth] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [mtg, setMtg] = useState("");
   const [off, setOff] = useState("");
@@ -489,7 +489,7 @@ export default function DeradicalizationFormPage() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Month / Year" id="dr-month" hint="Enter data for the completed month.">
+            <Field label="Month / Year" id="dr-month" hint="Select the completed month to continue.">
               <Input
                 id="dr-month"
                 type="month"
