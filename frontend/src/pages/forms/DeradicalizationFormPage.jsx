@@ -23,7 +23,7 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, hint, children, required = true }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
       {label}{required ? <> <span className="text-rose-600">*</span></> : null}
     </label>
     {children}
@@ -53,7 +53,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId, min = 0 }) => 
 
 const ScoreBox = ({ score }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5 h-9 min-h-[36px] flex items-center justify-between gap-3">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">NATGRID score</div>
+    <div className="text-[11px] font-semibold text-slate-600">NATGRID Score</div>
     <div className="font-num text-lg font-bold text-brand-navy leading-none" data-testid="derad-gScore">
       {fmtScore(score)}
     </div>
@@ -473,14 +473,14 @@ export default function DeradicalizationFormPage() {
 
   const confirmRows = useMemo(() => {
     const rows = [
-      ["No. of times portal used", validation.values.gSdpo],
+      ["No. Of Times Portal Used", validation.values.gSdpo],
       ["NATGRID score (× 5)", validation.p],
-      ["Monthly meeting conducted?", validation.mtg],
+      ["Monthly Meeting Conducted?", validation.mtg],
     ];
     if (validation.mtg === "Yes") {
       rows.push(
-        ["Date of meeting", fmtMeetingDate(validation.mDate)],
-        ["No. of attendees", validation.mCount],
+        ["Date Of Meeting", fmtMeetingDate(validation.mDate)],
+        ["No. Of Attendees", validation.mCount],
       );
     }
     rows.push(["Senior officer attended", validation.off]);
@@ -609,7 +609,7 @@ export default function DeradicalizationFormPage() {
               <span className="text-[11px] text-slate-500">National Intelligence Grid users</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <Field label="No. of times portal used" id="gSdpo">
+              <Field label="No. Of Times Portal Used" id="gSdpo">
                 <NumInput
                   id="gSdpo"
                   value={nums.gSdpo}
@@ -638,13 +638,13 @@ export default function DeradicalizationFormPage() {
             <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Deradicalization meeting</h2>
             <div className="space-y-4">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
-                  Monthly meeting conducted? <span className="text-rose-600">*</span>
+                <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+                  Monthly Meeting Conducted? <span className="text-rose-600">*</span>
                 </div>
                 <div className="flex flex-wrap gap-3 items-end">
                   <YesNo name="Meeting conducted" value={mtg} onChange={onMtgChange} disabled={locked} testId="derad-mtg" />
                   <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !meetingOn && "opacity-50")}>
-                    <Field label="Date of meeting" id="mDate">
+                    <Field label="Date Of Meeting" id="mDate">
                       <Input
                         id="mDate"
                         type="date"
@@ -657,7 +657,7 @@ export default function DeradicalizationFormPage() {
                         data-testid="derad-mDate"
                       />
                     </Field>
-                    <Field label="No. of attendees" id="mCount">
+                    <Field label="No. Of Attendees" id="mCount">
                       <NumInput
                         id="mCount"
                         value={mCount}
@@ -673,8 +673,8 @@ export default function DeradicalizationFormPage() {
               </div>
 
               <div className={cn(noMtg && "opacity-50")}>
-                <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
-                  Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
+                <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+                  Senior Officer Attended (IG / SP / DSP) <span className="text-rose-600">*</span>
                 </div>
                 <div className="flex flex-wrap gap-3 items-end">
                   <YesNo
@@ -685,7 +685,7 @@ export default function DeradicalizationFormPage() {
                     testId="derad-off"
                   />
                   <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !officerOn && "opacity-50")}>
-                    <Field label="Officer name" id="oName">
+                    <Field label="Officer Name" id="oName">
                       <Input
                         id="oName"
                         type="text"
@@ -820,7 +820,7 @@ export default function DeradicalizationFormPage() {
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
                   <th className="text-right font-semibold px-3 py-2">Portal used</th>
-                  <th className="text-right font-semibold px-3 py-2">NATGRID score</th>
+                  <th className="text-right font-semibold px-3 py-2">NATGRID Score</th>
                   <th className="text-right font-semibold px-3 py-2">Meeting</th>
                   <th className="text-right font-semibold px-3 py-2">Date</th>
                   <th className="text-right font-semibold px-3 py-2">Attendees</th>

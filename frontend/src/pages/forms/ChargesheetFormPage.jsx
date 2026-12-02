@@ -22,7 +22,7 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
       {label} <span className="text-rose-600">*</span>
     </label>
     {children}
@@ -54,7 +54,7 @@ const RateCard = ({ title, formula, pct, barClass }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5">
     <div className="flex items-end justify-between gap-3">
       <div>
-        <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">{title}</div>
+        <div className="text-[11px] font-semibold text-slate-600">{title}</div>
         <div className="text-[11px] text-slate-500 mt-0.5">{formula}</div>
       </div>
       <div className="font-num text-xl font-bold text-brand-navy leading-none">{fmtPct(pct)}</div>
@@ -91,7 +91,7 @@ function BandSection({
       <p className="text-[11px] text-slate-500 mt-0.5 mb-3">{subtitle}</p>
       <div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Registered cases" id={`${prefix}Reg`}>
+          <Field label="Registered Cases" id={`${prefix}Reg`}>
             <NumInput
               id={`${prefix}Reg`}
               value={nums[`${prefix}Reg`]}
@@ -101,7 +101,7 @@ function BandSection({
               testId={`chargesheet-${prefix}Reg`}
             />
           </Field>
-          <Field label="Chargesheeted within time" id={`${prefix}In`}>
+          <Field label="Chargesheeted Within Time" id={`${prefix}In`}>
             <NumInput
               id={`${prefix}In`}
               value={nums[`${prefix}In`]}
@@ -111,7 +111,7 @@ function BandSection({
               testId={`chargesheet-${prefix}In`}
             />
           </Field>
-          <Field label="Chargesheeted beyond time" id={`${prefix}Out`}>
+          <Field label="Chargesheeted Beyond Time" id={`${prefix}Out`}>
             <NumInput
               id={`${prefix}Out`}
               value={nums[`${prefix}Out`]}
@@ -124,13 +124,13 @@ function BandSection({
         </div>
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
           <RateCard
-            title="Chargesheeting % in time"
+            title="Chargesheeting % In Time"
             formula="Within time ÷ Registered × 100"
             pct={sec.pi}
             barClass="bg-brand-navy"
           />
           <RateCard
-            title="Chargesheeting % beyond time"
+            title="Chargesheeting % Beyond Time"
             formula="Beyond time ÷ Registered × 100"
             pct={sec.po}
             barClass="bg-teal-700"

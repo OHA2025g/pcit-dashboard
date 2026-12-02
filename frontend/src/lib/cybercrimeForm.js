@@ -13,11 +13,11 @@ export const FRAUD_TYPES = [
 
 /** Field defs: key, label, kind n=count a=amount */
 export const ROW_FIELDS = [
-  { key: "reg", label: "No. of registered cases", kind: "n" },
-  { key: "det", label: "No. of detected cases", kind: "n" },
-  { key: "amt", label: "Fraudulent amount in Rs.", kind: "a" },
-  { key: "frz", label: "Freeze / Hold / Lien amount", kind: "a" },
-  { key: "rec", label: "Recovered fraudulent amount", kind: "a" },
+  { key: "reg", label: "No. Of Registered Cases", kind: "n" },
+  { key: "det", label: "No. Of Detected Cases", kind: "n" },
+  { key: "amt", label: "Fraudulent Amount In Rs.", kind: "a" },
+  { key: "frz", label: "Freeze / Hold / Lien Amount", kind: "a" },
+  { key: "rec", label: "Recovered Fraudulent Amount", kind: "a" },
 ];
 
 export const EMPTY_ROW = () => ({

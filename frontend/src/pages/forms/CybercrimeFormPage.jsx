@@ -23,7 +23,7 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, required = true, hint, children }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
       {label}{required && <span className="text-rose-600"> *</span>}
     </label>
     {children}
@@ -53,7 +53,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
 
 const StatBox = ({ label, value }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2">
-    <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500">{label}</div>
+    <div className="text-[11px] font-semibold text-slate-600">{label}</div>
     <div className="font-num text-lg font-bold text-brand-navy mt-0.5 leading-tight">{value}</div>
   </div>
 );
@@ -498,7 +498,7 @@ export default function CybercrimeFormPage() {
                     data-testid={`cybercrime-fraud-row-${idx}`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-end gap-2 justify-between">
-                      <Field label="Type of fraud" id={`${row.id}-type`}>
+                      <Field label="Type Of Fraud" id={`${row.id}-type`}>
                         <Select
                           value={row.type || undefined}
                           onValueChange={(v) => updateRow(row.id, { type: v })}
@@ -569,8 +569,8 @@ export default function CybercrimeFormPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <StatBox label="Detection %" value={fmtPct(result.detP)} />
-                      <StatBox label="Freeze amount %" value={fmtPct(result.frzP)} />
-                      <StatBox label="Recovered amount %" value={fmtPct(result.recP)} />
+                      <StatBox label="Freeze Amount %" value={fmtPct(result.frzP)} />
+                      <StatBox label="Recovered Amount %" value={fmtPct(result.recP)} />
                     </div>
 
                     <div className="space-y-1">
@@ -602,9 +602,9 @@ export default function CybercrimeFormPage() {
                   <StatBox label="Registered" value={fmtNum(validation.T.reg)} />
                   <StatBox label="Detected" value={fmtNum(validation.T.det)} />
                   <StatBox label="Detection %" value={fmtPct(validation.T.reg ? (100 * validation.T.det) / validation.T.reg : null)} />
-                  <StatBox label="Fraudulent amount" value={fmtInr(validation.T.amt)} />
-                  <StatBox label="Freeze amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)} />
-                  <StatBox label="Recovered amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)} />
+                  <StatBox label="Fraudulent Amount" value={fmtInr(validation.T.amt)} />
+                  <StatBox label="Freeze Amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)} />
+                  <StatBox label="Recovered Amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)} />
                 </div>
                 <p className="mt-2 text-[11px] text-slate-500 leading-snug">
                   Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien ÷ Fraudulent amount × 100.
@@ -825,7 +825,7 @@ export default function CybercrimeFormPage() {
               ["Total registered", fmtNum(validation.T.reg)],
               ["Total detected", fmtNum(validation.T.det)],
               ["Detection %", fmtPct(validation.T.reg ? (100 * validation.T.det) / validation.T.reg : null)],
-              ["Fraudulent amount", fmtInr(validation.T.amt)],
+              ["Fraudulent Amount", fmtInr(validation.T.amt)],
               ["Freeze / Hold / Lien", `${fmtInr(validation.T.frz)} (${fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)})`],
               ["Recovered", `${fmtInr(validation.T.rec)} (${fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)})`],
             ].map(([k, v]) => (

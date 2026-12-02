@@ -22,7 +22,7 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
       {label} <span className="text-rose-600">*</span>
     </label>
     {children}
@@ -53,7 +53,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
 const RateCard = ({ title, pct, barClass, fixed }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5">
     <div className="flex items-end justify-between gap-3">
-      <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">{title}</div>
+      <div className="text-[11px] font-semibold text-slate-600">{title}</div>
       <div className="font-num text-xl font-bold text-brand-navy leading-none">{fixed ?? fmtPct(pct)}</div>
     </div>
     <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
@@ -487,10 +487,10 @@ export default function TrainingFormPage() {
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher courses</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                ["tMen", "Unit wise count of men"],
-                ["tCourses", "No. of refresher courses conducted"],
-                ["tTrained", "People trained (current month)"],
-                ["tTrainers", "No. of trainers"],
+                ["tMen", "Unit Wise Count Of Men"],
+                ["tCourses", "No. Of Refresher Courses Conducted"],
+                ["tTrained", "People Trained (Current Month)"],
+                ["tTrainers", "No. Of Trainers"],
               ].map(([id, label]) => (
                 <Field key={id} label={label} id={id}>
                   <NumInput
@@ -505,10 +505,10 @@ export default function TrainingFormPage() {
               ))}
             </div>
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              <RateCard title="% trained (current month)" pct={validation.tp} barClass="bg-brand-navy" />
-              <RateCard title="% trained (year to date)" pct={validation.tc} barClass="bg-teal-700" />
-              <RateCard title="Cumulative monthly target" pct={validation.tgt} barClass="bg-slate-500" />
-              <RateCard title="Overall target" fixed="100%" barClass="bg-emerald-600" />
+              <RateCard title="% Trained (Current Month)" pct={validation.tp} barClass="bg-brand-navy" />
+              <RateCard title="% Trained (Year To Date)" pct={validation.tc} barClass="bg-teal-700" />
+              <RateCard title="Cumulative Monthly Target" pct={validation.tgt} barClass="bg-slate-500" />
+              <RateCard title="Overall Target" fixed="100%" barClass="bg-emerald-600" />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
               % trained = People trained ÷ Count of men × 100. Year to date = all trained so far this year ÷ Count of men.
@@ -528,7 +528,7 @@ export default function TrainingFormPage() {
             <h2 className="font-display text-sm font-semibold text-brand-navy">Firing</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Enter officers &amp; staff who completed firing in the current month</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Total officers & staff" id="fTotal">
+              <Field label="Total Officers & Staff" id="fTotal">
                 <NumInput
                   id="fTotal"
                   value={nums.fTotal}
@@ -538,7 +538,7 @@ export default function TrainingFormPage() {
                   testId="training-fTotal"
                 />
               </Field>
-              <Field label="Completed firing" id="fDone">
+              <Field label="Completed Firing" id="fDone">
                 <NumInput
                   id="fDone"
                   value={nums.fDone}
@@ -550,8 +550,8 @@ export default function TrainingFormPage() {
               </Field>
             </div>
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <RateCard title="% firing completed (current month)" pct={validation.fp} barClass="bg-brand-navy" />
-              <RateCard title="% firing completed (year to date)" pct={validation.fc} barClass="bg-teal-700" />
+              <RateCard title="% Firing Completed (Current Month)" pct={validation.fp} barClass="bg-brand-navy" />
+              <RateCard title="% Firing Completed (Year To Date)" pct={validation.fc} barClass="bg-teal-700" />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
               % firing completed = Completed firing ÷ Total officers &amp; staff × 100.
@@ -774,8 +774,8 @@ export default function TrainingFormPage() {
               ["% trained (month)", fmtPct(validation.tp)],
               ["% trained (YTD)", fmtPct(validation.tc)],
               ["Monthly target", fmtPct(validation.tgt)],
-              ["Total officers & staff", validation.values.fTotal],
-              ["Completed firing", validation.values.fDone],
+              ["Total Officers & Staff", validation.values.fTotal],
+              ["Completed Firing", validation.values.fDone],
               ["% firing (month)", fmtPct(validation.fp)],
               ["% firing (YTD)", fmtPct(validation.fc)],
             ].map(([k, v]) => (

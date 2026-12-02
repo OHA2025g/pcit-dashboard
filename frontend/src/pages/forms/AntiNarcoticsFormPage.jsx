@@ -22,7 +22,7 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
       {label} <span className="text-rose-600">*</span>
     </label>
     {children}
@@ -52,7 +52,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
 
 const StatBox = ({ label, value }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2">
-    <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500">{label}</div>
+    <div className="text-[11px] font-semibold text-slate-600">{label}</div>
     <div className="font-num text-lg font-bold text-brand-navy mt-0.5 leading-tight">{value ?? "—"}</div>
   </div>
 );
@@ -476,7 +476,7 @@ export default function AntiNarcoticsFormPage() {
             <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">NCORD meetings</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">National Narcotics Coordination</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="No. of meetings conducted" id="nMeet">
+              <Field label="No. Of Meetings Conducted" id="nMeet">
                 <NumInput
                   id="nMeet"
                   value={nums.nMeet}
@@ -486,7 +486,7 @@ export default function AntiNarcoticsFormPage() {
                   testId="antinarcotics-nMeet"
                 />
               </Field>
-              <Field label="No. of MOM uploaded within 3 days (timely)" id="nMom">
+              <Field label="No. Of MOM Uploaded Within 3 Days (Timely)" id="nMom">
                 <NumInput
                   id="nMom"
                   value={nums.nMom}
@@ -498,9 +498,9 @@ export default function AntiNarcoticsFormPage() {
               </Field>
             </div>
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <StatBox label="Meetings points" value={validation.pm} />
-              <StatBox label="Timely MOM points" value={validation.pu} />
-              <StatBox label="Total score" value={validation.pt} />
+              <StatBox label="Meetings Points" value={validation.pm} />
+              <StatBox label="Timely MOM Points" value={validation.pu} />
+              <StatBox label="Total Score" value={validation.pt} />
             </div>
             <p className="mt-2 text-[11px] text-slate-500">
               Total score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
@@ -601,7 +601,7 @@ export default function AntiNarcoticsFormPage() {
                   <th className="text-right font-semibold px-3 py-2">Timely MOM</th>
                   <th className="text-right font-semibold px-3 py-2">Meetings pts</th>
                   <th className="text-right font-semibold px-3 py-2">MOM pts</th>
-                  <th className="text-right font-semibold px-3 py-2">Total score</th>
+                  <th className="text-right font-semibold px-3 py-2">Total Score</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -698,9 +698,9 @@ export default function AntiNarcoticsFormPage() {
             {[
               ["Meetings conducted", validation.values.nMeet],
               ["Timely MOM uploads", validation.values.nMom],
-              ["Meetings points", validation.pm],
-              ["Timely MOM points", validation.pu],
-              ["Total score", validation.pt],
+              ["Meetings Points", validation.pm],
+              ["Timely MOM Points", validation.pu],
+              ["Total Score", validation.pt],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>

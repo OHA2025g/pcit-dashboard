@@ -24,7 +24,7 @@ const SESSIONS_FIELDS = ["sTrial", "sConv"];
 
 const Field = ({ label, id, children, hint }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
       {label} <span className="text-rose-600">*</span>
     </label>
     {children}
@@ -56,7 +56,7 @@ const RateCard = ({ title, formula, pct, barClass }) => (
   <div className="mt-3 rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5">
     <div className="flex items-end justify-between gap-3">
       <div>
-        <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">{title}</div>
+        <div className="text-[11px] font-semibold text-slate-600">{title}</div>
         <div className="text-[11px] text-slate-500 mt-0.5">{formula}</div>
       </div>
       <div className="font-num text-xl font-bold text-brand-navy leading-none">{fmtPct(pct)}</div>
@@ -473,22 +473,22 @@ export default function ConvictionFormPage() {
             <h2 className="font-display text-sm font-semibold text-brand-navy">JMFC court</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Judicial Magistrate First Class</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Field label="Trial cases" id="jTrial">
+              <Field label="Trial Cases" id="jTrial">
                 <NumInput id="jTrial" value={nums.jTrial} onChange={(v) => setNum("jTrial", v)} disabled={locked} error={validation.bad.has("jTrial")} testId="conviction-form-jTrial" />
               </Field>
-              <Field label="Fined cases" id="jFined">
+              <Field label="Fined Cases" id="jFined">
                 <NumInput id="jFined" value={nums.jFined} onChange={(v) => setNum("jFined", v)} disabled={locked} error={validation.bad.has("jFined")} testId="conviction-form-jFined" />
               </Field>
-              <Field label="UnFined cases" id="jUnfined">
+              <Field label="Unfined Cases" id="jUnfined">
                 <NumInput id="jUnfined" value={nums.jUnfined} onChange={(v) => setNum("jUnfined", v)} disabled={locked} error={validation.bad.has("jUnfined")} testId="conviction-form-jUnfined" />
               </Field>
-              <Field label="Convicted cases" id="jConv">
+              <Field label="Convicted Cases" id="jConv">
                 <NumInput id="jConv" value={nums.jConv} onChange={(v) => setNum("jConv", v)} disabled={locked} error={validation.bad.has("jConv")} testId="conviction-form-jConv" />
               </Field>
             </div>
             <RateCard
-              title="JMFC conviction %"
-              formula="Convicted cases ÷ UnFined cases × 100"
+              title="JMFC Conviction %"
+              formula="Convicted Cases ÷ Unfined Cases × 100"
               pct={validation.jp}
               barClass="bg-brand-navy"
             />
@@ -505,16 +505,16 @@ export default function ConvictionFormPage() {
           <section data-testid="conviction-form-section-sessions">
             <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Sessions court</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Trial cases" id="sTrial">
+              <Field label="Trial Cases" id="sTrial">
                 <NumInput id="sTrial" value={nums.sTrial} onChange={(v) => setNum("sTrial", v)} disabled={locked} error={validation.bad.has("sTrial")} testId="conviction-form-sTrial" />
               </Field>
-              <Field label="Convicted cases" id="sConv">
+              <Field label="Convicted Cases" id="sConv">
                 <NumInput id="sConv" value={nums.sConv} onChange={(v) => setNum("sConv", v)} disabled={locked} error={validation.bad.has("sConv")} testId="conviction-form-sConv" />
               </Field>
             </div>
             <RateCard
-              title="Sessions conviction %"
-              formula="Convicted cases ÷ Trial cases × 100"
+              title="Sessions Conviction %"
+              formula="Convicted Cases ÷ Trial Cases × 100"
               pct={validation.sp}
               barClass="bg-teal-700"
             />
