@@ -10,7 +10,7 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  FORM_ID, SAMPLE_RANGES, NUM_FIELDS, currentYm, previousYm, monthLabel, fmtPct, yearOf,
+  FORM_ID, SAMPLE_RANGES, NUM_FIELDS, previousYm, maxEntryYm, monthLabel, fmtPct, yearOf,
   monthsInYear, loadRecords, saveRecords, recordKey, validateConviction, rangesFromMeta,
   ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
@@ -107,7 +107,7 @@ export default function ConvictionFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = currentYm();
+  const maxMonth = maxEntryYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -259,7 +259,9 @@ export default function ConvictionFormPage() {
   };
 
   const onDateChange = (v) => {
-    const ymVal = ymFromDate(v);
+    let ymVal = ymFromDate(v);
+    const max = maxEntryYm();
+    if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
     loadMonth(unit, ymVal);
@@ -338,7 +340,7 @@ export default function ConvictionFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = currentYm();
+    const cur = maxEntryYm();
     let due = 0;
     let done = 0;
     const S = { jTrial: 0, jFined: 0, jUnfined: 0, jConv: 0, sTrial: 0, sConv: 0 };
@@ -447,11 +449,11 @@ export default function ConvictionFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month" id="conv-date" hint="Select month and year up to the current month.">
+              <Field label="Month" id="conv-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
                 <Input
                   id="conv-date"
                   type="month"
-                  max={currentYm()}
+                  max={maxEntryYm()}
                   value={ymFromDate(entryDate) || month}
                   disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}

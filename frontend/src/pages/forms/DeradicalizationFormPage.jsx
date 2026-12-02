@@ -10,7 +10,7 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  SAMPLE_RANGES, previousYm, maxEntryYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
   todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
@@ -138,7 +138,7 @@ export default function DeradicalizationFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = currentYm();
+  const maxMonth = maxEntryYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -340,7 +340,9 @@ export default function DeradicalizationFormPage() {
   };
 
   const onDateChange = (v) => {
-    const ymVal = ymFromDate(v);
+    let ymVal = ymFromDate(v);
+    const max = maxEntryYm();
+    if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
     loadMonth(unit, ymVal);
@@ -451,7 +453,7 @@ export default function DeradicalizationFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = currentYm();
+    const cur = maxEntryYm();
     let due = 0;
     let done = 0;
     let meetingsHeld = 0;
@@ -581,11 +583,11 @@ export default function DeradicalizationFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month" id="dr-date" hint="Select month and year up to the current month.">
+              <Field label="Month" id="dr-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
                 <Input
                   id="dr-date"
                   type="month"
-                  max={currentYm()}
+                  max={maxEntryYm()}
                   value={ymFromDate(entryDate) || month}
                   disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}

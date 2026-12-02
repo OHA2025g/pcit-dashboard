@@ -38,6 +38,17 @@ export function previousYm(d = new Date()) {
   return ym(p.getFullYear(), p.getMonth() + 1);
 }
 
+/**
+ * Day-of-month when the current calendar month becomes selectable for entry.
+ * On days 1–10, users may only select up to last month.
+ */
+export const ENTRY_MONTH_OPEN_DAY = 11;
+
+/** Latest YYYY-MM the user may enter right now. */
+export function maxEntryYm(d = new Date()) {
+  return d.getDate() < ENTRY_MONTH_OPEN_DAY ? previousYm(d) : currentYm(d);
+}
+
 export function todayIso(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -48,10 +59,11 @@ export function ymFromDate(iso) {
   return iso.length >= 7 ? iso.slice(0, 7) : "";
 }
 
-/** YYYY-MM for the month picker (defaults to current month). */
+/** YYYY-MM for the month picker (defaults to the latest selectable month). */
 export function defaultDateForMonth(monthYm, d = new Date()) {
-  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) return currentYm(d);
-  return monthYm;
+  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) return maxEntryYm(d);
+  const max = maxEntryYm(d);
+  return monthYm > max ? max : monthYm;
 }
 
 export function monthLabel(value) {
