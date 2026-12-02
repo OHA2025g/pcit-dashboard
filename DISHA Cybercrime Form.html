@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DISHA Cybercrime Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an official monthly return filled by a unit's data SPOC
+   IDEA the printed police statistical return: ruled sections, boxed entries, shaded computed boxes
+   PICTURE the form itself, one calm column; computed % shown large in grey boxes with a meter
+   COLOUR white ground, ink #121826, police blue #1d3f8f, grey computed fields, green/red only for status
+   TYPE Noto Sans 800 titles + Noto Sans text (Devanagari ready)
+   LAYOUT header band in blue; one column of three section cards; sticky action bar at bottom; submissions log below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1219);--card:light-dark(#ffffff,#161c27);--ink:light-dark(#121826,#e8ecf3);--mute:light-dark(#5b6475,#9aa4b6);--line:light-dark(#d9dde4,#2a3242);--blue:light-dark(#1d3f8f,#8fb0ff);--band:#1d3f8f;--calc:light-dark(#e6e8ec,#232a37);--ok:light-dark(#137a3a,#5fd28c);--bad:light-dark(#b42318,#ff8a80);--warn:light-dark(#8a5a00,#f5c26b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:28px max(5vw,16px) 30px}
+header .in,main{max-width:860px;margin:0 auto}
+header small{display:block;opacity:.85;font-size:14px}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 8px;font-weight:800;text-wrap:balance}
+header p{margin:0;max-width:62ch;opacity:.92;font-size:15px}
+main{padding:24px max(5vw,16px) 140px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow:hidden}
+.card h2{font-size:19px;margin:0;padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h2 span{font-size:14px;font-weight:500;color:var(--mute)}
+.body{padding:18px 20px 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+label i{color:var(--bad);font-style:normal}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+input,select{width:100%;font:inherit;font-size:16px;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px;border-color:var(--blue)}
+input:disabled,select:disabled{background:var(--bg);color:var(--ink);opacity:1;border-style:dashed}
+input.err{border-color:var(--bad)}
+.calc{margin-top:18px;background:var(--calc);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center}
+.calc .k{font-size:14px;font-weight:600}
+.calc .f{font-size:13px;color:var(--mute)}
+.calc .v{grid-row:span 2;font-size:clamp(30px,5vw,40px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2ch;text-align:right}
+.meter{grid-column:1/-1;height:8px;background:color-mix(in srgb,var(--mute) 25%,transparent);border-radius:4px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.msgs{margin-top:12px;display:grid;gap:6px}
+.msg{font-size:14px;padding:8px 12px;border-radius:6px;border:1px solid}
+.msg.e{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.msg.w{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 12px;border-radius:20px;background:var(--calc)}
+.status.ok{color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px max(5vw,16px) calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar .in{max-width:860px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .note{flex:1 1 220px;font-size:14px;color:var(--mute)}
+button{font:inherit;font-size:16px;font-weight:600;min-height:46px;padding:10px 22px;border-radius:8px;border:1.5px solid var(--blue);cursor:pointer}
+.pri{background:var(--band);border-color:var(--band);color:#fff}
+.pri:hover{filter:brightness(1.12)}
+.sec{background:transparent;color:var(--blue)}
+.sec:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.ghost{border-color:transparent;background:transparent;color:var(--mute);padding-inline:12px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--mute);font-size:13px}
+thead tr:first-child th:nth-child(-n+2),td:first-child,td:nth-child(2){text-align:left}
+td button{min-height:36px;padding:4px 14px;font-size:14px}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.two-calc{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.two-calc .calc{margin-top:0;grid-template-columns:minmax(0,1fr)}
+.two-calc .v{font-size:clamp(28px,4vw,36px);grid-row:auto;text-align:left;order:-1}
+.two-calc .meter{grid-column:auto}
+.grid.nums>div{display:flex;flex-direction:column}
+.grid.nums>div>label{flex:1}
+th.grp{text-align:center;color:var(--ink);border-bottom:1px solid var(--line)}
+thead tr:first-child th[rowspan]{vertical-align:bottom}
+.yr{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.yr select{width:auto;min-width:10em}
+.seg{display:inline-flex;border:1.5px solid var(--blue);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--blue);padding:8px 16px;min-height:44px}
+.seg button.on{background:var(--band);color:#fff}
+.count{font-size:14px;color:var(--mute);margin-left:auto}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:12px;white-space:nowrap}
+.pill.s{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.pill.p{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.pill.n{color:var(--mute);background:var(--calc)}
+tr.cur td{background:color-mix(in srgb,var(--blue) 7%,var(--card))}
+thead tr:first-child th:first-child,tbody td:first-child,tfoot td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+tr.cur td:first-child{background:color-mix(in srgb,var(--blue) 7%,var(--card))}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+td.na{color:var(--mute)}
+@media(max-width:720px){.grid.three{grid-template-columns:minmax(0,1fr)}}
+.two-calc{margin-top:14px;gap:10px}
+.two-calc .calc{padding:8px 12px;gap:0 10px;grid-template-columns:auto minmax(0,1fr);align-items:center}
+.two-calc .v{font-size:22px!important;line-height:1.2;order:-1;min-width:0}
+.two-calc .meter{grid-column:1/-1}
+.fx{margin:8px 0 0;font-size:12px}
+.two-calc .k{font-size:13px}
+.two-calc .f{font-size:12px;line-height:1.35}
+.two-calc .meter{height:4px;margin-top:6px}
+.four-calc{grid-template-columns:repeat(4,minmax(0,1fr))}
+.three-calc{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.four-calc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.three-calc{grid-template-columns:minmax(0,1fr)!important}.two-calc,.four-calc{grid-template-columns:repeat(2,minmax(0,1fr))}.two-calc .calc{grid-template-columns:minmax(0,1fr)}}
+.frow{border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px;margin-bottom:14px;background:color-mix(in srgb,var(--blue) 3%,var(--card))}
+.fhead{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.ftype{flex:1 1 auto;max-width:420px}
+.frow .grid{margin-bottom:12px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.frow .two-calc{margin-top:0;margin-bottom:0}
+.amt{min-height:1.4em;font-variant-numeric:tabular-nums}
+.add{width:100%;border-style:dashed}
+.sum{margin-top:18px}
+.sumh{font-size:14px;font-weight:700;margin-bottom:8px}
+.six-calc{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.lock{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1.5px solid var(--blue);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:15px}
+.lock[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);z-index:9}
+.toast.on{opacity:1}
+.dlg{position:fixed;inset:0;background:rgba(10,14,22,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg.on{display:flex}
+.dlg .box{background:var(--card);border-radius:12px;max-width:460px;width:100%;padding:22px}
+.dlg h3{margin:0 0 8px;font-size:20px}
+.dlg dl{display:grid;grid-template-columns:auto auto;gap:4px 16px;font-size:15px;margin:14px 0 18px}
+.dlg dt{color:var(--mute)}
+.dlg dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:720px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid:not(.two-calc){grid-template-columns:minmax(0,1fr)}.body{padding:16px}.card h2{padding:12px 16px}.bar .note{display:none}.bar button{flex:1}}
+@media(prefers-reduced-motion:reduce){.meter b,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <small>DISHA · Unit monthly data entry</small>
+  <h1>Cybercrime</h1>
+  <p>Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.</p>
+</div></header>
+
+<main>
+<div class="lock" id="lockMsg" hidden><span>This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.</span><button type="button" class="pri" id="lockEdit">Edit</button></div>
+<form id="f" novalidate>
+  <section class="card">
+    <h2>1. Range, unit and month <span id="st" class="status">Draft</span></h2>
+    <div class="body grid three">
+      <div>
+        <label for="range">Range <i>*</i></label>
+        <select id="range" required>
+          <option value="">Select range</option>
+        </select>
+      </div>
+      <div>
+        <label for="unit">Unit <i>*</i></label>
+        <select id="unit" required disabled>
+          <option value="">Select range first</option>
+        </select>
+      </div>
+      <div>
+        <label for="month">Month / Year <i>*</i></label>
+        <input id="month" type="month" required>
+      </div>
+    </div>
+    <p class="hint" style="padding:0 20px 14px;margin:0">Enter data for the completed month. Range and unit lists are a sample until the official list is added.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Cyber fraud cases <span>Add one block for each type of fraud</span></h2>
+    <div class="body">
+      <div id="rows"></div>
+      <button type="button" class="sec add" id="addRow">+ Add fraud type</button>
+      <div class="sum">
+        <div class="sumh">All fraud types, current month</div>
+        <div class="grid two-calc six-calc">
+          <div class="calc"><div class="k">Registered</div><div class="v" id="sReg">0</div></div>
+          <div class="calc"><div class="k">Detected</div><div class="v" id="sDet">0</div></div>
+          <div class="calc"><div class="k">Detection %</div><div class="v" id="sDetP">—</div></div>
+          <div class="calc"><div class="k">Fraudulent amount</div><div class="v" id="sAmt">₹0</div></div>
+          <div class="calc"><div class="k">Freeze amount %</div><div class="v" id="sFrzP">—</div></div>
+          <div class="calc"><div class="k">Recovered amount %</div><div class="v" id="sRecP">—</div></div>
+        </div>
+      </div>
+      <p class="hint fx">Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien amount ÷ Fraudulent amount × 100. Recovered amount % = Recovered amount ÷ Fraudulent amount × 100. Amounts in whole rupees.</p>
+      <div class="msgs" id="cMsg"></div>
+    </div>
+  </section>
+</form>
+
+<section class="card">
+  <h2>Submitted months <span id="logSub">Select range and unit</span></h2>
+  <div class="body">
+    <div class="yr">
+      <div class="seg" role="group" aria-label="Year type">
+        <button type="button" id="tFY" class="on" aria-pressed="true">Financial year</button>
+        <button type="button" id="tCY" aria-pressed="false">Calendar year</button>
+      </div>
+      <select id="yr" aria-label="Year"></select>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Month</th><th>Status</th><th>Fraud types</th><th>Registered</th><th>Detected</th><th>Detection %</th><th>Fraudulent amt (₹)</th><th>Freeze amt (₹)</th><th>Recovered amt (₹)</th><th>Freeze %</th><th>Recovered %</th><th></th></tr></thead>
+      <tbody id="log"></tbody>
+      <tfoot id="tot"></tfoot>
+    </table></div>
+    <div class="empty" id="logEmpty">Select a range and unit above to see its months.</div>
+  </div>
+</section>
+<p class="hint">Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.</p>
+</main>
+
+<div class="bar"><div class="in">
+  <div class="note" id="note">Fill all fields marked * to submit.</div>
+  <button type="button" class="ghost" id="clr">Clear</button>
+  <button type="button" class="sec" id="edit" disabled>Edit</button>
+  <button type="button" class="pri" id="sub">Submit</button>
+</div></div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box">
+  <h3 id="dlgT">Confirm submission</h3>
+  <div id="dlgSub" class="hint"></div>
+  <dl id="dlgDl"></dl>
+  <div class="acts"><button type="button" class="sec" id="dlgNo">Go back</button><button type="button" class="pri" id="dlgYes">Confirm &amp; submit</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const RANGES={
+ "Commissionerates":["Mumbai","Thane City","Navi Mumbai","Mira-Bhayandar Vasai-Virar","Pune City","Pimpri-Chinchwad","Nagpur City","Nashik City","Amravati City","Chhatrapati Sambhajinagar City","Solapur City"],
+ "Konkan Range":["Thane Rural","Palghar","Raigad","Ratnagiri","Sindhudurg"],
+ "Nashik Range":["Nashik Rural","Ahilyanagar","Dhule","Jalgaon","Nandurbar"],
+ "Kolhapur Range":["Kolhapur","Pune Rural","Sangli","Satara","Solapur Rural"],
+ "Chhatrapati Sambhajinagar Range":["Chhatrapati Sambhajinagar Rural","Jalna","Beed","Dharashiv"],
+ "Nanded Range":["Nanded","Latur","Parbhani","Hingoli"],
+ "Amravati Range":["Amravati Rural","Akola","Buldhana","Washim","Yavatmal"],
+ "Nagpur Range":["Nagpur Rural","Wardha","Bhandara","Gondia","Chandrapur","Gadchiroli"]
+};
+const TYPES=["Online Financial Fraud","Social Media Fraud","Other"];
+const F=[["reg","No. of registered cases","n"],["det","No. of detected cases","n"],["amt","Fraudulent amount in Rs.","a"],["frz","Freeze / Hold / Lien amount","a"],["rec","Recovered fraudulent amount","a"]];
+const $=id=>document.getElementById(id);
+const KEY="disha-cybercrime-v1";
+let recs={};let editing=null;let mode="FY";let locked=false;let rid=0;
+try{recs=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){recs={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now=new Date();
+const ym=(y,m)=>y+"-"+String(m).padStart(2,"0");
+const CUR=ym(now.getFullYear(),now.getMonth()+1);
+const prev=new Date(now.getFullYear(),now.getMonth()-1,1);
+$("range").insertAdjacentHTML("beforeend",Object.keys(RANGES).map(r=>`<option>${esc(r)}</option>`).join(""));
+$("month").max=CUR;$("month").value=ym(prev.getFullYear(),prev.getMonth()+1);
+const mName=v=>{if(!v)return"";const[y,m]=v.split("-");return new Date(+y,+m-1,1).toLocaleString("en-IN",{month:"short",year:"numeric"})};
+const pct=(a,b)=>(a==null||b==null||!b)?null:a/b*100;
+const fmt=p=>p==null?"—":p.toFixed(1)+"%";
+const inr=n=>n==null||isNaN(n)?"—":"₹"+Math.round(n).toLocaleString("en-IN");
+const num=n=>n==null?"—":Math.round(n).toLocaleString("en-IN");
+const key=()=>$("unit").value&&$("month").value?$("unit").value+"|"+$("month").value:"";
+
+function fillUnits(){
+  const r=$("range").value;
+  $("unit").innerHTML=r?`<option value="">Select unit</option>`+RANGES[r].map(u=>`<option>${esc(u)}</option>`).join(""):`<option value="">Select range first</option>`;
+  $("unit").disabled=!r;
+}
+
+/* fraud rows */
+function addRow(d){
+  const i=++rid;d=d||{};
+  const box=n=>`<div class="calc"><div class="k">${n[1]}</div><div class="v" id="r${i}${n[0]}">—</div></div>`;
+  const el=document.createElement("div");el.className="frow";el.dataset.i=i;
+  el.innerHTML=`<div class="fhead"><div class="ftype"><label for="r${i}type">Type of fraud&nbsp;<i>*</i></label><select id="r${i}type" data-f="type"><option value="">Select type of fraud</option>${TYPES.map(t=>`<option${d.type===t?" selected":""}>${esc(t)}</option>`).join("")}</select></div><button type="button" class="ghost rm" aria-label="Remove this fraud type">Remove</button></div>
+  <div class="grid two nums">${F.slice(0,2).map(f=>inp(i,f,d)).join("")}</div>
+  <div class="grid three nums">${F.slice(2).map(f=>inp(i,f,d)).join("")}</div>
+  <div class="grid two-calc three-calc">${box(["detP","Detection %"])}${box(["frzP","Freeze amount %"])}${box(["recP","Recovered amount %"])}</div>
+  <div class="msgs"></div>`;
+  $("rows").appendChild(el);
+}
+function inp(i,f,d){
+  const v=d[f[0]]??"";
+  return `<div><label for="r${i}${f[0]}">${f[1]}&nbsp;<i>*</i></label><input id="r${i}${f[0]}" data-f="${f[0]}" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="${esc(v)}">${f[2]==="a"?`<div class="hint amt" data-for="${f[0]}"></div>`:""}</div>`;
+}
+const rowsEl=()=>[...$("rows").querySelectorAll(".frow")];
+function readRow(el){
+  const o={type:el.querySelector('[data-f="type"]').value};
+  F.forEach(f=>{const s=el.querySelector(`[data-f="${f[0]}"]`).value.trim();o[f[0]]=s===""?null:Number(s)});
+  return o;
+}
+function syncTypes(){
+  const used=rowsEl().map(r=>r.querySelector('[data-f="type"]').value);
+  rowsEl().forEach(r=>{const s=r.querySelector('[data-f="type"]');[...s.options].forEach(o=>{o.disabled=!!o.value&&o.value!==s.value&&used.includes(o.value)})});
+  $("addRow").disabled=locked||rowsEl().length>=TYPES.length;
+  rowsEl().forEach(r=>r.querySelector(".rm").hidden=locked||rowsEl().length<2);
+}
+
+function check(){
+  const rows=[];let anyErr=false,filled=rowsEl().length>0;
+  const T={reg:0,det:0,amt:0,frz:0,rec:0};
+  rowsEl().forEach(el=>{
+    const i=el.dataset.i,o=readRow(el),e=[],w=[],bad=new Set();
+    F.forEach(f=>{const x=o[f[0]];if(x!=null&&(isNaN(x)||x<0||!Number.isInteger(x)))bad.add(f[0])});
+    if(bad.size)e.push("Enter whole numbers (0 or more) only.");
+    else{
+      if(o.det!=null&&o.reg!=null&&o.det>o.reg){e.push("Detected cases cannot be more than Registered cases.");bad.add("det")}
+      if(o.frz!=null&&o.amt!=null&&o.frz>o.amt){e.push("Freeze / Hold / Lien amount cannot be more than Fraudulent amount.");bad.add("frz")}
+      if(o.rec!=null&&o.amt!=null&&o.rec>o.amt){e.push("Recovered amount cannot be more than Fraudulent amount.");bad.add("rec")}
+      if(o.rec!=null&&o.frz!=null&&o.rec>o.frz&&!bad.has("rec"))w.push("Recovered amount is more than the Freeze amount. Please re-check.");
+      if(o.reg>0&&o.amt===0)w.push("Cases are registered but Fraudulent amount is 0. Please re-check.");
+    }
+    if(!o.type)filled=false;
+    F.forEach(f=>{if(o[f[0]]==null)filled=false;el.querySelector(`[data-f="${f[0]}"]`).classList.toggle("err",bad.has(f[0]))});
+    const dp=bad.has("det")||bad.has("reg")?null:pct(o.det,o.reg);
+    const fp=bad.has("frz")||bad.has("amt")?null:pct(o.frz,o.amt);
+    const rp=bad.has("rec")||bad.has("amt")?null:pct(o.rec,o.amt);
+    $("r"+i+"detP").textContent=fmt(dp);$("r"+i+"frzP").textContent=fmt(fp);$("r"+i+"recP").textContent=fmt(rp);
+    el.querySelectorAll(".amt").forEach(a=>{const x=o[a.dataset.for];a.textContent=x!=null&&!isNaN(x)&&x>0?inr(x):""});
+    el.querySelector(".msgs").innerHTML=e.map(x=>`<div class="msg e">${esc(x)}</div>`).join("")+w.map(x=>`<div class="msg w">${esc(x)}</div>`).join("");
+    if(e.length)anyErr=true;
+    if(!e.length)Object.keys(T).forEach(k=>T[k]+=o[k]||0);
+    rows.push(o);
+  });
+  $("sReg").textContent=num(T.reg);$("sDet").textContent=num(T.det);$("sDetP").textContent=fmt(pct(T.det,T.reg));
+  $("sAmt").textContent=inr(T.amt);$("sFrzP").textContent=fmt(pct(T.frz,T.amt));$("sRecP").textContent=fmt(pct(T.rec,T.amt));
+  $("cMsg").innerHTML=rowsEl().length?"":`<div class="msg w">Add at least one type of fraud.</div>`;
+  filled=filled&&$("range").value&&$("unit").value&&$("month").value;
+  return{rows,T,ok:!!filled&&!anyErr,filled:!!filled,hasErr:anyErr};
+}
+
+function lock(on){
+  locked=on;
+  $("rows").querySelectorAll("input,select").forEach(x=>x.disabled=on);
+  $("lockMsg").hidden=!on;
+  $("sub").disabled=on;$("clr").disabled=on;syncTypes();
+}
+function setStatus(){
+  const r=recs[key()];const s=$("st");
+  if(r&&locked){s.className="status ok";s.textContent="Submitted "+new Date(r.at).toLocaleDateString("en-IN")}
+  else if(r){s.className="status";s.textContent="Editing submitted month"}
+  else{s.className="status";s.textContent="Draft"}
+  $("edit").disabled=!(r&&locked);
+  $("sub").textContent=r?"Resubmit":"Submit";
+}
+function note(){
+  const c=check();
+  $("note").textContent=locked?"This month is submitted. Use Edit to change it.":c.hasErr?"Fix the red items before submitting.":c.filled?"All set. Review and Submit.":"Fill all fields marked * to submit.";
+}
+function setRows(list){$("rows").innerHTML="";(list&&list.length?list:[{}]).forEach(d=>addRow(d))}
+function load(){
+  const r=recs[key()];
+  if(r){setRows(r.rows);lock(true);load.shown=true}
+  else if(editing!==key()){if(load.shown){setRows();load.shown=false}lock(false)}
+  setStatus();note();syncYear();render();
+}
+
+/* year view */
+function yearOf(m){const[y,mm]=m.split("-").map(Number);return mode==="FY"?(mm>=4?y:y-1):y}
+function fillYears(){
+  const last=now.getFullYear()-(mode==="FY"&&now.getMonth()<3?1:0);
+  const opts=[];for(let y=last;y>=2024;y--)opts.push(y);
+  const keep=$("yr").value;
+  $("yr").innerHTML=opts.map(y=>`<option value="${y}">${mode==="FY"?"FY "+y+"-"+String(y+1).slice(2):"CY "+y}</option>`).join("");
+  if(keep&&opts.includes(+keep))$("yr").value=keep;
+}
+function syncYear(){if($("month").value){const y=yearOf($("month").value);if([...$("yr").options].some(o=>+o.value===y))$("yr").value=y}}
+function setMode(m){
+  mode=m;$("tFY").classList.toggle("on",m==="FY");$("tCY").classList.toggle("on",m==="CY");
+  $("tFY").setAttribute("aria-pressed",m==="FY");$("tCY").setAttribute("aria-pressed",m==="CY");
+  fillYears();syncYear();render();
+}
+function tot(rows){const T={reg:0,det:0,amt:0,frz:0,rec:0};rows.forEach(o=>Object.keys(T).forEach(k=>T[k]+=o[k]||0));return T}
+function render(){
+  const u=$("unit").value;
+  $("logSub").textContent=u?u+", "+$("range").value:"Select range and unit";
+  if(!u){$("log").innerHTML="";$("tot").innerHTML="";$("count").textContent="";$("logEmpty").style.display="block";return}
+  $("logEmpty").style.display="none";
+  const y=+$("yr").value;const months=[];
+  for(let i=0;i<12;i++){const d=mode==="FY"?new Date(y,3+i,1):new Date(y,i,1);months.push(ym(d.getFullYear(),d.getMonth()+1))}
+  let due=0,done=0;const S={reg:0,det:0,amt:0,frz:0,rec:0};
+  const sel=$("month").value;
+  const cellsOf=(n,T)=>[n,num(T.reg),num(T.det),fmt(pct(T.det,T.reg)),num(T.amt),num(T.frz),num(T.rec),fmt(pct(T.frz,T.amt)),fmt(pct(T.rec,T.amt))].map(x=>`<td>${esc(x)}</td>`).join("");
+  $("log").innerHTML=months.map(m=>{
+    const r=recs[u+"|"+m];const notDue=m>=CUR;
+    if(!notDue)due++;
+    let st,act="",cells=`<td class="na" colspan="9" style="text-align:center">—</td>`;
+    if(r){done++;const T=tot(r.rows);Object.keys(S).forEach(k=>S[k]+=T[k]);cells=cellsOf(r.rows.length,T);st=`<span class="pill s">Submitted</span>`;act=`<button type="button" class="sec" data-m="${m}">Open</button>`}
+    else if(notDue){st=`<span class="pill n">Not due</span>`}
+    else{st=`<span class="pill p">Pending</span>`;act=`<button type="button" class="pri" data-m="${m}">Fill</button>`}
+    return `<tr class="${m===sel?"cur":""}"><td>${esc(mName(m))}</td><td>${st}</td>${cells}<td>${act}</td></tr>`;
+  }).join("");
+  $("tot").innerHTML=done?`<tr><td>Total</td><td>${done} month${done>1?"s":""}</td>${cellsOf("",S)}<td></td></tr>`:"";
+  $("count").textContent=`${done} of ${due} due month${due===1?"":"s"} submitted`;
+}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2600)}
+
+$("f").addEventListener("input",e=>{const id=e.target.id;if(id==="range"){fillUnits();editing=null;load()}else if(id==="unit"||id==="month"){editing=null;load()}else{if(e.target.dataset.f==="type")syncTypes();note()}});
+$("f").addEventListener("change",e=>{if(e.target.id==="month"){editing=null;load()}});
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("addRow").addEventListener("click",()=>{addRow();syncTypes();note();const l=rowsEl().pop();l.querySelector("select").focus()});
+$("rows").addEventListener("click",e=>{const b=e.target.closest(".rm");if(!b)return;b.closest(".frow").remove();syncTypes();note()});
+$("tFY").addEventListener("click",()=>setMode("FY"));
+$("tCY").addEventListener("click",()=>setMode("CY"));
+$("yr").addEventListener("change",render);
+
+$("sub").addEventListener("click",()=>{
+  const c=check();
+  if(!c.ok){
+    const miss=[$("range"),$("unit"),$("month"),...$("rows").querySelectorAll("select,input")].find(x=>!x.disabled&&(!x.value.trim()||x.classList.contains("err")));
+    if(miss){miss.focus();miss.scrollIntoView({block:"center"})}
+    toast(c.hasErr?"Please fix the highlighted values.":"Please fill all required fields.");return;
+  }
+  $("dlgSub").textContent=$("range").value+" · "+$("unit").value+" · "+mName($("month").value);
+  const L=c.rows.map(o=>[o.type,`${o.det} of ${o.reg} detected · ${inr(o.amt)}`]);
+  L.push(["Total registered",num(c.T.reg)],["Total detected",num(c.T.det)],["Detection %",fmt(pct(c.T.det,c.T.reg))],["Fraudulent amount",inr(c.T.amt)],["Freeze / Hold / Lien",inr(c.T.frz)+" ("+fmt(pct(c.T.frz,c.T.amt))+")"],["Recovered",inr(c.T.rec)+" ("+fmt(pct(c.T.rec,c.T.amt))+")"]);
+  $("dlgDl").innerHTML=L.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+  $("dlg").classList.add("on");$("dlgYes").focus();
+});
+$("dlgNo").addEventListener("click",()=>$("dlg").classList.remove("on"));
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("dlg").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("on")});
+$("dlgYes").addEventListener("click",()=>{
+  const c=check();const k=key();const was=!!recs[k];
+  recs[k]={range:$("range").value,unit:$("unit").value,month:$("month").value,rows:c.rows,at:Date.now()};
+  save();editing=null;$("dlg").classList.remove("on");
+  lock(true);load.shown=true;setStatus();note();render();toast(was?"Month updated.":"Month submitted.");
+});
+$("edit").addEventListener("click",()=>{editing=key();lock(false);setStatus();note();rowsEl()[0]?.querySelector("select").focus()});
+$("lockEdit").addEventListener("click",()=>$("edit").click());
+$("clr").addEventListener("click",()=>{setRows();syncTypes();note()});
+$("log").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-m]");if(!b)return;
+  $("month").value=b.dataset.m;editing=null;load();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+setRows();fillYears();load();
+}
+</script>
+
+</body>
+</html>

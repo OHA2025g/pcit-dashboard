@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ClipboardList, Scale, ArrowRight } from "lucide-react";
+import { ClipboardList, Scale, ShieldAlert, Timer, Pill, GraduationCap, Shield, ArrowRight } from "lucide-react";
 
 const FORMS = [
   {
@@ -8,6 +8,41 @@ const FORMS = [
     description: "Monthly JMFC and Sessions court trial / conviction counts for your unit.",
     icon: Scale,
     testId: "forms-card-conviction",
+  },
+  {
+    to: "/forms/chargesheet",
+    title: "60-90 Days Charge Sheet",
+    description: "Monthly registered, within-time and beyond-time chargesheet counts for 60-day and 90-day bands.",
+    icon: Timer,
+    testId: "forms-card-chargesheet",
+  },
+  {
+    to: "/forms/cybercrime",
+    title: "Cybercrime",
+    description: "Monthly cyber fraud cases by type — registered, detected, freeze and recovery amounts.",
+    icon: ShieldAlert,
+    testId: "forms-card-cybercrime",
+  },
+  {
+    to: "/forms/anti-narcotics",
+    title: "Anti-Narcotics",
+    description: "Monthly NCORD meetings conducted and timely MOM uploads with scoring.",
+    icon: Pill,
+    testId: "forms-card-anti-narcotics",
+  },
+  {
+    to: "/forms/training",
+    title: "Training & Firing",
+    description: "Monthly refresher training and firing completion with year-to-date and target %.",
+    icon: GraduationCap,
+    testId: "forms-card-training",
+  },
+  {
+    to: "/forms/deradicalization",
+    title: "Deradicalization - ATS",
+    description: "Monthly NATGRID active users and deradicalization meeting attendance for your unit.",
+    icon: Shield,
+    testId: "forms-card-deradicalization",
   },
 ];
 

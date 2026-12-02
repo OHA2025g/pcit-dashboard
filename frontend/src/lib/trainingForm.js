@@ -1,0 +1,176 @@
+/** Helpers for DISHA Training & Firing monthly entry form. */
+
+export const STORAGE_KEY = "pcit-training-firing-form-v1";
+
+/** Cumulative year basis matches the HTML prototype (FY Apr–Mar). */
+export const CUM_BASIS = "FY";
+
+export const NUM_FIELDS = ["tMen", "tCourses", "tTrained", "tTrainers", "fTotal", "fDone"];
+
+export const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
+
+export function parseNum(raw) {
+  const s = String(raw ?? "").trim();
+  if (s === "") return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export function pct(num, den) {
+  if (num == null || den == null || !den) return null;
+  return (num / den) * 100;
+}
+
+export function fmtPct(p) {
+  return p == null ? "—" : `${p.toFixed(1)}%`;
+}
+
+export function loadRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveRecords(recs) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+export function recordKey(unit, month) {
+  return unit && month ? `${unit}|${month}` : "";
+}
+
+function ym(y, m) {
+  return `${y}-${String(m).padStart(2, "0")}`;
+}
+
+/** Start month of the cumulative year for month m. */
+export function yStart(m, basis = CUM_BASIS) {
+  const [y, mm] = m.split("-").map(Number);
+  return basis === "FY" ? (mm >= 4 ? ym(y, 4) : ym(y - 1, 4)) : ym(y, 1);
+}
+
+/** 1-based month index within the cumulative year. */
+export function yearIdx(m, basis = CUM_BASIS) {
+  const [, mm] = m.split("-").map(Number);
+  return basis === "FY" ? ((mm - 4 + 12) % 12) + 1 : mm;
+}
+
+/**
+ * YTD totals from year start through month m.
+ * @param {object} records
+ * @param {string} unit
+ * @param {string} month
+ * @param {object} [cur] current typed values for month
+ */
+export function cum(records, unit, month, cur) {
+  const s = yStart(month);
+  let tr = 0;
+  let fd = 0;
+  Object.values(records).forEach((r) => {
+    if (r.unit === unit && r.month >= s && r.month < month) {
+      tr += Number(r.tTrained) || 0;
+      fd += Number(r.fDone) || 0;
+    }
+  });
+  const t = cur || records[`${unit}|${month}`] || {};
+  tr += Number(t.tTrained) || 0;
+  fd += Number(t.fDone) || 0;
+  return {
+    tc: pct(tr, t.tMen),
+    fc: pct(fd, t.fTotal),
+    tgt: (yearIdx(month) / 12) * 100,
+  };
+}
+
+/**
+ * Validate training/firing entry (same rules as DISHA Training Firing Form.html).
+ */
+export function validateTraining(values, { range, unit, month, records = {} }) {
+  const v = {};
+  NUM_FIELDS.forEach((k) => { v[k] = parseNum(values[k]); });
+
+  const bad = new Set();
+  const te = [];
+  const tw = [];
+  const fe = [];
+  const fw = [];
+
+  NUM_FIELDS.forEach((k) => {
+    const x = v[k];
+    if (x != null && (Number.isNaN(x) || x < 0 || !Number.isInteger(x))) bad.add(k);
+  });
+  if (["tMen", "tCourses", "tTrained", "tTrainers"].some((k) => bad.has(k))) {
+    te.push("Enter whole numbers (0 or more) only.");
+  }
+  if (["fTotal", "fDone"].some((k) => bad.has(k))) {
+    fe.push("Enter whole numbers (0 or more) only.");
+  }
+
+  const { tMen: M, tCourses: C, tTrained: T, tTrainers: N, fTotal: F, fDone: D } = v;
+
+  if (!te.length) {
+    if (T != null && M != null && T > M) {
+      te.push("People trained cannot be more than Count of men.");
+      bad.add("tTrained");
+    }
+    if (M === 0) te.push("Count of men cannot be 0.");
+    if (T > 0 && C === 0) tw.push("People were trained but 0 courses are entered. Please re-check.");
+    if (C > 0 && N === 0) tw.push("Courses were conducted but 0 trainers are entered. Please re-check.");
+  }
+  if (!fe.length) {
+    if (D != null && F != null && D > F) {
+      fe.push("Completed firing cannot be more than Total officers & staff.");
+      bad.add("fDone");
+    }
+    if (F === 0) fe.push("Total officers & staff cannot be 0.");
+  }
+
+  const ok1 = !te.length;
+  const ok2 = !fe.length;
+  const tp = ok1 ? pct(T, M) : null;
+  const fp = ok2 ? pct(D, F) : null;
+
+  let c = { tc: null, fc: null, tgt: null };
+  if (unit && month) {
+    c = cum(records, unit, month, {
+      tMen: M,
+      tTrained: ok1 ? (T || 0) : 0,
+      fTotal: F,
+      fDone: ok2 ? (D || 0) : 0,
+    });
+    if (!ok1 || M == null) c.tc = null;
+    if (!ok2 || F == null) c.fc = null;
+  }
+  if (c.tc > 100) {
+    tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than the Count of men. Please re-check this and earlier months.`);
+  }
+  if (c.fc > 100) {
+    fw.push(`Year-to-date firing is ${fmtPct(c.fc)}, more than Total officers & staff. Please re-check this and earlier months.`);
+  }
+
+  const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;
+  const hasErr = !ok1 || !ok2;
+
+  return {
+    values: v,
+    tp,
+    fp,
+    tc: c.tc,
+    fc: c.fc,
+    tgt: c.tgt,
+    trainingErrors: te,
+    trainingWarnings: tw,
+    firingErrors: fe,
+    firingWarnings: fw,
+    bad,
+    ok: filled && !hasErr,
+    filled,
+    hasErr,
+  };
+}

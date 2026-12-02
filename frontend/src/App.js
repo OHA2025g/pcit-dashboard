@@ -16,6 +16,11 @@ import ReportsPage from "@/pages/ReportsPage";
 import ApprovalsPage from "@/pages/ApprovalsPage";
 import FormsPage from "@/pages/FormsPage";
 import ConvictionFormPage from "@/pages/forms/ConvictionFormPage";
+import CybercrimeFormPage from "@/pages/forms/CybercrimeFormPage";
+import ChargesheetFormPage from "@/pages/forms/ChargesheetFormPage";
+import AntiNarcoticsFormPage from "@/pages/forms/AntiNarcoticsFormPage";
+import TrainingFormPage from "@/pages/forms/TrainingFormPage";
+import DeradicalizationFormPage from "@/pages/forms/DeradicalizationFormPage";
 
 const Protected = () => {
   const { isAuthenticated } = useAuth();
@@ -56,6 +61,11 @@ function App() {
                 <Route path="approvals" element={<ApprovalsPage />} />
                 <Route path="forms" element={<FormsPage />} />
                 <Route path="forms/conviction" element={<ConvictionFormPage />} />
+                <Route path="forms/cybercrime" element={<CybercrimeFormPage />} />
+                <Route path="forms/chargesheet" element={<ChargesheetFormPage />} />
+                <Route path="forms/anti-narcotics" element={<AntiNarcoticsFormPage />} />
+                <Route path="forms/training" element={<TrainingFormPage />} />
+                <Route path="forms/deradicalization" element={<DeradicalizationFormPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

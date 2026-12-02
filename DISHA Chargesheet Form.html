@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DISHA Chargesheet Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an official monthly return filled by a unit's data SPOC
+   IDEA the printed police statistical return: ruled sections, boxed entries, shaded computed boxes
+   PICTURE the form itself, one calm column; computed % shown large in grey boxes with a meter
+   COLOUR white ground, ink #121826, police blue #1d3f8f, grey computed fields, green/red only for status
+   TYPE Noto Sans 800 titles + Noto Sans text (Devanagari ready)
+   LAYOUT header band in blue; one column of three section cards; sticky action bar at bottom; submissions log below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1219);--card:light-dark(#ffffff,#161c27);--ink:light-dark(#121826,#e8ecf3);--mute:light-dark(#5b6475,#9aa4b6);--line:light-dark(#d9dde4,#2a3242);--blue:light-dark(#1d3f8f,#8fb0ff);--band:#1d3f8f;--calc:light-dark(#e6e8ec,#232a37);--ok:light-dark(#137a3a,#5fd28c);--bad:light-dark(#b42318,#ff8a80);--warn:light-dark(#8a5a00,#f5c26b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:28px max(5vw,16px) 30px}
+header .in,main{max-width:860px;margin:0 auto}
+header small{display:block;opacity:.85;font-size:14px}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 8px;font-weight:800;text-wrap:balance}
+header p{margin:0;max-width:62ch;opacity:.92;font-size:15px}
+main{padding:24px max(5vw,16px) 140px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow:hidden}
+.card h2{font-size:19px;margin:0;padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h2 span{font-size:14px;font-weight:500;color:var(--mute)}
+.body{padding:18px 20px 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+label i{color:var(--bad);font-style:normal}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+input,select{width:100%;font:inherit;font-size:16px;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px;border-color:var(--blue)}
+input:disabled,select:disabled{background:var(--bg);color:var(--ink);opacity:1;border-style:dashed}
+input.err{border-color:var(--bad)}
+.calc{margin-top:18px;background:var(--calc);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center}
+.calc .k{font-size:14px;font-weight:600}
+.calc .f{font-size:13px;color:var(--mute)}
+.calc .v{grid-row:span 2;font-size:clamp(30px,5vw,40px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2ch;text-align:right}
+.meter{grid-column:1/-1;height:8px;background:color-mix(in srgb,var(--mute) 25%,transparent);border-radius:4px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.msgs{margin-top:12px;display:grid;gap:6px}
+.msg{font-size:14px;padding:8px 12px;border-radius:6px;border:1px solid}
+.msg.e{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.msg.w{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:6px 12px;border-radius:20px;background:var(--calc)}
+.status.ok{color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px max(5vw,16px) calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar .in{max-width:860px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .note{flex:1 1 220px;font-size:14px;color:var(--mute)}
+button{font:inherit;font-size:16px;font-weight:600;min-height:46px;padding:10px 22px;border-radius:8px;border:1.5px solid var(--blue);cursor:pointer}
+.pri{background:var(--band);border-color:var(--band);color:#fff}
+.pri:hover{filter:brightness(1.12)}
+.sec{background:transparent;color:var(--blue)}
+.sec:hover{background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.ghost{border-color:transparent;background:transparent;color:var(--mute);padding-inline:12px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--mute);font-size:13px}
+thead tr:first-child th:nth-child(-n+2),td:first-child,td:nth-child(2){text-align:left}
+td button{min-height:36px;padding:4px 14px;font-size:14px}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.two-calc{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.two-calc .calc{margin-top:0;grid-template-columns:minmax(0,1fr)}
+.two-calc .v{grid-row:auto;text-align:left;order:-1}
+.two-calc .meter{grid-column:auto}
+.grid.nums>div{display:flex;flex-direction:column}
+.grid.nums>div>label{flex:1}
+th.grp{text-align:center;color:var(--ink);border-bottom:1px solid var(--line)}
+thead tr:first-child th[rowspan]{vertical-align:bottom}
+.yr{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.yr select{width:auto;min-width:10em}
+.seg{display:inline-flex;border:1.5px solid var(--blue);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--blue);padding:8px 16px;min-height:44px}
+.seg button.on{background:var(--band);color:#fff}
+.count{font-size:14px;color:var(--mute);margin-left:auto}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:12px;white-space:nowrap}
+.pill.s{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.pill.p{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.pill.n{color:var(--mute);background:var(--calc)}
+tr.cur td{background:color-mix(in srgb,var(--blue) 7%,var(--card))}
+thead tr:first-child th:first-child,tbody td:first-child,tfoot td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+tr.cur td:first-child{background:color-mix(in srgb,var(--blue) 7%,var(--card))}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+td.na{color:var(--mute)}
+@media(max-width:720px){.grid.three{grid-template-columns:minmax(0,1fr)}}
+.lock{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1.5px solid var(--blue);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:15px}
+.lock[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);z-index:9}
+.toast.on{opacity:1}
+.dlg{position:fixed;inset:0;background:rgba(10,14,22,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg.on{display:flex}
+.dlg .box{background:var(--card);border-radius:12px;max-width:460px;width:100%;padding:22px}
+.dlg h3{margin:0 0 8px;font-size:20px}
+.dlg dl{display:grid;grid-template-columns:auto auto;gap:4px 16px;font-size:15px;margin:14px 0 18px}
+.dlg dt{color:var(--mute)}
+.dlg dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:720px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid,.two-calc{grid-template-columns:minmax(0,1fr)}.body{padding:16px}.card h2{padding:12px 16px}.bar .note{display:none}.bar button{flex:1}}
+@media(prefers-reduced-motion:reduce){.meter b,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <small>DISHA · Unit monthly data entry</small>
+  <h1>Chargesheet</h1>
+  <p>Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.</p>
+</div></header>
+
+<main>
+<div class="lock" id="lockMsg" hidden><span>This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.</span><button type="button" class="pri" id="lockEdit">Edit</button></div>
+<form id="f" novalidate>
+  <section class="card">
+    <h2>1. Range, unit and month <span id="st" class="status">Draft</span></h2>
+    <div class="body grid three">
+      <div>
+        <label for="range">Range <i>*</i></label>
+        <select id="range" required>
+          <option value="">Select range</option>
+        </select>
+      </div>
+      <div>
+        <label for="unit">Unit <i>*</i></label>
+        <select id="unit" required disabled>
+          <option value="">Select range first</option>
+        </select>
+      </div>
+      <div>
+        <label for="month">Month / Year <i>*</i></label>
+        <input id="month" type="month" required>
+      </div>
+    </div>
+    <p class="hint" style="padding:0 20px 14px;margin:0">Enter data for the completed month. Range and unit lists are a sample until the official list is added.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 60 Day <span>Chargesheet due within 60 days</span></h2>
+    <div class="body">
+      <div class="grid three nums">
+        <div><label for="aReg">Registered cases <i>*</i></label><input id="aReg" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div><label for="aIn">Chargesheeted within&nbsp;time&nbsp;<i>*</i></label><input id="aIn" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div><label for="aOut">Chargesheeted beyond&nbsp;time&nbsp;<i>*</i></label><input id="aOut" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="grid two-calc">
+      <div class="calc">
+        <div class="k">Chargesheeting % in time</div>
+        <div class="v" id="aInPct">—</div>
+        <div class="f">Within time ÷ Registered × 100</div>
+        <div class="meter"><b id="aInBar"></b></div>
+      </div>
+      <div class="calc">
+        <div class="k">Chargesheeting % beyond time</div>
+        <div class="v" id="aOutPct">—</div>
+        <div class="f">Beyond time ÷ Registered × 100</div>
+        <div class="meter"><b id="aOutBar"></b></div>
+      </div>
+      </div>
+      <div class="msgs" id="aMsg"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. 90 Day <span>Chargesheet due within 90 days</span></h2>
+    <div class="body">
+      <div class="grid three nums">
+        <div><label for="bReg">Registered cases <i>*</i></label><input id="bReg" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div><label for="bIn">Chargesheeted within&nbsp;time&nbsp;<i>*</i></label><input id="bIn" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div><label for="bOut">Chargesheeted beyond&nbsp;time&nbsp;<i>*</i></label><input id="bOut" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="grid two-calc">
+      <div class="calc">
+        <div class="k">Chargesheeting % in time</div>
+        <div class="v" id="bInPct">—</div>
+        <div class="f">Within time ÷ Registered × 100</div>
+        <div class="meter"><b id="bInBar"></b></div>
+      </div>
+      <div class="calc">
+        <div class="k">Chargesheeting % beyond time</div>
+        <div class="v" id="bOutPct">—</div>
+        <div class="f">Beyond time ÷ Registered × 100</div>
+        <div class="meter"><b id="bOutBar"></b></div>
+      </div>
+      </div>
+      <div class="msgs" id="bMsg"></div>
+    </div>
+  </section>
+</form>
+
+<section class="card">
+  <h2>Submitted months <span id="logSub">Select range and unit</span></h2>
+  <div class="body">
+    <div class="yr">
+      <div class="seg" role="group" aria-label="Year type">
+        <button type="button" id="tFY" class="on" aria-pressed="true">Financial year</button>
+        <button type="button" id="tCY" aria-pressed="false">Calendar year</button>
+      </div>
+      <select id="yr" aria-label="Year"></select>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th rowspan="2">Month</th><th rowspan="2">Status</th><th colspan="5" class="grp">60 Day</th><th colspan="5" class="grp">90 Day</th><th rowspan="2"></th></tr><tr><th>Registered</th><th>Within</th><th>Beyond</th><th>% in time</th><th>% beyond</th><th>Registered</th><th>Within</th><th>Beyond</th><th>% in time</th><th>% beyond</th></tr></thead>
+      <tbody id="log"></tbody>
+      <tfoot id="tot"></tfoot>
+    </table></div>
+    <div class="empty" id="logEmpty">Select a range and unit above to see its months.</div>
+  </div>
+</section>
+<p class="hint">Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.</p>
+</main>
+
+<div class="bar"><div class="in">
+  <div class="note" id="note">Fill all fields marked * to submit.</div>
+  <button type="button" class="ghost" id="clr">Clear</button>
+  <button type="button" class="sec" id="edit" disabled>Edit</button>
+  <button type="button" class="pri" id="sub">Submit</button>
+</div></div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box">
+  <h3 id="dlgT">Confirm submission</h3>
+  <div id="dlgSub" class="hint"></div>
+  <dl id="dlgDl"></dl>
+  <div class="acts"><button type="button" class="sec" id="dlgNo">Go back</button><button type="button" class="pri" id="dlgYes">Confirm &amp; submit</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const RANGES={
+ "Commissionerates":["Mumbai","Thane City","Navi Mumbai","Mira-Bhayandar Vasai-Virar","Pune City","Pimpri-Chinchwad","Nagpur City","Nashik City","Amravati City","Chhatrapati Sambhajinagar City","Solapur City"],
+ "Konkan Range":["Thane Rural","Palghar","Raigad","Ratnagiri","Sindhudurg"],
+ "Nashik Range":["Nashik Rural","Ahilyanagar","Dhule","Jalgaon","Nandurbar"],
+ "Kolhapur Range":["Kolhapur","Pune Rural","Sangli","Satara","Solapur Rural"],
+ "Chhatrapati Sambhajinagar Range":["Chhatrapati Sambhajinagar Rural","Jalna","Beed","Dharashiv"],
+ "Nanded Range":["Nanded","Latur","Parbhani","Hingoli"],
+ "Amravati Range":["Amravati Rural","Akola","Buldhana","Washim","Yavatmal"],
+ "Nagpur Range":["Nagpur Rural","Wardha","Bhandara","Gondia","Chandrapur","Gadchiroli"]
+};
+const $=id=>document.getElementById(id);
+const NUM=["aReg","aIn","aOut","bReg","bIn","bOut"];
+const KEY="disha-chargesheet-v1";
+let recs={};let editing=null;let mode="FY";
+try{recs=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){recs={}}
+Object.keys(recs).forEach(k=>{if(recs[k].sample)delete recs[k]});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now=new Date();
+const ym=(y,m)=>y+"-"+String(m).padStart(2,"0");
+const CUR=ym(now.getFullYear(),now.getMonth()+1);
+const prev=new Date(now.getFullYear(),now.getMonth()-1,1);
+$("range").insertAdjacentHTML("beforeend",Object.keys(RANGES).map(r=>`<option>${esc(r)}</option>`).join(""));
+$("month").max=CUR;$("month").value=ym(prev.getFullYear(),prev.getMonth()+1);
+const mName=v=>{if(!v)return"";const[y,m]=v.split("-");return new Date(+y,+m-1,1).toLocaleString("en-IN",{month:"short",year:"numeric"})};
+const val=id=>{const s=$(id).value.trim();if(s==="")return null;const n=Number(s);return Number.isFinite(n)?n:NaN};
+const pct=(a,b)=>(a==null||b==null||!b)?null:a/b*100;
+const fmt=p=>p==null?"—":p.toFixed(1)+"%";
+const key=()=>$("unit").value&&$("month").value?$("unit").value+"|"+$("month").value:"";
+
+function fillUnits(){
+  const r=$("range").value;
+  $("unit").innerHTML=r?`<option value="">Select unit</option>`+RANGES[r].map(u=>`<option>${esc(u)}</option>`).join(""):`<option value="">Select range first</option>`;
+  $("unit").disabled=!r;
+}
+
+function check(){
+  const v={};NUM.forEach(k=>v[k]=val(k));
+  const bad=new Set();const out={};
+  NUM.forEach(k=>{const x=v[k];if(x!=null&&(isNaN(x)||x<0||!Number.isInteger(x)))bad.add(k)});
+  let anyErr=false;
+  ["a","b"].forEach(p=>{
+    const e=[],w=[];const R=v[p+"Reg"],I=v[p+"In"],O=v[p+"Out"];
+    if([p+"Reg",p+"In",p+"Out"].some(k=>bad.has(k)))e.push("Enter whole numbers (0 or more) only.");
+    else{
+      if(I!=null&&R!=null&&I>R){e.push("Chargesheeted within time cannot be more than Registered cases.");bad.add(p+"In")}
+      if(O!=null&&R!=null&&O>R){e.push("Chargesheeted beyond time cannot be more than Registered cases.");bad.add(p+"Out")}
+      if(!e.length&&R!=null&&I!=null&&O!=null&&I+O>R){e.push(`Within (${I}) + Beyond (${O}) = ${I+O}, which is more than Registered cases (${R}).`);bad.add(p+"In");bad.add(p+"Out")}
+    }
+    const pi=bad.has(p+"In")||bad.has(p+"Reg")?null:pct(I,R);
+    const po=bad.has(p+"Out")||bad.has(p+"Reg")?null:pct(O,R);
+    out[p+"pi"]=pi;out[p+"po"]=po;
+    $(p+"InPct").textContent=fmt(pi);$(p+"InBar").style.width=Math.min(pi??0,100)+"%";
+    $(p+"OutPct").textContent=fmt(po);$(p+"OutBar").style.width=Math.min(po??0,100)+"%";
+    $(p+"Msg").innerHTML=e.map(m=>`<div class="msg e">${esc(m)}</div>`).join("")+w.map(m=>`<div class="msg w">${esc(m)}</div>`).join("");
+    if(e.length)anyErr=true;
+  });
+  NUM.forEach(k=>$(k).classList.toggle("err",bad.has(k)));
+  const filled=NUM.every(k=>v[k]!=null)&&$("range").value&&$("unit").value&&$("month").value;
+  return{v,...out,ok:filled&&!anyErr,filled,hasErr:anyErr};
+}
+function lock(on){
+  NUM.forEach(k=>$(k).disabled=on);
+  $("lockMsg").hidden=!on;
+  $("sub").disabled=on;$("clr").disabled=on;
+}
+function setStatus(){
+  const r=recs[key()];const s=$("st");
+  if(r&&$("sub").disabled){s.className="status ok";s.textContent="Submitted "+new Date(r.at).toLocaleDateString("en-IN")}
+  else if(r){s.className="status";s.textContent="Editing submitted month"}
+  else{s.className="status";s.textContent="Draft"}
+  $("edit").disabled=!(r&&$("sub").disabled);
+  $("sub").textContent=r?"Resubmit":"Submit";
+}
+function note(){
+  const c=check();
+  $("note").textContent=$("sub").disabled?"This month is submitted. Use Edit to change it.":c.hasErr?"Fix the red items before submitting.":c.filled?"All set. Review and Submit.":"Fill all fields marked * to submit.";
+}
+function load(){
+  const r=recs[key()];
+  if(r){NUM.forEach(k=>$(k).value=r[k]);lock(true);load.shown=true}
+  else if(editing!==key()){lock(false);if(load.shown){NUM.forEach(k=>$(k).value="");load.shown=false}}
+  setStatus();note();syncYear();render();
+}
+
+/* year view */
+function yearOf(m){const[y,mm]=m.split("-").map(Number);return mode==="FY"?(mm>=4?y:y-1):y}
+function fillYears(){
+  const last=now.getFullYear()-(mode==="FY"&&now.getMonth()<3?1:0);
+  const opts=[];for(let y=last;y>=2024;y--)opts.push(y);
+  const keep=$("yr").value;
+  $("yr").innerHTML=opts.map(y=>`<option value="${y}">${mode==="FY"?"FY "+y+"-"+String(y+1).slice(2):"CY "+y}</option>`).join("");
+  if(keep&&opts.includes(+keep))$("yr").value=keep;
+}
+function syncYear(){if($("month").value){const y=yearOf($("month").value);if([...$("yr").options].some(o=>+o.value===y))$("yr").value=y}}
+function setMode(m){
+  mode=m;$("tFY").classList.toggle("on",m==="FY");$("tCY").classList.toggle("on",m==="CY");
+  $("tFY").setAttribute("aria-pressed",m==="FY");$("tCY").setAttribute("aria-pressed",m==="CY");
+  fillYears();syncYear();render();
+}
+function render(){
+  const u=$("unit").value;
+  $("logSub").textContent=u?u+", "+$("range").value:"Select range and unit";
+  if(!u){$("log").innerHTML="";$("tot").innerHTML="";$("count").textContent="";$("logEmpty").style.display="block";return}
+  $("logEmpty").style.display="none";
+  const y=+$("yr").value;const months=[];
+  for(let i=0;i<12;i++){const d=mode==="FY"?new Date(y,3+i,1):new Date(y,i,1);months.push(ym(d.getFullYear(),d.getMonth()+1))}
+  let due=0,done=0;const S={aReg:0,aIn:0,aOut:0,bReg:0,bIn:0,bOut:0};
+  const sel=$("month").value;
+  $("log").innerHTML=months.map(m=>{
+    const r=recs[u+"|"+m];const notDue=m>=CUR;
+    if(!notDue)due++;
+    let st,act="";
+    if(r){done++;NUM.forEach(k=>S[k]+=r[k]);st=`<span class="pill s">Submitted</span>`;act=`<button type="button" class="sec" data-m="${m}">Open</button>`}
+    else if(notDue){st=`<span class="pill n">Not due</span>`}
+    else{st=`<span class="pill p">Pending</span>`;act=`<button type="button" class="pri" data-m="${m}">Fill</button>`}
+    const cells=r?[r.aReg,r.aIn,r.aOut,fmt(r.api),fmt(r.apo),r.bReg,r.bIn,r.bOut,fmt(r.bpi),fmt(r.bpo)].map(x=>`<td>${esc(x)}</td>`).join(""):`<td class="na" colspan="10" style="text-align:center">—</td>`;
+    return `<tr class="${m===sel?"cur":""}"><td>${esc(mName(m))}</td><td>${st}</td>${cells}<td>${act}</td></tr>`;
+  }).join("");
+  $("tot").innerHTML=done?`<tr><td>Year to date</td><td>${done} month${done>1?"s":""}</td>${[S.aReg,S.aIn,S.aOut,fmt(pct(S.aIn,S.aReg)),fmt(pct(S.aOut,S.aReg)),S.bReg,S.bIn,S.bOut,fmt(pct(S.bIn,S.bReg)),fmt(pct(S.bOut,S.bReg))].map(x=>`<td>${esc(x)}</td>`).join("")}<td></td></tr>`:"";
+  $("count").textContent=`${done} of ${due} due month${due===1?"":"s"} submitted`;
+}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2600)}
+
+const pick=e=>{const id=e.target.id;if(id==="range"){fillUnits();editing=null;load()}else if(id==="unit"||id==="month"){editing=null;load()}else note()};
+$("f").addEventListener("input",pick);
+$("f").addEventListener("change",e=>{if(e.target.id==="month"){editing=null;load()}});
+$("f").addEventListener("submit",e=>e.preventDefault());
+$("tFY").addEventListener("click",()=>setMode("FY"));
+$("tCY").addEventListener("click",()=>setMode("CY"));
+$("yr").addEventListener("change",render);
+
+$("sub").addEventListener("click",()=>{
+  const c=check();
+  if(!c.ok){
+    const miss=["range","unit","month",...NUM].find(k=>!$(k).value.trim()||$(k).classList.contains("err"));
+    if(miss&&!$(miss).disabled){$(miss).focus();$(miss).scrollIntoView({block:"center"})}
+    toast(c.hasErr?"Please fix the highlighted values.":"Please fill all required fields.");return;
+  }
+  const v=c.v;
+  $("dlgSub").textContent=$("range").value+" · "+$("unit").value+" · "+mName($("month").value);
+  $("dlgDl").innerHTML=[["60 Day registered cases",v.aReg],["60 Day within time",v.aIn],["60 Day beyond time",v.aOut],["60 Day % in time",fmt(c.api)],["60 Day % beyond time",fmt(c.apo)],["90 Day registered cases",v.bReg],["90 Day within time",v.bIn],["90 Day beyond time",v.bOut],["90 Day % in time",fmt(c.bpi)],["90 Day % beyond time",fmt(c.bpo)]].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+  $("dlg").classList.add("on");$("dlgYes").focus();
+});
+$("dlgNo").addEventListener("click",()=>$("dlg").classList.remove("on"));
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("dlg").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("on")});
+$("dlgYes").addEventListener("click",()=>{
+  const c=check();const k=key();const was=!!recs[k];
+  recs[k]={range:$("range").value,unit:$("unit").value,month:$("month").value,...c.v,api:c.api,apo:c.apo,bpi:c.bpi,bpo:c.bpo,at:Date.now()};
+  save();editing=null;$("dlg").classList.remove("on");
+  lock(true);load.shown=true;setStatus();note();render();toast(was?"Month updated.":"Month submitted.");
+});
+$("edit").addEventListener("click",()=>{editing=key();lock(false);$("edit").disabled=true;setStatus();note();$("aReg").focus()});
+$("lockEdit").addEventListener("click",()=>$("edit").click());
+$("clr").addEventListener("click",()=>{NUM.forEach(k=>$(k).value="");note()});
+$("log").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-m]");if(!b)return;
+  $("month").value=b.dataset.m;editing=null;load();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+save();fillYears();load();
+}
+</script>
+</body>
+</html>
