@@ -154,7 +154,7 @@ export default function Overview() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(null);
   const [selectedScoreKey, setSelectedScoreKey] = useState("disha");
-  const [mapDomain, setMapDomain] = useState("conviction");
+  const [mapDomain, setMapDomain] = useState("disha");
   const [comparison, setComparison] = useState("base_vs_latest");
   const [periodType, setPeriodType] = useState("half_yearly");
   const [base, setBase] = useState(null);

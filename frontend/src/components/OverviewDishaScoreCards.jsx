@@ -9,7 +9,7 @@ const CARD_META = {
   disha: {
     key: "disha",
     title: "Overall DISHA score",
-    mapDomain: null,
+    mapDomain: "disha",
     footer: () => "Average of the 4 domain scores",
   },
   conviction: {

@@ -7,15 +7,46 @@ import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, slug, MAP_LEGEND, mapCategoryColor } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
+import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import geo from "@/data/maharashtra-districts.json";
 import tahasils from "@/data/maharashtra-tahasils.json";
 
+/** Domains fetched for map coloring / side panel. */
 const DOMAIN_OPTIONS = [
   { key: "conviction", label: "Conviction" },
   { key: "timeliness", label: "60-90 Charge Sheet" },
   { key: "emergency112", label: "112" },
   { key: "hsp", label: "HSP" },
 ];
+
+/** Includes virtual Overall DISHA composite used by Overview score cards. */
+const MAP_DOMAIN_OPTIONS = [
+  { key: "disha", label: "Overall DISHA score" },
+  ...DOMAIN_OPTIONS,
+];
+
+/** Per-unit equal average of the four domain scores (same definition as Overview DISHA gauge). */
+function buildDishaRows(domainRows) {
+  const byUnit = {};
+  DOMAIN_OPTIONS.forEach((o) => {
+    (domainRows[o.key] || []).forEach((r) => {
+      if (!r?.unit) return;
+      if (!byUnit[r.unit]) byUnit[r.unit] = { unit: r.unit, scores: [] };
+      const v = r.overall_score;
+      if (v != null && !Number.isNaN(Number(v))) byUnit[r.unit].scores.push(Number(v));
+    });
+  });
+  return Object.values(byUnit).map(({ unit, scores }) => {
+    const overall_score = scores.length
+      ? scores.reduce((a, b) => a + b, 0) / scores.length
+      : null;
+    return {
+      unit,
+      overall_score,
+      category: performerFromScore(overall_score),
+    };
+  });
+}
 
 const DOMAIN_CARD_META = {
   conviction: { label: "Conviction", rateLabel: "Conviction rate" },
@@ -405,7 +436,7 @@ function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
 
 export default function MaharashtraMap({ overview, domain: domainProp }) {
   const api = useApi();
-  const [domainInternal, setDomainInternal] = useState(domainProp || "conviction");
+  const [domainInternal, setDomainInternal] = useState(domainProp || "disha");
   const domain = domainProp ?? domainInternal;
   const [domainRows, setDomainRows] = useState({});
   const [loading, setLoading] = useState(true);
@@ -416,7 +447,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
   // Domain is selected via Overview DISHA gauge cards.
   useEffect(() => {
     if (domainProp == null) return undefined;
-    if (!DOMAIN_OPTIONS.some((o) => o.key === domainProp)) return undefined;
+    if (!MAP_DOMAIN_OPTIONS.some((o) => o.key === domainProp)) return undefined;
     setDomainInternal(domainProp);
     return undefined;
   }, [domainProp]);
@@ -472,7 +503,10 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     return () => { cancelled = true; };
   }, [api, overview]);
 
-  const rows = domainRows[domain] || [];
+  const rows = useMemo(() => {
+    if (domain === "disha") return buildDishaRows(domainRows);
+    return domainRows[domain] || [];
+  }, [domain, domainRows]);
 
   const districtNames = useMemo(
     () => (geo.features || []).map((f) => f.properties.district),
@@ -592,10 +626,12 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     || stateSnapshots.find((d) => d.row?.scored_count)?.row?.scored_count
     || null;
 
-  const snap = overview?.[domain];
+  const snap = domain === "disha"
+    ? (DOMAIN_OPTIONS.map((o) => overview?.[o.key]).find(Boolean) || null)
+    : overview?.[domain];
   const unplaced = markers.total - markers.placed;
 
-  const domainLabel = DOMAIN_OPTIONS.find((o) => o.key === domain)?.label || domain;
+  const domainLabel = MAP_DOMAIN_OPTIONS.find((o) => o.key === domain)?.label || domain;
 
   return (
     <div className="space-y-4" data-testid="overview-map">
