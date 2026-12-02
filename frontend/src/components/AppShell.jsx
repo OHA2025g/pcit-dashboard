@@ -34,7 +34,6 @@ const FORMS_SECTION = {
   label: "Forms",
   icon: ClipboardList,
   items: [
-    { to: "/forms", label: "All forms", icon: ClipboardList, id: "nav-forms", end: true },
     { to: "/forms/conviction", label: "Conviction", icon: Scale, id: "nav-forms-conviction" },
     { to: "/forms/chargesheet", label: "60-90 Charge Sheet", title: "60-90 Days Charge Sheet", icon: Timer, id: "nav-forms-chargesheet" },
     { to: "/forms/cybercrime", label: "Cybercrime", icon: ShieldAlert, id: "nav-forms-cybercrime" },
@@ -199,7 +198,7 @@ export default function AppShell() {
                 aria-expanded={formsOpen}
                 onClick={() => {
                   if (!navExpanded) {
-                    navigate("/forms");
+                    navigate(formsItems[0]?.to || "/forms/conviction");
                     closeMobileNav();
                     return;
                   }

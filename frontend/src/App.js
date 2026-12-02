@@ -14,7 +14,6 @@ import AdminPage from "@/pages/admin/AdminPage";
 import TrendsPage from "@/pages/TrendsPage";
 import ReportsPage from "@/pages/ReportsPage";
 import ApprovalsPage from "@/pages/ApprovalsPage";
-import FormsPage from "@/pages/FormsPage";
 import ConvictionFormPage from "@/pages/forms/ConvictionFormPage";
 import CybercrimeFormPage from "@/pages/forms/CybercrimeFormPage";
 import ChargesheetFormPage from "@/pages/forms/ChargesheetFormPage";
@@ -59,7 +58,7 @@ function App() {
                 <Route path="trends" element={<TrendsPage />} />
                 <Route path="reports" element={<ReportsPage />} />
                 <Route path="approvals" element={<ApprovalsPage />} />
-                <Route path="forms" element={<FormsPage />} />
+                <Route path="forms" element={<Navigate to="/forms/conviction" replace />} />
                 <Route path="forms/conviction" element={<ConvictionFormPage />} />
                 <Route path="forms/cybercrime" element={<CybercrimeFormPage />} />
                 <Route path="forms/chargesheet" element={<ChargesheetFormPage />} />
