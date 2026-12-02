@@ -1,6 +1,58 @@
 import { Children } from "react";
 import { cn } from "@/lib/utils";
 
+/** Equal-weight field completion → 0–100. */
+export function fieldProgress(flags) {
+  if (!flags?.length) return 0;
+  const filled = flags.filter(Boolean).length;
+  return Math.round((filled / flags.length) * 100);
+}
+
+function CircleProgress({ value = 0, testId }) {
+  const pct = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  const size = 36;
+  const stroke = 3.5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - pct / 100);
+
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: size, height: size }}
+      title={`${pct}% complete`}
+      data-testid={testId}
+      aria-label={`${pct}% complete`}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="#e2e8f0"
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="#16a34a"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+          className="transition-[stroke-dashoffset] duration-300 ease-out"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center font-num text-[10px] font-bold text-brand-navy leading-none">
+        {pct}
+      </span>
+    </div>
+  );
+}
+
 /**
  * Locked stage-tab wizard for DISHA monthly forms.
  * Future stages (index > maxUnlockedIndex) are not selectable.
@@ -13,6 +65,7 @@ export default function FormStages({
   onSelect,
   statusLabel,
   statusOk = false,
+  progressPct = 0,
   children,
   note,
   actions,
@@ -67,19 +120,22 @@ export default function FormStages({
               );
             })}
           </div>
-          {statusLabel && (
-            <span
-              className={cn(
-                "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border shrink-0 self-start sm:self-auto",
-                statusOk
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                  : "bg-slate-50 text-slate-600 border-slate-200",
-              )}
-              data-testid={`${testId}-status`}
-            >
-              {statusLabel}
-            </span>
-          )}
+          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+            <CircleProgress value={progressPct} testId={`${testId}-progress`} />
+            {statusLabel && (
+              <span
+                className={cn(
+                  "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
+                  statusOk
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                    : "bg-slate-50 text-slate-600 border-slate-200",
+                )}
+                data-testid={`${testId}-status`}
+              >
+                {statusLabel}
+              </span>
+            )}
+          </div>
         </div>
 
         <div

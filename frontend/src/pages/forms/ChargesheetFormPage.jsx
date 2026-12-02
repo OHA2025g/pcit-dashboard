@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import FormStages from "@/components/forms/FormStages";
+import FormStages, { fieldProgress } from "@/components/forms/FormStages";
 import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import { useApi, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -231,6 +231,16 @@ export default function ChargesheetFormPage() {
     const scope = !!range && !!unit && !!month;
     return [scope, bandStageComplete("a", validation), bandStageComplete("b", validation)];
   }, [range, unit, month, validation]);
+
+  const progressPct = useMemo(
+    () => fieldProgress([
+      !!range,
+      !!unit,
+      !!month,
+      ...NUM_FIELDS.map((k) => validation.values[k] != null),
+    ]),
+    [range, unit, month, validation.values],
+  );
 
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
@@ -474,6 +484,7 @@ export default function ChargesheetFormPage() {
         onSelect={setStage}
         statusLabel={statusLabel}
         statusOk={!!(existing && locked)}
+        progressPct={progressPct}
         note={noteText}
         testId="chargesheet-form-stages"
         actions={(

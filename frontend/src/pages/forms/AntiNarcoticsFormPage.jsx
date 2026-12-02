@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages from "@/components/forms/FormStages";
+import FormStages, { fieldProgress } from "@/components/forms/FormStages";
 import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
@@ -144,6 +144,16 @@ export default function AntiNarcoticsFormPage() {
   const scopeComplete = useMemo(
     () => !!(range && unit && month),
     [range, unit, month],
+  );
+
+  const progressPct = useMemo(
+    () => fieldProgress([
+      !!range,
+      !!unit,
+      !!month,
+      ...NUM_FIELDS.map((k) => validation.values[k] != null),
+    ]),
+    [range, unit, month, validation.values],
   );
 
   const dataStageComplete = useMemo(
@@ -360,6 +370,7 @@ export default function AntiNarcoticsFormPage() {
         onSelect={setActiveStageIndex}
         statusLabel={statusLabel}
         statusOk={!!(existing && locked)}
+        progressPct={progressPct}
         testId="antinarcotics-form-stages"
         note={noteText}
         actions={(

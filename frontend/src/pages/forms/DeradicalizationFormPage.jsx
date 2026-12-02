@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages from "@/components/forms/FormStages";
+import FormStages, { fieldProgress } from "@/components/forms/FormStages";
 import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateDeradicalization, fmtPct, pct,
@@ -185,6 +185,19 @@ export default function DeradicalizationFormPage() {
   }, [existing, locked]);
 
   const scopeComplete = !!(range && unit && month);
+
+  const progressPct = useMemo(
+    () => fieldProgress([
+      !!range,
+      !!unit,
+      !!month,
+      validation.values.gReg != null,
+      validation.values.gAct != null,
+      !!mtg,
+      mtg === "No" || !!off,
+    ]),
+    [range, unit, month, validation.values, mtg, off],
+  );
 
   const natgridComplete = useMemo(() => {
     const { gReg, gAct } = validation.values;
@@ -424,6 +437,7 @@ export default function DeradicalizationFormPage() {
         onSelect={setStageIndex}
         statusLabel={statusLabel}
         statusOk={!!(existing && locked)}
+        progressPct={progressPct}
         note={noteText}
         testId="derad-form-stages"
         actions={(

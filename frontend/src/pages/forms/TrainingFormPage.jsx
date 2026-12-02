@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages from "@/components/forms/FormStages";
+import FormStages, { fieldProgress } from "@/components/forms/FormStages";
 import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateTraining, fmtPct, cum,
@@ -154,6 +154,16 @@ export default function TrainingFormPage() {
   }, [existing, locked]);
 
   const scopeComplete = !!(range && unit && month);
+
+  const progressPct = useMemo(
+    () => fieldProgress([
+      !!range,
+      !!unit,
+      !!month,
+      ...NUM_FIELDS.map((k) => validation.values[k] != null),
+    ]),
+    [range, unit, month, validation.values],
+  );
 
   const trainingComplete = useMemo(() => {
     const filled = TRAINING_FIELDS.every((k) => validation.values[k] != null);
@@ -381,6 +391,7 @@ export default function TrainingFormPage() {
         onSelect={setStageIndex}
         statusLabel={statusLabel}
         statusOk={!!(existing && locked)}
+        progressPct={progressPct}
         note={noteText}
         testId="training-form-stages"
         actions={(

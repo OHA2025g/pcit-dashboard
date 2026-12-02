@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages from "@/components/forms/FormStages";
+import FormStages, { fieldProgress } from "@/components/forms/FormStages";
 import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   FRAUD_TYPES, ROW_FIELDS, EMPTY_ROW, loadRecords, saveRecords, recordKey,
@@ -134,6 +134,15 @@ export default function CybercrimeFormPage() {
     () => !!(range && unit && month),
     [range, unit, month],
   );
+
+  const progressPct = useMemo(() => {
+    const flags = [!!range, !!unit, !!month];
+    rows.forEach((row) => {
+      flags.push(!!row.type);
+      ROW_FIELDS.forEach((f) => { flags.push(parseNum(row[f.key]) != null); });
+    });
+    return fieldProgress(flags);
+  }, [range, unit, month, rows]);
 
   const dataStageComplete = useMemo(() => {
     if (rows.length === 0) return false;
@@ -368,6 +377,7 @@ export default function CybercrimeFormPage() {
         onSelect={setActiveStageIndex}
         statusLabel={statusLabel}
         statusOk={!!(existing && locked)}
+        progressPct={progressPct}
         testId="cybercrime-form-stages"
         note={noteText}
         actions={(
