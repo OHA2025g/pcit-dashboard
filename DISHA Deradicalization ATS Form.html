@@ -116,6 +116,17 @@ td.na{color:var(--mute)}
 .choice input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:-3px}
 .choice input:disabled+span{opacity:.45;cursor:not-allowed}
 .q.off .ql,.q.off .hint{opacity:.5}
+.qrow{display:flex;gap:14px 18px;align-items:flex-end;flex-wrap:wrap}
+.qrow .seg{flex:none}
+.det{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;flex:1 1 360px}
+.nscore{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.nscore .calc{margin-top:0;min-height:46px;padding:6px 14px;grid-template-columns:auto minmax(0,1fr)}
+.nscore .v{grid-row:auto;font-size:26px;order:-1;text-align:left;min-width:0}
+.nscore .calc{column-gap:12px}
+.det.dim label{opacity:.5}
+.det.dim input{opacity:.55}
+.det input{min-height:46px}
+@media(max-width:600px){.det{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.four-calc{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.three-calc{grid-template-columns:minmax(0,1fr)!important}.two-calc,.four-calc{grid-template-columns:repeat(2,minmax(0,1fr))}.two-calc .calc{grid-template-columns:minmax(0,1fr)}}
 .lock{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1.5px solid var(--blue);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:15px}
@@ -171,14 +182,11 @@ td.na{color:var(--mute)}
   <section class="card">
     <h2>2. NATGRID <span>National Intelligence Grid users</span></h2>
     <div class="body">
-      <div class="grid nums">
-        <div><label for="gReg">NATGRID registered employees&nbsp;<i>*</i></label><input id="gReg" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-        <div><label for="gAct">NATGRID active employees&nbsp;<i>*</i></label><input id="gAct" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+      <div class="grid nscore">
+        <div><label for="gSdpo">No. of times portal used&nbsp;<i>*</i></label><input id="gSdpo" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div class="calc"><div class="k">NATGRID score</div><div class="v" id="gScore">—</div></div>
       </div>
-      <div class="grid two-calc one-calc">
-        <div class="calc"><div class="k">% Active</div><div class="v" id="gPct">—</div><div class="meter"><b id="gPctBar"></b></div></div>
-      </div>
-      <p class="hint fx">% Active = NATGRID active employees ÷ NATGRID registered employees × 100.</p>
+      <p class="hint fx">NATGRID score = No. of times portal used × 5.</p>
       <div class="msgs" id="gMsg"></div>
     </div>
   </section>
@@ -188,11 +196,23 @@ td.na{color:var(--mute)}
     <div class="body">
       <div class="q">
         <div class="ql" id="mtgL">Monthly meeting conducted?&nbsp;<i>*</i></div>
-        <div class="seg choice" role="radiogroup" id="mtg"><label><input type="radio" name="mtg" value="Yes"><span>Yes</span></label><label><input type="radio" name="mtg" value="No"><span>No</span></label></div>
+        <div class="qrow">
+          <div class="seg choice" role="radiogroup" id="mtg"><label><input type="radio" name="mtg" value="Yes"><span>Yes</span></label><label><input type="radio" name="mtg" value="No"><span>No</span></label></div>
+          <div class="det" id="mDet">
+            <div><label for="mDate">Date of meeting&nbsp;<i>*</i></label><input id="mDate" type="date"></div>
+            <div><label for="mCount">No. of attendees&nbsp;<i>*</i></label><input id="mCount" type="number" min="1" step="1" inputmode="numeric" placeholder="0"></div>
+          </div>
+        </div>
       </div>
       <div class="q" id="offQ">
         <div class="ql" id="offL">Senior officer attended (IG / SP / DSP)&nbsp;<i>*</i></div>
-        <div class="seg choice" role="radiogroup" id="off"><label><input type="radio" name="off" value="Yes"><span>Yes</span></label><label><input type="radio" name="off" value="No"><span>No</span></label></div>
+        <div class="qrow">
+          <div class="seg choice" role="radiogroup" id="off"><label><input type="radio" name="off" value="Yes"><span>Yes</span></label><label><input type="radio" name="off" value="No"><span>No</span></label></div>
+          <div class="det" id="oDet">
+            <div><label for="oName">Officer name&nbsp;<i>*</i></label><input id="oName" type="text" autocomplete="off" placeholder="Full name"></div>
+            <div><label for="oDesig">Designation&nbsp;<i>*</i></label><input id="oDesig" type="text" list="desigs" autocomplete="off" placeholder="e.g. SP"><datalist id="desigs"><option value="IG"><option value="DIG"><option value="SP"><option value="Addl. SP"><option value="DSP"><option value="SDPO"></datalist></div>
+          </div>
+        </div>
         <div class="hint" id="offHint">Did an IG, SP or DSP attend the meeting?</div>
       </div>
       <div class="msgs" id="mMsg"></div>
@@ -212,7 +232,7 @@ td.na{color:var(--mute)}
       <div class="count" id="count"></div>
     </div>
     <div class="scroll"><table>
-      <thead><tr><th>Month</th><th>Status</th><th>Registered</th><th>Active</th><th>% Active</th><th>Meeting</th><th>Senior officer</th><th></th></tr></thead>
+      <thead><tr><th>Month</th><th>Status</th><th>Portal used</th><th>NATGRID score</th><th>Meeting</th><th>Date</th><th>Attendees</th><th>Senior officer</th><th></th></tr></thead>
       <tbody id="log"></tbody>
       <tfoot id="tot"></tfoot>
     </table></div>
@@ -250,7 +270,9 @@ const RANGES={
  "Nagpur Range":["Nagpur Rural","Wardha","Bhandara","Gondia","Chandrapur","Gadchiroli"]
 };
 const $=id=>document.getElementById(id);
-const NUM=["gReg","gAct"];
+const NUM=["gSdpo"];
+const PTS=5; /* score per portal use */
+const DET=["mDate","mCount","oName","oDesig"];
 const radio=n=>document.querySelector(`input[name="${n}"]:checked`)?.value||"";
 const setRadio=(n,v)=>document.querySelectorAll(`input[name="${n}"]`).forEach(x=>x.checked=x.value===v);
 const BASIS="FY"; /* year used for cumulative figures: FY = Apr–Mar, CY = Jan–Dec */
@@ -283,26 +305,48 @@ function check(){
   const bad=new Set();const e=[],w=[];
   NUM.forEach(k=>{const x=v[k];if(x!=null&&(isNaN(x)||x<0||!Number.isInteger(x)))bad.add(k)});
   if(bad.size)e.push("Enter whole numbers (0 or more) only.");
-  const{gReg:G,gAct:A}=v;
-  if(!bad.size&&A!=null&&G!=null&&A>G){e.push("Active employees cannot be more than Registered employees.");bad.add("gAct")}
-  if(!bad.size&&G===0)w.push("No employees registered on NATGRID. % Active cannot be calculated.");
-  const p=bad.size?null:pct(A,G);
-  $("gPct").textContent=fmt(p);$("gPctBar").style.width=Math.min(p??0,100)+"%";
+  const P=v.gSdpo;
+  if(!bad.size&&P===0)w.push("Portal not used this month. The score will be 0.");
+  const p=bad.size||P==null?null:P*PTS;
+  $("gScore").textContent=p==null?"—":p;
   $("gMsg").innerHTML=e.map(x=>`<div class="msg e">${esc(x)}</div>`).join("")+w.map(x=>`<div class="msg w">${esc(x)}</div>`).join("");
   NUM.forEach(k=>$(k).classList.toggle("err",bad.has(k)));
-  const mtg=radio("mtg");const noMtg=mtg==="No";
+  const mtg=radio("mtg");const noMtg=mtg==="No";const me=[];
+  const locked=$("sub").disabled;
+  $("mDet").classList.toggle("dim",mtg!=="Yes");
+  const m=$("month").value;
+  const t=new Date();const td=ym(t.getFullYear(),t.getMonth()+1)+"-"+String(t.getDate()).padStart(2,"0");
+  if(m){$("mDate").min=m+"-01";$("mDate").max=td}else{$("mDate").removeAttribute("min");$("mDate").max=td}
+  let mDate="",mCount=null;
+  if(mtg==="Yes"){
+    mDate=$("mDate").value;const cs=$("mCount").value.trim();mCount=cs===""?null:Number(cs);
+    const badBefore=mDate&&m&&mDate<(m+"-01");
+    const badFuture=mDate&&mDate>td;
+    if(badBefore)me.push("Date of meeting cannot be before the selected month.");
+    if(badFuture)me.push("Date of meeting cannot be after today.");
+    const badD=badBefore||badFuture;
+    const badC=mCount!=null&&(!Number.isInteger(mCount)||mCount<1);
+    if(badC)me.push("No. of attendees must be a whole number, 1 or more.");
+    $("mDate").classList.toggle("err",!!badD);$("mCount").classList.toggle("err",!!badC);
+  }
   $("offQ").classList.toggle("off",noMtg);
   document.querySelectorAll('input[name="off"]').forEach(x=>x.disabled=noMtg||$("sub").disabled);
   if(noMtg)setRadio("off","");
   $("offHint").textContent=noMtg?"Not needed: no meeting was conducted this month.":"Did an IG, SP or DSP attend the meeting?";
   const off=noMtg?"N/A":radio("off");
-  $("mMsg").innerHTML=noMtg?`<div class="msg w">Monthly meeting not conducted. Please make sure this is correct.</div>`:"";
-  const filled=NUM.every(k=>v[k]!=null)&&mtg&&off&&$("range").value&&$("unit").value&&$("month").value;
-  return{v,p,mtg,off,ok:!!filled&&!e.length,filled:!!filled,hasErr:e.length>0};
+  $("oDet").classList.toggle("dim",off!=="Yes");
+  const oName=off==="Yes"?$("oName").value.trim():"",oDesig=off==="Yes"?$("oDesig").value.trim():"";
+  ["mDate","mCount"].forEach(k=>$(k).disabled=locked||mtg!=="Yes");["oName","oDesig"].forEach(k=>$(k).disabled=locked||off!=="Yes");
+  $("mMsg").innerHTML=me.map(x=>`<div class="msg e">${esc(x)}</div>`).join("")+(noMtg?`<div class="msg w">Monthly meeting not conducted. Please make sure this is correct.</div>`:"");
+  const detOk=(mtg!=="Yes"||(mDate&&mCount!=null))&&(off!=="Yes"||(oName&&oDesig));
+  const filled=NUM.every(k=>v[k]!=null)&&mtg&&off&&detOk&&$("range").value&&$("unit").value&&$("month").value;
+  const err=e.length+me.length>0;
+  return{v,p,mtg,off,mDate,mCount,oName,oDesig,ok:!!filled&&!err,filled:!!filled,hasErr:err};
 }
 function lock(on){
   NUM.forEach(k=>$(k).disabled=on);
   document.querySelectorAll('input[name="mtg"],input[name="off"]').forEach(x=>x.disabled=on);
+  DET.forEach(k=>$(k).disabled=on);
   $("lockMsg").hidden=!on;
   $("sub").disabled=on;$("clr").disabled=on;
 }
@@ -320,8 +364,8 @@ function note(){
 }
 function load(){
   const r=recs[key()];
-  if(r){NUM.forEach(k=>$(k).value=r[k]);setRadio("mtg",r.mtg);setRadio("off",r.off);lock(true);load.shown=true}
-  else if(editing!==key()){lock(false);if(load.shown){NUM.forEach(k=>$(k).value="");setRadio("mtg","");setRadio("off","");load.shown=false}}
+  if(r){NUM.forEach(k=>$(k).value=r[k]);setRadio("mtg",r.mtg);setRadio("off",r.off);$("mDate").value=r.mDate||"";$("mCount").value=r.mCount??"";$("oName").value=r.oName||"";$("oDesig").value=r.oDesig||"";lock(true);load.shown=true}
+  else if(editing!==key()){lock(false);if(load.shown){NUM.forEach(k=>$(k).value="");setRadio("mtg","");setRadio("off","");DET.forEach(k=>$(k).value="");load.shown=false}}
   setStatus();note();syncYear();render();
 }
 
@@ -347,20 +391,20 @@ function render(){
   $("logEmpty").style.display="none";
   const y=+$("yr").value;const months=[];
   for(let i=0;i<12;i++){const d=mode==="FY"?new Date(y,3+i,1):new Date(y,i,1);months.push(ym(d.getFullYear(),d.getMonth()+1))}
-  let due=0,done=0;let S={gReg:0,gAct:0},last=null,mt=0;
+  let due=0,done=0;let S={},last=null,mt=0,sd=0;
   const sel=$("month").value;
   $("log").innerHTML=months.map(m=>{
     const r=recs[u+"|"+m];const notDue=m>=CUR;
     if(!notDue)due++;
     let st,act="";
-    if(r){done++;last=m;if(r.mtg==="Yes")mt++;st=`<span class="pill s">Submitted</span>`;act=`<button type="button" class="sec" data-m="${m}">Open</button>`}
+    if(r){done++;last=m;if(r.mtg==="Yes")mt++;sd+=r.gSdpo||0;st=`<span class="pill s">Submitted</span>`;act=`<button type="button" class="sec" data-m="${m}">Open</button>`}
     else if(notDue){st=`<span class="pill n">Not due</span>`}
     else{st=`<span class="pill p">Pending</span>`;act=`<button type="button" class="pri" data-m="${m}">Fill</button>`}
-    const cells=r?[r.gReg,r.gAct,fmt(pct(r.gAct,r.gReg)),r.mtg,r.off].map(x=>`<td>${esc(x)}</td>`).join(""):`<td class="na" colspan="5" style="text-align:center">—</td>`;
+    const dd=d=>{if(!d)return"—";const[y,mo,da]=d.split("-");return da+"-"+mo+"-"+y};
+    const cells=r?[r.gSdpo??"—",(r.gSdpo??0)*PTS,r.mtg,r.mtg==="Yes"?dd(r.mDate):"—",r.mtg==="Yes"?r.mCount:"—",r.off==="Yes"?(r.oName+", "+r.oDesig):r.off].map(x=>`<td>${esc(x)}</td>`).join(""):`<td class="na" colspan="7" style="text-align:center">—</td>`;
     return `<tr class="${m===sel?"cur":""}"><td>${esc(mName(m))}</td><td>${st}</td>${cells}<td>${act}</td></tr>`;
   }).join("");
-  const L=last?recs[u+"|"+last]:null;
-  $("tot").innerHTML=done?`<tr><td>Latest</td><td>${done} month${done>1?"s":""}</td>${[L.gReg,L.gAct,fmt(pct(L.gAct,L.gReg)),mt+" of "+done+" held",""].map(x=>`<td>${esc(x)}</td>`).join("")}<td></td></tr>`:"";
+  $("tot").innerHTML=done?`<tr><td>Total</td><td>${done} month${done>1?"s":""}</td>${[sd,sd*PTS,mt+" of "+done+" held","","",""].map(x=>`<td>${esc(x)}</td>`).join("")}<td></td></tr>`:"";
   $("count").textContent=`${done} of ${due} due month${due===1?"":"s"} submitted`;
 }
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2600)}
@@ -378,13 +422,14 @@ $("sub").addEventListener("click",()=>{
   if(!c.ok){
     let miss=["range","unit","month",...NUM].find(k=>!$(k).value.trim()||$(k).classList.contains("err"));
     if(!miss&&!c.mtg)miss="mtg";else if(!miss&&!c.off)miss="off";
+    if(!miss)miss=DET.find(k=>!$(k).disabled&&(!$(k).value.trim()||$(k).classList.contains("err")));
     if(miss==="mtg"||miss==="off"){const q=$(miss);q.scrollIntoView({block:"center"});q.querySelector("input:not(:disabled)")?.focus();miss=null}
     if(miss&&!$(miss).disabled){$(miss).focus();$(miss).scrollIntoView({block:"center"})}
     toast(c.hasErr?"Please fix the highlighted values.":"Please fill all required fields.");return;
   }
   const v=c.v;
   $("dlgSub").textContent=$("range").value+" · "+$("unit").value+" · "+mName($("month").value);
-  $("dlgDl").innerHTML=[["NATGRID registered employees",v.gReg],["NATGRID active employees",v.gAct],["% Active",fmt(c.p)],["Monthly meeting conducted?",c.mtg],["Senior officer attended",c.off]].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+  $("dlgDl").innerHTML=[["No. of times portal used",v.gSdpo],["NATGRID score (× 5)",c.p],["Monthly meeting conducted?",c.mtg],...(c.mtg==="Yes"?[["Date of meeting",c.mDate.split("-").reverse().join("-")],["No. of attendees",c.mCount]]:[]),["Senior officer attended",c.off],...(c.off==="Yes"?[["Officer",c.oName+", "+c.oDesig]]:[])].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
   $("dlg").classList.add("on");$("dlgYes").focus();
 });
 $("dlgNo").addEventListener("click",()=>$("dlg").classList.remove("on"));
@@ -392,13 +437,13 @@ $("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("dlg").classList.
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("on")});
 $("dlgYes").addEventListener("click",()=>{
   const c=check();const k=key();const was=!!recs[k];
-  recs[k]={range:$("range").value,unit:$("unit").value,month:$("month").value,...c.v,mtg:c.mtg,off:c.off,at:Date.now()};
+  recs[k]={range:$("range").value,unit:$("unit").value,month:$("month").value,...c.v,mtg:c.mtg,off:c.off,mDate:c.mtg==="Yes"?c.mDate:"",mCount:c.mtg==="Yes"?c.mCount:null,oName:c.oName,oDesig:c.oDesig,at:Date.now()};
   save();editing=null;$("dlg").classList.remove("on");
   lock(true);load.shown=true;setStatus();note();render();toast(was?"Month updated.":"Month submitted.");
 });
-$("edit").addEventListener("click",()=>{editing=key();lock(false);$("edit").disabled=true;setStatus();note();$("gReg").focus()});
+$("edit").addEventListener("click",()=>{editing=key();lock(false);$("edit").disabled=true;setStatus();note();$("gSdpo").focus()});
 $("lockEdit").addEventListener("click",()=>$("edit").click());
-$("clr").addEventListener("click",()=>{NUM.forEach(k=>$(k).value="");setRadio("mtg","");setRadio("off","");note()});
+$("clr").addEventListener("click",()=>{NUM.forEach(k=>$(k).value="");setRadio("mtg","");setRadio("off","");DET.forEach(k=>$(k).value="");note()});
 $("log").addEventListener("click",e=>{
   const b=e.target.closest("button[data-m]");if(!b)return;
   $("month").value=b.dataset.m;editing=null;load();

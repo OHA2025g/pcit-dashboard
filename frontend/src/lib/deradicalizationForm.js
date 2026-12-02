@@ -1,10 +1,15 @@
 /** Helpers for DISHA Deradicalization ATS monthly entry form. */
 
-export const STORAGE_KEY = "pcit-deradicalization-ats-form-v1";
+export const STORAGE_KEY = "pcit-deradicalization-ats-form-v2";
 
-export const NUM_FIELDS = ["gReg", "gAct"];
+export const NUM_FIELDS = ["gSdpo"];
 
 export const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
+
+/** Points awarded per NATGRID portal use. */
+export const NATGRID_POINTS = 5;
+
+export const DESIGNATION_OPTIONS = ["IG", "DIG", "SP", "Addl. SP", "DSP", "SDPO"];
 
 export function parseNum(raw) {
   const s = String(raw ?? "").trim();
@@ -13,13 +18,15 @@ export function parseNum(raw) {
   return Number.isFinite(n) ? n : NaN;
 }
 
-export function pct(num, den) {
-  if (num == null || den == null || !den) return null;
-  return (num / den) * 100;
+export function fmtScore(score) {
+  return score == null ? "—" : String(score);
 }
 
-export function fmtPct(p) {
-  return p == null ? "—" : `${p.toFixed(1)}%`;
+export function fmtMeetingDate(iso) {
+  if (!iso) return "—";
+  const [y, mo, da] = String(iso).split("-");
+  if (!y || !mo || !da) return iso;
+  return `${da}-${mo}-${y}`;
 }
 
 export function loadRecords() {
@@ -44,15 +51,29 @@ export function recordKey(unit, month) {
 
 /**
  * Validate deradicalization ATS entry (same rules as DISHA Deradicalization ATS Form.html).
- * When meeting is No, senior officer is treated as N/A.
+ * When meeting is No, senior officer is treated as N/A and detail fields are ignored.
  */
-export function validateDeradicalization(values, { range, unit, month, mtg = "", off = "" }) {
+export function validateDeradicalization(
+  values,
+  {
+    range,
+    unit,
+    month,
+    mtg = "",
+    off = "",
+    mDate = "",
+    mCount = "",
+    oName = "",
+    oDesig = "",
+  },
+) {
   const v = {};
   NUM_FIELDS.forEach((k) => { v[k] = parseNum(values[k]); });
 
   const bad = new Set();
   const errors = [];
   const warnings = [];
+  const meetingErrors = [];
   const meetingWarnings = [];
 
   NUM_FIELDS.forEach((k) => {
@@ -61,42 +82,82 @@ export function validateDeradicalization(values, { range, unit, month, mtg = "",
   });
   if (bad.size) errors.push("Enter whole numbers (0 or more) only.");
 
-  const { gReg: G, gAct: A } = v;
-  if (!bad.size && A != null && G != null && A > G) {
-    errors.push("Active employees cannot be more than Registered employees.");
-    bad.add("gAct");
-  }
-  if (!bad.size && G === 0) {
-    warnings.push("No employees registered on NATGRID. % Active cannot be calculated.");
+  const P = v.gSdpo;
+  if (!bad.size && P === 0) {
+    warnings.push("Portal not used this month. The score will be 0.");
   }
 
-  const p = bad.size ? null : pct(A, G);
+  const p = bad.size || P == null ? null : P * NATGRID_POINTS;
 
   const noMtg = mtg === "No";
-  const resolvedOff = noMtg ? "N/A" : off;
+  let resolvedMDate = "";
+  let resolvedMCount = null;
+  let dateBad = false;
+  let countBad = false;
+
+  if (mtg === "Yes") {
+    resolvedMDate = String(mDate || "").trim();
+    const cs = String(mCount ?? "").trim();
+    resolvedMCount = cs === "" ? null : Number(cs);
+
+    const t = new Date();
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const monthStart = month && /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : "";
+
+    // Allow through today's date (not capped at month-end); still not before the selected month.
+    if (resolvedMDate && monthStart && resolvedMDate < monthStart) {
+      dateBad = true;
+      meetingErrors.push("Date of meeting cannot be before the selected month.");
+    } else if (resolvedMDate && resolvedMDate > today) {
+      dateBad = true;
+      meetingErrors.push("Date of meeting cannot be after today.");
+    }
+
+    countBad = resolvedMCount != null && (!Number.isInteger(resolvedMCount) || resolvedMCount < 1);
+    if (countBad) meetingErrors.push("No. of attendees must be a whole number, 1 or more.");
+  }
+
   if (noMtg) {
     meetingWarnings.push("Monthly meeting not conducted. Please make sure this is correct.");
   }
 
+  const resolvedOff = noMtg ? "N/A" : off;
+  const resolvedOName = resolvedOff === "Yes" ? String(oName || "").trim() : "";
+  const resolvedODesig = resolvedOff === "Yes" ? String(oDesig || "").trim() : "";
+
+  const detOk =
+    (mtg !== "Yes" || (resolvedMDate && resolvedMCount != null && !dateBad && !countBad))
+    && (resolvedOff !== "Yes" || (!!resolvedOName && !!resolvedODesig));
+
   const filled =
-    NUM_FIELDS.every((k) => v[k] != null) &&
-    !!mtg &&
-    !!resolvedOff &&
-    !!range &&
-    !!unit &&
-    !!month;
+    NUM_FIELDS.every((k) => v[k] != null)
+    && !!mtg
+    && !!resolvedOff
+    && detOk
+    && !!range
+    && !!unit
+    && !!month;
+
+  const hasErr = errors.length + meetingErrors.length > 0;
 
   return {
     values: v,
     p,
     mtg,
     off: resolvedOff,
+    mDate: resolvedMDate,
+    mCount: resolvedMCount,
+    oName: resolvedOName,
+    oDesig: resolvedODesig,
     errors,
     warnings,
+    meetingErrors,
     meetingWarnings,
     bad,
-    ok: filled && !errors.length,
+    dateBad,
+    countBad,
+    ok: filled && !hasErr,
     filled,
-    hasErr: errors.length > 0,
+    hasErr,
   };
 }
