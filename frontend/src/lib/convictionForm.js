@@ -48,14 +48,10 @@ export function ymFromDate(iso) {
   return iso.length >= 7 ? iso.slice(0, 7) : "";
 }
 
-/** Last day of the month, capped at today (for opening a month in the date picker). */
+/** YYYY-MM for the month picker (defaults to current month). */
 export function defaultDateForMonth(monthYm, d = new Date()) {
-  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) return todayIso(d);
-  const [y, mm] = monthYm.split("-").map(Number);
-  const last = new Date(y, mm, 0).getDate();
-  const monthEnd = `${monthYm}-${String(last).padStart(2, "0")}`;
-  const today = todayIso(d);
-  return monthEnd < today ? monthEnd : today;
+  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) return currentYm(d);
+  return monthYm;
 }
 
 export function monthLabel(value) {

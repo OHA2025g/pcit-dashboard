@@ -11,7 +11,7 @@ import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
-  todayIso, ymFromDate, defaultDateForMonth, dateLabel,
+  ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
   FORM_ID, NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateChargesheet, fmtPct,
@@ -274,7 +274,7 @@ export default function ChargesheetFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
-    setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
+    setEntryDate(ymFromDate(r?.date) || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
 
   const draftSnapshot = useMemo(
@@ -299,14 +299,14 @@ export default function ChargesheetFormPage() {
         setRange(d.range || "");
         setUnit(u);
         setMonth(ym);
-        setEntryDate(d.entryDate || "");
+        setEntryDate(ymFromDate(d.entryDate) || d.month || "");
         loadMonth(u, ym, recs);
         return;
       }
       setRange(d.range || "");
       setUnit(u);
       setMonth(ym);
-      setEntryDate(d.entryDate || "");
+      setEntryDate(ymFromDate(d.entryDate) || d.month || "");
       setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
       setLocked(false);
       setEditingKey(null);
@@ -333,10 +333,10 @@ export default function ChargesheetFormPage() {
   };
 
   const onDateChange = (v) => {
-    setEntryDate(v);
-    const ym = ymFromDate(v);
-    setMonth(ym);
-    loadMonth(unit, ym);
+    const ymVal = ymFromDate(v);
+    setEntryDate(ymVal);
+    setMonth(ymVal);
+    loadMonth(unit, ymVal);
   };
 
   const setNum = (id, value) => {
@@ -523,12 +523,12 @@ export default function ChargesheetFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Date" id="cs-date" hint="Select a date up to today. Data is saved for that month.">
+              <Field label="Month" id="cs-date" hint="Select month and year up to the current month.">
                 <Input
                   id="cs-date"
-                  type="date"
-                  max={todayIso()}
-                  value={entryDate}
+                  type="month"
+                  max={currentYm()}
+                  value={ymFromDate(entryDate) || month}
                   disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
@@ -698,7 +698,7 @@ export default function ChargesheetFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); setEntryDate(records[`${unit}|${m}`]?.date || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>

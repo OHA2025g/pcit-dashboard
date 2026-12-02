@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   FORM_ID, SAMPLE_RANGES, NUM_FIELDS, currentYm, previousYm, monthLabel, fmtPct, yearOf,
   monthsInYear, loadRecords, saveRecords, recordKey, validateConviction, rangesFromMeta,
-  todayIso, ymFromDate, defaultDateForMonth, dateLabel,
+  ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
@@ -200,7 +200,7 @@ export default function ConvictionFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
-    setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
+    setEntryDate(ymFromDate(r?.date) || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
 
   const draftSnapshot = useMemo(
@@ -225,14 +225,14 @@ export default function ConvictionFormPage() {
         setRange(d.range || "");
         setUnit(u);
         setMonth(ym);
-        setEntryDate(d.entryDate || "");
+        setEntryDate(ymFromDate(d.entryDate) || d.month || "");
         loadMonth(u, ym, recs);
         return;
       }
       setRange(d.range || "");
       setUnit(u);
       setMonth(ym);
-      setEntryDate(d.entryDate || "");
+      setEntryDate(ymFromDate(d.entryDate) || d.month || "");
       setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
       setLocked(false);
       setEditingKey(null);
@@ -259,10 +259,10 @@ export default function ConvictionFormPage() {
   };
 
   const onDateChange = (v) => {
-    setEntryDate(v);
-    const ym = ymFromDate(v);
-    setMonth(ym);
-    loadMonth(unit, ym);
+    const ymVal = ymFromDate(v);
+    setEntryDate(ymVal);
+    setMonth(ymVal);
+    loadMonth(unit, ymVal);
   };
 
   const setNum = (id, value) => {
@@ -447,12 +447,12 @@ export default function ConvictionFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Date" id="conv-date" hint="Select a date up to today. Data is saved for that month.">
+              <Field label="Month" id="conv-date" hint="Select month and year up to the current month.">
                 <Input
                   id="conv-date"
-                  type="date"
-                  max={todayIso()}
-                  value={entryDate}
+                  type="month"
+                  max={currentYm()}
+                  value={ymFromDate(entryDate) || month}
                   disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
@@ -660,7 +660,7 @@ export default function ConvictionFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); setEntryDate(records[`${unit}|${m}`]?.date || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
