@@ -342,7 +342,7 @@ export default function ConvictionFormPage() {
 
   return (
     <div
-      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 min-h-[calc(90vh-5rem)] pb-4"
+      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-4"
       data-testid="conviction-form-page"
     >
       <div className="bg-brand-chrome text-white rounded-sm px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
