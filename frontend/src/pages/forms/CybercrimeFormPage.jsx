@@ -391,7 +391,7 @@ export default function CybercrimeFormPage() {
           <ShieldAlert className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
-              Cybercrime
+              Cyber Crime
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
               Fill once a month for your unit. Enter range, unit, month, and cyber fraud figures on this page, then submit.

@@ -35,7 +35,7 @@ const FORMS_SECTION = {
   items: [
     { to: "/forms/conviction", label: "Conviction", icon: Scale, id: "nav-forms-conviction" },
     { to: "/forms/chargesheet", label: "60-90 Charge Sheet", title: "60-90 Days Charge Sheet", icon: Timer, id: "nav-forms-chargesheet" },
-    { to: "/forms/cybercrime", label: "Cybercrime", icon: ShieldAlert, id: "nav-forms-cybercrime" },
+    { to: "/forms/cybercrime", label: "Cyber Crime", icon: ShieldAlert, id: "nav-forms-cybercrime" },
     { to: "/forms/anti-narcotics", label: "Anti-Narcotics", icon: Pill, id: "nav-forms-anti-narcotics" },
     { to: "/forms/training", label: "Training", icon: GraduationCap, id: "nav-forms-training" },
     { to: "/forms/deradicalization", label: "Deradicalization ATS", title: "Deradicalization - ATS", icon: Shield, id: "nav-forms-deradicalization" },

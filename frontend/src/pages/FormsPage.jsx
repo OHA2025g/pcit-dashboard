@@ -18,7 +18,7 @@ const FORMS = [
   },
   {
     to: "/forms/cybercrime",
-    title: "Cybercrime",
+    title: "Cyber Crime",
     description: "Monthly cyber fraud cases by type — registered, detected, freeze and recovery amounts.",
     icon: ShieldAlert,
     testId: "forms-card-cybercrime",
