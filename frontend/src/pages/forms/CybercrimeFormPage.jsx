@@ -11,6 +11,7 @@ import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
   FRAUD_TYPES, ROW_FIELDS, EMPTY_ROW, loadRecords, saveRecords, recordKey,
@@ -71,6 +72,7 @@ export default function CybercrimeFormPage() {
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
   const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [rows, setRows] = useState(() => [EMPTY_ROW()]);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -174,6 +176,7 @@ export default function CybercrimeFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
+    setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
 
   useEffect(() => {
@@ -183,6 +186,8 @@ export default function CybercrimeFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
+    setMonth("");
+    setEntryDate("");
     setRows([EMPTY_ROW()]);
     setLocked(false);
     setEditingKey(null);
@@ -193,9 +198,11 @@ export default function CybercrimeFormPage() {
     loadMonth(v, month);
   };
 
-  const onMonthChange = (v) => {
-    setMonth(v);
-    loadMonth(unit, v);
+  const onDateChange = (v) => {
+    setEntryDate(v);
+    const ym = ymFromDate(v);
+    setMonth(ym);
+    loadMonth(unit, ym);
   };
 
   const updateRow = (id, patch) => {
@@ -239,6 +246,7 @@ export default function CybercrimeFormPage() {
         range,
         unit,
         month,
+        date: entryDate,
         rows: validation.rows,
         at: Date.now(),
       },
@@ -276,7 +284,7 @@ export default function CybercrimeFormPage() {
     const S = { reg: 0, det: 0, amt: 0, frz: 0, rec: 0 };
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m >= cur;
+      const notDue = m > cur;
       if (!notDue) due += 1;
       if (r?.rows) {
         done += 1;
@@ -380,14 +388,14 @@ export default function CybercrimeFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month / Year" id="cyber-month" hint="Pick the completed month for this submission.">
+              <Field label="Date" id="cyber-date" hint="Select a date up to today. Data is saved for that month.">
                 <Input
-                  id="cyber-month"
-                  type="month"
-                  max={maxMonth}
-                  value={month}
+                  id="cyber-date"
+                  type="date"
+                  max={todayIso()}
+                  value={entryDate}
                   disabled={locked}
-                  onChange={(e) => onMonthChange(e.target.value)}
+                  onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="cybercrime-form-month"
                 />
@@ -631,7 +639,7 @@ export default function CybercrimeFormPage() {
               <tbody>
                 {logMonths.map((m) => {
                   const r = records[`${unit}|${m}`];
-                  const notDue = m >= maxMonth;
+                  const notDue = m > maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
@@ -664,7 +672,7 @@ export default function CybercrimeFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); setEntryDate(records[`${unit}|${m}`]?.date || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -720,7 +728,7 @@ export default function CybercrimeFormPage() {
           <DialogHeader>
             <DialogTitle>Confirm submission</DialogTitle>
             <DialogDescription>
-              {range} · {unit} · {monthLabel(month)}
+              {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-72 overflow-y-auto">

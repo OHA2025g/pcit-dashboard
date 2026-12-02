@@ -11,6 +11,7 @@ import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
@@ -70,6 +71,7 @@ export default function AntiNarcoticsFormPage() {
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
   const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -179,6 +181,7 @@ export default function AntiNarcoticsFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
+    setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
 
   useEffect(() => {
@@ -188,6 +191,8 @@ export default function AntiNarcoticsFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
+    setMonth("");
+    setEntryDate("");
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
@@ -198,9 +203,11 @@ export default function AntiNarcoticsFormPage() {
     loadMonth(v, month);
   };
 
-  const onMonthChange = (v) => {
-    setMonth(v);
-    loadMonth(unit, v);
+  const onDateChange = (v) => {
+    setEntryDate(v);
+    const ym = ymFromDate(v);
+    setMonth(ym);
+    loadMonth(unit, ym);
   };
 
   const setNum = (id, value) => {
@@ -235,6 +242,7 @@ export default function AntiNarcoticsFormPage() {
         range,
         unit,
         month,
+        date: entryDate,
         ...values,
         pm,
         pu,
@@ -276,7 +284,7 @@ export default function AntiNarcoticsFormPage() {
     let mom = 0;
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m >= cur;
+      const notDue = m > cur;
       if (!notDue) due += 1;
       if (r) {
         done += 1;
@@ -380,14 +388,14 @@ export default function AntiNarcoticsFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month / Year" id="an-month" hint="Pick the completed month for this submission.">
+              <Field label="Date" id="an-date" hint="Select a date up to today. Data is saved for that month.">
                 <Input
-                  id="an-month"
-                  type="month"
-                  max={maxMonth}
-                  value={month}
+                  id="an-date"
+                  type="date"
+                  max={todayIso()}
+                  value={entryDate}
                   disabled={locked}
-                  onChange={(e) => onMonthChange(e.target.value)}
+                  onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="antinarcotics-form-month"
                 />
@@ -535,7 +543,7 @@ export default function AntiNarcoticsFormPage() {
               <tbody>
                 {logMonths.map((m) => {
                   const r = records[`${unit}|${m}`];
-                  const notDue = m >= maxMonth;
+                  const notDue = m > maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
@@ -563,7 +571,7 @@ export default function AntiNarcoticsFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); setEntryDate(records[`${unit}|${m}`]?.date || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -615,7 +623,7 @@ export default function AntiNarcoticsFormPage() {
           <DialogHeader>
             <DialogTitle>Confirm submission</DialogTitle>
             <DialogDescription>
-              {range} · {unit} · {monthLabel(month)}
+              {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

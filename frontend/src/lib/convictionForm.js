@@ -35,10 +35,43 @@ export function previousYm(d = new Date()) {
   return ym(p.getFullYear(), p.getMonth() + 1);
 }
 
+export function todayIso(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** YYYY-MM from a YYYY-MM or YYYY-MM-DD value. */
+export function ymFromDate(iso) {
+  if (!iso || typeof iso !== "string") return "";
+  return iso.length >= 7 ? iso.slice(0, 7) : "";
+}
+
+/** Last day of the month, capped at today (for opening a month in the date picker). */
+export function defaultDateForMonth(monthYm, d = new Date()) {
+  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) return todayIso(d);
+  const [y, mm] = monthYm.split("-").map(Number);
+  const last = new Date(y, mm, 0).getDate();
+  const monthEnd = `${monthYm}-${String(last).padStart(2, "0")}`;
+  const today = todayIso(d);
+  return monthEnd < today ? monthEnd : today;
+}
+
 export function monthLabel(value) {
   if (!value) return "";
   const [y, m] = value.split("-");
   return new Date(+y, +m - 1, 1).toLocaleString("en-IN", { month: "short", year: "numeric" });
+}
+
+/** Display label for YYYY-MM-DD (falls back to month label). */
+export function dateLabel(iso) {
+  if (!iso) return "";
+  if (/^\d{4}-\d{2}$/.test(iso)) return monthLabel(iso);
+  const [y, m, da] = iso.split("-");
+  if (!da) return monthLabel(iso);
+  return new Date(+y, +m - 1, +da).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export function parseNum(raw) {

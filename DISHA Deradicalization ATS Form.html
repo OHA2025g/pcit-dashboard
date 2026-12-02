@@ -172,8 +172,8 @@ td.na{color:var(--mute)}
         </select>
       </div>
       <div>
-        <label for="month">Month / Year <i>*</i></label>
-        <input id="month" type="month" required>
+        <label for="month">Date <i>*</i></label>
+        <input id="month" type="date" required>
       </div>
     </div>
     <p class="hint" style="padding:0 20px 14px;margin:0">Enter data for the completed month. Range and unit lists are a sample until the official list is added.</p>
@@ -285,14 +285,19 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const now=new Date();
 const ym=(y,m)=>y+"-"+String(m).padStart(2,"0");
 const CUR=ym(now.getFullYear(),now.getMonth()+1);
+const TODAY=ym(now.getFullYear(),now.getMonth()+1)+"-"+String(now.getDate()).padStart(2,"0");
+const ymFromDate=iso=>iso&&iso.length>=7?iso.slice(0,7):"";
+const monthYm=()=>ymFromDate($("month").value);
+const defaultDateForMonth=(monthYm)=>{if(!monthYm||!/^\d{4}-\d{2}$/.test(monthYm))return TODAY;const[y,mm]=monthYm.split("-").map(Number);const last=new Date(y,mm,0).getDate();const monthEnd=monthYm+"-"+String(last).padStart(2,"0");return monthEnd<TODAY?monthEnd:TODAY};
 const prev=new Date(now.getFullYear(),now.getMonth()-1,1);
 $("range").insertAdjacentHTML("beforeend",Object.keys(RANGES).map(r=>`<option>${esc(r)}</option>`).join(""));
-$("month").max=CUR;$("month").value=ym(prev.getFullYear(),prev.getMonth()+1);
+$("month").max=TODAY;$("month").value=defaultDateForMonth(ym(prev.getFullYear(),prev.getMonth()+1));
 const mName=v=>{if(!v)return"";const[y,m]=v.split("-");return new Date(+y,+m-1,1).toLocaleString("en-IN",{month:"short",year:"numeric"})};
+const dateLabel=iso=>{if(!iso)return"";if(/^\d{4}-\d{2}$/.test(iso))return mName(iso);const[y,m,da]=iso.split("-");return da?new Date(+y,+m-1,+da).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):mName(iso)};
 const val=id=>{const s=$(id).value.trim();if(s==="")return null;const n=Number(s);return Number.isFinite(n)?n:NaN};
 const pct=(a,b)=>(a==null||b==null||!b)?null:a/b*100;
 const fmt=p=>p==null?"—":p.toFixed(1)+"%";
-const key=()=>$("unit").value&&$("month").value?$("unit").value+"|"+$("month").value:"";
+const key=()=>$("unit").value&&monthYm()?$("unit").value+"|"+monthYm():"";
 
 function fillUnits(){
   const r=$("range").value;
@@ -314,14 +319,13 @@ function check(){
   const mtg=radio("mtg");const noMtg=mtg==="No";const me=[];
   const locked=$("sub").disabled;
   $("mDet").classList.toggle("dim",mtg!=="Yes");
-  const m=$("month").value;
-  const t=new Date();const td=ym(t.getFullYear(),t.getMonth()+1)+"-"+String(t.getDate()).padStart(2,"0");
-  if(m){$("mDate").min=m+"-01";$("mDate").max=td}else{$("mDate").removeAttribute("min");$("mDate").max=td}
+  const m=monthYm();
+  if(m){$("mDate").min=m+"-01";$("mDate").max=TODAY}else{$("mDate").removeAttribute("min");$("mDate").max=TODAY}
   let mDate="",mCount=null;
   if(mtg==="Yes"){
     mDate=$("mDate").value;const cs=$("mCount").value.trim();mCount=cs===""?null:Number(cs);
     const badBefore=mDate&&m&&mDate<(m+"-01");
-    const badFuture=mDate&&mDate>td;
+    const badFuture=mDate&&mDate>TODAY;
     if(badBefore)me.push("Date of meeting cannot be before the selected month.");
     if(badFuture)me.push("Date of meeting cannot be after today.");
     const badD=badBefore||badFuture;
@@ -364,7 +368,7 @@ function note(){
 }
 function load(){
   const r=recs[key()];
-  if(r){NUM.forEach(k=>$(k).value=r[k]);setRadio("mtg",r.mtg);setRadio("off",r.off);$("mDate").value=r.mDate||"";$("mCount").value=r.mCount??"";$("oName").value=r.oName||"";$("oDesig").value=r.oDesig||"";lock(true);load.shown=true}
+  if(r){$("month").value=r.date||defaultDateForMonth(r.month);NUM.forEach(k=>$(k).value=r[k]);setRadio("mtg",r.mtg);setRadio("off",r.off);$("mDate").value=r.mDate||"";$("mCount").value=r.mCount??"";$("oName").value=r.oName||"";$("oDesig").value=r.oDesig||"";lock(true);load.shown=true}
   else if(editing!==key()){lock(false);if(load.shown){NUM.forEach(k=>$(k).value="");setRadio("mtg","");setRadio("off","");DET.forEach(k=>$(k).value="");load.shown=false}}
   setStatus();note();syncYear();render();
 }
@@ -378,7 +382,7 @@ function fillYears(){
   $("yr").innerHTML=opts.map(y=>`<option value="${y}">${mode==="FY"?"FY "+y+"-"+String(y+1).slice(2):"CY "+y}</option>`).join("");
   if(keep&&opts.includes(+keep))$("yr").value=keep;
 }
-function syncYear(){if($("month").value){const y=yearOf($("month").value);if([...$("yr").options].some(o=>+o.value===y))$("yr").value=y}}
+function syncYear(){if(monthYm()){const y=yearOf(monthYm());if([...$("yr").options].some(o=>+o.value===y))$("yr").value=y}}
 function setMode(m){
   mode=m;$("tFY").classList.toggle("on",m==="FY");$("tCY").classList.toggle("on",m==="CY");
   $("tFY").setAttribute("aria-pressed",m==="FY");$("tCY").setAttribute("aria-pressed",m==="CY");
@@ -392,9 +396,9 @@ function render(){
   const y=+$("yr").value;const months=[];
   for(let i=0;i<12;i++){const d=mode==="FY"?new Date(y,3+i,1):new Date(y,i,1);months.push(ym(d.getFullYear(),d.getMonth()+1))}
   let due=0,done=0;let S={},last=null,mt=0,sd=0;
-  const sel=$("month").value;
+  const sel=monthYm();
   $("log").innerHTML=months.map(m=>{
-    const r=recs[u+"|"+m];const notDue=m>=CUR;
+    const r=recs[u+"|"+m];const notDue=m>CUR;
     if(!notDue)due++;
     let st,act="";
     if(r){done++;last=m;if(r.mtg==="Yes")mt++;sd+=r.gSdpo||0;st=`<span class="pill s">Submitted</span>`;act=`<button type="button" class="sec" data-m="${m}">Open</button>`}
@@ -428,7 +432,7 @@ $("sub").addEventListener("click",()=>{
     toast(c.hasErr?"Please fix the highlighted values.":"Please fill all required fields.");return;
   }
   const v=c.v;
-  $("dlgSub").textContent=$("range").value+" · "+$("unit").value+" · "+mName($("month").value);
+  $("dlgSub").textContent=$("range").value+" · "+$("unit").value+" · "+dateLabel($("month").value||monthYm());
   $("dlgDl").innerHTML=[["No. of times portal used",v.gSdpo],["NATGRID score (× 5)",c.p],["Monthly meeting conducted?",c.mtg],...(c.mtg==="Yes"?[["Date of meeting",c.mDate.split("-").reverse().join("-")],["No. of attendees",c.mCount]]:[]),["Senior officer attended",c.off],...(c.off==="Yes"?[["Officer",c.oName+", "+c.oDesig]]:[])].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
   $("dlg").classList.add("on");$("dlgYes").focus();
 });
@@ -437,7 +441,7 @@ $("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")$("dlg").classList.
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("on")});
 $("dlgYes").addEventListener("click",()=>{
   const c=check();const k=key();const was=!!recs[k];
-  recs[k]={range:$("range").value,unit:$("unit").value,month:$("month").value,...c.v,mtg:c.mtg,off:c.off,mDate:c.mtg==="Yes"?c.mDate:"",mCount:c.mtg==="Yes"?c.mCount:null,oName:c.oName,oDesig:c.oDesig,at:Date.now()};
+  recs[k]={range:$("range").value,unit:$("unit").value,month:monthYm(),date:$("month").value,...c.v,mtg:c.mtg,off:c.off,mDate:c.mtg==="Yes"?c.mDate:"",mCount:c.mtg==="Yes"?c.mCount:null,oName:c.oName,oDesig:c.oDesig,at:Date.now()};
   save();editing=null;$("dlg").classList.remove("on");
   lock(true);load.shown=true;setStatus();note();render();toast(was?"Month updated.":"Month submitted.");
 });
@@ -446,7 +450,8 @@ $("lockEdit").addEventListener("click",()=>$("edit").click());
 $("clr").addEventListener("click",()=>{NUM.forEach(k=>$(k).value="");setRadio("mtg","");setRadio("off","");DET.forEach(k=>$(k).value="");note()});
 $("log").addEventListener("click",e=>{
   const b=e.target.closest("button[data-m]");if(!b)return;
-  $("month").value=b.dataset.m;editing=null;load();
+  const m=b.dataset.m;const u=$("unit").value;
+  $("month").value=(u&&recs[u+"|"+m]?.date)||defaultDateForMonth(m);editing=null;load();
   window.scrollTo({top:0,behavior:"smooth"});
 });
 

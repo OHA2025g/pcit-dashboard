@@ -11,6 +11,7 @@ import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
   NUM_FIELDS, EMPTY_NUMS, NATGRID_POINTS, DESIGNATION_OPTIONS,
@@ -92,11 +93,6 @@ function fieldProgress(flags) {
   return Math.round((100 * done) / flags.length);
 }
 
-function todayIso() {
-  const t = new Date();
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-}
-
 /** Meeting date may run through today — not capped at the selected month's last day. */
 function meetingDateBounds(monthYm) {
   const today = todayIso();
@@ -117,6 +113,7 @@ export default function DeradicalizationFormPage() {
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
   const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [mtg, setMtg] = useState("");
   const [off, setOff] = useState("");
@@ -254,6 +251,7 @@ export default function DeradicalizationFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
+    setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
 
   useEffect(() => {
@@ -263,6 +261,8 @@ export default function DeradicalizationFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
+    setMonth("");
+    setEntryDate("");
     setNums(EMPTY_NUMS);
     setMtg("");
     setOff("");
@@ -279,9 +279,11 @@ export default function DeradicalizationFormPage() {
     loadMonth(v, month);
   };
 
-  const onMonthChange = (v) => {
-    setMonth(v);
-    loadMonth(unit, v);
+  const onDateChange = (v) => {
+    setEntryDate(v);
+    const ym = ymFromDate(v);
+    setMonth(ym);
+    loadMonth(unit, ym);
   };
 
   const setNum = (id, value) => {
@@ -343,6 +345,7 @@ export default function DeradicalizationFormPage() {
         range,
         unit,
         month,
+        date: entryDate,
         ...values,
         mtg: m,
         off: o,
@@ -511,14 +514,14 @@ export default function DeradicalizationFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month / Year" id="dr-month" hint="Enter data for the completed month.">
+              <Field label="Date" id="dr-date" hint="Select a date up to today. Data is saved for that month.">
                 <Input
-                  id="dr-month"
-                  type="month"
-                  max={maxMonth}
-                  value={month}
+                  id="dr-date"
+                  type="date"
+                  max={todayIso()}
+                  value={entryDate}
                   disabled={locked}
-                  onChange={(e) => onMonthChange(e.target.value)}
+                  onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="derad-form-month"
                 />
@@ -793,7 +796,7 @@ export default function DeradicalizationFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); setEntryDate(records[`${unit}|${m}`]?.date || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -846,7 +849,7 @@ export default function DeradicalizationFormPage() {
           <DialogHeader>
             <DialogTitle>Confirm submission</DialogTitle>
             <DialogDescription>
-              {range} · {unit} · {monthLabel(month)}
+              {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
