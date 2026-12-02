@@ -12,16 +12,9 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages, { fieldProgress } from "@/components/forms/FormStages";
-import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
 } from "@/lib/antinarcoticsForm";
-
-const STAGES = [
-  { id: "scope", label: "Scope" },
-  { id: "ncord", label: "NCORD meetings" },
-];
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -60,6 +53,12 @@ const StatBox = ({ label, value }) => (
   </div>
 );
 
+function fieldProgress(flags) {
+  if (!flags.length) return 0;
+  const done = flags.filter(Boolean).length;
+  return Math.round((100 * done) / flags.length);
+}
+
 export default function AntiNarcoticsFormPage() {
   const api = useApi();
   const { me } = useMe();
@@ -78,8 +77,6 @@ export default function AntiNarcoticsFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [activeStageIndex, setActiveStageIndex] = useState(0);
-  const [maxUnlockedIndex, setMaxUnlockedIndex] = useState(0);
 
   const maxMonth = currentYm();
 
@@ -143,11 +140,6 @@ export default function AntiNarcoticsFormPage() {
     return "Draft";
   }, [existing, locked]);
 
-  const scopeComplete = useMemo(
-    () => !!(range && unit && month),
-    [range, unit, month],
-  );
-
   const progressPct = useMemo(
     () => fieldProgress([
       !!range,
@@ -158,31 +150,12 @@ export default function AntiNarcoticsFormPage() {
     [range, unit, month, validation.values],
   );
 
-  const dataStageComplete = useMemo(
-    () => NUM_FIELDS.every((k) => validation.values[k] != null) && validation.errors.length === 0,
-    [validation.values, validation.errors],
-  );
-
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (activeStageIndex === 0) {
-      if (scopeComplete) return "Moving to the next stage…";
-      return "Select range, unit and month to move to the next stage.";
-    }
-    if (validation.errors.length) return "Fix the red items before submitting.";
-    if (dataStageComplete) return "All set. Review and Submit.";
+    if (validation.hasErr) return "Fix the red items before submitting.";
+    if (validation.ok) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
-  }, [locked, activeStageIndex, scopeComplete, validation.errors, dataStageComplete]);
-
-  useAutoAdvanceStage({
-    stage: activeStageIndex,
-    maxUnlocked: maxUnlockedIndex,
-    lastStage: STAGES.length - 1,
-    complete: activeStageIndex === 0 ? scopeComplete : false,
-    locked,
-    setStage: setActiveStageIndex,
-    setMaxUnlocked: setMaxUnlockedIndex,
-  });
+  }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -201,14 +174,10 @@ export default function AntiNarcoticsFormPage() {
       setNums(next);
       setLocked(true);
       setEditingKey(null);
-      setMaxUnlockedIndex(STAGES.length - 1);
-      setActiveStageIndex(0);
     } else {
       setNums(EMPTY_NUMS);
       setLocked(false);
       setEditingKey(null);
-      setMaxUnlockedIndex(0);
-      setActiveStageIndex(0);
     }
   }, [records]);
 
@@ -222,8 +191,6 @@ export default function AntiNarcoticsFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
-    setMaxUnlockedIndex(0);
-    setActiveStageIndex(0);
   };
 
   const onUnitChange = (v) => {
@@ -248,24 +215,6 @@ export default function AntiNarcoticsFormPage() {
   const onEdit = () => {
     setEditingKey(recKey);
     setLocked(false);
-  };
-
-  const onContinue = () => {
-    if (activeStageIndex === 0) {
-      if (!scopeComplete) {
-        toast.error("Select range, unit and month to continue.");
-        return;
-      }
-      setMaxUnlockedIndex((m) => Math.max(m, 1));
-      setActiveStageIndex(1);
-      return;
-    }
-    if (locked) return;
-    onSubmitClick();
-  };
-
-  const onBack = () => {
-    if (activeStageIndex > 0) setActiveStageIndex(activeStageIndex - 1);
   };
 
   const onSubmitClick = () => {
@@ -360,153 +309,166 @@ export default function AntiNarcoticsFormPage() {
               Anti-Narcotics
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit.
-              You can Edit a submitted month later.
+              Fill once a month for your unit. Enter range, unit, month, and NCORD meeting figures on this page, then submit.
             </p>
           </div>
         </div>
       </div>
 
       {locked && (
-        <div className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60">
+        <div
+          className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60"
+          data-testid="antinarcotics-form-lock"
+        >
           <p className="text-sm text-amber-950">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit}>
+          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="antinarcotics-form-lock-edit">
             Edit
           </Button>
         </div>
       )}
 
-      <FormStages
-        stages={STAGES}
-        activeIndex={activeStageIndex}
-        maxUnlockedIndex={maxUnlockedIndex}
-        onSelect={setActiveStageIndex}
-        statusLabel={statusLabel}
-        statusOk={!!(existing && locked)}
-        progressPct={progressPct}
-        testId="antinarcotics-form-stages"
-        note={noteText}
-        actions={(
-          <>
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
+      <div className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-body">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                existing && locked
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                  : "bg-slate-50 text-slate-600 border-slate-200",
+              )}
+              data-testid="antinarcotics-form-status"
             >
-              Edit
-            </Button>
-            {activeStageIndex > 0 && (
-              <Button type="button" variant="outline" className="rounded-sm h-9" onClick={onBack}>
-                Back
-              </Button>
-            )}
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked && activeStageIndex === STAGES.length - 1}
-              onClick={onContinue}
-              data-testid="antinarcotics-form-submit"
-            >
-              {activeStageIndex < STAGES.length - 1
-                ? "Continue"
-                : (existing ? "Resubmit" : "Submit")}
-            </Button>
-          </>
-        )}
-      >
-        <div data-testid="antinarcotics-form-section-scope" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Range" id="an-range">
-            <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-range">
-                <SelectValue placeholder="Select range" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {rangeOptions.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Unit" id="an-unit">
-            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-unit">
-                <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {unitOptions.map((u) => (
-                  <SelectItem key={u} value={u}>{u}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Month / Year" id="an-month" hint="Select the completed month to continue.">
-            <Input
-              id="an-month"
-              type="month"
-              max={maxMonth}
-              value={month}
-              disabled={locked}
-              onChange={(e) => onMonthChange(e.target.value)}
-              className="h-9 rounded-sm"
-              data-testid="antinarcotics-form-month"
-            />
-          </Field>
-          {usingSample && (
-            <p className="sm:col-span-3 text-[11px] text-slate-500">
-              Range and unit lists are a sample until the official list is linked.
-            </p>
-          )}
+              {statusLabel}
+            </span>
+            <span className="text-[11px] text-slate-500" data-testid="antinarcotics-form-progress">
+              {progressPct}% complete
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="antinarcotics-form-note">
+            {noteText}
+          </p>
         </div>
 
-        <div data-testid="antinarcotics-form-section-ncord">
-          <p className="text-[11px] text-slate-500 mb-3">National Narcotics Coordination</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="No. of meetings conducted" id="nMeet">
-              <NumInput
-                id="nMeet"
-                value={nums.nMeet}
-                onChange={(v) => setNum("nMeet", v)}
-                disabled={locked}
-                error={validation.bad.has("nMeet")}
-                testId="antinarcotics-nMeet"
-              />
-            </Field>
-            <Field label="No. of MOM uploaded within 3 days (timely)" id="nMom">
-              <NumInput
-                id="nMom"
-                value={nums.nMom}
-                onChange={(v) => setNum("nMom", v)}
-                disabled={locked}
-                error={validation.bad.has("nMom")}
-                testId="antinarcotics-nMom"
-              />
-            </Field>
-          </div>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <StatBox label="Meetings points" value={validation.pm} />
-            <StatBox label="Timely MOM points" value={validation.pu} />
-            <StatBox label="Total score" value={validation.pt} />
-          </div>
-          <p className="mt-2 text-[11px] text-slate-500">
-            Total score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
-          </p>
-          <div className="mt-2 space-y-1">
-            {validation.errors.map((m) => (
-              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
-            {validation.warnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
-          </div>
+        <div className="p-3 md:p-4 space-y-5">
+          <section data-testid="antinarcotics-form-section-scope">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Range" id="an-range">
+                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-range">
+                    <SelectValue placeholder="Select range" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {rangeOptions.map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Unit" id="an-unit">
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-unit">
+                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u} value={u}>{u}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Month / Year" id="an-month" hint="Pick the completed month for this submission.">
+                <Input
+                  id="an-month"
+                  type="month"
+                  max={maxMonth}
+                  value={month}
+                  disabled={locked}
+                  onChange={(e) => onMonthChange(e.target.value)}
+                  className="h-9 rounded-sm"
+                  data-testid="antinarcotics-form-month"
+                />
+              </Field>
+            </div>
+            {usingSample && (
+              <p className="mt-3 text-[11px] text-slate-500">
+                Range and unit lists are a sample until the official list is linked.
+              </p>
+            )}
+          </section>
+
+          <section data-testid="antinarcotics-form-section-ncord">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">NCORD meetings</h2>
+            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">National Narcotics Coordination</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="No. of meetings conducted" id="nMeet">
+                <NumInput
+                  id="nMeet"
+                  value={nums.nMeet}
+                  onChange={(v) => setNum("nMeet", v)}
+                  disabled={locked}
+                  error={validation.bad.has("nMeet")}
+                  testId="antinarcotics-nMeet"
+                />
+              </Field>
+              <Field label="No. of MOM uploaded within 3 days (timely)" id="nMom">
+                <NumInput
+                  id="nMom"
+                  value={nums.nMom}
+                  onChange={(v) => setNum("nMom", v)}
+                  disabled={locked}
+                  error={validation.bad.has("nMom")}
+                  testId="antinarcotics-nMom"
+                />
+              </Field>
+            </div>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <StatBox label="Meetings points" value={validation.pm} />
+              <StatBox label="Timely MOM points" value={validation.pu} />
+              <StatBox label="Total score" value={validation.pt} />
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">
+              Total score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
+            </p>
+            <div className="mt-2 space-y-1" data-testid="antinarcotics-form-ncord-msg">
+              {validation.errors.map((m) => (
+                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+              {validation.warnings.map((m) => (
+                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+            </div>
+          </section>
         </div>
-      </FormStages>
+
+        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="antinarcotics-form-clear">
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="antinarcotics-form-edit"
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="antinarcotics-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
+        </div>
+      </div>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -649,7 +611,7 @@ export default function AntiNarcoticsFormPage() {
       </p>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="rounded-sm sm:max-w-md">
+        <DialogContent className="rounded-sm sm:max-w-md" data-testid="antinarcotics-form-confirm">
           <DialogHeader>
             <DialogTitle>Confirm submission</DialogTitle>
             <DialogDescription>
@@ -674,7 +636,7 @@ export default function AntiNarcoticsFormPage() {
             <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit}>
+            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="antinarcotics-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>

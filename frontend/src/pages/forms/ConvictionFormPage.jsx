@@ -7,8 +7,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import FormStages, { fieldProgress } from "@/components/forms/FormStages";
-import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -19,11 +17,6 @@ import {
 const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
 const JMFC_FIELDS = ["jTrial", "jFined", "jUnfined", "jConv"];
 const SESSIONS_FIELDS = ["sTrial", "sConv"];
-const STAGES = [
-  { id: "scope", label: "Scope" },
-  { id: "jmfc", label: "JMFC" },
-  { id: "sessions", label: "Sessions" },
-];
 
 const Field = ({ label, id, children, hint }) => (
   <div className="min-w-0">
@@ -73,8 +66,10 @@ const RateCard = ({ title, formula, pct, barClass }) => (
   </div>
 );
 
-function fieldsReady(keys, values, bad) {
-  return keys.every((k) => values[k] != null) && !keys.some((k) => bad.has(k));
+function fieldProgress(flags) {
+  if (!flags.length) return 0;
+  const done = flags.filter(Boolean).length;
+  return Math.round((100 * done) / flags.length);
 }
 
 export default function ConvictionFormPage() {
@@ -95,11 +90,8 @@ export default function ConvictionFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [stage, setStage] = useState(0);
-  const [maxUnlocked, setMaxUnlocked] = useState(0);
 
   const maxMonth = currentYm();
-  const lastStage = STAGES.length - 1;
 
   useEffect(() => {
     let cancelled = false;
@@ -147,13 +139,6 @@ export default function ConvictionFormPage() {
     return "Draft";
   }, [existing, locked]);
 
-  const stageComplete = useMemo(() => {
-    const scope = !!range && !!unit && !!month;
-    const jmfc = fieldsReady(JMFC_FIELDS, validation.values, validation.bad);
-    const sessions = fieldsReady(SESSIONS_FIELDS, validation.values, validation.bad);
-    return [scope, jmfc, sessions];
-  }, [range, unit, month, validation]);
-
   const progressPct = useMemo(
     () => fieldProgress([
       !!range,
@@ -167,28 +152,10 @@ export default function ConvictionFormPage() {
 
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (stage < lastStage) {
-      if (!stageComplete[stage]) {
-        return stage === 0
-          ? "Select range, unit and month to move to the next stage."
-          : "Fill all fields marked * to move to the next stage.";
-      }
-      return "Moving to the next stage…";
-    }
     if (validation.hasErr) return "Fix the red items before submitting.";
-    if (validation.filled) return "All set. Review and Submit.";
+    if (validation.ok) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
-  }, [locked, stage, lastStage, stageComplete, validation.hasErr, validation.filled]);
-
-  useAutoAdvanceStage({
-    stage,
-    maxUnlocked,
-    lastStage,
-    complete: !!stageComplete[stage],
-    locked,
-    setStage,
-    setMaxUnlocked,
-  });
+  }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -197,16 +164,6 @@ export default function ConvictionFormPage() {
     for (let y = last; y >= 2024; y -= 1) opts.push(y);
     return opts;
   }, [yearMode]);
-
-  const resetDraftStages = () => {
-    setStage(0);
-    setMaxUnlocked(0);
-  };
-
-  const unlockAllStages = () => {
-    setStage(0);
-    setMaxUnlocked(lastStage);
-  };
 
   const loadMonth = useCallback((nextUnit, nextMonth, recs = records) => {
     const k = recordKey(nextUnit, nextMonth);
@@ -217,14 +174,10 @@ export default function ConvictionFormPage() {
       setNums(next);
       setLocked(true);
       setEditingKey(null);
-      setStage(0);
-      setMaxUnlocked(STAGES.length - 1);
     } else {
       setNums(EMPTY_NUMS);
       setLocked(false);
       setEditingKey(null);
-      setStage(0);
-      setMaxUnlocked(0);
     }
   }, [records]);
 
@@ -238,7 +191,6 @@ export default function ConvictionFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
-    resetDraftStages();
   };
 
   const onUnitChange = (v) => {
@@ -257,48 +209,12 @@ export default function ConvictionFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    if (stage === 0) return;
-    if (stage === 1) {
-      setNums((prev) => {
-        const next = { ...prev };
-        JMFC_FIELDS.forEach((f) => { next[f] = ""; });
-        return next;
-      });
-      return;
-    }
-    setNums((prev) => {
-      const next = { ...prev };
-      SESSIONS_FIELDS.forEach((f) => { next[f] = ""; });
-      return next;
-    });
+    setNums(EMPTY_NUMS);
   };
 
   const onEdit = () => {
     setEditingKey(recKey);
     setLocked(false);
-  };
-
-  const onBack = () => {
-    if (stage > 0) setStage(stage - 1);
-  };
-
-  const onContinue = () => {
-    if (locked) return;
-    if (!stageComplete[stage]) {
-      if (stage === 0) {
-        toast.error("Please select range, unit and month.");
-      } else if (stage === 1) {
-        toast.error(
-          JMFC_FIELDS.some((k) => validation.bad.has(k))
-            ? "Please fix the highlighted JMFC values."
-            : "Please fill all JMFC fields.",
-        );
-      }
-      return;
-    }
-    const next = stage + 1;
-    setMaxUnlocked((m) => Math.max(m, next));
-    setStage(next);
   };
 
   const onSubmitClick = () => {
@@ -330,7 +246,6 @@ export default function ConvictionFormPage() {
     setConfirmOpen(false);
     setEditingKey(null);
     setLocked(true);
-    unlockAllStages();
     toast.success(was ? "Month updated." : "Month submitted.");
   };
 
@@ -391,7 +306,7 @@ export default function ConvictionFormPage() {
               Conviction
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Complete each stage to unlock the next. You can go back to review earlier stages.
+              Fill once a month for your unit. Enter range, unit, month, JMFC and Sessions figures on this page, then submit.
             </p>
           </div>
         </div>
@@ -411,62 +326,31 @@ export default function ConvictionFormPage() {
         </div>
       )}
 
-      <FormStages
-        stages={STAGES}
-        activeIndex={stage}
-        maxUnlockedIndex={maxUnlocked}
-        onSelect={setStage}
-        statusLabel={statusLabel}
-        statusOk={!!(existing && locked)}
-        progressPct={progressPct}
-        note={noteText}
-        testId="conviction-form-stages"
-        actions={(
-          <>
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked || stage === 0} onClick={onClear} data-testid="conviction-form-clear">
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
-              data-testid="conviction-form-edit"
+      <div className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-body">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                existing && locked
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                  : "bg-slate-50 text-slate-600 border-slate-200",
+              )}
+              data-testid="conviction-form-status"
             >
-              Edit
-            </Button>
-            {stage > 0 && (
-              <Button type="button" variant="outline" className="rounded-sm h-9" onClick={onBack} data-testid="conviction-form-back">
-                Back
-              </Button>
-            )}
-            {stage < lastStage ? (
-              <Button
-                type="button"
-                className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-                disabled={locked}
-                onClick={onContinue}
-                data-testid="conviction-form-continue"
-              >
-                Continue
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-                disabled={locked}
-                onClick={onSubmitClick}
-                data-testid="conviction-form-submit"
-              >
-                {existing ? "Resubmit" : "Submit"}
-              </Button>
-            )}
-          </>
-        )}
-      >
-        {[
-          <div key="scope" data-testid="conviction-form-section-scope">
+              {statusLabel}
+            </span>
+            <span className="text-[11px] text-slate-500" data-testid="conviction-form-progress">
+              {progressPct}% complete
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="conviction-form-note">
+            {noteText}
+          </p>
+        </div>
+
+        <div className="p-3 md:p-4 space-y-5">
+          <section data-testid="conviction-form-section-scope">
             <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="conv-range">
@@ -493,7 +377,7 @@ export default function ConvictionFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month / Year" id="conv-month" hint="Select the completed month to continue.">
+              <Field label="Month / Year" id="conv-month" hint="Pick the completed month for this submission.">
                 <Input
                   id="conv-month"
                   type="month"
@@ -511,9 +395,9 @@ export default function ConvictionFormPage() {
                 Range and unit lists are a sample until the official conviction dataset is linked.
               </p>
             )}
-          </div>,
+          </section>
 
-          <div key="jmfc" data-testid="conviction-form-section-jmfc">
+          <section data-testid="conviction-form-section-jmfc">
             <h2 className="font-display text-sm font-semibold text-brand-navy">JMFC court</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Judicial Magistrate First Class</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -544,9 +428,9 @@ export default function ConvictionFormPage() {
                 <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
               ))}
             </div>
-          </div>,
+          </section>
 
-          <div key="sessions" data-testid="conviction-form-section-sessions">
+          <section data-testid="conviction-form-section-sessions">
             <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Sessions court</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Trial cases" id="sTrial">
@@ -567,9 +451,34 @@ export default function ConvictionFormPage() {
                 <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
               ))}
             </div>
-          </div>,
-        ]}
-      </FormStages>
+          </section>
+        </div>
+
+        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="conviction-form-clear">
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="conviction-form-edit"
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="conviction-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
+        </div>
+      </div>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">

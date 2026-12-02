@@ -12,19 +12,9 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages, { fieldProgress } from "@/components/forms/FormStages";
-import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateTraining, fmtPct, cum,
 } from "@/lib/trainingForm";
-
-const TRAINING_STAGES = [
-  { id: "scope", label: "Scope" },
-  { id: "training", label: "Training" },
-  { id: "firing", label: "Firing" },
-];
-
-const TRAINING_FIELDS = ["tMen", "tCourses", "tTrained", "tTrainers"];
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -71,6 +61,12 @@ const RateCard = ({ title, pct, barClass, fixed }) => (
   </div>
 );
 
+function fieldProgress(flags) {
+  if (!flags.length) return 0;
+  const done = flags.filter(Boolean).length;
+  return Math.round((100 * done) / flags.length);
+}
+
 export default function TrainingFormPage() {
   const api = useApi();
   const { me } = useMe();
@@ -89,11 +85,8 @@ export default function TrainingFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [stageIndex, setStageIndex] = useState(0);
-  const [maxUnlocked, setMaxUnlocked] = useState(0);
 
   const maxMonth = currentYm();
-  const lastStageIndex = TRAINING_STAGES.length - 1;
 
   useEffect(() => {
     let cancelled = false;
@@ -155,8 +148,6 @@ export default function TrainingFormPage() {
     return "Draft";
   }, [existing, locked]);
 
-  const scopeComplete = !!(range && unit && month);
-
   const progressPct = useMemo(
     () => fieldProgress([
       !!range,
@@ -167,43 +158,12 @@ export default function TrainingFormPage() {
     [range, unit, month, validation.values],
   );
 
-  const trainingComplete = useMemo(() => {
-    const filled = TRAINING_FIELDS.every((k) => validation.values[k] != null);
-    return filled && !validation.trainingErrors.length;
-  }, [validation]);
-
-  const firingComplete = useMemo(() => {
-    const { fTotal, fDone } = validation.values;
-    return fTotal != null && fDone != null && !validation.firingErrors.length;
-  }, [validation]);
-
-  const stageComplete = useMemo(() => {
-    if (stageIndex === 0) return scopeComplete;
-    if (stageIndex === 1) return trainingComplete;
-    if (stageIndex === 2) return firingComplete;
-    return false;
-  }, [stageIndex, scopeComplete, trainingComplete, firingComplete]);
-
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (stageIndex === lastStageIndex && validation.filled && !validation.hasErr) {
-      return "All set. Review and Submit.";
-    }
-    if (stageIndex === lastStageIndex && validation.hasErr) return "Fix the red items before submitting.";
-    if (!stageComplete) return "Fill all fields marked * to move to the next stage.";
-    if (stageIndex < lastStageIndex) return "Moving to the next stage…";
+    if (validation.hasErr) return "Fix the red items before submitting.";
+    if (validation.ok) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
-  }, [locked, stageIndex, lastStageIndex, stageComplete, validation.filled, validation.hasErr]);
-
-  useAutoAdvanceStage({
-    stage: stageIndex,
-    maxUnlocked,
-    lastStage: lastStageIndex,
-    complete: !!stageComplete,
-    locked,
-    setStage: setStageIndex,
-    setMaxUnlocked,
-  });
+  }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -222,16 +182,12 @@ export default function TrainingFormPage() {
       setNums(next);
       setLocked(true);
       setEditingKey(null);
-      setStageIndex(0);
-      setMaxUnlocked(lastStageIndex);
     } else {
       setNums(EMPTY_NUMS);
       setLocked(false);
       setEditingKey(null);
-      setStageIndex(0);
-      setMaxUnlocked(0);
     }
-  }, [records, lastStageIndex]);
+  }, [records]);
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -243,8 +199,6 @@ export default function TrainingFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
-    setStageIndex(0);
-    setMaxUnlocked(0);
   };
 
   const onUnitChange = (v) => {
@@ -277,23 +231,6 @@ export default function TrainingFormPage() {
       return;
     }
     setConfirmOpen(true);
-  };
-
-  const onContinue = () => {
-    if (!stageComplete) {
-      toast.error("Please complete this step before continuing.");
-      return;
-    }
-    if (stageIndex < lastStageIndex) {
-      setMaxUnlocked((m) => Math.max(m, stageIndex + 1));
-      setStageIndex(stageIndex + 1);
-      return;
-    }
-    onSubmitClick();
-  };
-
-  const onBack = () => {
-    if (stageIndex > 0) setStageIndex(stageIndex - 1);
   };
 
   const onConfirmSubmit = () => {
@@ -381,201 +318,209 @@ export default function TrainingFormPage() {
               Training &amp; Firing
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit.
-              You can Edit a submitted month later.
+              Fill once a month for your unit. Enter range, unit, month, training and firing figures on this page, then submit.
+              Grey boxes calculate on their own. You can Edit a submitted month later.
             </p>
           </div>
         </div>
       </div>
 
       {locked && (
-        <div className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60">
+        <div
+          className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60"
+          data-testid="training-form-lock"
+        >
           <p className="text-sm text-amber-950">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit}>
+          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="training-form-lock-edit">
             Edit
           </Button>
         </div>
       )}
 
-      <FormStages
-        stages={TRAINING_STAGES}
-        activeIndex={stageIndex}
-        maxUnlockedIndex={maxUnlocked}
-        onSelect={setStageIndex}
-        statusLabel={statusLabel}
-        statusOk={!!(existing && locked)}
-        progressPct={progressPct}
-        note={noteText}
-        testId="training-form-stages"
-        actions={(
-          <>
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
+      <div className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-body">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                existing && locked
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                  : "bg-slate-50 text-slate-600 border-slate-200",
+              )}
+              data-testid="training-form-status"
             >
-              Edit
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={stageIndex === 0}
-              onClick={onBack}
-              data-testid="training-form-back"
-            >
-              Back
-            </Button>
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked && stageIndex === lastStageIndex}
-              onClick={onContinue}
-              data-testid={stageIndex === lastStageIndex ? "training-form-submit" : "training-form-continue"}
-            >
-              {stageIndex === lastStageIndex ? (existing ? "Resubmit" : "Submit") : "Continue"}
-            </Button>
-          </>
-        )}
-      >
-        <div data-testid="training-form-section-scope">
-          <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Field label="Range" id="tr-range">
-              <Select value={range || undefined} onValueChange={onRangeChange}>
-                <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
-                  <SelectValue placeholder="Select range" />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm max-h-72">
-                  {rangeOptions.map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Unit" id="tr-unit">
-              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-                <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
-                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm max-h-72">
-                  {unitOptions.map((u) => (
-                    <SelectItem key={u} value={u}>{u}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Month / Year" id="tr-month" hint="Select the completed month to continue.">
-              <Input
-                id="tr-month"
-                type="month"
-                max={maxMonth}
-                value={month}
-                onChange={(e) => onMonthChange(e.target.value)}
-                className="h-9 rounded-sm"
-                data-testid="training-form-month"
-              />
-            </Field>
+              {statusLabel}
+            </span>
+            <span className="text-[11px] text-slate-500" data-testid="training-form-progress">
+              {progressPct}% complete
+            </span>
           </div>
-          {usingSample && (
-            <p className="mt-3 text-[11px] text-slate-500">
-              Range and unit lists are a sample until the official list is linked.
-            </p>
-          )}
+          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="training-form-note">
+            {noteText}
+          </p>
         </div>
 
-        <div data-testid="training-form-section-training">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">Training</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher courses</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {[
-              ["tMen", "Unit wise count of men"],
-              ["tCourses", "No. of refresher courses conducted"],
-              ["tTrained", "People trained (current month)"],
-              ["tTrainers", "No. of trainers"],
-            ].map(([id, label]) => (
-              <Field key={id} label={label} id={id}>
-                <NumInput
-                  id={id}
-                  value={nums[id]}
-                  onChange={(v) => setNum(id, v)}
+        <div className="p-3 md:p-4 space-y-5">
+          <section data-testid="training-form-section-scope">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Range" id="tr-range">
+                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
+                    <SelectValue placeholder="Select range" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {rangeOptions.map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Unit" id="tr-unit">
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
+                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u} value={u}>{u}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Month / Year" id="tr-month" hint="Pick the completed month for this submission.">
+                <Input
+                  id="tr-month"
+                  type="month"
+                  max={maxMonth}
+                  value={month}
                   disabled={locked}
-                  error={validation.bad.has(id)}
-                  testId={`training-${id}`}
+                  onChange={(e) => onMonthChange(e.target.value)}
+                  className="h-9 rounded-sm"
+                  data-testid="training-form-month"
                 />
               </Field>
-            ))}
-          </div>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <RateCard title="% trained (current month)" pct={validation.tp} barClass="bg-brand-navy" />
-            <RateCard title="% trained (year to date)" pct={validation.tc} barClass="bg-teal-700" />
-            <RateCard title="Cumulative monthly target" pct={validation.tgt} barClass="bg-slate-500" />
-            <RateCard title="Overall target" fixed="100%" barClass="bg-emerald-600" />
-          </div>
-          <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-            % trained = People trained ÷ Count of men × 100. Year to date = all trained so far this year ÷ Count of men.
-            Target grows 8.33% each month of the year.
-          </p>
-          <div className="mt-2 space-y-1">
-            {validation.trainingErrors.map((m) => (
-              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
-            {validation.trainingWarnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
-          </div>
+            </div>
+            {usingSample && (
+              <p className="mt-3 text-[11px] text-slate-500">
+                Range and unit lists are a sample until the official list is linked.
+              </p>
+            )}
+          </section>
+
+          <section data-testid="training-form-section-training">
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Training</h2>
+            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher courses</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                ["tMen", "Unit wise count of men"],
+                ["tCourses", "No. of refresher courses conducted"],
+                ["tTrained", "People trained (current month)"],
+                ["tTrainers", "No. of trainers"],
+              ].map(([id, label]) => (
+                <Field key={id} label={label} id={id}>
+                  <NumInput
+                    id={id}
+                    value={nums[id]}
+                    onChange={(v) => setNum(id, v)}
+                    disabled={locked}
+                    error={validation.bad.has(id)}
+                    testId={`training-${id}`}
+                  />
+                </Field>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <RateCard title="% trained (current month)" pct={validation.tp} barClass="bg-brand-navy" />
+              <RateCard title="% trained (year to date)" pct={validation.tc} barClass="bg-teal-700" />
+              <RateCard title="Cumulative monthly target" pct={validation.tgt} barClass="bg-slate-500" />
+              <RateCard title="Overall target" fixed="100%" barClass="bg-emerald-600" />
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500 leading-snug">
+              % trained = People trained ÷ Count of men × 100. Year to date = all trained so far this year ÷ Count of men.
+              Target grows 8.33% each month of the year.
+            </p>
+            <div className="mt-2 space-y-1">
+              {validation.trainingErrors.map((m) => (
+                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+              {validation.trainingWarnings.map((m) => (
+                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+            </div>
+          </section>
+
+          <section data-testid="training-form-section-firing">
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Firing</h2>
+            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Enter officers &amp; staff who completed firing in the current month</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Total officers & staff" id="fTotal">
+                <NumInput
+                  id="fTotal"
+                  value={nums.fTotal}
+                  onChange={(v) => setNum("fTotal", v)}
+                  disabled={locked}
+                  error={validation.bad.has("fTotal")}
+                  testId="training-fTotal"
+                />
+              </Field>
+              <Field label="Completed firing" id="fDone">
+                <NumInput
+                  id="fDone"
+                  value={nums.fDone}
+                  onChange={(v) => setNum("fDone", v)}
+                  disabled={locked}
+                  error={validation.bad.has("fDone")}
+                  testId="training-fDone"
+                />
+              </Field>
+            </div>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <RateCard title="% firing completed (current month)" pct={validation.fp} barClass="bg-brand-navy" />
+              <RateCard title="% firing completed (year to date)" pct={validation.fc} barClass="bg-teal-700" />
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500 leading-snug">
+              % firing completed = Completed firing ÷ Total officers &amp; staff × 100.
+              Year to date = all completed so far this year ÷ Total officers &amp; staff.
+            </p>
+            <div className="mt-2 space-y-1">
+              {validation.firingErrors.map((m) => (
+                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+              {validation.firingWarnings.map((m) => (
+                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+            </div>
+          </section>
         </div>
 
-        <div data-testid="training-form-section-firing">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">Firing</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Enter officers &amp; staff who completed firing in the current month</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Total officers & staff" id="fTotal">
-              <NumInput
-                id="fTotal"
-                value={nums.fTotal}
-                onChange={(v) => setNum("fTotal", v)}
-                disabled={locked}
-                error={validation.bad.has("fTotal")}
-                testId="training-fTotal"
-              />
-            </Field>
-            <Field label="Completed firing" id="fDone">
-              <NumInput
-                id="fDone"
-                value={nums.fDone}
-                onChange={(v) => setNum("fDone", v)}
-                disabled={locked}
-                error={validation.bad.has("fDone")}
-                testId="training-fDone"
-              />
-            </Field>
-          </div>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <RateCard title="% firing completed (current month)" pct={validation.fp} barClass="bg-brand-navy" />
-            <RateCard title="% firing completed (year to date)" pct={validation.fc} barClass="bg-teal-700" />
-          </div>
-          <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-            % firing completed = Completed firing ÷ Total officers &amp; staff × 100.
-            Year to date = all completed so far this year ÷ Total officers &amp; staff.
-          </p>
-          <div className="mt-2 space-y-1">
-            {validation.firingErrors.map((m) => (
-              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
-            {validation.firingWarnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
-          </div>
+        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="training-form-clear">
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="training-form-edit"
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="training-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
         </div>
-      </FormStages>
+      </div>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -737,7 +682,7 @@ export default function TrainingFormPage() {
       </p>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="rounded-sm sm:max-w-md">
+        <DialogContent className="rounded-sm sm:max-w-md" data-testid="training-form-confirm">
           <DialogHeader>
             <DialogTitle>Confirm submission</DialogTitle>
             <DialogDescription>
@@ -768,7 +713,7 @@ export default function TrainingFormPage() {
             <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit}>
+            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="training-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>

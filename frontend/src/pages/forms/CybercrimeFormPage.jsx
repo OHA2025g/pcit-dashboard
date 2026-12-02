@@ -12,17 +12,10 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
-import FormStages, { fieldProgress } from "@/components/forms/FormStages";
-import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   FRAUD_TYPES, ROW_FIELDS, EMPTY_ROW, loadRecords, saveRecords, recordKey,
   validateCybercrime, fmtPct, fmtInr, fmtNum, sumTotals, parseNum,
 } from "@/lib/cybercrimeForm";
-
-const STAGES = [
-  { id: "scope", label: "Scope" },
-  { id: "fraud", label: "Cyber fraud cases" },
-];
 
 const Field = ({ label, id, required = true, hint, children }) => (
   <div className="min-w-0">
@@ -61,6 +54,12 @@ const StatBox = ({ label, value }) => (
   </div>
 );
 
+function fieldProgress(flags) {
+  if (!flags.length) return 0;
+  const done = flags.filter(Boolean).length;
+  return Math.round((100 * done) / flags.length);
+}
+
 export default function CybercrimeFormPage() {
   const api = useApi();
   const { me } = useMe();
@@ -79,8 +78,6 @@ export default function CybercrimeFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [activeStageIndex, setActiveStageIndex] = useState(0);
-  const [maxUnlockedIndex, setMaxUnlockedIndex] = useState(0);
 
   const maxMonth = currentYm();
 
@@ -132,11 +129,6 @@ export default function CybercrimeFormPage() {
     return "Draft";
   }, [existing, locked]);
 
-  const scopeComplete = useMemo(
-    () => !!(range && unit && month),
-    [range, unit, month],
-  );
-
   const progressPct = useMemo(() => {
     const flags = [!!range, !!unit, !!month];
     rows.forEach((row) => {
@@ -146,36 +138,13 @@ export default function CybercrimeFormPage() {
     return fieldProgress(flags);
   }, [range, unit, month, rows]);
 
-  const dataStageComplete = useMemo(() => {
-    if (rows.length === 0) return false;
-    if (validation.rowResults.some((r) => r.errors.length > 0)) return false;
-    return rows.every((row) => {
-      if (!row.type) return false;
-      return ROW_FIELDS.every((f) => parseNum(row[f.key]) != null);
-    });
-  }, [rows, validation.rowResults]);
-
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (activeStageIndex === 0) {
-      if (scopeComplete) return "Moving to the next stage…";
-      return "Select range, unit and month to move to the next stage.";
-    }
+    if (validation.hasErr) return "Fix the red items before submitting.";
+    if (validation.ok) return "All set. Review and Submit.";
     if (rows.length === 0) return "Add at least one type of fraud.";
-    if (validation.rowResults.some((r) => r.errors.length)) return "Fix the red items before submitting.";
-    if (dataStageComplete) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
-  }, [locked, activeStageIndex, scopeComplete, rows.length, validation.rowResults, dataStageComplete]);
-
-  useAutoAdvanceStage({
-    stage: activeStageIndex,
-    maxUnlocked: maxUnlockedIndex,
-    lastStage: STAGES.length - 1,
-    complete: activeStageIndex === 0 ? scopeComplete : false,
-    locked,
-    setStage: setActiveStageIndex,
-    setMaxUnlocked: setMaxUnlockedIndex,
-  });
+  }, [locked, validation.hasErr, validation.ok, rows.length]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -200,14 +169,10 @@ export default function CybercrimeFormPage() {
       })));
       setLocked(true);
       setEditingKey(null);
-      setMaxUnlockedIndex(STAGES.length - 1);
-      setActiveStageIndex(0);
     } else {
       setRows([EMPTY_ROW()]);
       setLocked(false);
       setEditingKey(null);
-      setMaxUnlockedIndex(0);
-      setActiveStageIndex(0);
     }
   }, [records]);
 
@@ -221,8 +186,6 @@ export default function CybercrimeFormPage() {
     setRows([EMPTY_ROW()]);
     setLocked(false);
     setEditingKey(null);
-    setMaxUnlockedIndex(0);
-    setActiveStageIndex(0);
   };
 
   const onUnitChange = (v) => {
@@ -257,24 +220,6 @@ export default function CybercrimeFormPage() {
   const onEdit = () => {
     setEditingKey(recKey);
     setLocked(false);
-  };
-
-  const onContinue = () => {
-    if (activeStageIndex === 0) {
-      if (!scopeComplete) {
-        toast.error("Select range, unit and month to continue.");
-        return;
-      }
-      setMaxUnlockedIndex((m) => Math.max(m, 1));
-      setActiveStageIndex(1);
-      return;
-    }
-    if (locked) return;
-    onSubmitClick();
-  };
-
-  const onBack = () => {
-    if (activeStageIndex > 0) setActiveStageIndex(activeStageIndex - 1);
   };
 
   const onSubmitClick = () => {
@@ -364,8 +309,7 @@ export default function CybercrimeFormPage() {
               Cybercrime
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit.
-              You can Edit a submitted month later.
+              Fill once a month for your unit. Enter range, unit, month, and cyber fraud figures on this page, then submit.
             </p>
           </div>
         </div>
@@ -379,231 +323,244 @@ export default function CybercrimeFormPage() {
           <p className="text-sm text-amber-950">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit}>
+          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="cybercrime-form-lock-edit">
             Edit
           </Button>
         </div>
       )}
 
-      <FormStages
-        stages={STAGES}
-        activeIndex={activeStageIndex}
-        maxUnlockedIndex={maxUnlockedIndex}
-        onSelect={setActiveStageIndex}
-        statusLabel={statusLabel}
-        statusOk={!!(existing && locked)}
-        progressPct={progressPct}
-        testId="cybercrime-form-stages"
-        note={noteText}
-        actions={(
-          <>
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
+      <div className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-body">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                existing && locked
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                  : "bg-slate-50 text-slate-600 border-slate-200",
+              )}
+              data-testid="cybercrime-form-status"
             >
-              Edit
-            </Button>
-            {activeStageIndex > 0 && (
-              <Button type="button" variant="outline" className="rounded-sm h-9" onClick={onBack}>
-                Back
-              </Button>
-            )}
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked && activeStageIndex === STAGES.length - 1}
-              onClick={onContinue}
-              data-testid="cybercrime-form-submit"
-            >
-              {activeStageIndex < STAGES.length - 1
-                ? "Continue"
-                : (existing ? "Resubmit" : "Submit")}
-            </Button>
-          </>
-        )}
-      >
-        <div data-testid="cybercrime-form-section-scope" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Range" id="cyber-range">
-            <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="cybercrime-form-range">
-                <SelectValue placeholder="Select range" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {rangeOptions.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Unit" id="cyber-unit">
-            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="cybercrime-form-unit">
-                <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {unitOptions.map((u) => (
-                  <SelectItem key={u} value={u}>{u}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Month / Year" id="cyber-month" hint="Select the completed month to continue.">
-            <Input
-              id="cyber-month"
-              type="month"
-              max={maxMonth}
-              value={month}
-              disabled={locked}
-              onChange={(e) => onMonthChange(e.target.value)}
-              className="h-9 rounded-sm"
-              data-testid="cybercrime-form-month"
-            />
-          </Field>
-          {usingSample && (
-            <p className="sm:col-span-3 text-[11px] text-slate-500">
-              Range and unit lists are a sample until the official list is linked.
-            </p>
-          )}
+              {statusLabel}
+            </span>
+            <span className="text-[11px] text-slate-500" data-testid="cybercrime-form-progress">
+              {progressPct}% complete
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="cybercrime-form-note">
+            {noteText}
+          </p>
         </div>
 
-        <div data-testid="cybercrime-form-section-fraud" className="space-y-3">
-          <p className="text-[11px] text-slate-500">Add one block for each type of fraud</p>
-          {rows.map((row, idx) => {
-            const result = validation.rowResults[idx] || { errors: [], warnings: [], bad: new Set(), detP: null, frzP: null, recP: null };
-            return (
-              <div
-                key={row.id}
-                className="rounded-sm border border-slate-200 bg-slate-50/40 p-3 space-y-3"
-                data-testid={`cybercrime-fraud-row-${idx}`}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-end gap-2 justify-between">
-                  <Field label="Type of fraud" id={`${row.id}-type`}>
-                    <Select
-                      value={row.type || undefined}
-                      onValueChange={(v) => updateRow(row.id, { type: v })}
-                      disabled={locked}
-                    >
-                      <SelectTrigger className="h-9 rounded-sm min-w-[220px] bg-white" data-testid={`cybercrime-type-${idx}`}>
-                        <SelectValue placeholder="Select type of fraud" />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-sm">
-                        {FRAUD_TYPES.map((t) => (
-                          <SelectItem
-                            key={t}
-                            value={t}
-                            disabled={usedTypes.includes(t) && row.type !== t}
-                          >
-                            {t}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  {!locked && rows.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="rounded-sm h-9 text-slate-500"
-                      onClick={() => removeRow(row.id)}
-                      aria-label="Remove this fraud type"
-                    >
-                      <Trash2 className="h-4 w-4 mr-1.5" /> Remove
-                    </Button>
-                  )}
-                </div>
+        <div className="p-3 md:p-4 space-y-5">
+          <section data-testid="cybercrime-form-section-scope">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Range" id="cyber-range">
+                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="cybercrime-form-range">
+                    <SelectValue placeholder="Select range" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {rangeOptions.map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Unit" id="cyber-unit">
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="cybercrime-form-unit">
+                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u} value={u}>{u}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Month / Year" id="cyber-month" hint="Pick the completed month for this submission.">
+                <Input
+                  id="cyber-month"
+                  type="month"
+                  max={maxMonth}
+                  value={month}
+                  disabled={locked}
+                  onChange={(e) => onMonthChange(e.target.value)}
+                  className="h-9 rounded-sm"
+                  data-testid="cybercrime-form-month"
+                />
+              </Field>
+            </div>
+            {usingSample && (
+              <p className="mt-3 text-[11px] text-slate-500">
+                Range and unit lists are a sample until the official list is linked.
+              </p>
+            )}
+          </section>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {ROW_FIELDS.slice(0, 2).map((f) => (
-                    <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`}>
-                      <NumInput
-                        id={`${row.id}-${f.key}`}
-                        value={row[f.key]}
-                        onChange={(v) => updateRow(row.id, { [f.key]: v })}
-                        disabled={locked}
-                        error={result.bad.has(f.key)}
-                        testId={`cybercrime-${f.key}-${idx}`}
-                      />
-                    </Field>
-                  ))}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {ROW_FIELDS.slice(2).map((f) => {
-                    const n = Number(String(row[f.key]).trim());
-                    const showAmt = f.kind === "a" && Number.isFinite(n) && n > 0;
-                    return (
-                      <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`} hint={showAmt ? fmtInr(n) : undefined}>
-                        <NumInput
-                          id={`${row.id}-${f.key}`}
-                          value={row[f.key]}
-                          onChange={(v) => updateRow(row.id, { [f.key]: v })}
+          <section data-testid="cybercrime-form-section-fraud">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-1">Cyber fraud cases</h2>
+            <p className="text-[11px] text-slate-500 mb-3">Add one block for each type of fraud</p>
+            <div className="space-y-3">
+              {rows.map((row, idx) => {
+                const result = validation.rowResults[idx] || { errors: [], warnings: [], bad: new Set(), detP: null, frzP: null, recP: null };
+                return (
+                  <div
+                    key={row.id}
+                    className="rounded-sm border border-slate-200 bg-slate-50/40 p-3 space-y-3"
+                    data-testid={`cybercrime-fraud-row-${idx}`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-2 justify-between">
+                      <Field label="Type of fraud" id={`${row.id}-type`}>
+                        <Select
+                          value={row.type || undefined}
+                          onValueChange={(v) => updateRow(row.id, { type: v })}
                           disabled={locked}
-                          error={result.bad.has(f.key)}
-                          testId={`cybercrime-${f.key}-${idx}`}
-                        />
+                        >
+                          <SelectTrigger className="h-9 rounded-sm min-w-[220px] bg-white" data-testid={`cybercrime-type-${idx}`}>
+                            <SelectValue placeholder="Select type of fraud" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-sm">
+                            {FRAUD_TYPES.map((t) => (
+                              <SelectItem
+                                key={t}
+                                value={t}
+                                disabled={usedTypes.includes(t) && row.type !== t}
+                              >
+                                {t}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </Field>
-                    );
-                  })}
-                </div>
+                      {!locked && rows.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="rounded-sm h-9 text-slate-500"
+                          onClick={() => removeRow(row.id)}
+                          aria-label="Remove this fraud type"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1.5" /> Remove
+                        </Button>
+                      )}
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <StatBox label="Detection %" value={fmtPct(result.detP)} />
-                  <StatBox label="Freeze amount %" value={fmtPct(result.frzP)} />
-                  <StatBox label="Recovered amount %" value={fmtPct(result.recP)} />
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {ROW_FIELDS.slice(0, 2).map((f) => (
+                        <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`}>
+                          <NumInput
+                            id={`${row.id}-${f.key}`}
+                            value={row[f.key]}
+                            onChange={(v) => updateRow(row.id, { [f.key]: v })}
+                            disabled={locked}
+                            error={result.bad.has(f.key)}
+                            testId={`cybercrime-${f.key}-${idx}`}
+                          />
+                        </Field>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {ROW_FIELDS.slice(2).map((f) => {
+                        const n = Number(String(row[f.key]).trim());
+                        const showAmt = f.kind === "a" && Number.isFinite(n) && n > 0;
+                        return (
+                          <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`} hint={showAmt ? fmtInr(n) : undefined}>
+                            <NumInput
+                              id={`${row.id}-${f.key}`}
+                              value={row[f.key]}
+                              onChange={(v) => updateRow(row.id, { [f.key]: v })}
+                              disabled={locked}
+                              error={result.bad.has(f.key)}
+                              testId={`cybercrime-${f.key}-${idx}`}
+                            />
+                          </Field>
+                        );
+                      })}
+                    </div>
 
-                <div className="space-y-1">
-                  {result.errors.map((m) => (
-                    <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-                  ))}
-                  {result.warnings.map((m) => (
-                    <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-                  ))}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <StatBox label="Detection %" value={fmtPct(result.detP)} />
+                      <StatBox label="Freeze amount %" value={fmtPct(result.frzP)} />
+                      <StatBox label="Recovered amount %" value={fmtPct(result.recP)} />
+                    </div>
+
+                    <div className="space-y-1">
+                      {result.errors.map((m) => (
+                        <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+                      ))}
+                      {result.warnings.map((m) => (
+                        <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full rounded-sm h-9 border-dashed"
+                disabled={locked || rows.length >= FRAUD_TYPES.length}
+                onClick={addRow}
+                data-testid="cybercrime-add-row"
+              >
+                <Plus className="h-4 w-4 mr-1.5" /> Add fraud type
+              </Button>
+
+              <div className="rounded-sm border border-slate-200 p-3 bg-white">
+                <div className="text-[11px] font-semibold text-slate-700 mb-2">All fraud types, current month</div>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                  <StatBox label="Registered" value={fmtNum(validation.T.reg)} />
+                  <StatBox label="Detected" value={fmtNum(validation.T.det)} />
+                  <StatBox label="Detection %" value={fmtPct(validation.T.reg ? (100 * validation.T.det) / validation.T.reg : null)} />
+                  <StatBox label="Fraudulent amount" value={fmtInr(validation.T.amt)} />
+                  <StatBox label="Freeze amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)} />
+                  <StatBox label="Recovered amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)} />
                 </div>
+                <p className="mt-2 text-[11px] text-slate-500 leading-snug">
+                  Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien ÷ Fraudulent amount × 100.
+                  Recovered amount % = Recovered ÷ Fraudulent amount × 100. Amounts in whole rupees.
+                </p>
               </div>
-            );
-          })}
 
+              {rows.length === 0 && (
+                <div className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
+                  Add at least one type of fraud.
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="cybercrime-form-clear">
+            Clear
+          </Button>
           <Button
             type="button"
             variant="outline"
-            className="w-full rounded-sm h-9 border-dashed"
-            disabled={locked || rows.length >= FRAUD_TYPES.length}
-            onClick={addRow}
-            data-testid="cybercrime-add-row"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="cybercrime-form-edit"
           >
-            <Plus className="h-4 w-4 mr-1.5" /> Add fraud type
+            Edit
           </Button>
-
-          <div className="rounded-sm border border-slate-200 p-3 bg-white">
-            <div className="text-[11px] font-semibold text-slate-700 mb-2">All fraud types, current month</div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-              <StatBox label="Registered" value={fmtNum(validation.T.reg)} />
-              <StatBox label="Detected" value={fmtNum(validation.T.det)} />
-              <StatBox label="Detection %" value={fmtPct(validation.T.reg ? (100 * validation.T.det) / validation.T.reg : null)} />
-              <StatBox label="Fraudulent amount" value={fmtInr(validation.T.amt)} />
-              <StatBox label="Freeze amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)} />
-              <StatBox label="Recovered amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)} />
-            </div>
-            <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien ÷ Fraudulent amount × 100.
-              Recovered amount % = Recovered ÷ Fraudulent amount × 100. Amounts in whole rupees.
-            </p>
-          </div>
-
-          {rows.length === 0 && (
-            <div className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
-              Add at least one type of fraud.
-            </div>
-          )}
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="cybercrime-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
         </div>
-      </FormStages>
+      </div>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -793,7 +750,7 @@ export default function CybercrimeFormPage() {
             <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit}>
+            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="cybercrime-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>
