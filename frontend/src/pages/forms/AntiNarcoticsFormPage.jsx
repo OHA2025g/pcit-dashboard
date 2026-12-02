@@ -13,6 +13,7 @@ import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
 import FormStages from "@/components/forms/FormStages";
+import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
 } from "@/lib/antinarcoticsForm";
@@ -153,13 +154,23 @@ export default function AntiNarcoticsFormPage() {
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (activeStageIndex === 0) {
-      if (scopeComplete) return "Scope is set. Continue to enter NCORD data.";
-      return "Select range, unit and month to continue.";
+      if (scopeComplete) return "Moving to the next stage…";
+      return "Select range, unit and month to move to the next stage.";
     }
     if (validation.errors.length) return "Fix the red items before submitting.";
     if (dataStageComplete) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
   }, [locked, activeStageIndex, scopeComplete, validation.errors, dataStageComplete]);
+
+  useAutoAdvanceStage({
+    stage: activeStageIndex,
+    maxUnlocked: maxUnlockedIndex,
+    lastStage: STAGES.length - 1,
+    complete: activeStageIndex === 0 ? scopeComplete : false,
+    locked,
+    setStage: setActiveStageIndex,
+    setMaxUnlocked: setMaxUnlockedIndex,
+  });
 
   const yearOptions = useMemo(() => {
     const now = new Date();

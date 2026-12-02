@@ -8,6 +8,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import FormStages from "@/components/forms/FormStages";
+import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import { useApi, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -156,15 +157,25 @@ export default function ConvictionFormPage() {
     if (stage < lastStage) {
       if (!stageComplete[stage]) {
         return stage === 0
-          ? "Select range, unit and month, then Continue."
-          : "Fill all fields marked * on this stage, then Continue.";
+          ? "Select range, unit and month to move to the next stage."
+          : "Fill all fields marked * to move to the next stage.";
       }
-      return "Stage complete. Continue to the next step.";
+      return "Moving to the next stage…";
     }
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.filled) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
   }, [locked, stage, lastStage, stageComplete, validation.hasErr, validation.filled]);
+
+  useAutoAdvanceStage({
+    stage,
+    maxUnlocked,
+    lastStage,
+    complete: !!stageComplete[stage],
+    locked,
+    setStage,
+    setMaxUnlocked,
+  });
 
   const yearOptions = useMemo(() => {
     const now = new Date();

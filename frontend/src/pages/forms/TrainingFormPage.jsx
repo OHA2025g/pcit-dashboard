@@ -13,6 +13,7 @@ import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
 import FormStages from "@/components/forms/FormStages";
+import { useAutoAdvanceStage } from "@/components/forms/useAutoAdvanceStage";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateTraining, fmtPct, cum,
 } from "@/lib/trainingForm";
@@ -177,10 +178,20 @@ export default function TrainingFormPage() {
       return "All set. Review and Submit.";
     }
     if (stageIndex === lastStageIndex && validation.hasErr) return "Fix the red items before submitting.";
-    if (!stageComplete) return "Complete this step to continue.";
-    if (stageIndex < lastStageIndex) return "Step complete. Continue to the next section.";
+    if (!stageComplete) return "Fill all fields marked * to move to the next stage.";
+    if (stageIndex < lastStageIndex) return "Moving to the next stage…";
     return "Fill all fields marked * to submit.";
   }, [locked, stageIndex, lastStageIndex, stageComplete, validation.filled, validation.hasErr]);
+
+  useAutoAdvanceStage({
+    stage: stageIndex,
+    maxUnlocked,
+    lastStage: lastStageIndex,
+    complete: !!stageComplete,
+    locked,
+    setStage: setStageIndex,
+    setMaxUnlocked,
+  });
 
   const yearOptions = useMemo(() => {
     const now = new Date();
