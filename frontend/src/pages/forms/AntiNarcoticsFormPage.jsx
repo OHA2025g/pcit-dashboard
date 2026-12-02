@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pill, Loader2 } from "lucide-react";
+import { Pill, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { useApi, errMsg } from "@/lib/api";
+import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
@@ -62,6 +62,8 @@ const StatBox = ({ label, value }) => (
 
 export default function AntiNarcoticsFormPage() {
   const api = useApi();
+  const { me } = useMe();
+  const isAdmin = me?.role === "admin";
   const [rangeMap, setRangeMap] = useState(SAMPLE_RANGES);
   const [metaLoading, setMetaLoading] = useState(true);
   const [usingSample, setUsingSample] = useState(true);
@@ -297,6 +299,19 @@ export default function AntiNarcoticsFormPage() {
     setEditingKey(null);
     setLocked(true);
     toast.success(was ? "Month updated." : "Month submitted.");
+  };
+
+  const onDeleteEntry = (m) => {
+    if (!isAdmin) return;
+    const k = recordKey(unit, m);
+    if (!k || !records[k]) return;
+    if (!window.confirm(`Delete the submitted entry for ${monthLabel(m)}? This cannot be undone.`)) return;
+    const next = { ...records };
+    delete next[k];
+    setRecords(next);
+    saveRecords(next);
+    if (month === m) loadMonth(unit, m, next);
+    toast.success(`Deleted ${monthLabel(m)}.`);
   };
 
   const logMonths = useMemo(() => {
@@ -579,17 +594,32 @@ export default function AntiNarcoticsFormPage() {
                         <td colSpan={5} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
-                        {(r || !notDue) && (
-                          <Button
-                            type="button"
-                            variant={r ? "outline" : "default"}
-                            size="sm"
-                            className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                            onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                          >
-                            {r ? "Open" : "Fill"}
-                          </Button>
-                        )}
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {(r || !notDue) && (
+                            <Button
+                              type="button"
+                              variant={r ? "outline" : "default"}
+                              size="sm"
+                              className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
+                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                            >
+                              {r ? "Open" : "Fill"}
+                            </Button>
+                          )}
+                          {r && isAdmin && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 rounded-sm text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+                              onClick={() => onDeleteEntry(m)}
+                              aria-label={`Delete ${monthLabel(m)}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 mr-1" />
+                              Delete
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

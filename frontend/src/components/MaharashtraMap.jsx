@@ -25,18 +25,48 @@ const MAP_DOMAIN_OPTIONS = [
   ...DOMAIN_OPTIONS,
 ];
 
+/**
+ * Stable identity for the same police unit across domains
+ * (casing / (C)↔City / Rly↔Railway differences).
+ */
+function unitMatchKey(name) {
+  return norm(name)
+    .replace(/\b(railway|railways|rly)\b/g, "rly")
+    .replace(/\bc\b/g, "city")
+    .replace(/\br\b/g, "rural")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function preferUnitName(current, candidate) {
+  if (!current) return candidate;
+  if (!candidate) return current;
+  const curAllCaps = current === current.toUpperCase() && /[A-Z]/.test(current);
+  const candAllCaps = candidate === candidate.toUpperCase() && /[A-Z]/.test(candidate);
+  if (curAllCaps && !candAllCaps) return candidate;
+  if (!curAllCaps && candAllCaps) return current;
+  return candidate.length > current.length ? candidate : current;
+}
+
 /** Per-unit equal average of the four domain scores (same definition as Overview DISHA gauge). */
 function buildDishaRows(domainRows) {
   const byUnit = {};
   DOMAIN_OPTIONS.forEach((o) => {
     (domainRows[o.key] || []).forEach((r) => {
       if (!r?.unit) return;
-      if (!byUnit[r.unit]) byUnit[r.unit] = { unit: r.unit, scores: [] };
+      const key = unitMatchKey(r.unit);
+      if (!key) return;
+      if (!byUnit[key]) byUnit[key] = { unit: r.unit, scoresByDomain: {} };
+      byUnit[key].unit = preferUnitName(byUnit[key].unit, r.unit);
       const v = r.overall_score;
-      if (v != null && !Number.isNaN(Number(v))) byUnit[r.unit].scores.push(Number(v));
+      if (v != null && !Number.isNaN(Number(v))) {
+        // One score per domain so name variants in the same feed do not skew the average.
+        byUnit[key].scoresByDomain[o.key] = Number(v);
+      }
     });
   });
-  return Object.values(byUnit).map(({ unit, scores }) => {
+  return Object.values(byUnit).map(({ unit, scoresByDomain }) => {
+    const scores = Object.values(scoresByDomain);
     const overall_score = scores.length
       ? scores.reduce((a, b) => a + b, 0) / scores.length
       : null;
@@ -558,30 +588,53 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     const covered = Object.values(districtCats).filter(Boolean).length;
 
     const raw = [];
-    Object.entries(byDist).forEach(([dist, list]) => {
-      const [lon, lat] = centroids[dist];
-      const n = list.length;
-      const ordered = [...list].sort((a, b) => a.unit.localeCompare(b.unit));
-      ordered.forEach((r, i) => {
-        const angle = n === 1 ? -Math.PI / 2 : (i / n) * Math.PI * 2 - Math.PI / 2;
-        const radius = n === 1 ? 0 : 0.28 + Math.min(0.22, (n - 2) * 0.06);
-        const lon2 = lon + Math.cos(angle) * radius;
-        const lat2 = lat + Math.sin(angle) * radius * 0.85;
-        const [x, y] = project([lon2, lat2]);
-        const lx = x + (n === 1 ? 8 : Math.cos(angle) * 14 + 8);
-        const ly = y + (n === 1 ? 3 : Math.sin(angle) * 12);
+    // Overall DISHA is a district-level composite — one label per district.
+    // Single-domain views still plot every unit that maps into the district.
+    if (domain === "disha") {
+      Object.entries(byDist).forEach(([dist]) => {
+        const [lon, lat] = centroids[dist];
+        const [x, y] = project([lon, lat]);
         raw.push({
-          ...r,
+          unit: dist,
+          overall_score: districtScores[dist],
+          category: districtCats[dist],
           district: dist,
           districtScore: districtScores[dist],
           districtCategory: districtCats[dist],
+          range: "",
+          rank: null,
           x,
           y,
-          lx,
-          ly,
+          lx: x + 8,
+          ly: y + 3,
         });
       });
-    });
+    } else {
+      Object.entries(byDist).forEach(([dist, list]) => {
+        const [lon, lat] = centroids[dist];
+        const n = list.length;
+        const ordered = [...list].sort((a, b) => a.unit.localeCompare(b.unit));
+        ordered.forEach((r, i) => {
+          const angle = n === 1 ? -Math.PI / 2 : (i / n) * Math.PI * 2 - Math.PI / 2;
+          const radius = n === 1 ? 0 : 0.28 + Math.min(0.22, (n - 2) * 0.06);
+          const lon2 = lon + Math.cos(angle) * radius;
+          const lat2 = lat + Math.sin(angle) * radius * 0.85;
+          const [x, y] = project([lon2, lat2]);
+          const lx = x + (n === 1 ? 8 : Math.cos(angle) * 14 + 8);
+          const ly = y + (n === 1 ? 3 : Math.sin(angle) * 12);
+          raw.push({
+            ...r,
+            district: dist,
+            districtScore: districtScores[dist],
+            districtCategory: districtCats[dist],
+            x,
+            y,
+            lx,
+            ly,
+          });
+        });
+      });
+    }
 
     const points = resolveLabelOverlaps(raw, size.w, size.h);
     return {
@@ -590,10 +643,10 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       districtScores,
       districtCats,
       placed: points.length,
-      total: rows.length,
+      total: domain === "disha" ? points.length : rows.length,
       covered,
     };
-  }, [rows, centroids, districtNames, project, size.w, size.h]);
+  }, [domain, rows, centroids, districtNames, project, size.w, size.h]);
 
   const selectedInfo = selected
     ? {
@@ -638,7 +691,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       <div className="min-w-0">
         <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra map</h2>
         <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-          {domainLabel} · All units plotted on district boundaries · tahasils from{" "}
+          {domainLabel} · {domain === "disha" ? "One label per district" : "All units plotted on district boundaries"} · tahasils from{" "}
           <a
             className="text-teal-700 hover:underline"
             href="https://gist.github.com/maheshwarLigade/f0ae609cf7e68480622c2acc20b06a7f"
@@ -656,7 +709,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4">
         <Panel
           title="District Wise Details"
-          subtitle={`${markers.covered} districts coloured · ${markers.placed} unit labels${unplaced ? ` · ${unplaced} unmatched` : ""}`}
+          subtitle={`${markers.covered} districts coloured · ${markers.placed} ${domain === "disha" ? "district labels" : "unit labels"}${unplaced ? ` · ${unplaced} unmatched` : ""}`}
           testId="map-panel"
         >
           {loading ? (
