@@ -12,9 +12,16 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
+import FormStages from "@/components/forms/FormStages";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateDeradicalization, fmtPct, pct,
 } from "@/lib/deradicalizationForm";
+
+const DERAD_STAGES = [
+  { id: "scope", label: "Scope" },
+  { id: "natgrid", label: "NATGRID" },
+  { id: "meeting", label: "Meeting" },
+];
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -109,8 +116,11 @@ export default function DeradicalizationFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [stageIndex, setStageIndex] = useState(0);
+  const [maxUnlocked, setMaxUnlocked] = useState(0);
 
   const maxMonth = currentYm();
+  const lastStageIndex = DERAD_STAGES.length - 1;
   const noMtg = mtg === "No";
 
   useEffect(() => {
@@ -173,12 +183,35 @@ export default function DeradicalizationFormPage() {
     return "Draft";
   }, [existing, locked]);
 
+  const scopeComplete = !!(range && unit && month);
+
+  const natgridComplete = useMemo(() => {
+    const { gReg, gAct } = validation.values;
+    return gReg != null && gAct != null && !validation.errors.length;
+  }, [validation]);
+
+  const meetingComplete = useMemo(
+    () => !!mtg && (noMtg || !!off),
+    [mtg, off, noMtg],
+  );
+
+  const stageComplete = useMemo(() => {
+    if (stageIndex === 0) return scopeComplete;
+    if (stageIndex === 1) return natgridComplete;
+    if (stageIndex === 2) return meetingComplete;
+    return false;
+  }, [stageIndex, scopeComplete, natgridComplete, meetingComplete]);
+
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (validation.hasErr) return "Fix the red items before submitting.";
-    if (validation.filled) return "All set. Review and Submit.";
+    if (stageIndex === lastStageIndex && validation.filled && !validation.hasErr) {
+      return "All set. Review and Submit.";
+    }
+    if (stageIndex === lastStageIndex && validation.hasErr) return "Fix the red items before submitting.";
+    if (!stageComplete) return "Complete this step to continue.";
+    if (stageIndex < lastStageIndex) return "Step complete. Continue to the next section.";
     return "Fill all fields marked * to submit.";
-  }, [locked, validation.hasErr, validation.filled]);
+  }, [locked, stageIndex, lastStageIndex, stageComplete, validation.filled, validation.hasErr]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -199,14 +232,18 @@ export default function DeradicalizationFormPage() {
       setOff(r.off === "N/A" ? "" : (r.off || ""));
       setLocked(true);
       setEditingKey(null);
+      setStageIndex(0);
+      setMaxUnlocked(lastStageIndex);
     } else {
       setNums(EMPTY_NUMS);
       setMtg("");
       setOff("");
       setLocked(false);
       setEditingKey(null);
+      setStageIndex(0);
+      setMaxUnlocked(0);
     }
-  }, [records]);
+  }, [records, lastStageIndex]);
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -220,6 +257,8 @@ export default function DeradicalizationFormPage() {
     setOff("");
     setLocked(false);
     setEditingKey(null);
+    setStageIndex(0);
+    setMaxUnlocked(0);
   };
 
   const onUnitChange = (v) => {
@@ -259,6 +298,23 @@ export default function DeradicalizationFormPage() {
       return;
     }
     setConfirmOpen(true);
+  };
+
+  const onContinue = () => {
+    if (!stageComplete) {
+      toast.error("Please complete this step before continuing.");
+      return;
+    }
+    if (stageIndex < lastStageIndex) {
+      setMaxUnlocked((m) => Math.max(m, stageIndex + 1));
+      setStageIndex(stageIndex + 1);
+      return;
+    }
+    onSubmitClick();
+  };
+
+  const onBack = () => {
+    if (stageIndex > 0) setStageIndex(stageIndex - 1);
   };
 
   const onConfirmSubmit = () => {
@@ -350,70 +406,100 @@ export default function DeradicalizationFormPage() {
         </div>
       )}
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-scope">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
-          <span
-            className={cn(
-              "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
-              existing && locked
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-slate-50 text-slate-600 border-slate-200",
-            )}
-          >
-            {statusLabel}
-          </span>
-        </div>
-        <div className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Range" id="dr-range">
-            <Select value={range || undefined} onValueChange={onRangeChange}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-range">
-                <SelectValue placeholder="Select range" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {rangeOptions.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Unit" id="dr-unit">
-            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-unit">
-                <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {unitOptions.map((u) => (
-                  <SelectItem key={u} value={u}>{u}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Month / Year" id="dr-month" hint="Enter data for the completed month.">
-            <Input
-              id="dr-month"
-              type="month"
-              max={maxMonth}
-              value={month}
-              onChange={(e) => onMonthChange(e.target.value)}
-              className="h-9 rounded-sm"
-              data-testid="derad-form-month"
-            />
-          </Field>
-        </div>
-        {usingSample && (
-          <p className="px-3 pb-3 text-[11px] text-slate-500">
-            Range and unit lists are a sample until the official list is linked.
-          </p>
+      <FormStages
+        stages={DERAD_STAGES}
+        activeIndex={stageIndex}
+        maxUnlockedIndex={maxUnlocked}
+        onSelect={setStageIndex}
+        statusLabel={statusLabel}
+        statusOk={!!(existing && locked)}
+        note={noteText}
+        testId="derad-form-stages"
+        actions={(
+          <>
+            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
+              Clear
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-sm h-9"
+              disabled={!(existing && locked) || editingKey === recKey}
+              onClick={onEdit}
+            >
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-sm h-9"
+              disabled={stageIndex === 0}
+              onClick={onBack}
+              data-testid="derad-form-back"
+            >
+              Back
+            </Button>
+            <Button
+              type="button"
+              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+              disabled={locked && stageIndex === lastStageIndex}
+              onClick={onContinue}
+              data-testid={stageIndex === lastStageIndex ? "derad-form-submit" : "derad-form-continue"}
+            >
+              {stageIndex === lastStageIndex ? (existing ? "Resubmit" : "Submit") : "Continue"}
+            </Button>
+          </>
         )}
-      </section>
-
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-natgrid">
-        <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. NATGRID</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">National Intelligence Grid users</p>
+      >
+        <div data-testid="derad-form-section-scope">
+          <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Range" id="dr-range">
+              <Select value={range || undefined} onValueChange={onRangeChange}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-range">
+                  <SelectValue placeholder="Select range" />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {rangeOptions.map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Unit" id="dr-unit">
+              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-unit">
+                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {unitOptions.map((u) => (
+                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Month / Year" id="dr-month" hint="Enter data for the completed month.">
+              <Input
+                id="dr-month"
+                type="month"
+                max={maxMonth}
+                value={month}
+                onChange={(e) => onMonthChange(e.target.value)}
+                className="h-9 rounded-sm"
+                data-testid="derad-form-month"
+              />
+            </Field>
+          </div>
+          {usingSample && (
+            <p className="mt-3 text-[11px] text-slate-500">
+              Range and unit lists are a sample until the official list is linked.
+            </p>
+          )}
         </div>
-        <div className="p-3">
+
+        <div data-testid="derad-form-section-natgrid">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">NATGRID</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5 mb-3">National Intelligence Grid users</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="NATGRID registered employees" id="gReg">
               <NumInput
@@ -451,43 +537,41 @@ export default function DeradicalizationFormPage() {
             ))}
           </div>
         </div>
-      </section>
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-meeting">
-        <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Deradicalization meeting</h2>
-        </div>
-        <div className="p-3 space-y-4">
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
-              Monthly meeting conducted? <span className="text-rose-600">*</span>
+        <div data-testid="derad-form-section-meeting">
+          <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Deradicalization meeting</h2>
+          <div className="space-y-4">
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+                Monthly meeting conducted? <span className="text-rose-600">*</span>
+              </div>
+              <YesNo name="Meeting conducted" value={mtg} onChange={onMtgChange} disabled={locked} testId="derad-mtg" />
             </div>
-            <YesNo name="Meeting conducted" value={mtg} onChange={onMtgChange} disabled={locked} testId="derad-mtg" />
-          </div>
-          <div className={cn(noMtg && "opacity-50")}>
-            <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
-              Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
+            <div className={cn(noMtg && "opacity-50")}>
+              <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">
+                Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
+              </div>
+              <YesNo
+                name="Senior officer attended"
+                value={off}
+                onChange={setOff}
+                disabled={locked || noMtg}
+                testId="derad-off"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                {noMtg
+                  ? "Not needed: no meeting was conducted this month."
+                  : "Did an IG, SP or DSP attend the meeting?"}
+              </p>
             </div>
-            <YesNo
-              name="Senior officer attended"
-              value={off}
-              onChange={setOff}
-              disabled={locked || noMtg}
-              testId="derad-off"
-            />
-            <p className="mt-1 text-[11px] text-slate-500">
-              {noMtg
-                ? "Not needed: no meeting was conducted this month."
-                : "Did an IG, SP or DSP attend the meeting?"}
-            </p>
-          </div>
-          <div className="space-y-1">
-            {validation.meetingWarnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-            ))}
+            <div className="space-y-1">
+              {validation.meetingWarnings.map((m) => (
+                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              ))}
+            </div>
           </div>
         </div>
-      </section>
+      </FormStages>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -616,35 +700,6 @@ export default function DeradicalizationFormPage() {
       <p className="text-[11px] text-slate-500">
         Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
       </p>
-
-      <div className="sticky bottom-0 z-30 mt-auto border border-slate-200 rounded-sm bg-white/95 backdrop-blur-sm shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)]">
-        <div className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="text-sm text-slate-600" data-testid="derad-form-note">{noteText}</div>
-          <div className="flex items-center gap-2 justify-end">
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
-            >
-              Edit
-            </Button>
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked}
-              onClick={onSubmitClick}
-              data-testid="derad-form-submit"
-            >
-              {existing ? "Resubmit" : "Submit"}
-            </Button>
-          </div>
-        </div>
-      </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md">

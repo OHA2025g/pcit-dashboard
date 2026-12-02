@@ -12,9 +12,18 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
+import FormStages from "@/components/forms/FormStages";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateTraining, fmtPct, cum,
 } from "@/lib/trainingForm";
+
+const TRAINING_STAGES = [
+  { id: "scope", label: "Scope" },
+  { id: "training", label: "Training" },
+  { id: "firing", label: "Firing" },
+];
+
+const TRAINING_FIELDS = ["tMen", "tCourses", "tTrained", "tTrainers"];
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -77,8 +86,11 @@ export default function TrainingFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [stageIndex, setStageIndex] = useState(0);
+  const [maxUnlocked, setMaxUnlocked] = useState(0);
 
   const maxMonth = currentYm();
+  const lastStageIndex = TRAINING_STAGES.length - 1;
 
   useEffect(() => {
     let cancelled = false;
@@ -140,12 +152,35 @@ export default function TrainingFormPage() {
     return "Draft";
   }, [existing, locked]);
 
+  const scopeComplete = !!(range && unit && month);
+
+  const trainingComplete = useMemo(() => {
+    const filled = TRAINING_FIELDS.every((k) => validation.values[k] != null);
+    return filled && !validation.trainingErrors.length;
+  }, [validation]);
+
+  const firingComplete = useMemo(() => {
+    const { fTotal, fDone } = validation.values;
+    return fTotal != null && fDone != null && !validation.firingErrors.length;
+  }, [validation]);
+
+  const stageComplete = useMemo(() => {
+    if (stageIndex === 0) return scopeComplete;
+    if (stageIndex === 1) return trainingComplete;
+    if (stageIndex === 2) return firingComplete;
+    return false;
+  }, [stageIndex, scopeComplete, trainingComplete, firingComplete]);
+
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (validation.hasErr) return "Fix the red items before submitting.";
-    if (validation.filled) return "All set. Review and Submit.";
+    if (stageIndex === lastStageIndex && validation.filled && !validation.hasErr) {
+      return "All set. Review and Submit.";
+    }
+    if (stageIndex === lastStageIndex && validation.hasErr) return "Fix the red items before submitting.";
+    if (!stageComplete) return "Complete this step to continue.";
+    if (stageIndex < lastStageIndex) return "Step complete. Continue to the next section.";
     return "Fill all fields marked * to submit.";
-  }, [locked, validation.hasErr, validation.filled]);
+  }, [locked, stageIndex, lastStageIndex, stageComplete, validation.filled, validation.hasErr]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -164,12 +199,16 @@ export default function TrainingFormPage() {
       setNums(next);
       setLocked(true);
       setEditingKey(null);
+      setStageIndex(0);
+      setMaxUnlocked(lastStageIndex);
     } else {
       setNums(EMPTY_NUMS);
       setLocked(false);
       setEditingKey(null);
+      setStageIndex(0);
+      setMaxUnlocked(0);
     }
-  }, [records]);
+  }, [records, lastStageIndex]);
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -181,6 +220,8 @@ export default function TrainingFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
+    setStageIndex(0);
+    setMaxUnlocked(0);
   };
 
   const onUnitChange = (v) => {
@@ -213,6 +254,23 @@ export default function TrainingFormPage() {
       return;
     }
     setConfirmOpen(true);
+  };
+
+  const onContinue = () => {
+    if (!stageComplete) {
+      toast.error("Please complete this step before continuing.");
+      return;
+    }
+    if (stageIndex < lastStageIndex) {
+      setMaxUnlocked((m) => Math.max(m, stageIndex + 1));
+      setStageIndex(stageIndex + 1);
+      return;
+    }
+    onSubmitClick();
+  };
+
+  const onBack = () => {
+    if (stageIndex > 0) setStageIndex(stageIndex - 1);
   };
 
   const onConfirmSubmit = () => {
@@ -305,70 +363,100 @@ export default function TrainingFormPage() {
         </div>
       )}
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-scope">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
-          <span
-            className={cn(
-              "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
-              existing && locked
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-slate-50 text-slate-600 border-slate-200",
-            )}
-          >
-            {statusLabel}
-          </span>
-        </div>
-        <div className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Range" id="tr-range">
-            <Select value={range || undefined} onValueChange={onRangeChange}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
-                <SelectValue placeholder="Select range" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {rangeOptions.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Unit" id="tr-unit">
-            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
-                <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {unitOptions.map((u) => (
-                  <SelectItem key={u} value={u}>{u}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Month / Year" id="tr-month" hint="Enter data for the completed month.">
-            <Input
-              id="tr-month"
-              type="month"
-              max={maxMonth}
-              value={month}
-              onChange={(e) => onMonthChange(e.target.value)}
-              className="h-9 rounded-sm"
-              data-testid="training-form-month"
-            />
-          </Field>
-        </div>
-        {usingSample && (
-          <p className="px-3 pb-3 text-[11px] text-slate-500">
-            Range and unit lists are a sample until the official list is linked.
-          </p>
+      <FormStages
+        stages={TRAINING_STAGES}
+        activeIndex={stageIndex}
+        maxUnlockedIndex={maxUnlocked}
+        onSelect={setStageIndex}
+        statusLabel={statusLabel}
+        statusOk={!!(existing && locked)}
+        note={noteText}
+        testId="training-form-stages"
+        actions={(
+          <>
+            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
+              Clear
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-sm h-9"
+              disabled={!(existing && locked) || editingKey === recKey}
+              onClick={onEdit}
+            >
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-sm h-9"
+              disabled={stageIndex === 0}
+              onClick={onBack}
+              data-testid="training-form-back"
+            >
+              Back
+            </Button>
+            <Button
+              type="button"
+              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+              disabled={locked && stageIndex === lastStageIndex}
+              onClick={onContinue}
+              data-testid={stageIndex === lastStageIndex ? "training-form-submit" : "training-form-continue"}
+            >
+              {stageIndex === lastStageIndex ? (existing ? "Resubmit" : "Submit") : "Continue"}
+            </Button>
+          </>
         )}
-      </section>
-
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-training">
-        <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. Training</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">Refresher courses</p>
+      >
+        <div data-testid="training-form-section-scope">
+          <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Range" id="tr-range">
+              <Select value={range || undefined} onValueChange={onRangeChange}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
+                  <SelectValue placeholder="Select range" />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {rangeOptions.map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Unit" id="tr-unit">
+              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
+                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {unitOptions.map((u) => (
+                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Month / Year" id="tr-month" hint="Enter data for the completed month.">
+              <Input
+                id="tr-month"
+                type="month"
+                max={maxMonth}
+                value={month}
+                onChange={(e) => onMonthChange(e.target.value)}
+                className="h-9 rounded-sm"
+                data-testid="training-form-month"
+              />
+            </Field>
+          </div>
+          {usingSample && (
+            <p className="mt-3 text-[11px] text-slate-500">
+              Range and unit lists are a sample until the official list is linked.
+            </p>
+          )}
         </div>
-        <div className="p-3">
+
+        <div data-testid="training-form-section-training">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">Training</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher courses</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {[
               ["tMen", "Unit wise count of men"],
@@ -407,14 +495,10 @@ export default function TrainingFormPage() {
             ))}
           </div>
         </div>
-      </section>
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-firing">
-        <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Firing</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">Enter officers &amp; staff who completed firing in the current month</p>
-        </div>
-        <div className="p-3">
+        <div data-testid="training-form-section-firing">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">Firing</h2>
+          <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Enter officers &amp; staff who completed firing in the current month</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Total officers & staff" id="fTotal">
               <NumInput
@@ -454,7 +538,7 @@ export default function TrainingFormPage() {
             ))}
           </div>
         </div>
-      </section>
+      </FormStages>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -599,35 +683,6 @@ export default function TrainingFormPage() {
       <p className="text-[11px] text-slate-500">
         Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
       </p>
-
-      <div className="sticky bottom-0 z-30 mt-auto border border-slate-200 rounded-sm bg-white/95 backdrop-blur-sm shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)]">
-        <div className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="text-sm text-slate-600" data-testid="training-form-note">{noteText}</div>
-          <div className="flex items-center gap-2 justify-end">
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
-            >
-              Edit
-            </Button>
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked}
-              onClick={onSubmitClick}
-              data-testid="training-form-submit"
-            >
-              {existing ? "Resubmit" : "Submit"}
-            </Button>
-          </div>
-        </div>
-      </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md">

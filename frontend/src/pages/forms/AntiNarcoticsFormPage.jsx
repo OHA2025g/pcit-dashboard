@@ -12,9 +12,15 @@ import { cn } from "@/lib/utils";
 import {
   SAMPLE_RANGES, currentYm, previousYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
 } from "@/lib/convictionForm";
+import FormStages from "@/components/forms/FormStages";
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
 } from "@/lib/antinarcoticsForm";
+
+const STAGES = [
+  { id: "scope", label: "Scope" },
+  { id: "ncord", label: "NCORD meetings" },
+];
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -69,6 +75,8 @@ export default function AntiNarcoticsFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [activeStageIndex, setActiveStageIndex] = useState(0);
+  const [maxUnlockedIndex, setMaxUnlockedIndex] = useState(0);
 
   const maxMonth = currentYm();
 
@@ -132,12 +140,26 @@ export default function AntiNarcoticsFormPage() {
     return "Draft";
   }, [existing, locked]);
 
+  const scopeComplete = useMemo(
+    () => !!(range && unit && month),
+    [range, unit, month],
+  );
+
+  const dataStageComplete = useMemo(
+    () => NUM_FIELDS.every((k) => validation.values[k] != null) && validation.errors.length === 0,
+    [validation.values, validation.errors],
+  );
+
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
-    if (validation.hasErr) return "Fix the red items before submitting.";
-    if (validation.filled) return "All set. Review and Submit.";
+    if (activeStageIndex === 0) {
+      if (scopeComplete) return "Scope is set. Continue to enter NCORD data.";
+      return "Select range, unit and month to continue.";
+    }
+    if (validation.errors.length) return "Fix the red items before submitting.";
+    if (dataStageComplete) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
-  }, [locked, validation.hasErr, validation.filled]);
+  }, [locked, activeStageIndex, scopeComplete, validation.errors, dataStageComplete]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -156,10 +178,14 @@ export default function AntiNarcoticsFormPage() {
       setNums(next);
       setLocked(true);
       setEditingKey(null);
+      setMaxUnlockedIndex(STAGES.length - 1);
+      setActiveStageIndex(0);
     } else {
       setNums(EMPTY_NUMS);
       setLocked(false);
       setEditingKey(null);
+      setMaxUnlockedIndex(0);
+      setActiveStageIndex(0);
     }
   }, [records]);
 
@@ -173,6 +199,8 @@ export default function AntiNarcoticsFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
+    setMaxUnlockedIndex(0);
+    setActiveStageIndex(0);
   };
 
   const onUnitChange = (v) => {
@@ -197,6 +225,24 @@ export default function AntiNarcoticsFormPage() {
   const onEdit = () => {
     setEditingKey(recKey);
     setLocked(false);
+  };
+
+  const onContinue = () => {
+    if (activeStageIndex === 0) {
+      if (!scopeComplete) {
+        toast.error("Select range, unit and month to continue.");
+        return;
+      }
+      setMaxUnlockedIndex((m) => Math.max(m, 1));
+      setActiveStageIndex(1);
+      return;
+    }
+    if (locked) return;
+    onSubmitClick();
+  };
+
+  const onBack = () => {
+    if (activeStageIndex > 0) setActiveStageIndex(activeStageIndex - 1);
   };
 
   const onSubmitClick = () => {
@@ -296,23 +342,51 @@ export default function AntiNarcoticsFormPage() {
         </div>
       )}
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-scope">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
-          <span
-            className={cn(
-              "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
-              existing && locked
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-slate-50 text-slate-600 border-slate-200",
+      <FormStages
+        stages={STAGES}
+        activeIndex={activeStageIndex}
+        maxUnlockedIndex={maxUnlockedIndex}
+        onSelect={setActiveStageIndex}
+        statusLabel={statusLabel}
+        statusOk={!!(existing && locked)}
+        testId="antinarcotics-form-stages"
+        note={noteText}
+        actions={(
+          <>
+            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
+              Clear
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-sm h-9"
+              disabled={!(existing && locked) || editingKey === recKey}
+              onClick={onEdit}
+            >
+              Edit
+            </Button>
+            {activeStageIndex > 0 && (
+              <Button type="button" variant="outline" className="rounded-sm h-9" onClick={onBack}>
+                Back
+              </Button>
             )}
-          >
-            {statusLabel}
-          </span>
-        </div>
-        <div className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Button
+              type="button"
+              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+              disabled={locked && activeStageIndex === STAGES.length - 1}
+              onClick={onContinue}
+              data-testid="antinarcotics-form-submit"
+            >
+              {activeStageIndex < STAGES.length - 1
+                ? "Continue"
+                : (existing ? "Resubmit" : "Submit")}
+            </Button>
+          </>
+        )}
+      >
+        <div data-testid="antinarcotics-form-section-scope" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Range" id="an-range">
-            <Select value={range || undefined} onValueChange={onRangeChange}>
+            <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
               <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-range">
                 <SelectValue placeholder="Select range" />
               </SelectTrigger>
@@ -324,7 +398,7 @@ export default function AntiNarcoticsFormPage() {
             </Select>
           </Field>
           <Field label="Unit" id="an-unit">
-            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
               <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-unit">
                 <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
               </SelectTrigger>
@@ -341,25 +415,21 @@ export default function AntiNarcoticsFormPage() {
               type="month"
               max={maxMonth}
               value={month}
+              disabled={locked}
               onChange={(e) => onMonthChange(e.target.value)}
               className="h-9 rounded-sm"
               data-testid="antinarcotics-form-month"
             />
           </Field>
+          {usingSample && (
+            <p className="sm:col-span-3 text-[11px] text-slate-500">
+              Range and unit lists are a sample until the official list is linked.
+            </p>
+          )}
         </div>
-        {usingSample && (
-          <p className="px-3 pb-3 text-[11px] text-slate-500">
-            Range and unit lists are a sample until the official list is linked.
-          </p>
-        )}
-      </section>
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-ncord">
-        <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. NCORD meetings</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">National Narcotics Coordination</p>
-        </div>
-        <div className="p-3">
+        <div data-testid="antinarcotics-form-section-ncord">
+          <p className="text-[11px] text-slate-500 mb-3">National Narcotics Coordination</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="No. of meetings conducted" id="nMeet">
               <NumInput
@@ -399,7 +469,7 @@ export default function AntiNarcoticsFormPage() {
             ))}
           </div>
         </div>
-      </section>
+      </FormStages>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -525,35 +595,6 @@ export default function AntiNarcoticsFormPage() {
       <p className="text-[11px] text-slate-500">
         Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
       </p>
-
-      <div className="sticky bottom-0 z-30 mt-auto border border-slate-200 rounded-sm bg-white/95 backdrop-blur-sm shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)]">
-        <div className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="text-sm text-slate-600" data-testid="antinarcotics-form-note">{noteText}</div>
-          <div className="flex items-center gap-2 justify-end">
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
-            >
-              Edit
-            </Button>
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked}
-              onClick={onSubmitClick}
-              data-testid="antinarcotics-form-submit"
-            >
-              {existing ? "Resubmit" : "Submit"}
-            </Button>
-          </div>
-        </div>
-      </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md">

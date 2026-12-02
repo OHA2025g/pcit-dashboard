@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import FormStages from "@/components/forms/FormStages";
 import { useApi, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -15,6 +16,22 @@ import {
 import {
   NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateChargesheet, fmtPct,
 } from "@/lib/chargesheetForm";
+
+const STAGES = [
+  { id: "scope", label: "Scope" },
+  { id: "day60", label: "60 Day" },
+  { id: "day90", label: "90 Day" },
+];
+const BAND_FIELDS = {
+  a: ["aReg", "aIn", "aOut"],
+  b: ["bReg", "bIn", "bOut"],
+};
+
+function bandStageComplete(prefix, validation) {
+  const keys = BAND_FIELDS[prefix];
+  return keys.every((k) => validation.values[k] != null)
+    && validation.sections[prefix].errors.length === 0;
+}
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -66,12 +83,10 @@ function BandSection({
 }) {
   const sec = validation.sections[prefix];
   return (
-    <section className="surface-panel rounded-sm overflow-hidden" data-testid={testId}>
-      <div className="px-3 py-2.5 border-b border-slate-100">
-        <h2 className="font-display text-sm font-semibold text-brand-navy">{title}</h2>
-        <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p>
-      </div>
-      <div className="p-3">
+    <div data-testid={testId}>
+      <h2 className="font-display text-sm font-semibold text-brand-navy">{title}</h2>
+      <p className="text-[11px] text-slate-500 mt-0.5 mb-3">{subtitle}</p>
+      <div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Registered cases" id={`${prefix}Reg`}>
             <NumInput
@@ -124,7 +139,7 @@ function BandSection({
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -144,8 +159,11 @@ export default function ChargesheetFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [stage, setStage] = useState(0);
+  const [maxUnlocked, setMaxUnlocked] = useState(0);
 
   const maxMonth = currentYm();
+  const lastStage = STAGES.length - 1;
 
   useEffect(() => {
     let cancelled = false;
@@ -208,12 +226,25 @@ export default function ChargesheetFormPage() {
     return "Draft";
   }, [existing, locked]);
 
+  const stageComplete = useMemo(() => {
+    const scope = !!range && !!unit && !!month;
+    return [scope, bandStageComplete("a", validation), bandStageComplete("b", validation)];
+  }, [range, unit, month, validation]);
+
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
+    if (stage < lastStage) {
+      if (!stageComplete[stage]) {
+        return stage === 0
+          ? "Select range, unit and month, then Continue."
+          : "Fill all fields marked * on this stage, then Continue.";
+      }
+      return "Stage complete. Continue to the next step.";
+    }
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.filled) return "All set. Review and Submit.";
     return "Fill all fields marked * to submit.";
-  }, [locked, validation.hasErr, validation.filled]);
+  }, [locked, stage, lastStage, stageComplete, validation.hasErr, validation.filled]);
 
   const yearOptions = useMemo(() => {
     const now = new Date();
@@ -222,6 +253,16 @@ export default function ChargesheetFormPage() {
     for (let y = last; y >= 2024; y -= 1) opts.push(y);
     return opts;
   }, [yearMode]);
+
+  const resetDraftStages = () => {
+    setStage(0);
+    setMaxUnlocked(0);
+  };
+
+  const unlockAllStages = () => {
+    setStage(0);
+    setMaxUnlocked(lastStage);
+  };
 
   const loadMonth = useCallback((nextUnit, nextMonth, recs = records) => {
     const k = recordKey(nextUnit, nextMonth);
@@ -232,12 +273,16 @@ export default function ChargesheetFormPage() {
       setNums(next);
       setLocked(true);
       setEditingKey(null);
+      setStage(0);
+      setMaxUnlocked(lastStage);
     } else {
       setNums(EMPTY_NUMS);
       setLocked(false);
       setEditingKey(null);
+      setStage(0);
+      setMaxUnlocked(0);
     }
-  }, [records]);
+  }, [records, lastStage]);
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -249,6 +294,7 @@ export default function ChargesheetFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
+    resetDraftStages();
   };
 
   const onUnitChange = (v) => {
@@ -267,12 +313,48 @@ export default function ChargesheetFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    setNums(EMPTY_NUMS);
+    if (stage === 0) return;
+    if (stage === 1) {
+      setNums((prev) => {
+        const next = { ...prev };
+        BAND_FIELDS.a.forEach((f) => { next[f] = ""; });
+        return next;
+      });
+      return;
+    }
+    setNums((prev) => {
+      const next = { ...prev };
+      BAND_FIELDS.b.forEach((f) => { next[f] = ""; });
+      return next;
+    });
   };
 
   const onEdit = () => {
     setEditingKey(recKey);
     setLocked(false);
+  };
+
+  const onBack = () => {
+    if (stage > 0) setStage(stage - 1);
+  };
+
+  const onContinue = () => {
+    if (locked) return;
+    if (!stageComplete[stage]) {
+      if (stage === 0) {
+        toast.error("Please select range, unit and month.");
+      } else if (stage === 1) {
+        toast.error(
+          validation.sections.a.errors.length
+            ? "Please fix the highlighted 60 Day values."
+            : "Please fill all 60 Day fields.",
+        );
+      }
+      return;
+    }
+    const next = stage + 1;
+    setMaxUnlocked((m) => Math.max(m, next));
+    setStage(next);
   };
 
   const onSubmitClick = () => {
@@ -306,6 +388,7 @@ export default function ChargesheetFormPage() {
     setConfirmOpen(false);
     setEditingKey(null);
     setLocked(true);
+    unlockAllStages();
     toast.success(was ? "Month updated." : "Month submitted.");
   };
 
@@ -353,103 +436,151 @@ export default function ChargesheetFormPage() {
               60-90 Days Charge Sheet
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit.
-              You can Edit a submitted month later.
+              Fill once a month for your unit. Complete each stage to unlock the next. You can go back to review earlier stages.
             </p>
           </div>
         </div>
       </div>
 
       {locked && (
-        <div className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60">
+        <div
+          className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60"
+          data-testid="chargesheet-form-lock"
+        >
           <p className="text-sm text-amber-950">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit}>
+          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="chargesheet-form-lock-edit">
             Edit
           </Button>
         </div>
       )}
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="chargesheet-form-section-scope">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
-          <span
-            className={cn(
-              "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
-              existing && locked
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-slate-50 text-slate-600 border-slate-200",
+      <FormStages
+        stages={STAGES}
+        activeIndex={stage}
+        maxUnlockedIndex={maxUnlocked}
+        onSelect={setStage}
+        statusLabel={statusLabel}
+        statusOk={!!(existing && locked)}
+        note={noteText}
+        testId="chargesheet-form-stages"
+        actions={(
+          <>
+            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked || stage === 0} onClick={onClear} data-testid="chargesheet-form-clear">
+              Clear
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-sm h-9"
+              disabled={!(existing && locked) || editingKey === recKey}
+              onClick={onEdit}
+              data-testid="chargesheet-form-edit"
+            >
+              Edit
+            </Button>
+            {stage > 0 && (
+              <Button type="button" variant="outline" className="rounded-sm h-9" onClick={onBack} data-testid="chargesheet-form-back">
+                Back
+              </Button>
             )}
-          >
-            {statusLabel}
-          </span>
-        </div>
-        <div className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Range" id="cs-range">
-            <Select value={range || undefined} onValueChange={onRangeChange}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-range">
-                <SelectValue placeholder="Select range" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {rangeOptions.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Unit" id="cs-unit">
-            <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-              <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-unit">
-                <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm max-h-72">
-                {unitOptions.map((u) => (
-                  <SelectItem key={u} value={u}>{u}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Month / Year" id="cs-month" hint="Enter data for the completed month.">
-            <Input
-              id="cs-month"
-              type="month"
-              max={maxMonth}
-              value={month}
-              onChange={(e) => onMonthChange(e.target.value)}
-              className="h-9 rounded-sm"
-              data-testid="chargesheet-form-month"
-            />
-          </Field>
-        </div>
-        {usingSample && (
-          <p className="px-3 pb-3 text-[11px] text-slate-500">
-            Range and unit lists are a sample until the official list is linked.
-          </p>
+            {stage < lastStage ? (
+              <Button
+                type="button"
+                className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+                onClick={onContinue}
+                data-testid="chargesheet-form-continue"
+              >
+                Continue
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+                disabled={locked}
+                onClick={onSubmitClick}
+                data-testid="chargesheet-form-submit"
+              >
+                {existing ? "Resubmit" : "Submit"}
+              </Button>
+            )}
+          </>
         )}
-      </section>
+      >
+        {[
+          <div key="scope" data-testid="chargesheet-form-section-scope">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Range" id="cs-range">
+                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-range">
+                    <SelectValue placeholder="Select range" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {rangeOptions.map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Unit" id="cs-unit">
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                  <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-unit">
+                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-sm max-h-72">
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u} value={u}>{u}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Month / Year" id="cs-month" hint="Enter data for the completed month.">
+                <Input
+                  id="cs-month"
+                  type="month"
+                  max={maxMonth}
+                  value={month}
+                  disabled={locked}
+                  onChange={(e) => onMonthChange(e.target.value)}
+                  className="h-9 rounded-sm"
+                  data-testid="chargesheet-form-month"
+                />
+              </Field>
+            </div>
+            {usingSample && (
+              <p className="mt-3 text-[11px] text-slate-500">
+                Range and unit lists are a sample until the official list is linked.
+              </p>
+            )}
+          </div>,
 
-      <BandSection
-        title="2. 60 Day"
-        subtitle="Chargesheet due within 60 days"
-        prefix="a"
-        nums={nums}
-        setNum={setNum}
-        locked={locked}
-        validation={validation}
-        testId="chargesheet-form-section-60"
-      />
+          <BandSection
+            key="day60"
+            title="60 Day"
+            subtitle="Chargesheet due within 60 days"
+            prefix="a"
+            nums={nums}
+            setNum={setNum}
+            locked={locked}
+            validation={validation}
+            testId="chargesheet-form-section-60"
+          />,
 
-      <BandSection
-        title="3. 90 Day"
-        subtitle="Chargesheet due within 90 days"
-        prefix="b"
-        nums={nums}
-        setNum={setNum}
-        locked={locked}
-        validation={validation}
-        testId="chargesheet-form-section-90"
-      />
+          <BandSection
+            key="day90"
+            title="90 Day"
+            subtitle="Chargesheet due within 90 days"
+            prefix="b"
+            nums={nums}
+            setNum={setNum}
+            locked={locked}
+            validation={validation}
+            testId="chargesheet-form-section-90"
+          />,
+        ]}
+      </FormStages>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="chargesheet-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
@@ -591,37 +722,8 @@ export default function ChargesheetFormPage() {
         Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
       </p>
 
-      <div className="sticky bottom-0 z-30 mt-auto border border-slate-200 rounded-sm bg-white/95 backdrop-blur-sm shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)]">
-        <div className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="text-sm text-slate-600" data-testid="chargesheet-form-note">{noteText}</div>
-          <div className="flex items-center gap-2 justify-end">
-            <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear}>
-              Clear
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-sm h-9"
-              disabled={!(existing && locked) || editingKey === recKey}
-              onClick={onEdit}
-            >
-              Edit
-            </Button>
-            <Button
-              type="button"
-              className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-              disabled={locked}
-              onClick={onSubmitClick}
-              data-testid="chargesheet-form-submit"
-            >
-              {existing ? "Resubmit" : "Submit"}
-            </Button>
-          </div>
-        </div>
-      </div>
-
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="rounded-sm sm:max-w-md">
+        <DialogContent className="rounded-sm sm:max-w-md" data-testid="chargesheet-form-confirm">
           <DialogHeader>
             <DialogTitle>Confirm submission</DialogTitle>
             <DialogDescription>
@@ -651,7 +753,7 @@ export default function ChargesheetFormPage() {
             <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit}>
+            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="chargesheet-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>
