@@ -259,7 +259,10 @@ export default function ConvictionFormPage() {
   }
 
   return (
-    <div className="mt-4 space-y-4 pb-24" data-testid="conviction-form-page">
+    <div
+      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 min-h-[calc(90vh-5rem)] pb-4"
+      data-testid="conviction-form-page"
+    >
       <div className="bg-brand-chrome text-white rounded-sm px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
         <div className="absolute inset-0 grid-texture grid-texture-animated opacity-60" />
         <div className="relative flex items-start gap-3">
@@ -559,9 +562,9 @@ export default function ConvictionFormPage() {
         Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
       </p>
 
-      {/* Sticky action bar */}
-      <div className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+      {/* Action bar — stays within the 90% form width */}
+      <div className="sticky bottom-0 z-30 mt-auto border border-slate-200 rounded-sm bg-white/95 backdrop-blur-sm shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)]">
+        <div className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div className="text-sm text-slate-600" data-testid="conviction-form-note">{noteText}</div>
           <div className="flex items-center gap-2 justify-end">
             <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="conviction-form-clear">
