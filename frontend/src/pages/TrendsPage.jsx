@@ -65,9 +65,9 @@ export default function TrendsPage() {
   return (
     <div className="space-y-5" data-testid="trends-page">
       <div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Unit trend</div>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Unit Trend</div>
         <div className="h-0.5 w-8 bg-teal-600 mt-2 mb-2 rounded-full" />
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Performance over time</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Performance Over Time</h1>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 surface-panel p-4 rounded-sm">
         <Pick label="Unit" value={sel.unit} onChange={upd("unit")} options={meta.c.units} testId="trend-unit-select" />
@@ -109,7 +109,7 @@ export default function TrendsPage() {
             </div>
             <div className="overflow-x-auto mt-4 -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
               <table className="w-full min-w-[960px] text-sm" data-testid="trend-table">
-                <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr>{cols.map((c) => <th key={c.key} className="text-left px-3 sm:px-4 py-2 whitespace-nowrap">{c.label}</th>)}</tr></thead>
+                <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{cols.map((c) => <th key={c.key} className="text-left px-3 sm:px-4 py-2 whitespace-nowrap">{c.label}</th>)}</tr></thead>
                 <tbody>{data.points.map((p) => <tr key={p.period} className="border-t border-slate-100">{cols.map((c) => <td key={c.key} className="px-3 sm:px-4 py-2 font-num text-xs whitespace-nowrap">{c.key === "period" ? p.period : fmt(p[c.key])}</td>)}</tr>)}</tbody>
               </table>
             </div>

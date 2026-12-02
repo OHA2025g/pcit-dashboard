@@ -164,7 +164,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     <motion.section variants={fadeUp} className="space-y-4" data-testid="overview-conviction-executive">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Statewide conviction performance</h2>
+          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Statewide Conviction Performance</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Maharashtra Police · data as of {fmtDate(asOf)}
           </p>
@@ -229,7 +229,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             accent
             testId="ov-conviction-exec-rate"
             formula={{
-              description: "Statewide conviction rate for the latest period (sum of convictions ÷ sum of trials).",
+              description: "Statewide Conviction Rate for the latest period (sum of convictions ÷ sum of trials).",
               expression: "(Σ convicted ÷ Σ trial) × 100",
               example: `(${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) × 100 = ${fmt(k.latest_rate)}%`,
             }}
@@ -270,7 +270,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <Panel title="Statewide conviction rate" subtitle="All half-years for the selected case type" testId="ov-conv-chart-rate-trend">
+          <Panel title="Statewide Conviction Rate" subtitle="All Half-Years For The Selected Case Type" testId="ov-conv-chart-rate-trend">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -295,7 +295,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="Statewide case volumes" subtitle="Trial and convicted counts by half-year" testId="ov-conv-chart-volumes">
+          <Panel title="Statewide Case Volumes" subtitle="Trial And Convicted Counts By Half-Year" testId="ov-conv-chart-volumes">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -311,7 +311,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="Conviction rates by Range" subtitle="Ordered by latest-period rate" testId="ov-conv-chart-ranges">
+          <Panel title="Conviction Rates By Range" subtitle="Ordered By Latest-Period Rate" testId="ov-conv-chart-ranges">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={rangeRates} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -328,7 +328,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Reporting groups are ordered by their latest-period rate.</p>
           </Panel>
 
-          <Panel title="Maximum Improvements and Declines" subtitle="Up to three gains and three declines (pp)" testId="ov-conv-chart-movers">
+          <Panel title="Maximum Improvements And Declines" subtitle="Up To Three Gains And Three Declines (Pp)" testId="ov-conv-chart-movers">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -348,7 +348,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Up to three gains and three declines, in percentage points.</p>
           </Panel>
 
-          <Panel title="Statewide conviction rates by Conviction Type" subtitle="JMFC and Session for selected periods" testId="ov-conv-chart-types">
+          <Panel title="Statewide Conviction Rates By Conviction Type" subtitle="JMFC And Session For Selected Periods" testId="ov-conv-chart-types">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={typeRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -365,7 +365,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Both court types are shown for the selected periods.</p>
           </Panel>
 
-          <Panel title="Share of latest trials by Conviction Type" subtitle="Trial volume share in the latest period" testId="ov-conv-chart-share">
+          <Panel title="Share Of Latest Trials By Conviction Type" subtitle="Trial Volume Share In The Latest Period" testId="ov-conv-chart-share">
             <div className="h-56 flex items-center gap-4">
               <div className="h-48 w-48 shrink-0">
                 <ResponsiveContainer>

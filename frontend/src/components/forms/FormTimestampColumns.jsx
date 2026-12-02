@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 
 const thClass = "text-left font-semibold px-3 py-2 whitespace-nowrap";
 
-/** Table header cells for Auto saved / Submitted / Modified. */
+/** Table header cells for Auto Saved / Submitted / Modified. */
 export function FormTimestampHeaders({ rowSpan }) {
   const props = rowSpan ? { rowSpan } : {};
   return (
     <>
-      <th className={cn(thClass, rowSpan && "align-bottom")} {...props}>Auto saved</th>
+      <th className={cn(thClass, rowSpan && "align-bottom")} {...props}>Auto Saved</th>
       <th className={cn(thClass, rowSpan && "align-bottom")} {...props}>Submitted</th>
       <th className={cn(thClass, rowSpan && "align-bottom")} {...props}>Modified</th>
     </>

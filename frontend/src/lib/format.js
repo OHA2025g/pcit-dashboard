@@ -3,7 +3,7 @@ export const fmtInt = (v) => (v === null || v === undefined ? "—" : Math.round
 export const fmtPP = (v) => (v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}`);
 export const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—");
 
-/** District / unit performance colours (Maharashtra map legend). */
+/** District / unit performance colours (Maharashtra Map legend). */
 export const MAP_CATEGORY_COLORS = {
   "Top Performer": "#008000",
   "Good Performer": "#50C878",

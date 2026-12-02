@@ -26,7 +26,7 @@ const DOMAIN_PATH = { conviction: "conviction", timeliness: "timeliness", emerge
 
 const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
   <div data-testid={testId}>
-    <div className={`flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-bold mb-2 ${tone}`}><Icon className="h-3.5 w-3.5" />{title}</div>
+    <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}><Icon className="h-3.5 w-3.5" />{title}</div>
     {rows.map((r) => (
       <div key={r.unit} className="flex items-center justify-between py-1.5 border-b border-slate-100 text-sm">
         <span className="truncate"><span className={`font-num text-xs mr-2 ${r.rank === 1 ? "text-teal-600 font-bold" : "text-slate-400"}`}>#{r.rank}</span>{r.unit}</span>
@@ -97,20 +97,20 @@ const DomainBlock = ({ domain, d }) => (
       )}
     </motion.div>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <Panel title="Top & bottom units" subtitle="By overall score">
+      <Panel title="Top & Bottom Units" subtitle="By overall score">
         <div className="space-y-5">
           <UnitList title="Top 5" icon={TrendingUp} rows={d.top} tone="text-emerald-700" testId={`ov-${domain}-top`} />
           <UnitList title="Bottom 5" icon={TrendingDown} rows={d.bottom} tone="text-rose-700" testId={`ov-${domain}-bottom`} />
         </div>
       </Panel>
-      <Panel title="Category distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
+      <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart
           dist={d.distribution}
           unitsByCategory={d.units_by_category || {}}
           testId={`ov-${domain}-categories`}
         />
       </Panel>
-      <Panel title={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Unit snapshot" : "Range comparison"} subtitle={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Average score" : "Average overall score per range"}>
+      <Panel title={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Unit Snapshot" : "Range Comparison"} subtitle={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Average score" : "Average overall score per range"}>
         <div className="space-y-2.5" data-testid={`ov-${domain}-ranges`}>
           {(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? (
             <div className="text-sm text-slate-600">

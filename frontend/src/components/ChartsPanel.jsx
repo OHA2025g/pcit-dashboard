@@ -964,7 +964,7 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel })
   const [groupBy, setGroupBy] = useState("unit");
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
-  // Always-by-range charts sit above the Unit charts toolbar
+  // Always-by-range charts sit above the Unit Charts toolbar
   const pinnedRangeDefs = useMemo(() => defs.filter((d) => d.forceRange), [defs]);
   const unitDefs = useMemo(() => defs.filter((d) => !d.forceRange), [defs]);
   const cardProps = {
@@ -983,7 +983,7 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel })
       {pinnedRangeDefs.length > 0 && (
         <div className="space-y-3" data-testid="chart-pinned-range">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Range charts</div>
+            <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Range Charts</div>
             <p className="text-xs text-slate-500 mt-0.5">
               {pinnedRangeDefs.length} views · {filterLabel} · always by range
             </p>
@@ -994,7 +994,7 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel })
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Unit charts</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Unit Charts</div>
           <p className="text-xs text-slate-500 mt-0.5">
             {unitDefs.length} views · {filterLabel}
             {byRange ? " · grouped by range" : " · by unit"}

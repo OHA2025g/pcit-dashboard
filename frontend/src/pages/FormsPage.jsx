@@ -5,7 +5,7 @@ const FORMS = [
   {
     to: "/forms/conviction",
     title: "Conviction",
-    description: "Monthly JMFC and Sessions court trial / conviction counts for your unit.",
+    description: "Monthly JMFC and Sessions Court trial / conviction counts for your unit.",
     icon: Scale,
     testId: "forms-card-conviction",
   },
@@ -26,7 +26,7 @@ const FORMS = [
   {
     to: "/forms/anti-narcotics",
     title: "Anti-Narcotics",
-    description: "Monthly NCORD meetings conducted and timely MOM uploads with scoring.",
+    description: "Monthly NCORD Meetings conducted and timely MOM uploads with scoring.",
     icon: Pill,
     testId: "forms-card-anti-narcotics",
   },

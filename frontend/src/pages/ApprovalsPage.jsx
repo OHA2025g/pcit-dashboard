@@ -24,7 +24,7 @@ const Row = ({ label, before, after }) => {
 
 const Diff = ({ current, proposed }) => (
   <table className="w-full" data-testid="proposal-diff">
-    <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="text-left px-4 py-2">Rule</th><th className="text-left px-4 py-2">Live (v{current.version})</th><th className="text-left px-4 py-2">Proposed</th></tr></thead>
+    <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr><th className="text-left px-4 py-2">Rule</th><th className="text-left px-4 py-2">Live (v{current.version})</th><th className="text-left px-4 py-2">Proposed</th></tr></thead>
     <tbody>
       {["conviction", "timeliness", "emergency112"].filter((d) => current[d]?.bands && proposed[d]?.bands).map((d) => {
         const label = d === "conviction" ? "Conviction" : d === "timeliness" ? "Timeliness" : "112";
@@ -95,14 +95,14 @@ export default function ApprovalsPage() {
   return (
     <div className="space-y-5" data-testid="approvals-page">
       <div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Maker · checker</div>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">Scoring rule approvals</h1>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Maker · Checker</div>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">Scoring Rule Approvals</h1>
         <p className="text-sm text-slate-500 mt-2 max-w-2xl">Admins propose changes to weights, bands and rank categories. A separate Approver must sign off before any dashboard uses them.</p>
       </div>
       {!p ? (
         <Panel testId="no-pending-proposal"><div className="flex items-center gap-3 text-sm text-slate-600"><Stamp className="h-5 w-5 text-emerald-600" />Nothing waiting for approval. Live scoring policy is v{data.policy.version}.</div></Panel>
       ) : (
-        <Panel testId="pending-proposal" title="Pending change" subtitle={`Proposed by ${p.proposed_by} · ${fmtDate(p.proposed_at)}${p.note ? ` · "${p.note}"` : ""}`}>
+        <Panel testId="pending-proposal" title="Pending Change" subtitle={`Proposed by ${p.proposed_by} · ${fmtDate(p.proposed_at)}${p.note ? ` · "${p.note}"` : ""}`}>
           <div className="-mx-5 border-y border-slate-100 overflow-x-auto"><Diff current={data.policy} proposed={p.policy} /></div>
           {canDecide ? (
             <div className="flex flex-wrap gap-2 mt-4">
@@ -115,10 +115,10 @@ export default function ApprovalsPage() {
           )}
         </Panel>
       )}
-      <Panel title="Decision history" subtitle="Last 30 proposals">
+      <Panel title="Decision History" subtitle="Last 30 proposals">
         <div className="overflow-x-auto -mx-5 -mb-5">
           <table className="w-full text-sm" data-testid="proposals-table">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Proposed", "By", "Note", "Status", "Decided by", "Comment"].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Proposed", "By", "Note", "Status", "Decided By", "Comment"].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
             <tbody>
               {data.proposals.map((x) => (
                 <tr key={x.id} className="border-t border-slate-100">

@@ -153,7 +153,7 @@ export default function HspDetailedOverview() {
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="hsp-detailed">
       <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">HSP unit performance</h2>
+        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">HSP Unit Performance</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
         </p>
@@ -232,7 +232,7 @@ export default function HspDetailedOverview() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <Panel
                 title={<OverviewChartTitle title={isAll ? "Statewide accidents by period" : "Unit accidents by period"} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
-                subtitle="Quarterly accident counts"
+                subtitle="Quarterly Accident Counts"
                 testId="hsp-det-chart-accidents"
               >
                 <div className="h-56">
@@ -250,7 +250,7 @@ export default function HspDetailedOverview() {
 
               <Panel
                 title={<OverviewChartTitle title={isAll ? "Statewide fatalities and injured" : "Unit fatalities and people injured"} explainId="rates" testId="hsp-det-chart-outcomes-info" />}
-                subtitle="Quarterly counts"
+                subtitle="Quarterly Counts"
                 testId="hsp-det-chart-outcomes"
               >
                 <div className="h-56">
@@ -269,8 +269,8 @@ export default function HspDetailedOverview() {
               </Panel>
 
               <Panel
-                title={<OverviewChartTitle title="Unit outcomes in the selected periods" explainId="comparison" testId="hsp-det-chart-compare-info" />}
-                subtitle="Base vs latest counts"
+                title={<OverviewChartTitle title="Unit Outcomes In The Selected Periods" explainId="comparison" testId="hsp-det-chart-compare-info" />}
+                subtitle="Base Vs Latest Counts"
                 testId="hsp-det-chart-compare"
               >
                 <div className="h-56">
@@ -290,8 +290,8 @@ export default function HspDetailedOverview() {
               </Panel>
 
               <Panel
-                title={<OverviewChartTitle title="Reductions from base period (%)" explainId="beyond" testId="hsp-det-chart-reductions-info" />}
-                subtitle="Positive percentages indicate reductions"
+                title={<OverviewChartTitle title="Reductions From Base Period (%)" explainId="beyond" testId="hsp-det-chart-reductions-info" />}
+                subtitle="Positive Percentages Indicate Reductions"
                 testId="hsp-det-chart-reductions"
               >
                 <div className="h-56">
@@ -313,7 +313,7 @@ export default function HspDetailedOverview() {
               </Panel>
 
               <Panel
-                title={<OverviewChartTitle title="Highest scores in the selected category" explainId="topscores" testId="hsp-det-chart-topscores-info" />}
+                title={<OverviewChartTitle title="Highest Scores In The Selected Category" explainId="topscores" testId="hsp-det-chart-topscores-info" />}
                 subtitle={categorySummary === "All categories" ? "Top 5 units statewide" : `Top 5 in ${categorySummary}`}
                 testId="hsp-det-chart-topscores"
               >

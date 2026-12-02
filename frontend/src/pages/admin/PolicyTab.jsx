@@ -16,7 +16,7 @@ const DomainEditor = ({ name, dp, onChange }) => {
     <Panel title={`${name} scoring`} subtitle="Weights and improvement-mark bands" testId={`policy-${name.toLowerCase()}`}>
       <div className="text-xs font-semibold text-slate-600 mb-2">Weight: <span className="font-num text-brand-navy">{Math.round(dp.perf_weight * 100)}% performance</span> / <span className="font-num text-teal-700">{100 - Math.round(dp.perf_weight * 100)}% improvement</span></div>
       <Slider value={[Math.round(dp.perf_weight * 100)]} min={0} max={100} step={5} onValueChange={([v]) => onChange({ ...dp, perf_weight: v / 100 })} data-testid={`policy-${name.toLowerCase()}-weight`} />
-      <div className="mt-6 text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-2">Improvement bands (evaluated top to bottom, in pp)</div>
+      <div className="mt-6 text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Improvement bands (evaluated top to bottom, in pp)</div>
       <div className="space-y-2">
         {dp.bands.map((b, i) => (
           <div key={i} className="grid grid-cols-[auto_80px_90px_auto_80px_auto] items-center gap-2 text-sm">
@@ -43,7 +43,7 @@ const TrainingRankingEditor = ({ dp, onChange }) => {
   const setClub = (i, k, v) => onChange({ ...dp, rank_bands: dp.rank_bands.map((b, j) => (j === i ? { ...b, [k]: v } : b)) });
   return (
     <Panel title="Training Ranking" subtitle="Excel Ranking marks from % people trained + rank clubbing" testId="policy-training">
-      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-2">Ranking bands (% trained → marks)</div>
+      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Ranking bands (% Trained → marks)</div>
       <div className="space-y-2 mb-5">
         {(dp.ranking_bands || []).map((b, i) => (
           <div key={i} className="grid grid-cols-[auto_80px_auto_80px_auto] items-center gap-2 text-sm">
@@ -60,7 +60,7 @@ const TrainingRankingEditor = ({ dp, onChange }) => {
         </div>
         <Button size="sm" variant="ghost" className="rounded-sm" onClick={() => onChange({ ...dp, ranking_bands: [...(dp.ranking_bands || []), { min_pct: 0, marks: 0 }] })} data-testid="training-band-add"><Plus className="h-4 w-4 mr-1" />Add band</Button>
       </div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-2">Rank clubbing</div>
+      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Rank clubbing</div>
       <div className="space-y-2">
         {(dp.rank_bands || []).map((b, i) => (
           <div key={i} className="grid grid-cols-[auto_80px_1fr] gap-2 items-center">
@@ -84,15 +84,15 @@ const AntfPolicyEditor = ({ dp, onChange }) => {
     <Panel title="ANTF Meetings" subtitle="Marks = meetings × meeting mark + MoM uploads × upload mark" testId="policy-antf">
       <div className="grid grid-cols-2 gap-3 mb-5">
         <div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Per meeting</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Per meeting</div>
           <Input type="number" value={dp.meeting_mark ?? 3} onChange={(e) => onChange({ ...dp, meeting_mark: num(e.target.value) })} className="h-8 rounded-sm font-num" data-testid="antf-meeting-mark" />
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Per MoM upload</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Per MoM upload</div>
           <Input type="number" value={dp.upload_mark ?? 2} onChange={(e) => onChange({ ...dp, upload_mark: num(e.target.value) })} className="h-8 rounded-sm font-num" data-testid="antf-upload-mark" />
         </div>
       </div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-2">Rank clubbing</div>
+      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Rank clubbing</div>
       <div className="space-y-2">
         {(dp.rank_bands || []).map((b, i) => (
           <div key={i} className="grid grid-cols-[auto_80px_1fr] gap-2 items-center">
@@ -122,23 +122,23 @@ const HspPolicyEditor = ({ dp, onChange }) => {
       <Slider value={[Math.round((dp.perf_weight ?? 0.7) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => onChange({ ...dp, perf_weight: v / 100 })} data-testid="hsp-perf-weight" />
       <div className="grid grid-cols-2 gap-3 mt-4 mb-5">
         <div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Accident perf %</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Accident perf %</div>
           <Input type="number" value={Math.round((dp.accident_perf_weight ?? 0.3) * 100)} onChange={(e) => onChange({ ...dp, accident_perf_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-acc-perf" />
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Killed perf %</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Killed perf %</div>
           <Input type="number" value={Math.round((dp.killed_perf_weight ?? 0.7) * 100)} onChange={(e) => onChange({ ...dp, killed_perf_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-kill-perf" />
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Accident imp %</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Accident imp %</div>
           <Input type="number" value={Math.round((dp.accident_imp_weight ?? 0.2) * 100)} onChange={(e) => onChange({ ...dp, accident_imp_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-acc-imp" />
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Killed imp %</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Killed imp %</div>
           <Input type="number" value={Math.round((dp.killed_imp_weight ?? 0.7) * 100)} onChange={(e) => onChange({ ...dp, killed_imp_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-kill-imp" />
         </div>
       </div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-2">Rank clubbing</div>
+      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Rank clubbing</div>
       <div className="space-y-2">
         {(dp.rank_bands || []).map((b, i) => (
           <div key={i} className="grid grid-cols-[auto_80px_1fr] gap-2 items-center">
@@ -195,7 +195,7 @@ export default function PolicyTab() {
         {p.antf && <AntfPolicyEditor dp={p.antf} onChange={(d) => setP({ ...p, antf: d })} />}
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <Panel title="Rank categories & combined index" subtitle="Map overall rank to a category; weight of each area in the combined index">
+        <Panel title="Rank Categories & Combined Index" subtitle="Map overall rank to a category; weight of each area in the combined index">
           {(() => {
             const equal = 1 / 6;
             const cw = p.combined_weights || { conviction: equal, timeliness: equal, emergency112: equal, hsp: equal, training: equal, antf: equal };
@@ -210,17 +210,17 @@ export default function PolicyTab() {
             return (
               <div className="space-y-3 mb-5">
                 <div className="text-xs font-semibold text-slate-600">Combined index: <span className="font-num text-brand-navy">{Math.round((cw.conviction || 0) * 100)}% conviction</span> · <span className="font-num text-teal-700">{Math.round((cw.timeliness || 0) * 100)}% timeliness</span> · <span className="font-num text-cyan-700">{Math.round((cw.emergency112 || 0) * 100)}% 112</span> · <span className="font-num text-orange-700">{Math.round((cw.hsp || 0) * 100)}% HSP</span> · <span className="font-num text-slate-700">{Math.round((cw.training || 0) * 100)}% training</span> · <span className="font-num text-rose-700">{Math.round((cw.antf || 0) * 100)}% ANTF</span></div>
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Conviction share</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Conviction share</div>
                 <Slider value={[Math.round((cw.conviction || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("conviction", v)} data-testid="policy-combined-weight" />
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Timeliness share</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Timeliness share</div>
                 <Slider value={[Math.round((cw.timeliness || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("timeliness", v)} data-testid="policy-combined-timeliness" />
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">112 share</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">112 share</div>
                 <Slider value={[Math.round((cw.emergency112 || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("emergency112", v)} data-testid="policy-combined-112" />
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">HSP share</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">HSP share</div>
                 <Slider value={[Math.round((cw.hsp || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("hsp", v)} data-testid="policy-combined-hsp" />
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Training share</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Training share</div>
                 <Slider value={[Math.round((cw.training || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("training", v)} data-testid="policy-combined-training" />
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">ANTF share</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">ANTF share</div>
                 <Slider value={[Math.round((cw.antf || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("antf", v)} data-testid="policy-combined-antf" />
               </div>
             );
@@ -239,13 +239,13 @@ export default function PolicyTab() {
             </div>
           </div>
         </Panel>
-        <Panel title="Submit for approval" subtitle={`Live version v${p.version} · an Approver must sign off before changes apply`}>
+        <Panel title="Submit For Approval" subtitle={`Live version v${p.version} · an Approver must sign off before changes apply`}>
           <Input placeholder="Reason for change (recorded in audit log)" value={note} onChange={(e) => setNote(e.target.value)} className="rounded-sm" data-testid="policy-note-input" />
           <div className="flex gap-2 mt-3">
-            <Button className="rounded-sm bg-brand-navy hover:bg-brand-navy/90" onClick={save} data-testid="policy-save-btn"><Save className="h-4 w-4 mr-1.5" />{pending ? "Replace pending proposal" : "Submit for approval"}</Button>
+            <Button className="rounded-sm bg-brand-navy hover:bg-brand-navy/90" onClick={save} data-testid="policy-save-btn"><Save className="h-4 w-4 mr-1.5" />{pending ? "Replace pending proposal" : "Submit For Approval"}</Button>
             <Button variant="outline" className="rounded-sm" onClick={reset} data-testid="policy-reset-btn"><RotateCcw className="h-4 w-4 mr-1.5" />Propose reset to defaults</Button>
           </div>
-          <div className="mt-5 text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-2">Version history</div>
+          <div className="mt-5 text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Version history</div>
           <div className="max-h-48 overflow-auto text-xs space-y-1.5" data-testid="policy-history">
             {history.length === 0 && <div className="text-slate-500">Using workbook defaults (v1).</div>}
             {history.map((h) => <div key={h.version} className="flex justify-between border-b border-slate-100 pb-1"><span><b className="font-num">v{h.version}</b> · {h.note || "—"}</span><span className="text-slate-500">{h.updated_by}{h.approved_by ? ` · approved by ${h.approved_by}` : ""} · {fmtDate(h.updated_at)}</span></div>)}

@@ -689,7 +689,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
   return (
     <div className="space-y-4" data-testid="overview-map">
       <div className="min-w-0">
-        <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra map</h2>
+        <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra Map</h2>
         <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
           {domainLabel} · {domain === "disha" ? "One label per district" : "All units plotted on district boundaries"} · tahasils from{" "}
           <a
@@ -708,7 +708,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4">
         <Panel
-          title="District Wise Details"
+          title="District-Wise Details"
           subtitle={`${markers.covered} districts coloured · ${markers.placed} ${domain === "disha" ? "district labels" : "unit labels"}${unplaced ? ` · ${unplaced} unmatched` : ""}`}
           testId="map-panel"
         >
@@ -836,7 +836,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
         >
           <div className="space-y-3" data-testid={detailMode === "unit" ? "map-unit-detail" : "map-state-detail"}>
             <div>
-              <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
+              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
                 {detailMode === "unit" ? "Unit" : "Scope"}
               </div>
               {detailMode === "unit" ? (
@@ -865,14 +865,14 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
             </div>
 
             <div className="rounded-sm border border-slate-200 bg-white px-1 pt-1 pb-1 shadow-sm shadow-slate-900/5" data-testid="map-domain-radar-block">
-              <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 px-2.5 pt-1.5">
+              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
                 Domain radar
               </div>
               <UnitDomainRadar snapshots={domainSnapshots} />
             </div>
 
             <div className="space-y-2" data-testid="map-domain-cards">
-              <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
+              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
                 {detailMode === "unit" ? "Domain scores" : "Statewide domain scores"}
               </div>
               {domainSnapshots?.map((d) => (
@@ -882,7 +882,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
 
             {detailMode === "unit" && (
               <div>
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1.5">
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1.5">
                   District tahasils ({selectedInfo.tahasil.length})
                 </div>
                 <div className="max-h-[140px] overflow-auto space-y-1 pr-1">

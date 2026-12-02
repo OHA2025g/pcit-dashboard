@@ -499,7 +499,7 @@ export default function ChargesheetFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="chargesheet-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="cs-range">
                 <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
@@ -597,7 +597,7 @@ export default function ChargesheetFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="chargesheet-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -609,14 +609,14 @@ export default function ChargesheetFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -645,7 +645,7 @@ export default function ChargesheetFormPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[1420px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
@@ -653,10 +653,10 @@ export default function ChargesheetFormPage() {
                   <th colSpan={5} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">90 Day</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   {[
-                    ["a-reg", "Registered"], ["a-in", "Within"], ["a-out", "Beyond"], ["a-pi", "% in time"], ["a-po", "% beyond"],
-                    ["b-reg", "Registered"], ["b-in", "Within"], ["b-out", "Beyond"], ["b-pi", "% in time"], ["b-po", "% beyond"],
+                    ["a-reg", "Registered"], ["a-in", "Within"], ["a-out", "Beyond"], ["a-pi", "% In Time"], ["a-po", "% Beyond"],
+                    ["b-reg", "Registered"], ["b-in", "Within"], ["b-out", "Beyond"], ["b-pi", "% In Time"], ["b-po", "% Beyond"],
                   ].map(([k, h]) => (
                     <th key={k} className="text-right font-semibold px-3 py-2">{h}</th>
                   ))}
@@ -727,7 +727,7 @@ export default function ChargesheetFormPage() {
               {logStats.done > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Year to date</td>
+                    <td className="px-3 py-2">Year To Date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aReg}</td>
@@ -766,13 +766,13 @@ export default function ChargesheetFormPage() {
               ["60 Day registered", validation.values.aReg],
               ["60 Day within time", validation.values.aIn],
               ["60 Day beyond time", validation.values.aOut],
-              ["60 Day % in time", fmtPct(validation.api)],
-              ["60 Day % beyond", fmtPct(validation.apo)],
+              ["60 Day % In Time", fmtPct(validation.api)],
+              ["60 Day % Beyond", fmtPct(validation.apo)],
               ["90 Day registered", validation.values.bReg],
               ["90 Day within time", validation.values.bIn],
               ["90 Day beyond time", validation.values.bOut],
-              ["90 Day % in time", fmtPct(validation.bpi)],
-              ["90 Day % beyond", fmtPct(validation.bpo)],
+              ["90 Day % In Time", fmtPct(validation.bpi)],
+              ["90 Day % Beyond", fmtPct(validation.bpo)],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>

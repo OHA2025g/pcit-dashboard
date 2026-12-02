@@ -436,7 +436,7 @@ export default function TrainingFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="training-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="tr-range">
                 <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
@@ -484,7 +484,7 @@ export default function TrainingFormPage() {
 
           <section data-testid="training-form-section-training">
             <h2 className="font-display text-sm font-semibold text-brand-navy">Training</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher courses</p>
+            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher Courses</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 ["tMen", "Unit Wise Count Of Men"],
@@ -511,7 +511,7 @@ export default function TrainingFormPage() {
               <RateCard title="Overall Target" fixed="100%" barClass="bg-emerald-600" />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              % trained = People trained ÷ Count of men × 100. Year to date = all trained so far this year ÷ Count of men.
+              % Trained = People trained ÷ Count of men × 100. Year To Date = all trained so far this year ÷ Count of men.
               Target grows 8.33% each month of the year.
             </p>
             <div className="mt-2 space-y-1">
@@ -555,7 +555,7 @@ export default function TrainingFormPage() {
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
               % firing completed = Completed firing ÷ Total officers &amp; staff × 100.
-              Year to date = all completed so far this year ÷ Total officers &amp; staff.
+              Year To Date = all completed so far this year ÷ Total officers &amp; staff.
             </p>
             <div className="mt-2 space-y-1">
               {validation.firingErrors.map((m) => (
@@ -597,7 +597,7 @@ export default function TrainingFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -609,14 +609,14 @@ export default function TrainingFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -645,7 +645,7 @@ export default function TrainingFormPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[1420px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
@@ -653,11 +653,11 @@ export default function TrainingFormPage() {
                   <th colSpan={4} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">Firing</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   {[
                     ["men", "Men"], ["courses", "Courses"], ["trained", "Trained"], ["trainers", "Trainers"],
-                    ["tpct", "% trained"], ["tytd", "YTD %"], ["tgt", "Target"],
-                    ["staff", "Officers & staff"], ["done", "Completed"], ["fpct", "%"], ["fytd", "YTD %"],
+                    ["tpct", "% Trained"], ["tytd", "YTD %"], ["tgt", "Target"],
+                    ["staff", "Officers & Staff"], ["done", "Completed"], ["fpct", "%"], ["fytd", "YTD %"],
                   ].map(([k, h]) => (
                     <th key={k} className="text-right font-semibold px-3 py-2">{h}</th>
                   ))}
@@ -730,7 +730,7 @@ export default function TrainingFormPage() {
               {logStats.last && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Latest submitted</td>
+                    <td className="px-3 py-2">Latest Submitted</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.last.tMen}</td>
@@ -768,11 +768,11 @@ export default function TrainingFormPage() {
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-72 overflow-y-auto">
             {[
               ["Count of men", validation.values.tMen],
-              ["Refresher courses", validation.values.tCourses],
+              ["Refresher Courses", validation.values.tCourses],
               ["People trained", validation.values.tTrained],
               ["Trainers", validation.values.tTrainers],
-              ["% trained (month)", fmtPct(validation.tp)],
-              ["% trained (YTD)", fmtPct(validation.tc)],
+              ["% Trained (month)", fmtPct(validation.tp)],
+              ["% Trained (YTD)", fmtPct(validation.tc)],
               ["Monthly target", fmtPct(validation.tgt)],
               ["Total Officers & Staff", validation.values.fTotal],
               ["Completed Firing", validation.values.fDone],

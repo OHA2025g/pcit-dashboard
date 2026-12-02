@@ -439,7 +439,7 @@ export default function CybercrimeFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="cybercrime-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="cyber-range">
                 <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
@@ -486,7 +486,7 @@ export default function CybercrimeFormPage() {
           </section>
 
           <section data-testid="cybercrime-form-section-fraud">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-1">Cyber fraud cases</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-1">Cyber Fraud Cases</h2>
             <p className="text-[11px] text-slate-500 mb-3">Add one block for each type of fraud</p>
             <div className="space-y-3">
               {rows.map((row, idx) => {
@@ -650,7 +650,7 @@ export default function CybercrimeFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -662,14 +662,14 @@ export default function CybercrimeFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -698,17 +698,17 @@ export default function CybercrimeFormPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[1280px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-right font-semibold px-3 py-2">Fraud types</th>
+                  <th className="text-right font-semibold px-3 py-2">Fraud Types</th>
                   <th className="text-right font-semibold px-3 py-2">Registered</th>
                   <th className="text-right font-semibold px-3 py-2">Detected</th>
                   <th className="text-right font-semibold px-3 py-2">Detection %</th>
-                  <th className="text-right font-semibold px-3 py-2">Fraudulent amt (₹)</th>
-                  <th className="text-right font-semibold px-3 py-2">Freeze amt (₹)</th>
-                  <th className="text-right font-semibold px-3 py-2">Recovered amt (₹)</th>
+                  <th className="text-right font-semibold px-3 py-2">Fraudulent Amt (₹)</th>
+                  <th className="text-right font-semibold px-3 py-2">Freeze Amt (₹)</th>
+                  <th className="text-right font-semibold px-3 py-2">Recovered Amt (₹)</th>
                   <th className="text-right font-semibold px-3 py-2">Freeze %</th>
                   <th className="text-right font-semibold px-3 py-2">Recovered %</th>
                   <th className="px-3 py-2" />

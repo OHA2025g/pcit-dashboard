@@ -426,7 +426,7 @@ export default function AntiNarcoticsFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="antinarcotics-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="an-range">
                 <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
@@ -473,7 +473,7 @@ export default function AntiNarcoticsFormPage() {
           </section>
 
           <section data-testid="antinarcotics-form-section-ncord">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">NCORD meetings</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">NCORD Meetings</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">National Narcotics Coordination</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="No. Of Meetings Conducted" id="nMeet">
@@ -503,7 +503,7 @@ export default function AntiNarcoticsFormPage() {
               <StatBox label="Total Score" value={validation.pt} />
             </div>
             <p className="mt-2 text-[11px] text-slate-500">
-              Total score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
+              Total Score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
             </p>
             <div className="mt-2 space-y-1" data-testid="antinarcotics-form-ncord-msg">
               {validation.errors.map((m) => (
@@ -545,7 +545,7 @@ export default function AntiNarcoticsFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -557,14 +557,14 @@ export default function AntiNarcoticsFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -593,14 +593,14 @@ export default function AntiNarcoticsFormPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[1040px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
                   <th className="text-right font-semibold px-3 py-2">Meetings</th>
                   <th className="text-right font-semibold px-3 py-2">Timely MOM</th>
-                  <th className="text-right font-semibold px-3 py-2">Meetings pts</th>
-                  <th className="text-right font-semibold px-3 py-2">MOM pts</th>
+                  <th className="text-right font-semibold px-3 py-2">Meetings Pts</th>
+                  <th className="text-right font-semibold px-3 py-2">MOM Pts</th>
                   <th className="text-right font-semibold px-3 py-2">Total Score</th>
                   <th className="px-3 py-2" />
                 </tr>
@@ -665,7 +665,7 @@ export default function AntiNarcoticsFormPage() {
               {logStats.done > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Year to date</td>
+                    <td className="px-3 py-2">Year To Date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.meet}</td>

@@ -39,9 +39,9 @@ const Settings = ({ settings, onSaved }) => {
     setSending(false);
   };
   return (
-    <Panel title="Leadership email" subtitle="Sent automatically on the 1st of every month at 9:00 IST" testId="report-settings">
+    <Panel title="Leadership Email" subtitle="Sent automatically on the 1st of every month at 9:00 IST" testId="report-settings">
       <div className="flex items-center gap-2 mb-3 text-sm"><Switch checked={enabled} onCheckedChange={setEnabled} data-testid="report-enabled-switch" /><CalendarClock className="h-4 w-4 text-slate-500" />Monthly email {enabled ? "on" : "off"}</div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1.5">Recipients (one per line)</div>
+      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1.5">Recipients (one per line)</div>
       <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} className="rounded-sm font-num text-sm" data-testid="report-recipients-input" />
       <div className="flex flex-wrap gap-2 mt-3">
         <Button className="rounded-sm bg-brand-navy hover:bg-brand-navy/90" onClick={save} data-testid="report-settings-save"><Save className="h-4 w-4 mr-1.5" />Save</Button>
@@ -75,15 +75,15 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5" data-testid="reports-page">
       <div>
-        <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Leadership reports</div>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">Monthly performance reports</h1>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Leadership Reports</div>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">Monthly Performance Reports</h1>
       </div>
       <div className={`grid grid-cols-1 ${me.role === "admin" ? "lg:grid-cols-[380px_1fr]" : ""} gap-5`}>
         {me.role === "admin" && data.settings && <Settings settings={data.settings} onSaved={load} />}
-        <Panel title="Report history" subtitle={`${data.reports.length} report(s)`}>
+        <Panel title="Report History" subtitle={`${data.reports.length} report(s)`}>
           <div className="overflow-x-auto -mx-5 -mb-5">
             <table className="w-full text-sm" data-testid="reports-table">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Report", "Created", "Trigger", "Email delivery", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
+              <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Report", "Created", "Trigger", "Email Delivery", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
               <tbody>
                 {data.reports.map((r) => (
                   <tr key={r.id} className="border-t border-slate-100 align-top" data-testid={`report-row-${r.id}`}>

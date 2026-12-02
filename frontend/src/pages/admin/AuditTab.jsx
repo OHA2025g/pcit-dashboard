@@ -17,7 +17,7 @@ export default function AuditTab() {
   const load = useCallback(() => api("get", "/audit", { params: { action, limit: 500 } }).then((r) => setRows(r.map((x) => ({ ...x, detail_text: Object.entries(x.detail || {}).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ") })))), [api, action]);
   useEffect(() => { load(); }, [load]);
   return (
-    <Panel title="Audit log" subtitle="Logins, uploads, exports, policy and role changes"
+    <Panel title="Audit Log" subtitle="Logins, uploads, exports, policy and role changes"
       right={
         <div className="flex gap-2">
           <Select value={action} onValueChange={setAction}>
@@ -30,7 +30,7 @@ export default function AuditTab() {
       }>
       <div className="overflow-auto max-h-[600px] -mx-5 -mb-5">
         <table className="w-full text-sm" data-testid="audit-table">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 sticky top-0"><tr>{COLS.map((c) => <th key={c.key} className="text-left px-4 py-2.5">{c.label}</th>)}</tr></thead>
+          <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500 sticky top-0"><tr>{COLS.map((c) => <th key={c.key} className="text-left px-4 py-2.5">{c.label}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-slate-100">

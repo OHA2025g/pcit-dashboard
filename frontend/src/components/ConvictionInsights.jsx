@@ -72,7 +72,7 @@ export function buildConvictionBrief(data, included) {
   if (stateLatest != null && stateBase != null) {
     insights.push({
       id: "statewide-trend",
-      title: stateImp != null && stateImp >= 0 ? "Statewide conviction rate held or improved" : "Statewide conviction rate declined",
+      title: stateImp != null && stateImp >= 0 ? "Statewide Conviction Rate held or improved" : "Statewide Conviction Rate declined",
       body: `Statewide latest rate is ${fmt(stateLatest)}% versus base ${fmt(stateBase)}% (${signedPp(stateImp)}). Trial volume latest ${fmtInt(state.latest_den)} · convicted ${fmtInt(state.latest_num)}.`,
     });
   }
@@ -234,7 +234,7 @@ export function buildConvictionBrief(data, included) {
     });
   }
 
-  // —— Action items ——
+  // —— Action Items ——
   falling.slice(0, 3).forEach((r, i) => {
     actions.push({
       id: `act-decline-${i}`,
@@ -314,7 +314,7 @@ function ActionRow({ index, item }) {
           Owner · <span className="font-semibold text-slate-700">{item.owner}</span>
         </div>
       </div>
-      <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-sm shrink-0">
+      <span className="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-100 px-2 py-1 rounded-sm shrink-0">
         {item.due}
       </span>
     </li>
@@ -338,7 +338,7 @@ export default function ConvictionInsights({ data, included, filterLabel }) {
   return (
     <motion.div variants={fadeUp} initial="hidden" animate="show" className="space-y-4" data-testid="conviction-insights">
       <div>
-        <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Insight brief</div>
+        <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Insight Brief</div>
         <p className="text-xs text-slate-500 mt-0.5">
           Generated from current filters · {filterLabel} · {fmtInt(brief.scoredCount)} scored units
         </p>
@@ -370,7 +370,7 @@ export default function ConvictionInsights({ data, included, filterLabel }) {
         </Panel>
 
         <Panel
-          title={<span className="inline-flex items-center gap-2"><ListChecks className="h-4 w-4 text-teal-700" />Action items</span>}
+          title={<span className="inline-flex items-center gap-2"><ListChecks className="h-4 w-4 text-teal-700" />Action Items</span>}
           subtitle="Concrete next steps"
           className="xl:col-span-1"
         >

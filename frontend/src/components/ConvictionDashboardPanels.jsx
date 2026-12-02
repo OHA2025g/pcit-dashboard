@@ -5,7 +5,7 @@ import { fmt } from "@/lib/format";
 
 const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
   <div data-testid={testId}>
-    <div className={`flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-bold mb-2 ${tone}`}>
+    <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}>
       <Icon className="h-3.5 w-3.5" />
       {title}
     </div>
@@ -54,16 +54,16 @@ export default function ConvictionDashboardPanels({ rows }) {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
-      <Panel title="Top & bottom units" subtitle="By overall score (current filters)">
+      <Panel title="Top & Bottom Units" subtitle="By overall score (current filters)">
         <div className="space-y-5">
           <UnitList title="Top 5" icon={TrendingUp} rows={top} tone="text-emerald-700" testId="conviction-dash-top" />
           <UnitList title="Bottom 5" icon={TrendingDown} rows={bottom} tone="text-rose-700" testId="conviction-dash-bottom" />
         </div>
       </Panel>
-      <Panel title="Category distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
+      <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart dist={dist} unitsByCategory={unitsByCategory} testId="conviction-dash-categories" />
       </Panel>
-      <Panel title="Range comparison" subtitle="Average overall score per range">
+      <Panel title="Range Comparison" subtitle="Average overall score per range">
         <div className="space-y-2.5" data-testid="conviction-dash-ranges">
           {ranges.map((r, i) => (
             <div key={r.range} className="text-xs">

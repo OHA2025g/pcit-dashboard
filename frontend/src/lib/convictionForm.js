@@ -153,15 +153,15 @@ export function validateConviction(values, { range, unit, month }) {
     bad.add("jFined");
   }
   if (u != null && t != null && u > t) {
-    je.push("UnFined cases cannot be more than Trial cases.");
+    je.push("Unfined cases cannot be more than Trial cases.");
     bad.add("jUnfined");
   }
   if (c != null && u != null && c > u) {
-    je.push("Convicted cases cannot be more than UnFined cases.");
+    je.push("Convicted cases cannot be more than Unfined cases.");
     bad.add("jConv");
   }
   if (t != null && f != null && u != null && !bad.size && f + u !== t) {
-    jw.push(`Fined (${f}) + UnFined (${u}) = ${f + u}, which is not equal to Trial cases (${t}). Please re-check.`);
+    jw.push(`Fined (${f}) + Unfined (${u}) = ${f + u}, which is not equal to Trial cases (${t}). Please re-check.`);
   }
   if (sc != null && st != null && sc > st) {
     se.push("Convicted cases cannot be more than Trial cases.");

@@ -10,44 +10,44 @@ export const tableColumns = (domain, labels) => {
     return [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "District" },
-      { key: "base_total_sec", label: "Base response time" },
-      { key: "latest_total_sec", label: "Latest response time" },
+      { key: "base_total_sec", label: "Base Response Time" },
+      { key: "latest_total_sec", label: "Latest Response Time" },
       { key: "base_rate", label: "Base % ≤100m" },
       { key: "latest_rate", label: "Latest % ≤100m" },
-      { key: "time_improvement_pct", label: "Time improvement %" },
-      { key: "pct_improvement", label: "100m improvement (pp)" },
-      { key: "performance_score", label: "Period performance" },
-      { key: "improvement_score", label: "Final improvement" },
-      { key: "overall_score", label: "Final score" },
+      { key: "time_improvement_pct", label: "Time Improvement %" },
+      { key: "pct_improvement", label: "100m Improvement (pp)" },
+      { key: "performance_score", label: "Period Performance" },
+      { key: "improvement_score", label: "Final Improvement" },
+      { key: "overall_score", label: "Final Score" },
       { key: "category", label: "Category" },
-      { key: "rank_movement", label: "Rank move" },
+      { key: "rank_movement", label: "Rank Move" },
     ];
   }
   if (domain === "training") {
     return [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
-      { key: "base_den", label: "Base headcount" },
-      { key: "base_num", label: "Base trained" },
-      { key: "base_rate", label: "Base % trained" },
-      { key: "latest_den", label: "Latest headcount" },
-      { key: "latest_num", label: "Latest trained" },
-      { key: "latest_rate", label: "Latest % trained" },
+      { key: "base_den", label: "Base Headcount" },
+      { key: "base_num", label: "Base Trained" },
+      { key: "base_rate", label: "Base % Trained" },
+      { key: "latest_den", label: "Latest Headcount" },
+      { key: "latest_num", label: "Latest Trained" },
+      { key: "latest_rate", label: "Latest % Trained" },
       { key: "marks", label: "Marks" },
       { key: "overall_score", label: "Score (×10)" },
       { key: "category", label: "Category" },
-      { key: "rank_movement", label: "Rank move" },
+      { key: "rank_movement", label: "Rank Move" },
     ];
   }
   if (domain === "antf") {
     return [
-      { key: "rank", label: "Rank of unit" },
+      { key: "rank", label: "Rank Of Unit" },
       { key: "unit", label: "Unit" },
-      { key: "meetings", label: "Meetings from Jan 2026" },
-      { key: "mom_uploaded", label: "MoM uploaded (NCORD)" },
-      { key: "meeting_marks", label: "Meeting marks (×3)" },
-      { key: "upload_marks", label: "Minutes marks (×2)" },
-      { key: "marks", label: "Total marks scored" },
+      { key: "meetings", label: "Meetings From Jan 2026" },
+      { key: "mom_uploaded", label: "MoM Uploaded (NCORD)" },
+      { key: "meeting_marks", label: "Meeting Marks (×3)" },
+      { key: "upload_marks", label: "Minutes Marks (×2)" },
+      { key: "marks", label: "Total Marks Scored" },
       { key: "category", label: "Performance" },
     ];
   }
@@ -55,44 +55,44 @@ export const tableColumns = (domain, labels) => {
     return [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
-      { key: "base_accidents", label: "Base accidents" },
-      { key: "latest_accidents", label: "Latest accidents" },
-      { key: "base_killed", label: "Base killed" },
-      { key: "latest_killed", label: "Latest killed" },
-      { key: "accident_perf_score", label: "Accident perf." },
-      { key: "killed_perf_score", label: "Killed perf." },
-      { key: "performance_score", label: "Final performance" },
-      { key: "accident_improvement_marks", label: "Acc. imp. marks" },
-      { key: "killed_improvement_marks", label: "Killed imp. marks" },
-      { key: "improvement_score", label: "Final improvement" },
-      { key: "overall_score", label: "Final score" },
+      { key: "base_accidents", label: "Base Accidents" },
+      { key: "latest_accidents", label: "Latest Accidents" },
+      { key: "base_killed", label: "Base Killed" },
+      { key: "latest_killed", label: "Latest Killed" },
+      { key: "accident_perf_score", label: "Accident Perf." },
+      { key: "killed_perf_score", label: "Killed Perf." },
+      { key: "performance_score", label: "Final Performance" },
+      { key: "accident_improvement_marks", label: "Acc. Imp. Marks" },
+      { key: "killed_improvement_marks", label: "Killed Imp. Marks" },
+      { key: "improvement_score", label: "Final Improvement" },
+      { key: "overall_score", label: "Final Score" },
       { key: "category", label: "Category" },
-      { key: "rank_movement", label: "Rank move" },
+      { key: "rank_movement", label: "Rank Move" },
     ];
   }
   return [
     { key: "rank", label: "Rank" },
     { key: "unit", label: "Unit" },
     { key: "range", label: "Range" },
-    { key: "base_den", label: `Base ${labels.den.toLowerCase()}` },
-    { key: "base_num", label: `Base ${labels.num.toLowerCase()}` },
-    { key: "base_rate", label: "Base rate %" },
-    { key: "latest_den", label: `Latest ${labels.den.toLowerCase()}` },
-    { key: "latest_num", label: `Latest ${labels.num.toLowerCase()}` },
-    { key: "latest_rate", label: "Latest rate %" },
+    { key: "base_den", label: `Base ${labels.den}` },
+    { key: "base_num", label: `Base ${labels.num}` },
+    { key: "base_rate", label: "Base Rate %" },
+    { key: "latest_den", label: `Latest ${labels.den}` },
+    { key: "latest_num", label: `Latest ${labels.num}` },
+    { key: "latest_rate", label: "Latest Rate %" },
     { key: "improvement", label: "Improvement (pp)" },
     ...(domain === "timeliness"
-      ? [{ key: "base_beyond_rate", label: "Base beyond %" }, { key: "latest_beyond_rate", label: "Latest beyond %" }, { key: "latest_beyond", label: "Latest beyond-time" },
-         { key: "latest_pending", label: "Latest pending" }, { key: "latest_pending_rate", label: "Pending %" }]
-      : [{ key: "latest_acquittal_rate", label: "Acquittal %" }, { key: "session_jmfc_gap", label: "Session − JMFC gap (pp)" }]),
-    { key: "rank_movement", label: "Rank move" },
+      ? [{ key: "base_beyond_rate", label: "Base Beyond %" }, { key: "latest_beyond_rate", label: "Latest Beyond %" }, { key: "latest_beyond", label: "Latest Beyond-Time" },
+         { key: "latest_pending", label: "Latest Pending" }, { key: "latest_pending_rate", label: "Pending %" }]
+      : [{ key: "latest_acquittal_rate", label: "Acquittal %" }, { key: "session_jmfc_gap", label: "Session − JMFC Gap (pp)" }]),
+    { key: "rank_movement", label: "Rank Move" },
     { key: "volatility", label: "Volatility (pp)" },
-    { key: "workload_share", label: "Workload share %" },
-    { key: "performance_score", label: "Performance score" },
-    { key: "improvement_marks", label: "Imp. marks" },
-    { key: "improvement_score", label: "Imp. score" },
-    { key: "overall_score", label: "Overall score" },
-    { key: "category", label: "Rank category" },
+    { key: "workload_share", label: "Workload Share %" },
+    { key: "performance_score", label: "Performance Score" },
+    { key: "improvement_marks", label: "Imp. Marks" },
+    { key: "improvement_score", label: "Imp. Score" },
+    { key: "overall_score", label: "Overall Score" },
+    { key: "category", label: "Rank Category" },
   ];
 };
 
@@ -130,7 +130,7 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   };
 
   return (
-    <Panel testId={`ranking-table-${domain}`} title="Unit-wise ranking and score calculation" subtitle={`${view.length} of ${rows.length} units · Rank 1 = highest overall score · click a column to sort`}
+    <Panel testId={`ranking-table-${domain}`} title="Unit-Wise Ranking And Score Calculation" subtitle={`${view.length} of ${rows.length} units · Rank 1 = highest overall score · click a column to sort`}
       right={
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <div className="relative w-full sm:w-52">
@@ -146,11 +146,11 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
             <tr>
               {cols.map((c) => (
                 <th key={c.key} onClick={() => toggle(c.key)} data-testid={`sort-${c.key}`}
-                  className="text-left text-[10px] uppercase tracking-wider font-bold text-slate-500 px-3 py-2.5 whitespace-nowrap cursor-pointer select-none hover:text-slate-900 border-b border-slate-200">
+                  className="text-left text-[10px] tracking-[0.02em] font-bold text-slate-600 px-3 py-2.5 whitespace-nowrap cursor-pointer select-none hover:text-slate-900 border-b border-slate-200">
                   <span className="inline-flex items-center gap-1">{c.label}{sort.key === c.key && <ArrowUpDown className="h-3 w-3" />}</span>
                 </th>
               ))}
-              <th className="px-3 py-2.5 border-b border-slate-200 text-[10px] uppercase tracking-wider font-bold text-slate-500">Explain</th>
+              <th className="px-3 py-2.5 border-b border-slate-200 text-[10px] tracking-[0.02em] font-bold text-slate-600">Explain</th>
             </tr>
           </thead>
           <tbody>

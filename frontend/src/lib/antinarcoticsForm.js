@@ -34,7 +34,7 @@ export function recordKey(unit, month) {
 
 /**
  * Validate anti-narcotics entry (same rules as DISHA Anti-Narcotics Form.html).
- * Total score = (Meetings × 3) + (Timely MOM × 2).
+ * Total Score = (Meetings × 3) + (Timely MOM × 2).
  */
 export function validateAntiNarcotics(values, { range, unit, month }) {
   const v = {};

@@ -62,7 +62,7 @@ function useIsMobile() {
 const PendingScreen = ({ me }) => (
   <div className="max-w-xl mx-auto mt-10 sm:mt-24 surface-panel p-6 sm:p-10 rounded-sm rise" data-testid="pending-approval-screen">
     <Clock className="h-8 w-8 text-teal-700" />
-    <h2 className="font-display text-xl sm:text-2xl font-semibold mt-4">Awaiting access approval</h2>
+    <h2 className="font-display text-xl sm:text-2xl font-semibold mt-4">Awaiting Access Approval</h2>
     <p className="text-sm text-slate-600 mt-3">You are signed in as <b>{me.email}</b>. An administrator must assign you a State viewer or Range viewer role before you can see performance data.</p>
   </div>
 );

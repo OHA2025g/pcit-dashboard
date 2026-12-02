@@ -148,7 +148,7 @@ export default function ConvictionDetailedOverview() {
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
       <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Unit conviction review</h2>
+        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Unit Conviction Review</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
         </p>
@@ -204,7 +204,7 @@ export default function ConvictionDetailedOverview() {
                 }}
               />
               <Kpi
-                label={isAll ? "Statewide conviction rate" : isSingle ? "Unit conviction rate" : "Selection conviction rate"}
+                label={isAll ? "Statewide Conviction Rate" : isSingle ? "Unit conviction rate" : "Selection conviction rate"}
                 value={`${fmt(k.latest_rate)}%`}
                 sub={`Base period ${fmt(k.base_rate)}%`}
                 accent
@@ -261,7 +261,7 @@ export default function ConvictionDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide conviction rate" : "Unit and statewide conviction rates"}
+                    title={isAll ? "Statewide Conviction Rate" : "Unit and statewide conviction rates"}
                     explainId="rates"
                     testId="ov-det-chart-rates-info"
                   />
@@ -289,12 +289,12 @@ export default function ConvictionDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide case volumes" : isSingle ? "Unit case volumes" : "Selection case volumes"}
+                    title={isAll ? "Statewide Case Volumes" : isSingle ? "Unit case volumes" : "Selection case volumes"}
                     explainId="volumes"
                     testId="ov-det-chart-volumes-info"
                   />
                 }
-                subtitle="Trial and convicted counts by half-year"
+                subtitle="Trial And Convicted Counts By Half-Year"
                 testId="ov-det-chart-volumes"
               >
                 <div className="h-56">
@@ -315,12 +315,12 @@ export default function ConvictionDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Unit, range and statewide conviction rates"
+                    title="Unit, Range And Statewide Conviction Rates"
                     explainId="comparison"
                     testId="ov-det-chart-comparison-info"
                   />
                 }
-                subtitle="Base vs latest for the current selection"
+                subtitle="Base Vs Latest For The Current Selection"
                 testId="ov-det-chart-comparison"
               >
                 <div className="h-56">
@@ -342,7 +342,7 @@ export default function ConvictionDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Highest overall scores in the selected range"
+                    title="Highest Overall Scores In The Selected Range"
                     explainId="topscores"
                     testId="ov-det-chart-topscores-info"
                   />
@@ -367,7 +367,7 @@ export default function ConvictionDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide conviction rates by Type" : "Conviction rates by Type"}
+                    title={isAll ? "Statewide Conviction Rates by Type" : "Conviction rates by Type"}
                     explainId="courts"
                     testId="ov-det-chart-courts-info"
                   />

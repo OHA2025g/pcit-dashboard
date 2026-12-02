@@ -154,7 +154,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
     <motion.section variants={fadeUp} className="space-y-4" data-testid="overview-112-executive">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">112 statewide performance</h2>
+          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">112 Statewide Performance</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Maharashtra Police · data as of {fmtDate(asOf)}
           </p>
@@ -262,7 +262,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <Panel title="Actionable and responded calls" subtitle="Monthly statewide volumes" testId="ov-112-chart-volumes">
+          <Panel title="Actionable And Responded Calls" subtitle="Monthly Statewide Volumes" testId="ov-112-chart-volumes">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -278,7 +278,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="Average response time by month (minutes)" subtitle="Unweighted mean of unit averages" testId="ov-112-chart-time">
+          <Panel title="Average Response Time By Month (Minutes)" subtitle="Unweighted Mean Of Unit Averages" testId="ov-112-chart-time">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -292,7 +292,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="Call response rate by month" subtitle="Responded ÷ actionable" testId="ov-112-chart-response-rate">
+          <Panel title="Call Response Rate By Month" subtitle="Responded ÷ Actionable" testId="ov-112-chart-response-rate">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -307,7 +307,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Call response rate = responded calls / actionable calls.</p>
           </Panel>
 
-          <Panel title="Closures within 100m by month" subtitle="Closed ≤100m ÷ actionable" testId="ov-112-chart-closure">
+          <Panel title="Closures Within 100m By Month" subtitle="Closed ≤100m ÷ Actionable" testId="ov-112-chart-closure">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -322,7 +322,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">100m closure rate = events closed within 100m / actionable calls.</p>
           </Panel>
 
-          <Panel title="Five slowest units (response minutes)" subtitle="Ordered by latest-month response time" testId="ov-112-chart-slowest">
+          <Panel title="Five Slowest Units (Response Minutes)" subtitle="Ordered By Latest-Month Response Time" testId="ov-112-chart-slowest">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={slowest} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -339,7 +339,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">The five slowest units are ordered by latest-month response time.</p>
           </Panel>
 
-          <Panel title="Largest changes in response time" subtitle="Seconds saved (positive = faster)" testId="ov-112-chart-movers">
+          <Panel title="Largest Changes In Response Time" subtitle="Seconds Saved (Positive = Faster)" testId="ov-112-chart-movers">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>

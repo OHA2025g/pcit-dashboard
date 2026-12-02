@@ -147,7 +147,7 @@ export default function Emergency112DetailedOverview() {
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="112-detailed">
       <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">112 unit performance</h2>
+        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">112 Unit Performance</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
         </p>
@@ -250,7 +250,7 @@ export default function Emergency112DetailedOverview() {
                     testId="112-det-chart-time-info"
                   />
                 }
-                subtitle="Monthly averages"
+                subtitle="Monthly Averages"
                 testId="112-det-chart-time"
               >
                 <div className="h-56">
@@ -278,7 +278,7 @@ export default function Emergency112DetailedOverview() {
                     testId="112-det-chart-volumes-info"
                   />
                 }
-                subtitle="Actionable and responded counts"
+                subtitle="Actionable And Responded Counts"
                 testId="112-det-chart-volumes"
               >
                 <div className="h-56">
@@ -299,12 +299,12 @@ export default function Emergency112DetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Response components by period (minutes)"
+                    title="Response Components By Period (Minutes)"
                     explainId="comparison"
                     testId="112-det-chart-components-info"
                   />
                 }
-                subtitle="CO, DO and MDT averages for base and latest"
+                subtitle="CO, DO And MDT Averages For Base And Latest"
                 testId="112-det-chart-components"
               >
                 <div className="h-56">
@@ -327,12 +327,12 @@ export default function Emergency112DetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide closures within 100m by month" : "Closures within 100m by month"}
+                    title={isAll ? "Statewide closures within 100m by month" : "Closures Within 100m By Month"}
                     explainId="beyond"
                     testId="112-det-chart-closure-info"
                   />
                 }
-                subtitle="Closed ≤100m ÷ actionable"
+                subtitle="Closed ≤100m ÷ Actionable"
                 testId="112-det-chart-closure"
               >
                 <div className="h-56">
@@ -355,7 +355,7 @@ export default function Emergency112DetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Highest scores in the selected category"
+                    title="Highest Scores In The Selected Category"
                     explainId="topscores"
                     testId="112-det-chart-topscores-info"
                   />

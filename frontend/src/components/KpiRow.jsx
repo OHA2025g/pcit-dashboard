@@ -115,8 +115,8 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <RowLabel>Selection</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
             <Kpi testId="kpi-unit-count" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
-            <Kpi testId="kpi-unit-base-rate" label="Base % trained" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
-            <Kpi testId="kpi-unit-latest-rate" label="Latest % trained" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
+            <Kpi testId="kpi-unit-base-rate" label="Base % Trained" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
+            <Kpi testId="kpi-unit-latest-rate" label="Latest % Trained" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
             <Kpi testId="kpi-unit-base-num" label="Base trained" value={fmtInt(sel.base_num)} sub={f.base} />
             <Kpi testId="kpi-unit-latest-num" label="Latest trained" value={fmtInt(sel.latest_num)} sub={f.latest} />
             <Kpi testId="kpi-unit-improvement" label="% change" value={<Delta value={sel.improvement} />} sub="pp (not scored)" />

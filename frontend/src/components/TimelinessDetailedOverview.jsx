@@ -148,7 +148,7 @@ export default function TimelinessDetailedOverview() {
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="timeliness-detailed">
       <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Unit chargesheet performance</h2>
+        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Unit Chargesheet Performance</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
         </p>
@@ -278,7 +278,7 @@ export default function TimelinessDetailedOverview() {
                     testId="tim-det-chart-volumes-info"
                   />
                 }
-                subtitle="Registered, within-time, and beyond-time counts"
+                subtitle="Registered, Within-Time, And Beyond-Time Counts"
                 testId="tim-det-chart-volumes"
               >
                 <div className="h-56">
@@ -305,7 +305,7 @@ export default function TimelinessDetailedOverview() {
                     testId="tim-det-chart-beyond-info"
                   />
                 }
-                subtitle="Late-rate charts use beyond-time ÷ registered"
+                subtitle="Late-Rate Charts Use Beyond-Time ÷ Registered"
                 testId="tim-det-chart-beyond"
               >
                 <div className="h-56">
@@ -328,12 +328,12 @@ export default function TimelinessDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Unit, range and statewide in-time rates"
+                    title="Unit, Range And Statewide In-Time Rates"
                     explainId="comparison"
                     testId="tim-det-chart-comparison-info"
                   />
                 }
-                subtitle="Base vs latest for the current selection"
+                subtitle="Base Vs Latest For The Current Selection"
                 testId="tim-det-chart-comparison"
               >
                 <div className="h-56">
@@ -354,7 +354,7 @@ export default function TimelinessDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Highest overall scores in the selected range"
+                    title="Highest Overall Scores In The Selected Range"
                     explainId="topscores"
                     testId="tim-det-chart-topscores-info"
                   />

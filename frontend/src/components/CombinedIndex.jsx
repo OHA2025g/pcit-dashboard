@@ -95,7 +95,7 @@ export default function CombinedIndex() {
   return (
     <Panel
       testId="combined-index-panel"
-      title="Combined police performance index"
+      title="Combined Police Performance Index"
       subtitle={`${label}${win.conviction ? ` · conviction ${win.conviction.base} → ${win.conviction.latest}` : ""} · policy v${data.policy_version ?? "-"}`}
       right={(
         <ExportMenu
@@ -132,16 +132,16 @@ export default function CombinedIndex() {
           {selected && (
             <div className="space-y-3 rounded-sm border border-slate-200 bg-slate-50/70 p-3">
               <div>
-                <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Range</div>
+                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Range</div>
                 <div className="text-sm text-slate-800 mt-0.5">{selected.range || "—"}</div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Combined</div>
+                  <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Combined</div>
                   <div className="font-num text-xl font-bold text-brand-navy mt-0.5">{fmt(selected.combined_score)}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Rank</div>
+                  <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Rank</div>
                   <div className="font-num text-xl font-bold text-slate-800 mt-0.5">
                     {selected.rank == null ? "—" : `#${selected.rank}`}
                   </div>
@@ -149,7 +149,7 @@ export default function CombinedIndex() {
               </div>
               {selected.category && (
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Category</div>
+                  <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Category</div>
                   <CategoryBadge value={selected.category} />
                 </div>
               )}

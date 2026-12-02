@@ -31,7 +31,7 @@ export default function SignInPage() {
   return (
     <form onSubmit={onSubmit} className="w-full max-w-sm space-y-5" data-testid="sign-in-form">
       <div>
-        <h1 className="font-display text-xl sm:text-2xl font-semibold text-slate-900">Sign in</h1>
+        <h1 className="font-display text-xl sm:text-2xl font-semibold text-slate-900">Sign In</h1>
         <p className="text-sm text-slate-500 mt-1">Authorised personnel only. New accounts can sign in after admin approval.</p>
       </div>
       {error && (
@@ -66,7 +66,7 @@ export default function SignInPage() {
         />
       </div>
       <Button type="submit" disabled={busy} className="w-full rounded-sm" data-testid={LOGIN.submitButton}>
-        {busy ? "Signing in…" : "Sign in"}
+        {busy ? "Signing in…" : "Sign In"}
       </Button>
       <p className="text-sm text-slate-500 text-center">
         No account?{" "}

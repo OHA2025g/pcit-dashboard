@@ -423,7 +423,7 @@ export default function ConvictionFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="conviction-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, unit and month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="conv-range">
                 <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
@@ -470,7 +470,7 @@ export default function ConvictionFormPage() {
           </section>
 
           <section data-testid="conviction-form-section-jmfc">
-            <h2 className="font-display text-sm font-semibold text-brand-navy">JMFC court</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">JMFC Court</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Judicial Magistrate First Class</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <Field label="Trial Cases" id="jTrial">
@@ -503,7 +503,7 @@ export default function ConvictionFormPage() {
           </section>
 
           <section data-testid="conviction-form-section-sessions">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Sessions court</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Sessions Court</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Trial Cases" id="sTrial">
                 <NumInput id="sTrial" value={nums.sTrial} onChange={(v) => setNum("sTrial", v)} disabled={locked} error={validation.bad.has("sTrial")} testId="conviction-form-sTrial" />
@@ -555,7 +555,7 @@ export default function ConvictionFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5" data-testid="conviction-form-log-sub">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -571,7 +571,7 @@ export default function ConvictionFormPage() {
                 onClick={() => setYearMode("FY")}
                 data-testid="conviction-form-fy"
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
@@ -582,7 +582,7 @@ export default function ConvictionFormPage() {
                 onClick={() => setYearMode("CY")}
                 data-testid="conviction-form-cy"
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -611,16 +611,16 @@ export default function ConvictionFormPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[1180px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-right font-semibold px-3 py-2">JMFC trial</th>
+                  <th className="text-right font-semibold px-3 py-2">JMFC Trial</th>
                   <th className="text-right font-semibold px-3 py-2">Fined</th>
-                  <th className="text-right font-semibold px-3 py-2">UnFined</th>
+                  <th className="text-right font-semibold px-3 py-2">Unfined</th>
                   <th className="text-right font-semibold px-3 py-2">Convicted</th>
                   <th className="text-right font-semibold px-3 py-2">JMFC %</th>
-                  <th className="text-right font-semibold px-3 py-2">Sessions trial</th>
+                  <th className="text-right font-semibold px-3 py-2">Sessions Trial</th>
                   <th className="text-right font-semibold px-3 py-2">Convicted</th>
                   <th className="text-right font-semibold px-3 py-2">Sessions %</th>
                   <th className="px-3 py-2" />
@@ -689,7 +689,7 @@ export default function ConvictionFormPage() {
               {logStats.done > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Year to date</td>
+                    <td className="px-3 py-2">Year To Date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.S.jTrial}</td>
@@ -723,12 +723,12 @@ export default function ConvictionFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {[
-              ["JMFC trial cases", validation.values.jTrial],
+              ["JMFC Trial cases", validation.values.jTrial],
               ["JMFC fined cases", validation.values.jFined],
               ["JMFC unfined cases", validation.values.jUnfined],
               ["JMFC convicted cases", validation.values.jConv],
               ["JMFC conviction %", fmtPct(validation.jp)],
-              ["Sessions trial cases", validation.values.sTrial],
+              ["Sessions Trial cases", validation.values.sTrial],
               ["Sessions convicted cases", validation.values.sConv],
               ["Sessions conviction %", fmtPct(validation.sp)],
             ].map(([k, v]) => (

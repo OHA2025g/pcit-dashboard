@@ -39,7 +39,7 @@ export default function DataTab() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-5">
-      <Panel title="Upload a newer workbook" subtitle="Same layout as the Conviction or 60/90 Day workbook">
+      <Panel title="Upload A Newer Workbook" subtitle="Same layout as the Conviction or 60/90 Day workbook">
         <button onClick={() => input.current.click()} disabled={busy} data-testid="upload-dropzone"
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); upload(e.dataTransfer.files[0]); }}
           className="w-full border-2 border-dashed border-slate-300 hover:border-brand-navy hover:bg-teal-50/50 transition-colors rounded-sm p-8 flex flex-col items-center text-center">
@@ -50,10 +50,10 @@ export default function DataTab() {
         <input ref={input} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={(e) => upload(e.target.files[0])} data-testid="upload-file-input" />
         <p className="text-xs text-slate-500 mt-4 leading-relaxed">A new upload becomes the active dataset for its domain. Earlier versions are kept and can be re-activated at any time.</p>
       </Panel>
-      <Panel title="Dataset versions" subtitle={`${list.length} versions`}>
+      <Panel title="Dataset Versions" subtitle={`${list.length} versions`}>
         <div className="overflow-x-auto -mx-5 -mb-5">
           <table className="w-full text-sm" data-testid="datasets-table">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Domain", "File / source", "Periods", "Records", "Uploaded", "Issues", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Domain", "File / Source", "Periods", "Records", "Uploaded", "Issues", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
             <tbody>
               {list.map((d) => (
                 <tr key={d.id} className="border-t border-slate-100" data-testid={`dataset-row-${d.id}`}>

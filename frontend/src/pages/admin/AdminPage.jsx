@@ -10,9 +10,9 @@ import ProjectDownload from "./ProjectDownload";
 const TABS = [
   ["data", "Data & uploads", DataTab],
   ["policy", "Scoring rules", PolicyTab],
-  ["users", "Users & roles", UsersTab],
+  ["users", "Users & Roles", UsersTab],
   ["sources", "API sources", SourcesTab],
-  ["audit", "Audit log", AuditTab],
+  ["audit", "Audit Log", AuditTab],
 ];
 
 export default function AdminPage() {
@@ -22,7 +22,7 @@ export default function AdminPage() {
     <div data-testid="admin-page">
       <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Administration</div>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">Control room</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">Control Room</h1>
         <ProjectDownload />
       </div>
       <Tabs defaultValue="data">

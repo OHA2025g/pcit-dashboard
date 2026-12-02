@@ -38,7 +38,7 @@ export default function SourcesTab() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-5">
-      <Panel title="Connect an authorised source API" subtitle="Read-only JSON endpoint; Sync creates a new dataset version">
+      <Panel title="Connect An Authorised Source API" subtitle="Read-only JSON endpoint; Sync creates a new dataset version">
         <div className="space-y-3">
           <Input placeholder="Source name (e.g. CCTNS aggregate feed)" value={form.name} onChange={set("name")} className="rounded-sm" data-testid="source-name-input" />
           <Input placeholder="https://source.example.gov/api/conviction" value={form.url} onChange={set("url")} className="rounded-sm" data-testid="source-url-input" />
@@ -54,11 +54,11 @@ export default function SourcesTab() {
           </div>
           <Button className="rounded-sm bg-brand-navy hover:bg-brand-navy/90 w-full" onClick={create} disabled={!form.name || !form.url} data-testid="source-save-btn"><Plug className="h-4 w-4 mr-1.5" />Save source</Button>
         </div>
-        <div className="mt-5 text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1.5">Expected response format</div>
+        <div className="mt-5 text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1.5">Expected response format</div>
         <pre className="text-[11px] bg-brand-chrome text-teal-200 p-3 rounded-sm overflow-x-auto font-num">{SAMPLE}</pre>
         <p className="text-[11px] text-slate-500 mt-2">denominator = trial / registered cases · numerator = convicted / within-time · beyond = beyond-time (timeliness only).</p>
       </Panel>
-      <Panel title="Configured sources" subtitle={`${list.length} source(s)`}>
+      <Panel title="Configured Sources" subtitle={`${list.length} source(s)`}>
         {list.length === 0 && <div className="text-sm text-slate-500 py-8 text-center" data-testid="sources-empty">No API sources yet. Data currently comes from uploaded workbooks.</div>}
         <div className="space-y-3">
           {list.map((s) => (

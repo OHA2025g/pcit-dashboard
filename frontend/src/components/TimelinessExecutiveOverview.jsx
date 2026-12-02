@@ -159,7 +159,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
     <motion.section variants={fadeUp} className="space-y-4" data-testid="overview-timeliness-executive">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">60–90 day chargesheet performance</h2>
+          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">60–90 Day Chargesheet Performance</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Maharashtra Police · data as of {fmtDate(asOf)}
           </p>
@@ -265,7 +265,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <Panel title="Within-time and beyond-time rates" subtitle="All half-years for the selected deadline" testId="ov-tim-chart-rate-trend">
+          <Panel title="Within-Time And Beyond-Time Rates" subtitle="All Half-Years For The Selected Deadline" testId="ov-tim-chart-rate-trend">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -281,7 +281,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="Registered cases and chargesheets" subtitle="Counts by half-year" testId="ov-tim-chart-volumes">
+          <Panel title="Registered Cases And Chargesheets" subtitle="Counts By Half-Year" testId="ov-tim-chart-volumes">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -298,7 +298,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="In-time rate by Range" subtitle="Ordered by latest-period rate" testId="ov-tim-chart-ranges">
+          <Panel title="In-Time Rate By Range" subtitle="Ordered By Latest-Period Rate" testId="ov-tim-chart-ranges">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={rangeRates} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -315,7 +315,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Reporting groups are ordered by their latest-period in-time rate.</p>
           </Panel>
 
-          <Panel title="Largest changes in the in-time rate" subtitle="Up to three gains and three declines (pp)" testId="ov-tim-chart-movers">
+          <Panel title="Largest Changes In The In-Time Rate" subtitle="Up To Three Gains And Three Declines (Pp)" testId="ov-tim-chart-movers">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -335,7 +335,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Up to three unit gains and three declines, in percentage points.</p>
           </Panel>
 
-          <Panel title="In-time rates by case deadline" subtitle="60 Day and 90 Day for selected periods" testId="ov-tim-chart-deadlines">
+          <Panel title="In-Time Rates By Case Deadline" subtitle="60 Day and 90 Day for selected periods" testId="ov-tim-chart-deadlines">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={typeRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -352,7 +352,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Both deadline categories are shown for the selected periods.</p>
           </Panel>
 
-          <Panel title="Units with most late chargesheets" subtitle="Beyond-time counts in the latest period" testId="ov-tim-chart-late">
+          <Panel title="Units With Most Late Chargesheets" subtitle="Beyond-time counts in the latest period" testId="ov-tim-chart-late">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={lateUnits} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>

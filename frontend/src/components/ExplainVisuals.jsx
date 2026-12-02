@@ -200,7 +200,7 @@ function AntfChart({ row }) {
 }
 
 /**
- * Visual summary strip for Worked Explanation — 2–4 compact charts from explain payload.
+ * Visual Summary strip for Worked Explanation — 2–4 compact charts from explain payload.
  */
 export default function ExplainVisuals({ domain, row, cohort, labels, base, latest }) {
   if (!row) return null;
@@ -233,7 +233,7 @@ export default function ExplainVisuals({ domain, row, cohort, labels, base, late
 
   return (
     <div className="mt-4 mb-2" data-testid="explain-visuals">
-      <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500 mb-2">Visual summary</div>
+      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Visual Summary</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{shown}</div>
       <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
         Charts mirror the calculation steps below — useful when sharing this unit&apos;s score story at a glance.

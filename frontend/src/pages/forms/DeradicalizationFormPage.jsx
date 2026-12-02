@@ -483,7 +483,7 @@ export default function DeradicalizationFormPage() {
         ["No. Of Attendees", validation.mCount],
       );
     }
-    rows.push(["Senior officer attended", validation.off]);
+    rows.push(["Senior Officer attended", validation.off]);
     if (validation.off === "Yes") {
       rows.push(["Officer", `${validation.oName}, ${validation.oDesig}`]);
     }
@@ -557,7 +557,7 @@ export default function DeradicalizationFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="derad-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, Unit and Month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="dr-range">
                 <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
@@ -635,7 +635,7 @@ export default function DeradicalizationFormPage() {
           </section>
 
           <section data-testid="derad-form-section-meeting">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Deradicalization meeting</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Deradicalization Meeting</h2>
             <div className="space-y-4">
               <div>
                 <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
@@ -678,7 +678,7 @@ export default function DeradicalizationFormPage() {
                 </div>
                 <div className="flex flex-wrap gap-3 items-end">
                   <YesNo
-                    name="Senior officer attended"
+                    name="Senior Officer attended"
                     value={off}
                     onChange={onOffChange}
                     disabled={locked || noMtg}
@@ -767,7 +767,7 @@ export default function DeradicalizationFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -779,14 +779,14 @@ export default function DeradicalizationFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -815,16 +815,16 @@ export default function DeradicalizationFormPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[1180px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-right font-semibold px-3 py-2">Portal used</th>
+                  <th className="text-right font-semibold px-3 py-2">Portal Used</th>
                   <th className="text-right font-semibold px-3 py-2">NATGRID Score</th>
                   <th className="text-right font-semibold px-3 py-2">Meeting</th>
                   <th className="text-right font-semibold px-3 py-2">Date</th>
                   <th className="text-right font-semibold px-3 py-2">Attendees</th>
-                  <th className="text-right font-semibold px-3 py-2">Senior officer</th>
+                  <th className="text-right font-semibold px-3 py-2">Senior Officer</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>

@@ -188,7 +188,7 @@ export default function HspExecutiveOverview({ d: initial }) {
     <motion.section variants={fadeUp} className="space-y-4" data-testid="overview-hsp-executive">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">HSP road-safety performance</h2>
+          <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">HSP Road-Safety Performance</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Maharashtra Police · data as of {fmtDate(asOf)}
           </p>
@@ -311,7 +311,7 @@ export default function HspExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title={`Units with most fatalities in the latest ${grainNoun}`} subtitle="Top 5 by fatality count" testId="ov-hsp-chart-top-fatal">
+          <Panel title={`Units With Most Fatalities In The Latest ${grainNoun}`} subtitle="Top 5 By Fatality Count" testId="ov-hsp-chart-top-fatal">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={topFatal} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -326,7 +326,7 @@ export default function HspExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Units are ordered by the latest-{grainNoun} fatality count.</p>
           </Panel>
 
-          <Panel title="Largest fatality reductions and increases" subtitle="Positive = fewer fatalities than base" testId="ov-hsp-chart-movers">
+          <Panel title="Largest Fatality Reductions And Increases" subtitle="Positive = Fewer Fatalities Than Base" testId="ov-hsp-chart-movers">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -362,7 +362,7 @@ export default function HspExecutiveOverview({ d: initial }) {
           </Panel>
 
           <Panel
-            title="Fatalities in matching calendar quarters"
+            title="Fatalities In Matching Calendar Quarters"
             subtitle={yearA && yearB ? `${yearA} vs ${yearB}` : "Year-on-year"}
             testId="ov-hsp-chart-yoy"
           >

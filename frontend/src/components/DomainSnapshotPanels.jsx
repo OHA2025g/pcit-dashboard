@@ -5,7 +5,7 @@ import { fmt } from "@/lib/format";
 
 const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
   <div data-testid={testId}>
-    <div className={`flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-bold mb-2 ${tone}`}>
+    <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}>
       <Icon className="h-3.5 w-3.5" />
       {title}
     </div>
@@ -23,7 +23,7 @@ const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
 );
 
 /**
- * Cohort panels: Top & bottom, Category distribution, Range comparison.
+ * Cohort panels: Top & bottom, Category Distribution, Range Comparison.
  * Prefer ConvictionDashboardPanels (from live rows) on domain Overview tabs.
  */
 export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "Latest rate", testIdPrefix = "snap" }) {
@@ -35,13 +35,13 @@ export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "La
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" data-testid={`${testIdPrefix}-cohort`}>
-      <Panel title="Top & bottom units" subtitle="By overall score">
+      <Panel title="Top & Bottom Units" subtitle="By overall score">
         <div className="space-y-5">
           <UnitList title="Top 5" icon={TrendingUp} rows={snapshot.top} tone="text-emerald-700" testId={`${testIdPrefix}-top`} />
           <UnitList title="Bottom 5" icon={TrendingDown} rows={snapshot.bottom} tone="text-rose-700" testId={`${testIdPrefix}-bottom`} />
         </div>
       </Panel>
-      <Panel title="Category distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
+      <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart
           dist={snapshot.distribution}
           unitsByCategory={snapshot.units_by_category || {}}
@@ -49,7 +49,7 @@ export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "La
         />
       </Panel>
       <Panel
-        title={useRangeComparison ? "Range comparison" : "Unit snapshot"}
+        title={useRangeComparison ? "Range Comparison" : "Unit Snapshot"}
         subtitle={useRangeComparison ? "Average overall score per range" : "Average score"}
       >
         <div className="space-y-2.5" data-testid={`${testIdPrefix}-ranges`}>

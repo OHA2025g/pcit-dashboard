@@ -23,7 +23,7 @@ export default function ChartExplainButton({ explain, testId }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto rounded-sm" data-testid={testId ? `${testId}-dialog` : "chart-explain-dialog"}>
           <DialogHeader>
-            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-teal-700">How this graph works</div>
+            <div className="text-[10px] tracking-[0.02em] font-semibold text-teal-700">How this graph works</div>
             <DialogTitle className="font-display text-xl leading-snug pr-6">{explain.title}</DialogTitle>
             <DialogDescription className="text-sm text-slate-600 leading-relaxed">
               {explain.description}
