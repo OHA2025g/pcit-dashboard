@@ -1,6 +1,9 @@
 /** Helpers for DISHA Deradicalization ATS monthly entry form. */
 
+import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
+
 export const STORAGE_KEY = "pcit-deradicalization-ats-form-v2";
+export const FORM_ID = "deradicalization";
 
 export const NUM_FIELDS = ["gSdpo"];
 
@@ -29,20 +32,12 @@ export function fmtMeetingDate(iso) {
   return `${da}-${mo}-${y}`;
 }
 
-export function loadRecords() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-  } catch {
-    return {};
-  }
+export function loadRecords(userId) {
+  return loadUserRecords(STORAGE_KEY, userId);
 }
 
-export function saveRecords(recs) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
-  } catch {
-    /* ignore quota */
-  }
+export function saveRecords(recs, userId) {
+  saveUserRecords(STORAGE_KEY, userId, recs);
 }
 
 export function recordKey(unit, month) {

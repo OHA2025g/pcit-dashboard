@@ -14,8 +14,11 @@ import {
   todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
-  NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateChargesheet, fmtPct,
+  FORM_ID, NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateChargesheet, fmtPct,
 } from "@/lib/chargesheetForm";
+import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -66,6 +69,16 @@ function fieldProgress(flags) {
   if (!flags.length) return 0;
   const done = flags.filter(Boolean).length;
   return Math.round((100 * done) / flags.length);
+}
+
+function draftIsEmpty(d) {
+  return (
+    !d?.range
+    && !d?.unit
+    && !d?.month
+    && !d?.entryDate
+    && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
+  );
 }
 
 function BandSection({
@@ -136,6 +149,7 @@ function BandSection({
 export default function ChargesheetFormPage() {
   const api = useApi();
   const { me } = useMe();
+  const userId = me?.user_id;
   const isAdmin = me?.role === "admin";
   const [rangeMap, setRangeMap] = useState(SAMPLE_RANGES);
   const [metaLoading, setMetaLoading] = useState(true);
@@ -148,12 +162,17 @@ export default function ChargesheetFormPage() {
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
-  const [records, setRecords] = useState(() => loadRecords());
+  const [records, setRecords] = useState({});
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const maxMonth = currentYm();
+
+  useEffect(() => {
+    if (!userId) return;
+    setRecords(loadRecords(userId));
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -230,7 +249,7 @@ export default function ChargesheetFormPage() {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
-    return "Fill all fields marked * to submit.";
+    return "Fill all fields marked *. Progress is auto-saved until you submit.";
   }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
@@ -257,6 +276,42 @@ export default function ChargesheetFormPage() {
     }
     setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
+
+  const draftSnapshot = useMemo(
+    () => ({ range, unit, month, entryDate, nums }),
+    [range, unit, month, entryDate, nums],
+  );
+
+  const { clearUserDraft, draftTimes } = useFormDraft({
+    formId: FORM_ID,
+    userId,
+    snapshot: draftSnapshot,
+    enabled: !!userId && !locked,
+    isEmpty: draftIsEmpty,
+    onRestore: (d) => {
+      const ym = d.month || "";
+      const u = d.unit || "";
+      const recs = loadRecords(userId);
+      const k = recordKey(u, ym);
+      setRecords(recs);
+      if (k && recs[k]) {
+        clearDraft(FORM_ID, userId, u, ym);
+        setRange(d.range || "");
+        setUnit(u);
+        setMonth(ym);
+        setEntryDate(d.entryDate || "");
+        loadMonth(u, ym, recs);
+        return;
+      }
+      setRange(d.range || "");
+      setUnit(u);
+      setMonth(ym);
+      setEntryDate(d.entryDate || "");
+      setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
+      setLocked(false);
+      setEditingKey(null);
+    },
+  });
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -291,6 +346,7 @@ export default function ChargesheetFormPage() {
   const onClear = () => {
     if (locked) return;
     setNums(EMPTY_NUMS);
+    clearUserDraft(unit, month);
   };
 
   const onEdit = () => {
@@ -310,6 +366,11 @@ export default function ChargesheetFormPage() {
     const { values, api: aPi, apo, bpi, bpo } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
+    const draft = loadDraft(FORM_ID, userId);
+    const stamps = buildSubmitTimestamps(
+      records[k],
+      draft?.autoSavedAt || draft?.savedAt || draftTimes[k],
+    );
     const next = {
       ...records,
       [k]: {
@@ -322,11 +383,12 @@ export default function ChargesheetFormPage() {
         apo,
         bpi,
         bpo,
-        at: Date.now(),
+        ...stamps,
       },
     };
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
+    clearUserDraft(unit, month);
     setConfirmOpen(false);
     setEditingKey(null);
     setLocked(true);
@@ -341,7 +403,7 @@ export default function ChargesheetFormPage() {
     const next = { ...records };
     delete next[k];
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
     if (month === m) loadMonth(unit, m, next);
     toast.success(`Deleted ${monthLabel(m)}.`);
   };
@@ -579,11 +641,12 @@ export default function ChargesheetFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1100px]">
+            <table className="w-full text-xs min-w-[1420px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
+                  <FormTimestampHeaders rowSpan={2} />
                   <th colSpan={5} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">60 Day</th>
                   <th colSpan={5} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">90 Day</th>
                   <th rowSpan={2} className="px-3 py-2" />
@@ -599,7 +662,8 @@ export default function ChargesheetFormPage() {
               </thead>
               <tbody>
                 {logMonths.map((m) => {
-                  const r = records[`${unit}|${m}`];
+                  const rowKey = `${unit}|${m}`;
+                  const r = records[rowKey];
                   const notDue = m > maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
@@ -609,6 +673,7 @@ export default function ChargesheetFormPage() {
                     <tr key={m} className={cn("border-t border-slate-100", m === month && "bg-teal-50/40")}>
                       <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{monthLabel(m)}</td>
                       <td className="px-3 py-2">{status}</td>
+                      <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
                           <td className="px-3 py-2 text-right font-num">{r.aReg}</td>
@@ -662,6 +727,7 @@ export default function ChargesheetFormPage() {
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
                     <td className="px-3 py-2">Year to date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
+                    <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aReg}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aIn}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aOut}</td>

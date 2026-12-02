@@ -1,6 +1,9 @@
 /** Helpers for DISHA 60-90 Days Charge Sheet monthly entry form. */
 
+import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
+
 export const STORAGE_KEY = "pcit-chargesheet-form-v1";
+export const FORM_ID = "chargesheet";
 
 export const NUM_FIELDS = ["aReg", "aIn", "aOut", "bReg", "bIn", "bOut"];
 
@@ -22,20 +25,12 @@ export function fmtPct(p) {
   return p == null ? "—" : `${p.toFixed(1)}%`;
 }
 
-export function loadRecords() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-  } catch {
-    return {};
-  }
+export function loadRecords(userId) {
+  return loadUserRecords(STORAGE_KEY, userId);
 }
 
-export function saveRecords(recs) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
-  } catch {
-    /* ignore quota */
-  }
+export function saveRecords(recs, userId) {
+  saveUserRecords(STORAGE_KEY, userId, recs);
 }
 
 export function recordKey(unit, month) {

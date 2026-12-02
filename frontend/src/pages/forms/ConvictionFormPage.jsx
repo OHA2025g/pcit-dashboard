@@ -10,10 +10,13 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, NUM_FIELDS, currentYm, previousYm, monthLabel, fmtPct, yearOf,
+  FORM_ID, SAMPLE_RANGES, NUM_FIELDS, currentYm, previousYm, monthLabel, fmtPct, yearOf,
   monthsInYear, loadRecords, saveRecords, recordKey, validateConviction, rangesFromMeta,
   todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
+import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
 const JMFC_FIELDS = ["jTrial", "jFined", "jUnfined", "jConv"];
@@ -73,9 +76,20 @@ function fieldProgress(flags) {
   return Math.round((100 * done) / flags.length);
 }
 
+function draftIsEmpty(d) {
+  return (
+    !d?.range
+    && !d?.unit
+    && !d?.month
+    && !d?.entryDate
+    && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
+  );
+}
+
 export default function ConvictionFormPage() {
   const api = useApi();
   const { me } = useMe();
+  const userId = me?.user_id;
   const isAdmin = me?.role === "admin";
   const [rangeMap, setRangeMap] = useState(SAMPLE_RANGES);
   const [metaLoading, setMetaLoading] = useState(true);
@@ -88,12 +102,17 @@ export default function ConvictionFormPage() {
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
-  const [records, setRecords] = useState(() => loadRecords());
+  const [records, setRecords] = useState({});
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const maxMonth = currentYm();
+
+  useEffect(() => {
+    if (!userId) return;
+    setRecords(loadRecords(userId));
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,7 +175,7 @@ export default function ConvictionFormPage() {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
-    return "Fill all fields marked * to submit.";
+    return "Fill all fields marked *. Progress is auto-saved until you submit.";
   }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
@@ -183,6 +202,42 @@ export default function ConvictionFormPage() {
     }
     setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
+
+  const draftSnapshot = useMemo(
+    () => ({ range, unit, month, entryDate, nums }),
+    [range, unit, month, entryDate, nums],
+  );
+
+  const { clearUserDraft, draftTimes } = useFormDraft({
+    formId: FORM_ID,
+    userId,
+    snapshot: draftSnapshot,
+    enabled: !!userId && !locked,
+    isEmpty: draftIsEmpty,
+    onRestore: (d) => {
+      const ym = d.month || "";
+      const u = d.unit || "";
+      const recs = loadRecords(userId);
+      const k = recordKey(u, ym);
+      setRecords(recs);
+      if (k && recs[k]) {
+        clearDraft(FORM_ID, userId, u, ym);
+        setRange(d.range || "");
+        setUnit(u);
+        setMonth(ym);
+        setEntryDate(d.entryDate || "");
+        loadMonth(u, ym, recs);
+        return;
+      }
+      setRange(d.range || "");
+      setUnit(u);
+      setMonth(ym);
+      setEntryDate(d.entryDate || "");
+      setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
+      setLocked(false);
+      setEditingKey(null);
+    },
+  });
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -217,6 +272,7 @@ export default function ConvictionFormPage() {
   const onClear = () => {
     if (locked) return;
     setNums(EMPTY_NUMS);
+    clearUserDraft(unit, month);
   };
 
   const onEdit = () => {
@@ -236,6 +292,11 @@ export default function ConvictionFormPage() {
     const { values, jp, sp } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
+    const draft = loadDraft(FORM_ID, userId);
+    const stamps = buildSubmitTimestamps(
+      records[k],
+      draft?.autoSavedAt || draft?.savedAt || draftTimes[k],
+    );
     const next = {
       ...records,
       [k]: {
@@ -246,11 +307,12 @@ export default function ConvictionFormPage() {
         ...values,
         jp,
         sp,
-        at: Date.now(),
+        ...stamps,
       },
     };
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
+    clearUserDraft(unit, month);
     setConfirmOpen(false);
     setEditingKey(null);
     setLocked(true);
@@ -265,7 +327,7 @@ export default function ConvictionFormPage() {
     const next = { ...records };
     delete next[k];
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
     if (month === m) loadMonth(unit, m, next);
     toast.success(`Deleted ${monthLabel(m)}.`);
   };
@@ -545,11 +607,12 @@ export default function ConvictionFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[860px]">
+            <table className="w-full text-xs min-w-[1180px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
+                  <FormTimestampHeaders />
                   <th className="text-right font-semibold px-3 py-2">JMFC trial</th>
                   <th className="text-right font-semibold px-3 py-2">Fined</th>
                   <th className="text-right font-semibold px-3 py-2">UnFined</th>
@@ -563,7 +626,8 @@ export default function ConvictionFormPage() {
               </thead>
               <tbody>
                 {logMonths.map((m) => {
-                  const r = records[`${unit}|${m}`];
+                  const rowKey = `${unit}|${m}`;
+                  const r = records[rowKey];
                   const notDue = m > maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
@@ -573,6 +637,7 @@ export default function ConvictionFormPage() {
                     <tr key={m} className={cn("border-t border-slate-100", m === month && "bg-teal-50/40")}>
                       <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{monthLabel(m)}</td>
                       <td className="px-3 py-2">{status}</td>
+                      <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
                           <td className="px-3 py-2 text-right font-num">{r.jTrial}</td>
@@ -624,6 +689,7 @@ export default function ConvictionFormPage() {
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
                     <td className="px-3 py-2">Year to date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
+                    <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.S.jTrial}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.jFined}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.jUnfined}</td>

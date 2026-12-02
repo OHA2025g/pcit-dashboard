@@ -1,6 +1,9 @@
 /** Helpers for DISHA Anti-Narcotics (NCORD) monthly entry form. */
 
+import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
+
 export const STORAGE_KEY = "pcit-antinarcotics-form-v1";
+export const FORM_ID = "antinarcotics";
 
 export const NUM_FIELDS = ["nMeet", "nMom"];
 
@@ -17,20 +20,12 @@ export function score(meetings, mom) {
   return meetings * 3 + mom * 2;
 }
 
-export function loadRecords() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-  } catch {
-    return {};
-  }
+export function loadRecords(userId) {
+  return loadUserRecords(STORAGE_KEY, userId);
 }
 
-export function saveRecords(recs) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
-  } catch {
-    /* ignore quota */
-  }
+export function saveRecords(recs, userId) {
+  saveUserRecords(STORAGE_KEY, userId, recs);
 }
 
 export function recordKey(unit, month) {

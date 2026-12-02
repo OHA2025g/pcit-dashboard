@@ -14,9 +14,12 @@ import {
   todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
-  NUM_FIELDS, EMPTY_NUMS, NATGRID_POINTS, DESIGNATION_OPTIONS,
+  FORM_ID, NUM_FIELDS, EMPTY_NUMS, NATGRID_POINTS, DESIGNATION_OPTIONS,
   loadRecords, saveRecords, recordKey, validateDeradicalization, fmtScore, fmtMeetingDate,
 } from "@/lib/deradicalizationForm";
+import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const Field = ({ label, id, hint, children, required = true }) => (
   <div className="min-w-0">
@@ -93,6 +96,12 @@ function fieldProgress(flags) {
   return Math.round((100 * done) / flags.length);
 }
 
+function draftIsEmpty(d) {
+  const numsEmpty = Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim());
+  const extrasEmpty = !d?.mtg && !d?.off && !d?.mDate && !d?.mCount && !d?.oName && !d?.oDesig;
+  return !d?.range && !d?.unit && !d?.month && !d?.entryDate && numsEmpty && extrasEmpty;
+}
+
 /** Meeting date may run through today — not capped at the selected month's last day. */
 function meetingDateBounds(monthYm) {
   const today = todayIso();
@@ -105,6 +114,7 @@ function meetingDateBounds(monthYm) {
 export default function DeradicalizationFormPage() {
   const api = useApi();
   const { me } = useMe();
+  const userId = me?.user_id;
   const isAdmin = me?.role === "admin";
   const [rangeMap, setRangeMap] = useState(SAMPLE_RANGES);
   const [metaLoading, setMetaLoading] = useState(true);
@@ -123,12 +133,18 @@ export default function DeradicalizationFormPage() {
   const [oDesig, setODesig] = useState("");
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
-  const [records, setRecords] = useState(() => loadRecords());
+  const [records, setRecords] = useState({});
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const maxMonth = currentYm();
+
+  useEffect(() => {
+    if (!userId) return;
+    setRecords(loadRecords(userId));
+  }, [userId]);
+
   const noMtg = mtg === "No";
   const meetingOn = mtg === "Yes";
   const officerOn = !noMtg && off === "Yes";
@@ -214,7 +230,7 @@ export default function DeradicalizationFormPage() {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
-    return "Fill all fields marked * to submit.";
+    return "Fill all fields marked *. Progress is auto-saved until you submit.";
   }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
@@ -253,6 +269,50 @@ export default function DeradicalizationFormPage() {
     }
     setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
+
+  const draftSnapshot = useMemo(
+    () => ({
+      range, unit, month, entryDate, nums, mtg, off, mDate, mCount, oName, oDesig,
+    }),
+    [range, unit, month, entryDate, nums, mtg, off, mDate, mCount, oName, oDesig],
+  );
+
+  const { clearUserDraft, draftTimes } = useFormDraft({
+    formId: FORM_ID,
+    userId,
+    snapshot: draftSnapshot,
+    enabled: !!userId && !locked,
+    isEmpty: draftIsEmpty,
+    onRestore: (d) => {
+      const ym = d.month || "";
+      const u = d.unit || "";
+      const recs = loadRecords(userId);
+      const k = recordKey(u, ym);
+      setRecords(recs);
+      if (k && recs[k]) {
+        clearDraft(FORM_ID, userId, u, ym);
+        setRange(d.range || "");
+        setUnit(u);
+        setMonth(ym);
+        setEntryDate(d.entryDate || "");
+        loadMonth(u, ym, recs);
+        return;
+      }
+      setRange(d.range || "");
+      setUnit(u);
+      setMonth(ym);
+      setEntryDate(d.entryDate || "");
+      setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
+      setMtg(d.mtg || "");
+      setOff(d.off || "");
+      setMDate(d.mDate || "");
+      setMCount(d.mCount ?? "");
+      setOName(d.oName || "");
+      setODesig(d.oDesig || "");
+      setLocked(false);
+      setEditingKey(null);
+    },
+  });
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -318,6 +378,7 @@ export default function DeradicalizationFormPage() {
     setMCount("");
     setOName("");
     setODesig("");
+    clearUserDraft(unit, month);
   };
 
   const onEdit = () => {
@@ -339,6 +400,11 @@ export default function DeradicalizationFormPage() {
     } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
+    const draft = loadDraft(FORM_ID, userId);
+    const stamps = buildSubmitTimestamps(
+      records[k],
+      draft?.autoSavedAt || draft?.savedAt || draftTimes[k],
+    );
     const next = {
       ...records,
       [k]: {
@@ -354,11 +420,12 @@ export default function DeradicalizationFormPage() {
         oName: o === "Yes" ? on : "",
         oDesig: o === "Yes" ? od : "",
         p,
-        at: Date.now(),
+        ...stamps,
       },
     };
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
+    clearUserDraft(unit, month);
     setConfirmOpen(false);
     setEditingKey(null);
     setLocked(true);
@@ -373,7 +440,7 @@ export default function DeradicalizationFormPage() {
     const next = { ...records };
     delete next[k];
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
     if (month === m) loadMonth(unit, m, next);
     toast.success(`Deleted ${monthLabel(m)}.`);
   };
@@ -744,25 +811,25 @@ export default function DeradicalizationFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[860px]">
+            <table className="w-full text-xs min-w-[1180px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
-                  {["Month", "Status", "Portal used", "NATGRID score", "Meeting", "Date", "Attendees", "Senior officer", ""].map((h, i) => (
-                    <th
-                      key={h || "act"}
-                      className={cn(
-                        "font-semibold px-3 py-2",
-                        i < 2 ? "text-left" : i === 8 ? "" : "text-right",
-                      )}
-                    >
-                      {h}
-                    </th>
-                  ))}
+                  <th className="text-left font-semibold px-3 py-2">Month</th>
+                  <th className="text-left font-semibold px-3 py-2">Status</th>
+                  <FormTimestampHeaders />
+                  <th className="text-right font-semibold px-3 py-2">Portal used</th>
+                  <th className="text-right font-semibold px-3 py-2">NATGRID score</th>
+                  <th className="text-right font-semibold px-3 py-2">Meeting</th>
+                  <th className="text-right font-semibold px-3 py-2">Date</th>
+                  <th className="text-right font-semibold px-3 py-2">Attendees</th>
+                  <th className="text-right font-semibold px-3 py-2">Senior officer</th>
+                  <th className="px-3 py-2" />
                 </tr>
               </thead>
               <tbody>
                 {logMonths.map((m) => {
-                  const r = records[`${unit}|${m}`];
+                  const rowKey = `${unit}|${m}`;
+                  const r = records[rowKey];
                   const notDue = m > maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
@@ -776,6 +843,7 @@ export default function DeradicalizationFormPage() {
                     <tr key={m} className={cn("border-t border-slate-100", m === month && "bg-teal-50/40")}>
                       <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{monthLabel(m)}</td>
                       <td className="px-3 py-2">{status}</td>
+                      <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
                           <td className="px-3 py-2 text-right font-num">{r.gSdpo ?? "—"}</td>
@@ -825,6 +893,7 @@ export default function DeradicalizationFormPage() {
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
                     <td className="px-3 py-2">Total</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
+                    <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.portalUses}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.portalUses * NATGRID_POINTS}</td>
                     <td className="px-3 py-2 text-right">{logStats.meetingsHeld} of {logStats.done} held</td>

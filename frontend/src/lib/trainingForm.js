@@ -1,6 +1,9 @@
 /** Helpers for DISHA Training & Firing monthly entry form. */
 
+import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
+
 export const STORAGE_KEY = "pcit-training-firing-form-v1";
+export const FORM_ID = "training";
 
 /** Cumulative year basis matches the HTML prototype (FY Apr–Mar). */
 export const CUM_BASIS = "FY";
@@ -25,20 +28,12 @@ export function fmtPct(p) {
   return p == null ? "—" : `${p.toFixed(1)}%`;
 }
 
-export function loadRecords() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-  } catch {
-    return {};
-  }
+export function loadRecords(userId) {
+  return loadUserRecords(STORAGE_KEY, userId);
 }
 
-export function saveRecords(recs) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
-  } catch {
-    /* ignore quota */
-  }
+export function saveRecords(recs, userId) {
+  saveUserRecords(STORAGE_KEY, userId, recs);
 }
 
 export function recordKey(unit, month) {

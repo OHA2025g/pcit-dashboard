@@ -14,9 +14,12 @@ import {
   todayIso, ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
-  FRAUD_TYPES, ROW_FIELDS, EMPTY_ROW, loadRecords, saveRecords, recordKey,
+  FORM_ID, FRAUD_TYPES, ROW_FIELDS, EMPTY_ROW, loadRecords, saveRecords, recordKey,
   validateCybercrime, fmtPct, fmtInr, fmtNum, sumTotals, parseNum,
 } from "@/lib/cybercrimeForm";
+import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const Field = ({ label, id, required = true, hint, children }) => (
   <div className="min-w-0">
@@ -61,9 +64,33 @@ function fieldProgress(flags) {
   return Math.round((100 * done) / flags.length);
 }
 
+function mapDraftRows(rows) {
+  const src = rows?.length ? rows : [EMPTY_ROW()];
+  return src.map((row) => ({
+    ...EMPTY_ROW(),
+    type: row.type || "",
+    reg: row.reg == null ? "" : String(row.reg),
+    det: row.det == null ? "" : String(row.det),
+    amt: row.amt == null ? "" : String(row.amt),
+    frz: row.frz == null ? "" : String(row.frz),
+    rec: row.rec == null ? "" : String(row.rec),
+  }));
+}
+
+function draftIsEmpty(d) {
+  if (d?.range || d?.unit || d?.month || d?.entryDate) return false;
+  const rows = d?.rows;
+  if (!rows?.length) return true;
+  return rows.every((row) => {
+    if (row.type) return false;
+    return ROW_FIELDS.every((f) => !String(row[f.key] ?? "").trim());
+  });
+}
+
 export default function CybercrimeFormPage() {
   const api = useApi();
   const { me } = useMe();
+  const userId = me?.user_id;
   const isAdmin = me?.role === "admin";
   const [rangeMap, setRangeMap] = useState(SAMPLE_RANGES);
   const [metaLoading, setMetaLoading] = useState(true);
@@ -76,12 +103,17 @@ export default function CybercrimeFormPage() {
   const [rows, setRows] = useState(() => [EMPTY_ROW()]);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
-  const [records, setRecords] = useState(() => loadRecords());
+  const [records, setRecords] = useState({});
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const maxMonth = currentYm();
+
+  useEffect(() => {
+    if (!userId) return;
+    setRecords(loadRecords(userId));
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,7 +177,7 @@ export default function CybercrimeFormPage() {
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
     if (rows.length === 0) return "Add at least one type of fraud.";
-    return "Fill all fields marked * to submit.";
+    return "Fill all fields marked *. Progress is auto-saved until you submit.";
   }, [locked, validation.hasErr, validation.ok, rows.length]);
 
   const yearOptions = useMemo(() => {
@@ -178,6 +210,42 @@ export default function CybercrimeFormPage() {
     }
     setEntryDate(r?.date || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
   }, [records]);
+
+  const draftSnapshot = useMemo(
+    () => ({ range, unit, month, entryDate, rows }),
+    [range, unit, month, entryDate, rows],
+  );
+
+  const { clearUserDraft, draftTimes } = useFormDraft({
+    formId: FORM_ID,
+    userId,
+    snapshot: draftSnapshot,
+    enabled: !!userId && !locked,
+    isEmpty: draftIsEmpty,
+    onRestore: (d) => {
+      const ym = d.month || "";
+      const u = d.unit || "";
+      const recs = loadRecords(userId);
+      const k = recordKey(u, ym);
+      setRecords(recs);
+      if (k && recs[k]) {
+        clearDraft(FORM_ID, userId, u, ym);
+        setRange(d.range || "");
+        setUnit(u);
+        setMonth(ym);
+        setEntryDate(d.entryDate || "");
+        loadMonth(u, ym, recs);
+        return;
+      }
+      setRange(d.range || "");
+      setUnit(u);
+      setMonth(ym);
+      setEntryDate(d.entryDate || "");
+      setRows(mapDraftRows(d.rows));
+      setLocked(false);
+      setEditingKey(null);
+    },
+  });
 
   useEffect(() => {
     if (month) setYear(yearOf(month, yearMode));
@@ -222,6 +290,7 @@ export default function CybercrimeFormPage() {
   const onClear = () => {
     if (locked) return;
     setRows([EMPTY_ROW()]);
+    clearUserDraft(unit, month);
   };
 
   const onEdit = () => {
@@ -240,6 +309,11 @@ export default function CybercrimeFormPage() {
   const onConfirmSubmit = () => {
     const k = recordKey(unit, month);
     const was = !!records[k];
+    const draft = loadDraft(FORM_ID, userId);
+    const stamps = buildSubmitTimestamps(
+      records[k],
+      draft?.autoSavedAt || draft?.savedAt || draftTimes[k],
+    );
     const next = {
       ...records,
       [k]: {
@@ -248,11 +322,12 @@ export default function CybercrimeFormPage() {
         month,
         date: entryDate,
         rows: validation.rows,
-        at: Date.now(),
+        ...stamps,
       },
     };
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
+    clearUserDraft(unit, month);
     setConfirmOpen(false);
     setEditingKey(null);
     setLocked(true);
@@ -267,7 +342,7 @@ export default function CybercrimeFormPage() {
     const next = { ...records };
     delete next[k];
     setRecords(next);
-    saveRecords(next);
+    saveRecords(next, userId);
     if (month === m) loadMonth(unit, m, next);
     toast.success(`Deleted ${monthLabel(m)}.`);
   };
@@ -619,11 +694,12 @@ export default function CybercrimeFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[960px]">
+            <table className="w-full text-xs min-w-[1280px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 uppercase tracking-[0.08em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
+                  <FormTimestampHeaders />
                   <th className="text-right font-semibold px-3 py-2">Fraud types</th>
                   <th className="text-right font-semibold px-3 py-2">Registered</th>
                   <th className="text-right font-semibold px-3 py-2">Detected</th>
@@ -638,7 +714,8 @@ export default function CybercrimeFormPage() {
               </thead>
               <tbody>
                 {logMonths.map((m) => {
-                  const r = records[`${unit}|${m}`];
+                  const rowKey = `${unit}|${m}`;
+                  const r = records[rowKey];
                   const notDue = m > maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
@@ -649,6 +726,7 @@ export default function CybercrimeFormPage() {
                     <tr key={m} className={cn("border-t border-slate-100", m === month && "bg-teal-50/40")}>
                       <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{monthLabel(m)}</td>
                       <td className="px-3 py-2">{status}</td>
+                      <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {T ? (
                         <>
                           <td className="px-3 py-2 text-right font-num">{r.rows.length}</td>
@@ -701,6 +779,7 @@ export default function CybercrimeFormPage() {
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
                     <td className="px-3 py-2">Total</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
+                    <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">—</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.reg)}</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.det)}</td>

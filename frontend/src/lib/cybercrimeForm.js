@@ -1,6 +1,9 @@
 /** Helpers for DISHA Cybercrime monthly entry form. */
 
+import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
+
 export const STORAGE_KEY = "pcit-cybercrime-form-v1";
+export const FORM_ID = "cybercrime";
 
 export const FRAUD_TYPES = [
   "Online Financial Fraud",
@@ -53,20 +56,12 @@ export function fmtNum(n) {
   return Math.round(n).toLocaleString("en-IN");
 }
 
-export function loadRecords() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-  } catch {
-    return {};
-  }
+export function loadRecords(userId) {
+  return loadUserRecords(STORAGE_KEY, userId);
 }
 
-export function saveRecords(recs) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(recs));
-  } catch {
-    /* ignore quota */
-  }
+export function saveRecords(recs, userId) {
+  saveUserRecords(STORAGE_KEY, userId, recs);
 }
 
 export function recordKey(unit, month) {
