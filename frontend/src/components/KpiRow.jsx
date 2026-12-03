@@ -20,11 +20,22 @@ function selectionLabel(f) {
   return parts.length ? parts.join(" · ") : "Current filter selection";
 }
 
-/** Selection KPI row only when at least one Unit or Range is chosen (not All). */
+/** Normalize Unit/Range filter values; treat All / empty as no selection. */
+function selectedFilterValues(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : (raw && raw !== "All" ? [raw] : []);
+  return list
+    .map((v) => String(v ?? "").trim())
+    .filter((v) => v && v !== "All");
+}
+
+/**
+ * Selection KPI row (Conviction, 60-90, 112, HSP, Training, ANTF):
+ * show only when at least one Unit or Range is chosen.
+ */
 function hasUnitOrRangeSelection(f) {
-  const units = Array.isArray(f?.unit) ? f.unit : (f?.unit && f.unit !== "All" ? [f.unit] : []);
-  const ranges = Array.isArray(f?.range) ? f.range : (f?.range && f.range !== "All" ? [f.range] : []);
-  return units.length > 0 || ranges.length > 0;
+  return selectedFilterValues(f?.unit).length > 0 || selectedFilterValues(f?.range).length > 0;
 }
 
 const RowLabel = ({ children }) => (

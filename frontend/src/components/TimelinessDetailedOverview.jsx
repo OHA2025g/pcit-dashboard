@@ -63,6 +63,7 @@ const initialFilters = (m) => ({
   latest: m.default_latest,
   range: [],
   category: "All",
+  period_grain: m.default_period_grain || "monthly",
 });
 
 export default function TimelinessDetailedOverview() {
@@ -87,6 +88,7 @@ export default function TimelinessDetailedOverview() {
     if (!f) return;
     setLoading(true);
     setError(null);
+    const grain = f.period_grain || meta?.default_period_grain || "monthly";
     const filterParams = {
       unit: filterParam(f.unit),
       type: f.type,
@@ -94,6 +96,7 @@ export default function TimelinessDetailedOverview() {
       latest: f.latest,
       range: filterParam(f.range),
       category: f.category || "All",
+      grain,
     };
     Promise.all([
       api("get", "/timeliness/detailed", { params: filterParams }),
@@ -105,7 +108,7 @@ export default function TimelinessDetailedOverview() {
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api, f]);
+  }, [api, f, meta?.default_period_grain]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -175,7 +178,9 @@ export default function TimelinessDetailedOverview() {
         {d && (
           <>
             <p className="text-xs text-slate-500 mb-3">
-              {unitSummary} · {rangeSummary} · {categorySummary} · {d.type} · {d.base} → {d.latest}
+              {unitSummary} · {rangeSummary} · {categorySummary} · {d.type}
+              {" · "}
+              {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · {d.base} → {d.latest}
             </p>
 
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

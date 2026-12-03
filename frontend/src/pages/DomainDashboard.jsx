@@ -57,7 +57,7 @@ export default function DomainDashboard({ domain }) {
       unit: filterParam(f.unit),
       range: filterParam(f.range),
     };
-    if (domain === "emergency112" || domain === "hsp" || domain === "conviction") {
+    if (domain === "emergency112" || domain === "hsp" || domain === "conviction" || domain === "timeliness") {
       params.grain = f.period_grain || "monthly";
     }
     api("get", "/dashboard", { params }).then(setData).catch((e) => setError(errMsg(e)));
@@ -72,7 +72,7 @@ export default function DomainDashboard({ domain }) {
     "Latest period": f.latest,
     Range: filterLabel(f.range),
     "Rank category": f.category,
-    ...((domain === "emergency112" || domain === "hsp" || domain === "conviction")
+    ...((domain === "emergency112" || domain === "hsp" || domain === "conviction" || domain === "timeliness")
       ? { "Period view": f.period_grain || "monthly" }
       : {}),
     ...(meta?.scope_range ? { "Access scope": meta.scope_range } : {}),
@@ -226,7 +226,12 @@ export default function DomainDashboard({ domain }) {
             {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
               <div className="space-y-5 mt-5">
                 <KpiRow domain={domain} data={data} f={f} labels={labels} included={included} />
-                <ChartsPanel domain={domain} rows={included} onSelectUnit={setExplainUnit} filterLabel={`${f.type} · ${f.base} → ${f.latest}`} />
+                <ChartsPanel
+                  domain={domain}
+                  rows={included}
+                  onSelectUnit={setExplainUnit}
+                  filterLabel={`${meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · ${f.type} · ${f.base} → ${f.latest}`}
+                />
               </div>
             )}
           </TabsContent>
@@ -387,7 +392,7 @@ export default function DomainDashboard({ domain }) {
           base: f.base,
           latest: f.latest,
           unit: explainUnit,
-          ...((domain === "emergency112" || domain === "hsp" || domain === "conviction")
+          ...((domain === "emergency112" || domain === "hsp" || domain === "conviction" || domain === "timeliness")
             ? { grain: f.period_grain || "monthly" }
             : {}),
         } : null} />

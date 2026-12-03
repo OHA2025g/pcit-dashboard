@@ -304,6 +304,11 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         entry = data[type_]
         monthly_facts = entry["facts"]
         data, periods, grain_norm = aggregate_conviction_data(data, grain)
+    elif domain == "timeliness" and conviction_is_monthly(periods):
+        # Monthly 60-90 workbook — roll den/num/beyond across all deadline types for the grain.
+        entry = data[type_]
+        monthly_facts = entry["facts"]
+        data, periods, grain_norm = aggregate_conviction_data(data, grain)
     elif domain == "hsp":
         entry = data[type_]
         monthly_facts = entry["facts"]
@@ -363,6 +368,77 @@ def conviction_grain_meta(periods):
     }
 
 
+def _period_statewide_counts(data: dict, type_: str, period: str):
+    entry = (data or {}).get(type_) or {}
+    facts = entry.get("facts") or {}
+    units = entry.get("units") or []
+    den = num = beyond = 0.0
+    for unit, _rng in units:
+        row = facts.get((unit, period)) or {}
+        den += float(row.get("den") or 0)
+        num += float(row.get("num") or 0)
+        beyond += float(row.get("beyond") or 0)
+    return den, num, beyond
+
+
+def is_incomplete_rate_period(data: dict, type_: str, period: str) -> bool:
+    """True when cases exist but within-time numerator is still unpopulated (export lag)."""
+    den, num, _beyond = _period_statewide_counts(data, type_, period)
+    return den > 0 and num == 0
+
+
+def trim_trailing_incomplete_periods(data: dict, type_: str, periods: list) -> list:
+    out = list(periods or [])
+    while out and is_incomplete_rate_period(data, type_, out[-1]):
+        out.pop()
+    return out
+
+
+def default_timeliness_window(data: dict, type_: str, periods: list):
+    """Default base/latest for 60-90, skipping trailing months with no within-time filings."""
+    usable = trim_trailing_incomplete_periods(data, type_, periods)
+    return default_grain_window(usable if usable else periods)
+
+
+def clamp_timeliness_window(data: dict, type_: str, periods: list, base: str, latest: str):
+    """Snap base/latest onto the last complete within-time month when latest is empty."""
+    usable = trim_trailing_incomplete_periods(data, type_, periods)
+    if not usable:
+        return base, latest
+    b, l = base, latest
+    if l not in usable:
+        l = usable[-1]
+        if b == l or b not in usable:
+            b = usable[-2] if len(usable) >= 2 else usable[-1]
+        elif b in periods and l in periods and periods.index(b) >= periods.index(l):
+            b = usable[-2] if len(usable) >= 2 else usable[-1]
+    return b, l
+
+
+def apply_timeliness_grain_defaults(grain_block: dict, data: dict, type_: str) -> dict:
+    """Rewrite grain default_base/latest so Overview/filters land on populated months."""
+    if not grain_block:
+        return grain_block
+    grains = dict(grain_block.get("period_grains") or {})
+    out_grains = {}
+    for gid, block in grains.items():
+        block = dict(block or {})
+        plist = list(block.get("periods") or [])
+        db, dl = default_timeliness_window(data, type_, plist)
+        if db:
+            block["default_base"] = db
+        if dl:
+            block["default_latest"] = dl
+        out_grains[gid] = block
+    updated = {**grain_block, "period_grains": out_grains}
+    monthly = out_grains.get("monthly") or {}
+    if monthly.get("default_base"):
+        updated["default_base"] = monthly["default_base"]
+    if monthly.get("default_latest"):
+        updated["default_latest"] = monthly["default_latest"]
+    return updated
+
+
 # ---------------- Endpoints ----------------
 @api_router.get("/")
 async def root():
@@ -394,7 +470,7 @@ async def meta(domain: str, member: dict = Depends(viewer)):
         "default_base": b, "default_latest": l, "scope_range": rng,
         "dataset": {k: ds[k] for k in ("id", "filename", "source", "uploaded_at", "uploaded_by", "record_count", "unit_count")},
     }
-    if domain in ("emergency112", "conviction") and any(parse_month_period(p) for p in (ds.get("periods") or [])):
+    if domain in ("emergency112", "conviction", "timeliness") and any(parse_month_period(p) for p in (ds.get("periods") or [])):
         grains = grain_meta_payload(ds["periods"])
         payload["period_grains"] = grains
         payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
@@ -404,6 +480,19 @@ async def meta(domain: str, member: dict = Depends(viewer)):
             payload["periods"] = monthly["periods"]
             payload["default_base"] = monthly.get("default_base") or b
             payload["default_latest"] = monthly.get("default_latest") or l
+        if domain == "timeliness":
+            type_meta = ds["types"][-1]
+            patched = apply_timeliness_grain_defaults(
+                {"period_grains": grains, "default_period_grain": "monthly"},
+                data,
+                type_meta,
+            )
+            payload["period_grains"] = patched["period_grains"]
+            monthly = (patched.get("period_grains") or {}).get("monthly") or monthly
+            if monthly.get("default_base"):
+                payload["default_base"] = monthly["default_base"]
+            if monthly.get("default_latest"):
+                payload["default_latest"] = monthly["default_latest"]
     elif domain == "hsp":
         source = hsp_source_kind(ds.get("periods") or [])
         grains = grain_meta_payload_hsp(ds["periods"])
@@ -632,26 +721,41 @@ async def timeliness_executive_view(
     type: str = Query(None),
     base: str = Query(None),
     latest: str = Query(None),
+    grain: str = Query("monthly"),
     member: dict = Depends(viewer),
 ):
     """Executive Dashboard KPIs/charts for Overview → 60-90 Charge Sheet."""
     ds = await active_dataset("timeliness")
     default_base, default_latest = default_periods(ds)
     type_ = resolve_timeliness_type(type, ds["types"])
-    b = base or default_base
-    l = latest or default_latest
-    if b not in ds["periods"] or l not in ds["periods"]:
-        raise HTTPException(status_code=400, detail="Unknown period")
-    _, _, rows, _, rng = await compute("timeliness", type_, b, l, member)
     data = await load_facts(ds)
-    return {
+    periods_view = list(ds["periods"])
+    grain_norm = "monthly"
+    data_view = data
+    grain_block = {}
+    if conviction_is_monthly(ds.get("periods") or []):
+        data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
+        grain_block = apply_timeliness_grain_defaults(conviction_grain_meta(ds["periods"]), data_view, type_)
+    db, dl = default_timeliness_window(data_view, type_, periods_view)
+    b = base or db or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
+    l = latest or dl or (periods_view[-1] if periods_view else default_latest)
+    if not base or not latest:
+        b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
+    if b not in periods_view or l not in periods_view:
+        raise HTTPException(status_code=400, detail="Unknown period")
+    _, _, rows, _, rng = await compute("timeliness", type_, b, l, member, grain=grain_norm)
+    out = {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
-        "periods": ds["periods"],
+        "periods": periods_view,
         "deadline_options": [{"value": t, "label": t} for t in ds["types"]],
-        "executive": timeliness_executive(data, rows, ds["periods"], b, l, type_),
+        "executive": timeliness_executive(data_view, rows, periods_view, b, l, type_),
     }
+    if grain_block:
+        out["period_grain"] = grain_norm
+        out.update(grain_block)
+    return out
 
 
 @api_router.get("/timeliness/detailed")
@@ -662,19 +766,34 @@ async def timeliness_detailed_view(
     latest: str = Query(None),
     range: str = Query("All"),
     category: str = Query("All"),
+    grain: str = Query("monthly"),
     member: dict = Depends(viewer),
 ):
-    """Detailed Dashboard KPIs/charts for 60-90 → Overview tab."""
+    """Detailed Dashboard KPIs/charts for 60-90 → Overview tab (monthly grain aware)."""
     ds = await active_dataset("timeliness")
     default_base, default_latest = default_periods(ds)
     type_ = resolve_timeliness_type(type, ds["types"])
-    b = base or default_base
-    l = latest or default_latest
-    if b not in ds["periods"] or l not in ds["periods"]:
-        raise HTTPException(status_code=400, detail="Unknown period")
     data = await load_facts(ds)
+    periods_view = list(ds["periods"])
+    grain_norm = "monthly"
+    data_view = data
+    grain_block = {}
+    if conviction_is_monthly(ds.get("periods") or []):
+        data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
+        grain_block = apply_timeliness_grain_defaults(conviction_grain_meta(ds["periods"]), data_view, type_)
+    db, dl = default_timeliness_window(data_view, type_, periods_view)
+    b = base or db or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
+    l = latest or dl or (periods_view[-1] if periods_view else default_latest)
+    if not base or not latest:
+        b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
+    if b not in periods_view or l not in periods_view:
+        b, l = default_timeliness_window(data_view, type_, periods_view)
+        b = b or default_base
+        l = l or default_latest
+    if b not in periods_view or l not in periods_view:
+        raise HTTPException(status_code=400, detail="Unknown period")
     policy = await get_policy()
-    entry = data.get(type_) or {"units": []}
+    entry = data_view.get(type_) or {"units": []}
     unit_names = sorted({u for u, _ in entry.get("units") or []})
     if not unit_names:
         raise HTTPException(status_code=404, detail="No units in timeliness dataset")
@@ -682,17 +801,21 @@ async def timeliness_detailed_view(
     range_param = range if range not in (None, "") else "All"
     cat_param = category if category not in (None, "") else "All"
     detailed = timeliness_detailed(
-        data, ds["periods"], policy, unit_param, type_, b, l, range_param, cat_param,
+        data_view, periods_view, policy, unit_param, type_, b, l, range_param, cat_param,
     )
     rng = scope_range(member)
-    return {
+    out = {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
-        "periods": ds["periods"],
+        "periods": periods_view,
         "deadline_options": [{"value": t, "label": t} for t in ds["types"]],
         "detailed": detailed,
     }
+    if grain_block:
+        out["period_grain"] = grain_norm
+        out.update(grain_block)
+    return out
 
 
 @api_router.get("/emergency112/executive")
@@ -882,7 +1005,7 @@ def _overview_pick_periods(periods, base, latest):
 
 async def _overview_domain_periods(domain, ds, type_, grain):
     """Period labels available for a domain under the requested grain."""
-    if domain in ("emergency112", "conviction"):
+    if domain in ("emergency112", "conviction", "timeliness"):
         return list_grain_periods(ds.get("periods") or [], grain)
     if domain == "hsp":
         data = await load_facts(ds)
@@ -913,14 +1036,25 @@ async def overview(
         grain_for_domain = None
         if domain in ("emergency112", "hsp"):
             grain_for_domain = req_grain
-        elif domain == "conviction" and conviction_is_monthly(ds.get("periods") or []):
+        elif domain in ("conviction", "timeliness") and conviction_is_monthly(ds.get("periods") or []):
             grain_for_domain = req_grain
 
         try:
             if grain_for_domain:
                 periods_view = await _overview_domain_periods(domain, ds, type_, grain_for_domain)
                 b0, l0 = default_grain_window(periods_view)
-                b, l = _overview_pick_periods(periods_view, base or b0, latest or l0)
+                # 60-90 workbook can include a trailing month with registered cases but no
+                # within-time filings yet — Overview KPIs must use the last populated month.
+                if domain == "timeliness":
+                    data_pre = await load_facts(ds)
+                    data_view_pre, periods_view, _grain_pre = aggregate_conviction_data(
+                        data_pre, grain_for_domain,
+                    )
+                    b0, l0 = default_timeliness_window(data_view_pre, type_, periods_view)
+                    b, l = _overview_pick_periods(periods_view, base or b0, latest or l0)
+                    b, l = clamp_timeliness_window(data_view_pre, type_, periods_view, b, l)
+                else:
+                    b, l = _overview_pick_periods(periods_view, base or b0, latest or l0)
                 _, _, rows, cohort, rng = await compute(
                     domain, type_, b, l, member, grain=grain_for_domain,
                 )
@@ -982,9 +1116,34 @@ async def overview(
             payload["court_options"] = [{"value": t, "label": t} for t in ds["types"]]
         elif domain == "timeliness":
             data = await load_facts(ds)
-            payload["executive"] = timeliness_executive(data, rows, ds["periods"], b, l, type_)
+            data_view = data
+            if grain_for_domain:
+                data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain_for_domain)
+                payload["period_grain"] = cohort.get("period_grain") or grain_norm
+                grain_block = apply_timeliness_grain_defaults(
+                    conviction_grain_meta(ds["periods"]), data_view, type_,
+                )
+                payload.update(grain_block)
+                payload["default_period_grain"] = "monthly"
+                if filter_meta is None:
+                    preferred = "monthly"
+                    g_block = (payload.get("period_grains") or {}).get(preferred) or {}
+                    if not g_block:
+                        g_block = (payload.get("period_grains") or {}).get(grain_for_domain) or {}
+                        preferred = grain_for_domain
+                    periods_f = g_block.get("periods") or periods_view
+                    db, dl = default_timeliness_window(data_view, type_, periods_f)
+                    filter_meta = {
+                        "period_grain_options": payload["period_grain_options"],
+                        "period_grains": payload["period_grains"],
+                        "default_period_grain": preferred,
+                        "periods": periods_f,
+                        "default_base": g_block.get("default_base") or db,
+                        "default_latest": g_block.get("default_latest") or dl,
+                    }
+            payload["executive"] = timeliness_executive(data_view, rows, periods_view, b, l, type_)
             payload["types"] = ds["types"]
-            payload["periods"] = ds["periods"]
+            payload["periods"] = periods_view
             payload["deadline_options"] = [{"value": t, "label": t} for t in ds["types"]]
         elif domain == "emergency112":
             data = await load_facts(ds)
@@ -1828,7 +1987,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 async def seed_datasets():
     seeds = (
         ("conviction", ("conviction_monthly.xlsx", "conviction.xlsm"), "Conviction_Performance_Dashboards_Monthly.xlsx"),
-        ("timeliness", ("timeliness.xlsm",), "timeliness_Final Dashboard_v3.xlsm"),
+        ("timeliness", ("timeliness_monthly.xlsx", "timeliness.xlsm"), "Dashboard_60_90_Executive_and_Detailed_Monthly.xlsx"),
         ("emergency112", ("emergency112.xlsm",), "Dashboard 112_V2.xlsm"),
         ("hsp", ("hsp.xlsm",), "HSP_Executive_and_Detailed_Dashboards.xlsm"),
         ("training", ("training.xlsm",), "Training Data v2.xlsm"),
@@ -1888,6 +2047,47 @@ async def ensure_conviction_monthly_dataset():
     )
 
 
+async def ensure_timeliness_monthly_dataset():
+    """Promote/refresh 60-90 from the monthly seed when active data is stale or half-yearly."""
+    path = ROOT_DIR / "seed" / "timeliness_monthly.xlsx"
+    if not path.exists():
+        return
+    parsed = await run_in_threadpool(parse_workbook, path.read_bytes())
+    if parsed.get("domain") != "timeliness" or not conviction_is_monthly(parsed.get("periods") or []):
+        logger.warning("timeliness_monthly.xlsx did not parse as monthly 60-90 data")
+        return
+    seed_periods = list(parsed.get("periods") or [])
+    try:
+        ds = await active_dataset("timeliness")
+    except HTTPException:
+        ds = None
+    if ds and conviction_is_monthly(ds.get("periods") or []) and list(ds.get("periods") or []) == seed_periods:
+        return
+    existing = await db.datasets.find_one(
+        {
+            "domain": "timeliness",
+            "periods": seed_periods,
+        },
+        {"_id": 0, "id": 1, "filename": 1},
+    )
+    if existing:
+        await db.datasets.update_many({"domain": "timeliness"}, {"$set": {"active": False}})
+        await db.datasets.update_one({"id": existing["id"]}, {"$set": {"active": True}})
+        _cache.pop(existing["id"], None)
+        logger.info(
+            "Activated existing monthly timeliness dataset %s (%s)",
+            existing["id"], existing.get("filename"),
+        )
+        return
+    ds_new = await store_dataset(
+        parsed, "Dashboard_60_90_Executive_and_Detailed_Monthly.xlsx", "monthly seed upgrade", None,
+    )
+    logger.info(
+        "Upgraded timeliness to monthly seed (%d periods, %d records)",
+        len(ds_new.get("periods") or []), ds_new.get("record_count"),
+    )
+
+
 @app.on_event("startup")
 async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
@@ -1898,6 +2098,7 @@ async def startup():
         logger.info("Bootstrapped admin account %s", admin_id)
     await seed_datasets()
     await ensure_conviction_monthly_dataset()
+    await ensure_timeliness_monthly_dataset()
 
 
 @app.on_event("shutdown")

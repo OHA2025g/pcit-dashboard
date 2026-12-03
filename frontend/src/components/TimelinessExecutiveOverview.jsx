@@ -64,6 +64,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
   const api = useApi();
   const seed = initial?.executive;
   const [type, setType] = useState(seed?.type || initial?.type || "Both 60 Day & 90 Day");
+  const [grain, setGrain] = useState(initial?.period_grain || initial?.default_period_grain || "monthly");
   const [base, setBase] = useState(seed?.base || initial?.base || "");
   const [latest, setLatest] = useState(seed?.latest || initial?.latest || "");
   const [payload, setPayload] = useState(initial?.executive ? {
@@ -72,6 +73,10 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
     periods: initial.periods || [],
     types: initial.types || [],
     deadline_options: initial.deadline_options || [],
+    period_grain: initial.period_grain,
+    period_grains: initial.period_grains,
+    period_grain_options: initial.period_grain_options,
+    default_period_grain: initial.default_period_grain,
   } : null);
   const [loading, setLoading] = useState(!initial?.executive);
   const [error, setError] = useState(null);
@@ -80,7 +85,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
     if (!type || !base || !latest) return;
     setLoading(true);
     setError(null);
-    api("get", "/timeliness/executive", { params: { type, base, latest } })
+    api("get", "/timeliness/executive", { params: { type, base, latest, grain } })
       .then((res) => {
         setPayload(res);
         setLoading(false);
@@ -89,16 +94,17 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
         setError(errMsg(e));
         setLoading(false);
       });
-  }, [api, type, base, latest]);
+  }, [api, type, base, latest, grain]);
 
   useEffect(() => {
     if ((!base || !latest) && !payload?.periods?.length) {
-      api("get", "/timeliness/executive")
+      api("get", "/timeliness/executive", { params: { grain } })
         .then((res) => {
           setPayload(res);
           setType(res.executive?.type || res.types?.[res.types.length - 1]);
           setBase(res.executive?.base || "");
           setLatest(res.executive?.latest || "");
+          if (res.period_grain) setGrain(res.period_grain);
           setLoading(false);
         })
         .catch((e) => { setError(errMsg(e)); setLoading(false); });
@@ -115,10 +121,22 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
 
   const periods = useMemo(() => payload?.periods || initial?.periods || [], [payload, initial]);
   const periodOptions = useMemo(() => periods.map((p) => ({ value: p, label: p })), [periods]);
+  const grainOptions = useMemo(
+    () => (payload?.period_grain_options || initial?.period_grain_options || []).map((o) => ({ value: o.id, label: o.label })),
+    [payload, initial],
+  );
   const latestDisabled = useMemo(() => periodsAtOrBefore(periods, base), [periods, base]);
   const onBaseChange = (v) => {
     setBase(v);
     setLatest((cur) => clampLatestToBase(periods, v, cur));
+  };
+  const onGrainChange = (nextGrain) => {
+    const next = (payload?.period_grains || initial?.period_grains)?.[nextGrain];
+    setGrain(nextGrain);
+    if (next?.periods?.length) {
+      setBase(next.default_base || next.periods[Math.max(0, next.periods.length - 2)]);
+      setLatest(next.default_latest || next.periods[next.periods.length - 1]);
+    }
   };
 
   const ex = payload?.executive;
@@ -174,7 +192,16 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 surface-panel rounded-sm p-3" data-testid="ov-timeliness-exec-filters">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 surface-panel rounded-sm p-3" data-testid="ov-timeliness-exec-filters">
+        {grainOptions.length > 0 && (
+          <FilterField
+            label="Period view"
+            value={grain}
+            onChange={onGrainChange}
+            options={grainOptions}
+            testId="ov-tim-filter-period-grain"
+          />
+        )}
         <FilterField
           label="Case deadline"
           value={type}
