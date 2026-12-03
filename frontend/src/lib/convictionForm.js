@@ -5,7 +5,15 @@ import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
 export const STORAGE_KEY = "pcit-conviction-form-v1";
 export const FORM_ID = "conviction";
 
-export const NUM_FIELDS = ["jTrial", "jFined", "jUnfined", "jConv", "sTrial", "sConv"];
+/** JMFC counts exclude these IPC / BNS sections (DISHA Conviction Form v2). */
+export const JMFC_EXCLUSIONS = [
+  "Sec. 223 BNS (Sec. 188 IPC)",
+  "Sec. 271 BNS (Sec. 269 IPC)",
+  "Sec. 272 BNS (Sec. 270 IPC)",
+  "Sec. 285 BNS (Sec. 283 IPC)",
+];
+
+export const NUM_FIELDS = ["jTrial", "jConv", "sTrial", "sConv"];
 
 /** Sample range → units from DISHA Conviction Form.html (fallback if /meta unavailable). */
 export const SAMPLE_RANGES = {
@@ -128,7 +136,9 @@ export function recordKey(unit, month) {
 }
 
 /**
- * Validate conviction entry values (same rules as DISHA Conviction Form.html).
+ * Validate conviction entry values (same rules as DISHA_Conviction_Form_v2.html).
+ * JMFC % = convicted ÷ trial × 100, excluding the sections in JMFC_EXCLUSIONS.
+ * Sessions % = convicted ÷ trial × 100.
  * @returns {{ values, jp, sp, ok, filled, hasErr, errors, warnings, bad }}
  */
 export function validateConviction(values, { range, unit, month }) {
@@ -136,7 +146,6 @@ export function validateConviction(values, { range, unit, month }) {
   NUM_FIELDS.forEach((k) => { v[k] = parseNum(values[k]); });
 
   const je = [];
-  const jw = [];
   const se = [];
   const bad = new Set();
 
@@ -144,32 +153,23 @@ export function validateConviction(values, { range, unit, month }) {
     const x = v[k];
     if (x != null && (Number.isNaN(x) || x < 0 || !Number.isInteger(x))) bad.add(k);
   });
-  if (bad.size) je.push("Enter whole numbers (0 or more) only.");
+  const whole = "Enter whole numbers (0 or more) only.";
+  if (["jTrial", "jConv"].some((k) => bad.has(k))) je.push(whole);
+  if (["sTrial", "sConv"].some((k) => bad.has(k))) se.push(whole);
 
-  const { jTrial: t, jFined: f, jUnfined: u, jConv: c, sTrial: st, sConv: sc } = v;
+  const { jTrial: t, jConv: c, sTrial: st, sConv: sc } = v;
 
-  if (f != null && t != null && f > t) {
-    je.push("Fined cases cannot be more than Trial cases.");
-    bad.add("jFined");
-  }
-  if (u != null && t != null && u > t) {
-    je.push("Unfined cases cannot be more than Trial cases.");
-    bad.add("jUnfined");
-  }
-  if (c != null && u != null && c > u) {
-    je.push("Convicted cases cannot be more than Unfined cases.");
+  if (c != null && t != null && c > t) {
+    je.push("Convicted cases cannot be more than Trial cases.");
     bad.add("jConv");
-  }
-  if (t != null && f != null && u != null && !bad.size && f + u !== t) {
-    jw.push(`Fined (${f}) + Unfined (${u}) = ${f + u}, which is not equal to Trial cases (${t}). Please re-check.`);
   }
   if (sc != null && st != null && sc > st) {
     se.push("Convicted cases cannot be more than Trial cases.");
     bad.add("sConv");
   }
 
-  const jp = bad.has("jConv") || bad.has("jUnfined") ? null : pct(c, u);
-  const sp = bad.has("sConv") ? null : pct(sc, st);
+  const jp = bad.has("jConv") || bad.has("jTrial") ? null : pct(c, t);
+  const sp = bad.has("sConv") || bad.has("sTrial") ? null : pct(sc, st);
 
   const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;
   const hasErr = je.length + se.length > 0;
@@ -183,7 +183,7 @@ export function validateConviction(values, { range, unit, month }) {
     filled,
     hasErr,
     errors: { jmfc: je, sessions: se },
-    warnings: { jmfc: jw },
+    warnings: { jmfc: [] },
     bad,
   };
 }

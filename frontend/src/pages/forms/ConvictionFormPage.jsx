@@ -10,16 +10,16 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  FORM_ID, SAMPLE_RANGES, NUM_FIELDS, previousYm, maxEntryYm, monthLabel, fmtPct, yearOf,
+  FORM_ID, SAMPLE_RANGES, NUM_FIELDS, JMFC_EXCLUSIONS, previousYm, currentYm, monthLabel, fmtPct, pct, yearOf,
   monthsInYear, loadRecords, saveRecords, recordKey, validateConviction, rangesFromMeta,
-  ymFromDate, defaultDateForMonth, dateLabel,
+  ymFromDate, dateLabel,
 } from "@/lib/convictionForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
-const JMFC_FIELDS = ["jTrial", "jFined", "jUnfined", "jConv"];
+const JMFC_FIELDS = ["jTrial", "jConv"];
 const SESSIONS_FIELDS = ["sTrial", "sConv"];
 
 const Field = ({ label, id, children, hint }) => (
@@ -80,8 +80,6 @@ function draftIsEmpty(d) {
   return (
     !d?.range
     && !d?.unit
-    && !d?.month
-    && !d?.entryDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -97,8 +95,8 @@ export default function ConvictionFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -107,7 +105,7 @@ export default function ConvictionFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = maxEntryYm();
+  const maxMonth = currentYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -200,7 +198,7 @@ export default function ConvictionFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
-    setEntryDate(ymFromDate(r?.date) || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
+    setEntryDate(ymFromDate(r?.date) || (nextMonth && nextMonth <= currentYm() ? nextMonth : ""));
   }, [records]);
 
   const draftSnapshot = useMemo(
@@ -246,8 +244,6 @@ export default function ConvictionFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
-    setMonth("");
-    setEntryDate("");
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
@@ -260,7 +256,7 @@ export default function ConvictionFormPage() {
 
   const onDateChange = (v) => {
     let ymVal = ymFromDate(v);
-    const max = maxEntryYm();
+    const max = currentYm();
     if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
@@ -340,13 +336,13 @@ export default function ConvictionFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = maxEntryYm();
+    const cur = currentYm();
     let due = 0;
     let done = 0;
-    const S = { jTrial: 0, jFined: 0, jUnfined: 0, jConv: 0, sTrial: 0, sConv: 0 };
+    const S = { jTrial: 0, jConv: 0, sTrial: 0, sConv: 0 };
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m > cur;
+      const notDue = m >= cur;
       if (!notDue) due += 1;
       if (r) {
         done += 1;
@@ -378,7 +374,7 @@ export default function ConvictionFormPage() {
               Conviction
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Enter range, unit, month, JMFC and Sessions figures on this page, then submit.
+              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
         </div>
@@ -423,10 +419,10 @@ export default function ConvictionFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="conviction-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="conv-range">
-                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                <Select value={range || undefined} onValueChange={onRangeChange}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-range">
                     <SelectValue placeholder="Select range" />
                   </SelectTrigger>
@@ -438,7 +434,7 @@ export default function ConvictionFormPage() {
                 </Select>
               </Field>
               <Field label="Unit" id="conv-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-unit">
                     <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                   </SelectTrigger>
@@ -449,13 +445,12 @@ export default function ConvictionFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month" id="conv-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
+              <Field label="Month / Year" id="conv-date" hint="Data for the completed month.">
                 <Input
                   id="conv-date"
                   type="month"
-                  max={maxEntryYm()}
+                  max={currentYm()}
                   value={ymFromDate(entryDate) || month}
-                  disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="conviction-form-month"
@@ -464,31 +459,33 @@ export default function ConvictionFormPage() {
             </div>
             {usingSample && (
               <p className="mt-3 text-[11px] text-slate-500">
-                Range and unit lists are a sample until the official conviction dataset is linked.
+                Range and unit lists are a sample until the official list is added.
               </p>
             )}
           </section>
 
           <section data-testid="conviction-form-section-jmfc">
-            <h2 className="font-display text-sm font-semibold text-brand-navy">JMFC Court</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">2. JMFC court</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Judicial Magistrate First Class</p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Field label="Trial Cases" id="jTrial">
+            <div className="mb-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-[12px] text-amber-950" data-testid="conviction-form-exclusions">
+              <p className="font-semibold">Exclude these sections (count IPC + BNS cases only, leaving out):</p>
+              <ul className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 list-disc pl-4">
+                {JMFC_EXCLUSIONS.map((section) => (
+                  <li key={section}>{section}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Trial cases, excluding above sections" id="jTrial" hint="Cases in which trial was completed">
                 <NumInput id="jTrial" value={nums.jTrial} onChange={(v) => setNum("jTrial", v)} disabled={locked} error={validation.bad.has("jTrial")} testId="conviction-form-jTrial" />
               </Field>
-              <Field label="Fined Cases" id="jFined">
-                <NumInput id="jFined" value={nums.jFined} onChange={(v) => setNum("jFined", v)} disabled={locked} error={validation.bad.has("jFined")} testId="conviction-form-jFined" />
-              </Field>
-              <Field label="Unfined Cases" id="jUnfined">
-                <NumInput id="jUnfined" value={nums.jUnfined} onChange={(v) => setNum("jUnfined", v)} disabled={locked} error={validation.bad.has("jUnfined")} testId="conviction-form-jUnfined" />
-              </Field>
-              <Field label="Convicted Cases" id="jConv">
+              <Field label="Convicted cases, excluding above sections" id="jConv">
                 <NumInput id="jConv" value={nums.jConv} onChange={(v) => setNum("jConv", v)} disabled={locked} error={validation.bad.has("jConv")} testId="conviction-form-jConv" />
               </Field>
             </div>
             <RateCard
-              title="JMFC Conviction %"
-              formula="Convicted Cases ÷ Unfined Cases × 100"
+              title="JMFC conviction %"
+              formula="Convicted cases ÷ Trial cases × 100 (excluding above sections)"
               pct={validation.jp}
               barClass="bg-brand-navy"
             />
@@ -503,18 +500,18 @@ export default function ConvictionFormPage() {
           </section>
 
           <section data-testid="conviction-form-section-sessions">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Sessions Court</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Sessions court</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Trial Cases" id="sTrial">
+              <Field label="Trial cases" id="sTrial">
                 <NumInput id="sTrial" value={nums.sTrial} onChange={(v) => setNum("sTrial", v)} disabled={locked} error={validation.bad.has("sTrial")} testId="conviction-form-sTrial" />
               </Field>
-              <Field label="Convicted Cases" id="sConv">
+              <Field label="Convicted cases" id="sConv">
                 <NumInput id="sConv" value={nums.sConv} onChange={(v) => setNum("sConv", v)} disabled={locked} error={validation.bad.has("sConv")} testId="conviction-form-sConv" />
               </Field>
             </div>
             <RateCard
-              title="Sessions Conviction %"
-              formula="Convicted Cases ÷ Trial Cases × 100"
+              title="Sessions conviction %"
+              formula="Convicted cases ÷ Trial cases × 100"
               pct={validation.sp}
               barClass="bg-teal-700"
             />
@@ -609,18 +606,16 @@ export default function ConvictionFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1180px]">
+            <table className="w-full text-xs min-w-[980px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-right font-semibold px-3 py-2">JMFC Trial</th>
-                  <th className="text-right font-semibold px-3 py-2">Fined</th>
-                  <th className="text-right font-semibold px-3 py-2">Unfined</th>
-                  <th className="text-right font-semibold px-3 py-2">Convicted</th>
+                  <th className="text-right font-semibold px-3 py-2">JMFC trial (excl.)</th>
+                  <th className="text-right font-semibold px-3 py-2">Convicted (excl.)</th>
                   <th className="text-right font-semibold px-3 py-2">JMFC %</th>
-                  <th className="text-right font-semibold px-3 py-2">Sessions Trial</th>
+                  <th className="text-right font-semibold px-3 py-2">Sessions trial</th>
                   <th className="text-right font-semibold px-3 py-2">Convicted</th>
                   <th className="text-right font-semibold px-3 py-2">Sessions %</th>
                   <th className="px-3 py-2" />
@@ -630,7 +625,7 @@ export default function ConvictionFormPage() {
                 {logMonths.map((m) => {
                   const rowKey = `${unit}|${m}`;
                   const r = records[rowKey];
-                  const notDue = m > maxMonth;
+                  const notDue = m >= maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
@@ -643,16 +638,14 @@ export default function ConvictionFormPage() {
                       {r ? (
                         <>
                           <td className="px-3 py-2 text-right font-num">{r.jTrial}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.jFined}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.jUnfined}</td>
                           <td className="px-3 py-2 text-right font-num">{r.jConv}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.jp)}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.jConv, r.jTrial))}</td>
                           <td className="px-3 py-2 text-right font-num">{r.sTrial}</td>
                           <td className="px-3 py-2 text-right font-num">{r.sConv}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.sp)}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.sConv, r.sTrial))}</td>
                         </>
                       ) : (
-                        <td colSpan={8} className="px-3 py-2 text-center text-slate-400">—</td>
+                        <td colSpan={6} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -662,7 +655,7 @@ export default function ConvictionFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -693,13 +686,11 @@ export default function ConvictionFormPage() {
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.S.jTrial}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.jFined}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.jUnfined}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.jConv}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.jUnfined ? (100 * logStats.S.jConv) / logStats.S.jUnfined : null)}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.jConv, logStats.S.jTrial))}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.sTrial}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.sConv}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.sTrial ? (100 * logStats.S.sConv) / logStats.S.sTrial : null)}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.sConv, logStats.S.sTrial))}</td>
                     <td />
                   </tr>
                 </tfoot>
@@ -723,12 +714,10 @@ export default function ConvictionFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {[
-              ["JMFC Trial cases", validation.values.jTrial],
-              ["JMFC fined cases", validation.values.jFined],
-              ["JMFC unfined cases", validation.values.jUnfined],
-              ["JMFC convicted cases", validation.values.jConv],
+              ["JMFC trial cases (excl. sections)", validation.values.jTrial],
+              ["JMFC convicted cases (excl. sections)", validation.values.jConv],
               ["JMFC conviction %", fmtPct(validation.jp)],
-              ["Sessions Trial cases", validation.values.sTrial],
+              ["Sessions trial cases", validation.values.sTrial],
               ["Sessions convicted cases", validation.values.sConv],
               ["Sessions conviction %", fmtPct(validation.sp)],
             ].map(([k, v]) => (

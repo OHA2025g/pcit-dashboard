@@ -5,7 +5,7 @@ const FORMS = [
   {
     to: "/forms/conviction",
     title: "Conviction",
-    description: "Monthly JMFC and Sessions Court trial / conviction counts for your unit.",
+    description: "Monthly JMFC (excluding specified BNS/IPC sections) and Sessions Court trial and conviction counts.",
     icon: Scale,
     testId: "forms-card-conviction",
   },
