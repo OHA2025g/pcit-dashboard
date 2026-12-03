@@ -513,9 +513,8 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
           base: snap.base,
           latest: snap.latest,
         };
-        if ((o.key === "emergency112" || o.key === "hsp") && snap.period_grain) {
-          params.grain = snap.period_grain;
-        }
+        // Conviction / timeliness / 112 / HSP all use grain-aware periods (e.g. YTD Jan 2024).
+        if (snap.period_grain) params.grain = snap.period_grain;
         return api("get", "/dashboard", { params })
           .then((d) => [o.key, d.rows || []])
           .catch(() => [o.key, []]);

@@ -10,18 +10,21 @@ const CARD_META = {
     key: "disha",
     title: "Overall DISHA score",
     mapDomain: "disha",
+    scoreCaption: null,
     footer: () => "Average of the 4 domain scores",
   },
   conviction: {
     key: "conviction",
     title: "Conviction",
     mapDomain: "conviction",
+    scoreCaption: "Domain score",
     footer: (t) => (t?.latest_rate == null ? "Conviction rate —" : `Conviction rate ${fmt(t.latest_rate)}%`),
   },
   timeliness: {
     key: "timeliness",
     title: "60-90 Charge Sheet",
     mapDomain: "timeliness",
+    scoreCaption: "Domain score",
     footer: (t) => (t?.latest_rate == null
       ? "Filed within 60/90 days —"
       : `Filed within 60/90 days ${fmt(t.latest_rate)}%`),
@@ -30,6 +33,7 @@ const CARD_META = {
     key: "emergency112",
     title: "112",
     mapDomain: "emergency112",
+    scoreCaption: "Domain score",
     footer: (t) => (t?.latest_rate == null
       ? "Calls attended in target time —"
       : `Calls attended in target time ${fmt(t.latest_rate)}%`),
@@ -38,6 +42,7 @@ const CARD_META = {
     key: "hsp",
     title: "HSP",
     mapDomain: "hsp",
+    scoreCaption: "Domain score",
     footer: (t) => (t?.latest_rate == null
       ? "Deaths per 100 accidents —"
       : `Deaths per 100 accidents ${fmt(t.latest_rate)}`),
@@ -113,6 +118,12 @@ function ScoreCard({
           testId={`${testId}-gauge`}
         />
       </div>
+
+      {meta.scoreCaption ? (
+        <div className="mt-0.5 text-center text-[10px] font-medium text-slate-500 tracking-wide" data-testid={`${testId}-score-caption`}>
+          {meta.scoreCaption}
+        </div>
+      ) : null}
 
       <div className="mt-0.5 flex justify-center">
         {band ? (
