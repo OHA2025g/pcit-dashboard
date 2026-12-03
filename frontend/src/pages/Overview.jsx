@@ -156,7 +156,7 @@ export default function Overview() {
   const [selectedScoreKey, setSelectedScoreKey] = useState("disha");
   const [mapDomain, setMapDomain] = useState("disha");
   const [comparison, setComparison] = useState("base_vs_latest");
-  const [periodType, setPeriodType] = useState("half_yearly");
+  const [periodType, setPeriodType] = useState("monthly");
   const [base, setBase] = useState(null);
   const [latest, setLatest] = useState(null);
   const [filtersReady, setFiltersReady] = useState(false);
@@ -175,7 +175,7 @@ export default function Overview() {
         if (latest) params.latest = latest;
       }
     } else {
-      params.grain = periodType || "half_yearly";
+      params.grain = periodType || "monthly";
     }
     api("get", "/overview", { params })
       .then((res) => {
@@ -185,7 +185,7 @@ export default function Overview() {
         if (filter) {
           setFilterMeta(filter);
           if (!filtersReady) {
-            setPeriodType(filter.default_period_grain || "half_yearly");
+            setPeriodType(filter.default_period_grain || "monthly");
             setBase(filter.default_base || null);
             setLatest(filter.default_latest || null);
             setFiltersReady(true);

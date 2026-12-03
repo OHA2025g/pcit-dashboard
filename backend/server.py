@@ -901,7 +901,8 @@ async def overview(
 ):
     out = {}
     filter_meta = None
-    req_grain = normalize_grain(grain) if grain else "half_yearly"
+    # Prefer monthly so Overview Conviction / 112 / HSP KPIs follow month-level workbooks by default.
+    req_grain = normalize_grain(grain) if grain else "monthly"
 
     for domain in DOMAINS:
         try:
@@ -958,18 +959,22 @@ async def overview(
                 data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain_for_domain)
                 payload["period_grain"] = cohort.get("period_grain") or grain_norm
                 payload.update(conviction_grain_meta(ds["periods"]))
-                payload["default_period_grain"] = grain_for_domain
+                payload["default_period_grain"] = "monthly"
                 if filter_meta is None:
-                    g_block = (payload.get("period_grains") or {}).get(grain_for_domain) or {}
+                    preferred = "monthly"
+                    g_block = (payload.get("period_grains") or {}).get(preferred) or {}
+                    if not g_block:
+                        g_block = (payload.get("period_grains") or {}).get(grain_for_domain) or {}
+                        preferred = grain_for_domain
                     periods_f = g_block.get("periods") or periods_view
                     db, dl = default_grain_window(periods_f)
                     filter_meta = {
                         "period_grain_options": payload["period_grain_options"],
                         "period_grains": payload["period_grains"],
-                        "default_period_grain": grain_for_domain,
+                        "default_period_grain": preferred,
                         "periods": periods_f,
-                        "default_base": db,
-                        "default_latest": dl,
+                        "default_base": g_block.get("default_base") or db,
+                        "default_latest": g_block.get("default_latest") or dl,
                     }
             payload["executive"] = conviction_executive(data_view, rows, periods_view, b, l, type_)
             payload["types"] = ds["types"]
