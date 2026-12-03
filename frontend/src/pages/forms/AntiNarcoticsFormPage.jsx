@@ -15,6 +15,7 @@ import {
 } from "@/lib/convictionForm";
 import {
   FORM_ID, NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
+  formatMeetingDate, meetingDateBounds,
 } from "@/lib/antinarcoticsForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
@@ -69,6 +70,7 @@ function draftIsEmpty(d) {
     && !d?.unit
     && !d?.month
     && !d?.entryDate
+    && !d?.meetingDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -86,6 +88,7 @@ export default function AntiNarcoticsFormPage() {
   const [unit, setUnit] = useState("");
   const [month, setMonth] = useState("");
   const [entryDate, setEntryDate] = useState("");
+  const [meetingDate, setMeetingDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -145,9 +148,11 @@ export default function AntiNarcoticsFormPage() {
   const unitOptions = useMemo(() => (range ? (rangeMap[range] || []) : []), [range, rangeMap]);
 
   const validation = useMemo(
-    () => validateAntiNarcotics(nums, { range, unit, month }),
-    [nums, range, unit, month],
+    () => validateAntiNarcotics(nums, { range, unit, month, meetingDate }),
+    [nums, range, unit, month, meetingDate],
   );
+
+  const dateBounds = useMemo(() => meetingDateBounds(month), [month]);
 
   const recKey = recordKey(unit, month);
   const existing = recKey ? records[recKey] : null;
@@ -167,8 +172,9 @@ export default function AntiNarcoticsFormPage() {
       !!unit,
       !!month,
       ...NUM_FIELDS.map((k) => validation.values[k] != null),
+      !!validation.meetingDate && !validation.dateBad,
     ]),
-    [range, unit, month, validation.values],
+    [range, unit, month, validation.values, validation.meetingDate, validation.dateBad],
   );
 
   const noteText = useMemo(() => {
@@ -193,10 +199,12 @@ export default function AntiNarcoticsFormPage() {
       const next = { ...EMPTY_NUMS };
       NUM_FIELDS.forEach((f) => { next[f] = String(r[f] ?? ""); });
       setNums(next);
+      setMeetingDate(String(r.meetingDate || "").trim());
       setLocked(true);
       setEditingKey(null);
     } else {
       setNums(EMPTY_NUMS);
+      setMeetingDate("");
       setLocked(false);
       setEditingKey(null);
     }
@@ -204,8 +212,8 @@ export default function AntiNarcoticsFormPage() {
   }, [records]);
 
   const draftSnapshot = useMemo(
-    () => ({ range, unit, month, entryDate, nums }),
-    [range, unit, month, entryDate, nums],
+    () => ({ range, unit, month, entryDate, meetingDate, nums }),
+    [range, unit, month, entryDate, meetingDate, nums],
   );
 
   const { clearUserDraft, draftTimes } = useFormDraft({
@@ -233,6 +241,7 @@ export default function AntiNarcoticsFormPage() {
       setUnit(u);
       setMonth(ym);
       setEntryDate(ymFromDate(d.entryDate) || d.month || "");
+      setMeetingDate(String(d.meetingDate || "").trim());
       setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
       setLocked(false);
       setEditingKey(null);
@@ -248,6 +257,7 @@ export default function AntiNarcoticsFormPage() {
     setUnit("");
     setMonth("");
     setEntryDate("");
+    setMeetingDate("");
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
@@ -274,6 +284,7 @@ export default function AntiNarcoticsFormPage() {
   const onClear = () => {
     if (locked) return;
     setNums(EMPTY_NUMS);
+    setMeetingDate("");
     clearUserDraft(unit, month);
   };
 
@@ -291,7 +302,7 @@ export default function AntiNarcoticsFormPage() {
   };
 
   const onConfirmSubmit = () => {
-    const { values, pm, pu, pt } = validation;
+    const { values, pm, pu, pt, meetingDate: mDate } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
     const draft = loadDraft(FORM_ID, userId);
@@ -306,6 +317,7 @@ export default function AntiNarcoticsFormPage() {
         unit,
         month,
         date: entryDate,
+        meetingDate: mDate,
         ...values,
         pm,
         pu,
@@ -475,7 +487,7 @@ export default function AntiNarcoticsFormPage() {
           <section data-testid="antinarcotics-form-section-ncord">
             <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">NCORD Meetings</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">National Narcotics Coordination</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <Field label="No. Of Meetings Conducted" id="nMeet">
                 <NumInput
                   id="nMeet"
@@ -494,6 +506,23 @@ export default function AntiNarcoticsFormPage() {
                   disabled={locked}
                   error={validation.bad.has("nMom")}
                   testId="antinarcotics-nMom"
+                />
+              </Field>
+              <Field label="Date Of Meeting" id="meetingDate" hint="Select the meeting date (shown as DD/MM/YYYY).">
+                <Input
+                  id="meetingDate"
+                  type="date"
+                  min={dateBounds.min}
+                  max={dateBounds.max}
+                  value={meetingDate}
+                  disabled={locked || !month}
+                  onChange={(e) => setMeetingDate(e.target.value)}
+                  data-testid="antinarcotics-meetingDate"
+                  className={cn(
+                    "h-9 rounded-sm",
+                    validation.dateBad && "border-rose-500 focus-visible:ring-rose-500/40",
+                    (locked || !month) && "bg-slate-50 opacity-100",
+                  )}
                 />
               </Field>
             </div>
@@ -591,12 +620,13 @@ export default function AntiNarcoticsFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1040px]">
+            <table className="w-full text-xs min-w-[1140px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
+                  <th className="text-left font-semibold px-3 py-2">Date Of Meeting</th>
                   <th className="text-right font-semibold px-3 py-2">Meetings</th>
                   <th className="text-right font-semibold px-3 py-2">Timely MOM</th>
                   <th className="text-right font-semibold px-3 py-2">Meetings Pts</th>
@@ -621,6 +651,7 @@ export default function AntiNarcoticsFormPage() {
                       <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
+                          <td className="px-3 py-2 font-num whitespace-nowrap">{formatMeetingDate(r.meetingDate)}</td>
                           <td className="px-3 py-2 text-right font-num">{r.nMeet}</td>
                           <td className="px-3 py-2 text-right font-num">{r.nMom}</td>
                           <td className="px-3 py-2 text-right font-num">{r.nMeet * 3}</td>
@@ -628,7 +659,7 @@ export default function AntiNarcoticsFormPage() {
                           <td className="px-3 py-2 text-right font-num">{score(r.nMeet, r.nMom)}</td>
                         </>
                       ) : (
-                        <td colSpan={5} className="px-3 py-2 text-center text-slate-400">—</td>
+                        <td colSpan={6} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -668,6 +699,7 @@ export default function AntiNarcoticsFormPage() {
                     <td className="px-3 py-2">Year To Date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
+                    <td className="px-3 py-2 text-slate-400">—</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.meet}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.mom}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.meet * 3}</td>
@@ -696,6 +728,7 @@ export default function AntiNarcoticsFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {[
+              ["Date of meeting", formatMeetingDate(validation.meetingDate)],
               ["Meetings conducted", validation.values.nMeet],
               ["Timely MOM uploads", validation.values.nMom],
               ["Meetings Points", validation.pm],
