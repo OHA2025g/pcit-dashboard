@@ -20,6 +20,13 @@ function selectionLabel(f) {
   return parts.length ? parts.join(" · ") : "Current filter selection";
 }
 
+/** Selection KPI row only when at least one Unit or Range is chosen (not All). */
+function hasUnitOrRangeSelection(f) {
+  const units = Array.isArray(f?.unit) ? f.unit : (f?.unit && f.unit !== "All" ? [f.unit] : []);
+  const ranges = Array.isArray(f?.range) ? f.range : (f?.range && f.range !== "All" ? [f.range] : []);
+  return units.length > 0 || ranges.length > 0;
+}
+
 const RowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
     <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
@@ -37,6 +44,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
   const w = Math.round((data.weight ?? 0.7) * 100);
   const iw = 100 - w;
   const selName = selectionLabel(f);
+  const showSelection = hasUnitOrRangeSelection(f);
   const singleUnit = Array.isArray(f.unit) ? f.unit.length === 1 : (f.unit && f.unit !== "All");
   const unitName = Array.isArray(f.unit) ? f.unit[0] : f.unit;
 
@@ -53,16 +61,18 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-units" label="Units" value={fmtInt(s.unit_count)} sub={top ? `#1 ${top.unit}` : scope} />
           </motion.div>
         </div>
-        <div>
-          <RowLabel>Selection</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" data-testid="kpi-unit-row">
-            <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
-            <Kpi testId="kpi-sel-meetings" label="Meetings" value={fmtInt(sel.total_meetings)} sub="From Jan 2026" />
-            <Kpi testId="kpi-sel-mom" label="MoM uploaded" value={fmtInt(sel.total_mom_uploaded)} sub="NCORD portal" />
-            <Kpi testId="kpi-sel-marks" label="Total marks" value={fmtInt(sel.total_marks)} sub="Selected units" accent />
-            <Kpi testId="kpi-sel-avg" label="Avg marks" value={fmt(sel.avg_marks, 1)} sub={top && singleUnit ? `Rank #${top.rank} · ${top.category}` : "Selected"} />
-          </motion.div>
-        </div>
+        {showSelection && (
+          <div>
+            <RowLabel>Selection</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
+              <Kpi testId="kpi-sel-meetings" label="Meetings" value={fmtInt(sel.total_meetings)} sub="From Jan 2026" />
+              <Kpi testId="kpi-sel-mom" label="MoM uploaded" value={fmtInt(sel.total_mom_uploaded)} sub="NCORD portal" />
+              <Kpi testId="kpi-sel-marks" label="Total marks" value={fmtInt(sel.total_marks)} sub="Selected units" accent />
+              <Kpi testId="kpi-sel-avg" label="Avg marks" value={fmt(sel.avg_marks, 1)} sub={top && singleUnit ? `Rank #${top.rank} · ${top.category}` : "Selected"} />
+            </motion.div>
+          </div>
+        )}
       </div>
     );
   }
@@ -81,17 +91,19 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-units" label="Units" value={fmtInt(s.unit_count)} sub={top ? `#1 ${top.unit}` : scope} />
           </motion.div>
         </div>
-        <div>
-          <RowLabel>Selection</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-unit-row">
-            <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
-            <Kpi testId="kpi-sel-accidents" label="Latest accidents" value={fmtInt(sel.total_accidents ?? sel.latest_den)} sub={f.latest} />
-            <Kpi testId="kpi-sel-killed" label="Latest killed" value={fmtInt(sel.total_killed ?? sel.latest_num)} sub={f.latest} />
-            <Kpi testId="kpi-sel-injured" label="Latest injured" value={fmtInt(sel.total_injured)} sub={f.latest} />
-            <Kpi testId="kpi-sel-score" label="Avg final score" value={fmt(sel.avg_overall_score)} sub="Selected" accent />
-            <Kpi testId="kpi-sel-top" label="Top unit" value={top ? `#${top.rank}` : "—"} sub={top ? `${top.unit} · ${top.category}` : selName} />
-          </motion.div>
-        </div>
+        {showSelection && (
+          <div>
+            <RowLabel>Selection</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
+              <Kpi testId="kpi-sel-accidents" label="Latest accidents" value={fmtInt(sel.total_accidents ?? sel.latest_den)} sub={f.latest} />
+              <Kpi testId="kpi-sel-killed" label="Latest killed" value={fmtInt(sel.total_killed ?? sel.latest_num)} sub={f.latest} />
+              <Kpi testId="kpi-sel-injured" label="Latest injured" value={fmtInt(sel.total_injured)} sub={f.latest} />
+              <Kpi testId="kpi-sel-score" label="Avg final score" value={fmt(sel.avg_overall_score)} sub="Selected" accent />
+              <Kpi testId="kpi-sel-top" label="Top unit" value={top ? `#${top.rank}` : "—"} sub={top ? `${top.unit} · ${top.category}` : selName} />
+            </motion.div>
+          </div>
+        )}
       </div>
     );
   }
@@ -111,20 +123,22 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-avg-marks" label="Avg Ranking marks" value={fmt(s.avg_marks, 1)} sub="Latest period · 0–10" accent />
           </motion.div>
         </div>
-        <div>
-          <RowLabel>Selection</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
-            <Kpi testId="kpi-unit-count" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
-            <Kpi testId="kpi-unit-base-rate" label="Base % Trained" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
-            <Kpi testId="kpi-unit-latest-rate" label="Latest % Trained" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
-            <Kpi testId="kpi-unit-base-num" label="Base trained" value={fmtInt(sel.base_num)} sub={f.base} />
-            <Kpi testId="kpi-unit-latest-num" label="Latest trained" value={fmtInt(sel.latest_num)} sub={f.latest} />
-            <Kpi testId="kpi-unit-improvement" label="% change" value={<Delta value={sel.improvement} />} sub="pp (not scored)" />
-            <Kpi testId="kpi-avg-score" label="Avg score (Marks×10)" value={fmt(sel.avg_overall_score)}
-              sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
-            <Kpi testId="kpi-sel-marks" label="Avg marks" value={fmt(sel.avg_marks, 1)} sub="0–10" />
-          </motion.div>
-        </div>
+        {showSelection && (
+          <div>
+            <RowLabel>Selection</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-unit-count" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
+              <Kpi testId="kpi-unit-base-rate" label="Base % Trained" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
+              <Kpi testId="kpi-unit-latest-rate" label="Latest % Trained" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-base-num" label="Base trained" value={fmtInt(sel.base_num)} sub={f.base} />
+              <Kpi testId="kpi-unit-latest-num" label="Latest trained" value={fmtInt(sel.latest_num)} sub={f.latest} />
+              <Kpi testId="kpi-unit-improvement" label="% change" value={<Delta value={sel.improvement} />} sub="pp (not scored)" />
+              <Kpi testId="kpi-avg-score" label="Avg score (Marks×10)" value={fmt(sel.avg_overall_score)}
+                sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+              <Kpi testId="kpi-sel-marks" label="Avg marks" value={fmt(sel.avg_marks, 1)} sub="0–10" />
+            </motion.div>
+          </div>
+        )}
         <div>
           <div className="flex items-center gap-2 mb-2">
             <button type="button" onClick={() => setShowSignals((v) => !v)} aria-expanded={showSignals} data-testid="signals-toggle"
@@ -165,20 +179,22 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-improvement" label="Time improvement" value={<Delta value={s.time_improvement_pct} />} sub="% faster vs base" />
           </motion.div>
         </div>
-        <div>
-          <RowLabel>Selection</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
-            <Kpi testId="kpi-unit-count" label="Districts" value={fmtInt(sel.unit_count)} sub={selName} />
-            <Kpi testId="kpi-unit-base-time" label="Base response time" value={fmtDuration(sel.base_total_sec)} sub={f.base} />
-            <Kpi testId="kpi-unit-base-rate" label="Base % ≤100m" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
-            <Kpi testId="kpi-unit-latest-time" label="Latest response time" value={fmtDuration(sel.latest_total_sec)} sub={f.latest} accent />
-            <Kpi testId="kpi-unit-latest-rate" label="Latest % ≤100m" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
-            <Kpi testId="kpi-unit-improvement" label="% ≤100m improvement" value={<Delta value={sel.improvement} />} sub="pp" />
-            <Kpi testId="kpi-time-imp" label="Time improvement" value={<Delta value={sel.time_improvement_pct} />} sub="%" />
-            <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(sel.avg_overall_score)}
-              sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
-          </motion.div>
-        </div>
+        {showSelection && (
+          <div>
+            <RowLabel>Selection</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-unit-count" label="Districts" value={fmtInt(sel.unit_count)} sub={selName} />
+              <Kpi testId="kpi-unit-base-time" label="Base response time" value={fmtDuration(sel.base_total_sec)} sub={f.base} />
+              <Kpi testId="kpi-unit-base-rate" label="Base % ≤100m" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
+              <Kpi testId="kpi-unit-latest-time" label="Latest response time" value={fmtDuration(sel.latest_total_sec)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-rate" label="Latest % ≤100m" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-improvement" label="% ≤100m improvement" value={<Delta value={sel.improvement} />} sub="pp" />
+              <Kpi testId="kpi-time-imp" label="Time improvement" value={<Delta value={sel.time_improvement_pct} />} sub="%" />
+              <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(sel.avg_overall_score)}
+                sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+            </motion.div>
+          </div>
+        )}
         <div>
           <div className="flex items-center gap-2 mb-2">
             <button type="button" onClick={() => setShowSignals((v) => !v)} aria-expanded={showSignals} data-testid="signals-toggle"
@@ -228,30 +244,32 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         </motion.div>
       </div>
 
-      <div>
-        <RowLabel>Selection</RowLabel>
-        <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-3" data-testid="kpi-unit-row">
-          <Kpi testId="kpi-unit-count" label="Units" value={fmtInt(sel.unit_count)} sub={selName}
-            formula={{ description: "Number of units included by the current Unit / Range / Rank category filters.", expression: "COUNT of units where Include = 1", example: `${fmtInt(sel.unit_count)} unit${sel.unit_count === 1 ? "" : "s"} · ${selName}` }} />
-          <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
-            formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
-          <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}
-            formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.num} over selected units (base)`, example: domain === "timeliness" ? `${fmtInt(sel.base_num)} within time · ${fmtInt(sel.base_beyond)} beyond time` : `${fmtInt(sel.base_num)}` }} />
-          <Kpi testId="kpi-unit-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(sel.base_rate)}%`} sub={f.base}
-            formula={{ description: `${labels.rate} for the filtered selection in the base period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%` }} />
-          <Kpi testId="kpi-unit-latest-den" label={`Latest ${labels.den.toLowerCase()}`} value={fmtInt(sel.latest_den)} sub={f.latest}
-            formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.den} over selected units (latest)`, example: `${fmtInt(sel.latest_den)}` }} />
-          <Kpi testId="kpi-unit-latest-num" label={`Latest ${labels.num.toLowerCase()}`} value={fmtInt(sel.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.latest_beyond)}` : f.latest}
-            formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.num} over selected units (latest)`, example: domain === "timeliness" ? `${fmtInt(sel.latest_num)} within time · ${fmtInt(sel.latest_beyond)} beyond time` : `${fmtInt(sel.latest_num)}` }} />
-          <Kpi testId="kpi-unit-latest-rate" label={`Latest ${labels.rate.toLowerCase()}`} value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent
-            formula={{ description: `${labels.rate} for the filtered selection in the latest period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.latest_num)} ÷ ${fmtInt(sel.latest_den)}) × 100 = ${fmt(sel.latest_rate)}%` }} />
-          <Kpi testId="kpi-unit-improvement" label="Improvement" value={<Delta value={sel.improvement} />} sub="Latest − base rate"
-            formula={{ description: "Change in the filtered selection’s rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Selection latest rate − Selection base rate", example: `${fmt(sel.latest_rate)}% − ${fmt(sel.base_rate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}` }} />
-          <Kpi testId="kpi-avg-score" label="Avg overall score" value={fmt(sel.avg_overall_score)}
-            sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent
-            formula={{ description: `Mean overall score of scored units in the current selection. Unit overall = ${w}% performance + ${iw}% improvement.`, expression: `AVERAGEIF(Include=1, Overall score)`, example: `${sel.scored_count} of ${sel.unit_count} units scored · average ${fmt(sel.avg_overall_score)}` }} />
-        </motion.div>
-      </div>
+      {showSelection && (
+        <div>
+          <RowLabel>Selection</RowLabel>
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-3" data-testid="kpi-unit-row">
+            <Kpi testId="kpi-unit-count" label="Units" value={fmtInt(sel.unit_count)} sub={selName}
+              formula={{ description: "Number of units included by the current Unit / Range / Rank category filters.", expression: "COUNT of units where Include = 1", example: `${fmtInt(sel.unit_count)} unit${sel.unit_count === 1 ? "" : "s"} · ${selName}` }} />
+            <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
+              formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
+            <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}
+              formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.num} over selected units (base)`, example: domain === "timeliness" ? `${fmtInt(sel.base_num)} within time · ${fmtInt(sel.base_beyond)} beyond time` : `${fmtInt(sel.base_num)}` }} />
+            <Kpi testId="kpi-unit-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(sel.base_rate)}%`} sub={f.base}
+              formula={{ description: `${labels.rate} for the filtered selection in the base period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%` }} />
+            <Kpi testId="kpi-unit-latest-den" label={`Latest ${labels.den.toLowerCase()}`} value={fmtInt(sel.latest_den)} sub={f.latest}
+              formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.den} over selected units (latest)`, example: `${fmtInt(sel.latest_den)}` }} />
+            <Kpi testId="kpi-unit-latest-num" label={`Latest ${labels.num.toLowerCase()}`} value={fmtInt(sel.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.latest_beyond)}` : f.latest}
+              formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.num} over selected units (latest)`, example: domain === "timeliness" ? `${fmtInt(sel.latest_num)} within time · ${fmtInt(sel.latest_beyond)} beyond time` : `${fmtInt(sel.latest_num)}` }} />
+            <Kpi testId="kpi-unit-latest-rate" label={`Latest ${labels.rate.toLowerCase()}`} value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent
+              formula={{ description: `${labels.rate} for the filtered selection in the latest period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.latest_num)} ÷ ${fmtInt(sel.latest_den)}) × 100 = ${fmt(sel.latest_rate)}%` }} />
+            <Kpi testId="kpi-unit-improvement" label="Improvement" value={<Delta value={sel.improvement} />} sub="Latest − base rate"
+              formula={{ description: "Change in the filtered selection’s rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Selection latest rate − Selection base rate", example: `${fmt(sel.latest_rate)}% − ${fmt(sel.base_rate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}` }} />
+            <Kpi testId="kpi-avg-score" label="Avg overall score" value={fmt(sel.avg_overall_score)}
+              sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent
+              formula={{ description: `Mean overall score of scored units in the current selection. Unit overall = ${w}% performance + ${iw}% improvement.`, expression: `AVERAGEIF(Include=1, Overall score)`, example: `${sel.scored_count} of ${sel.unit_count} units scored · average ${fmt(sel.avg_overall_score)}` }} />
+          </motion.div>
+        </div>
+      )}
 
       <div>
         <div className="flex items-center gap-2 mb-2">
