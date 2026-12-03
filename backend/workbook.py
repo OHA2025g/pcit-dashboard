@@ -10,7 +10,7 @@ Supports:
 import io
 import re
 import warnings
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import openpyxl
 
@@ -91,6 +91,18 @@ def _period_label(month, year) -> str:
     return f"{MONTH_ABBR[m]} {y}"
 
 
+def _header_period(cell) -> str | None:
+    """Normalize a Source Data period header (datetime month or legacy label)."""
+    if cell is None or cell == "":
+        return None
+    if isinstance(cell, datetime):
+        return _period_label(cell.month, cell.year)
+    if isinstance(cell, date):
+        return _period_label(cell.month, cell.year)
+    s = str(cell).strip()
+    return s or None
+
+
 def parse_source_data(wb) -> dict:
     rows = list(wb["Source Data"].iter_rows(values_only=True))
     if len(rows) < 3:
@@ -103,20 +115,25 @@ def parse_source_data(wb) -> dict:
     else:
         raise WorkbookError("Cannot detect domain: expected 'Trial cases' or 'Registered Cases' header")
     header = rows[1]
+    # First metric block only — later blocks repeat the same periods (convictions / rates).
     periods = []
     for c in header[4:]:
-        if c is None or c in periods:
+        p = _header_period(c)
+        if p is None or p in periods:
             break
-        periods.append(str(c).strip())
+        periods.append(p)
     n = len(periods)
     if n < 2:
         raise WorkbookError("At least two reporting periods are required")
+    need = n * n_groups
     facts, units, issues = [], [], []
     for i, r in enumerate(rows[2:], start=3):
         if not r or not r[2] or not r[3]:
             continue
         rng, unit, typ = _normalize_range(r[1]), str(r[2]).strip(), str(r[3]).strip()
-        vals = r[4:4 + n * n_groups]
+        vals = list(r[4:4 + need])
+        if len(vals) < need:
+            vals.extend([None] * (need - len(vals)))
         for k, p in enumerate(periods):
             den, num = _num(vals[k]), _num(vals[n + k])
             beyond = _num(vals[2 * n + k]) if domain == "timeliness" else 0

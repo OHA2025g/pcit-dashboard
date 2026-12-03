@@ -299,6 +299,13 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         monthly_facts = entry["facts"]
         agg_facts, periods = aggregate_112_facts(entry["facts"], grain_norm)
         data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
+    elif domain == "conviction" and any(parse_month_period(p) for p in periods):
+        # Monthly conviction workbook — same den/num aggregation path as 112.
+        grain_norm = normalize_grain(grain)
+        entry = data[type_]
+        monthly_facts = entry["facts"]
+        agg_facts, periods = aggregate_112_facts(entry["facts"], grain_norm)
+        data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
     elif domain == "hsp":
         entry = data[type_]
         monthly_facts = entry["facts"]
@@ -360,13 +367,13 @@ async def meta(domain: str, member: dict = Depends(viewer)):
         "default_base": b, "default_latest": l, "scope_range": rng,
         "dataset": {k: ds[k] for k in ("id", "filename", "source", "uploaded_at", "uploaded_by", "record_count", "unit_count")},
     }
-    if domain == "emergency112":
+    if domain in ("emergency112", "conviction") and any(parse_month_period(p) for p in (ds.get("periods") or [])):
         grains = grain_meta_payload(ds["periods"])
         payload["period_grains"] = grains
         payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
         payload["default_period_grain"] = "monthly"
         monthly = grains.get("monthly") or {}
-        if monthly.get("periods") and any(parse_month_period(p) for p in (ds.get("periods") or [])):
+        if monthly.get("periods"):
             payload["periods"] = monthly["periods"]
             payload["default_base"] = monthly.get("default_base") or b
             payload["default_latest"] = monthly.get("default_latest") or l
@@ -1739,19 +1746,19 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 
 async def seed_datasets():
     seeds = (
-        ("conviction", "conviction.xlsm", "conviction_Final Dashboard_v3.xlsm"),
-        ("timeliness", "timeliness.xlsm", "timeliness_Final Dashboard_v3.xlsm"),
-        ("emergency112", "emergency112.xlsm", "Dashboard 112_V2.xlsm"),
-        ("hsp", "hsp.xlsm", "HSP_Executive_and_Detailed_Dashboards.xlsm"),
-        ("training", "training.xlsm", "Training Data v2.xlsm"),
-        ("antf", "antf.xlsx", "ANTF Meetings Conducted Dashboard.xlsx"),
+        ("conviction", ("conviction_monthly.xlsx", "conviction.xlsm"), "Conviction_Performance_Dashboards_Monthly.xlsx"),
+        ("timeliness", ("timeliness.xlsm",), "timeliness_Final Dashboard_v3.xlsm"),
+        ("emergency112", ("emergency112.xlsm",), "Dashboard 112_V2.xlsm"),
+        ("hsp", ("hsp.xlsm",), "HSP_Executive_and_Detailed_Dashboards.xlsm"),
+        ("training", ("training.xlsm",), "Training Data v2.xlsm"),
+        ("antf", ("antf.xlsx",), "ANTF Meetings Conducted Dashboard.xlsx"),
     )
-    for domain, fname, label in seeds:
+    for domain, fnames, label in seeds:
         if await db.datasets.count_documents({"domain": domain}):
             continue
-        path = ROOT_DIR / "seed" / fname
-        if not path.exists():
-            logger.warning("Seed file missing for %s: %s", domain, path)
+        path = next((ROOT_DIR / "seed" / f for f in fnames if (ROOT_DIR / "seed" / f).exists()), None)
+        if path is None:
+            logger.warning("Seed file missing for %s: tried %s", domain, ", ".join(fnames))
             continue
         parsed = await run_in_threadpool(parse_workbook, path.read_bytes())
         await store_dataset(parsed, label, "historical workbook", None)
