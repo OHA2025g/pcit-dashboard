@@ -1841,6 +1841,48 @@ async def seed_datasets():
         logger.info("Seeded %s dataset (%d records)", domain, len(parsed["facts"]))
 
 
+async def ensure_conviction_monthly_dataset():
+    """If active conviction data is still half-yearly, promote the monthly seed workbook.
+
+    Period view only appears when periods parse as months (Jan 2024…). Live environments
+    that were seeded from the legacy xlsm keep Jul-Dec / Jan-Jun labels until this runs.
+    """
+    path = ROOT_DIR / "seed" / "conviction_monthly.xlsx"
+    if not path.exists():
+        return
+    try:
+        ds = await active_dataset("conviction")
+    except HTTPException:
+        return
+    if conviction_is_monthly(ds.get("periods") or []):
+        return
+    # Already have a monthly dataset on file? Prefer activating it over re-parsing.
+    existing = await db.datasets.find_one(
+        {"domain": "conviction", "periods.0": {"$regex": r"^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$"}},
+        {"_id": 0, "id": 1, "filename": 1},
+    )
+    if existing:
+        await db.datasets.update_many({"domain": "conviction"}, {"$set": {"active": False}})
+        await db.datasets.update_one({"id": existing["id"]}, {"$set": {"active": True}})
+        _cache.pop(existing["id"], None)
+        logger.info(
+            "Activated existing monthly conviction dataset %s (%s)",
+            existing["id"], existing.get("filename"),
+        )
+        return
+    parsed = await run_in_threadpool(parse_workbook, path.read_bytes())
+    if parsed.get("domain") != "conviction" or not conviction_is_monthly(parsed.get("periods") or []):
+        logger.warning("conviction_monthly.xlsx did not parse as monthly conviction data")
+        return
+    ds_new = await store_dataset(
+        parsed, "Conviction_Performance_Dashboards_Monthly.xlsx", "monthly seed upgrade", None,
+    )
+    logger.info(
+        "Upgraded conviction to monthly seed (%d periods, %d records)",
+        len(ds_new.get("periods") or []), ds_new.get("record_count"),
+    )
+
+
 @app.on_event("startup")
 async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
@@ -1850,6 +1892,7 @@ async def startup():
     if admin_id:
         logger.info("Bootstrapped admin account %s", admin_id)
     await seed_datasets()
+    await ensure_conviction_monthly_dataset()
 
 
 @app.on_event("shutdown")

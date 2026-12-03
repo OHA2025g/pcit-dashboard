@@ -227,13 +227,16 @@ export default function FilterBar({
     return undefined;
   }, [singleUnitSelected, selectedUnits, unitCategories, f.category, set]);
 
+  // Conviction keeps Case type + Period view (+ range/unit/base/latest/rank/reset).
   const grid = snapshot
     ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.2fr_1.1fr_1.2fr_auto]"
-    : hasPeriodGrain
-      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.2fr_1.1fr_1.1fr_1fr_1fr_1.1fr_auto]"
-      : simple
-        ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.2fr_1.1fr_1fr_1fr_1.1fr_auto]"
-        : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.3fr_1.1fr_1.2fr_1fr_1fr_1.1fr_auto]";
+    : hasPeriodGrain && !simple
+      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.15fr_1fr_1fr_1fr_0.95fr_0.95fr_1.05fr_auto]"
+      : hasPeriodGrain
+        ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.2fr_1.1fr_1.1fr_1fr_1fr_1.1fr_auto]"
+        : simple
+          ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.2fr_1.1fr_1fr_1fr_1.1fr_auto]"
+          : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.3fr_1.1fr_1.2fr_1fr_1fr_1.1fr_auto]";
 
   const unitField = singleSelectUnitRange ? (
     <Field
