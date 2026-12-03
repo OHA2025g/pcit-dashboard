@@ -299,13 +299,11 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         monthly_facts = entry["facts"]
         agg_facts, periods = aggregate_112_facts(entry["facts"], grain_norm)
         data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
-    elif domain == "conviction" and any(parse_month_period(p) for p in periods):
-        # Monthly conviction workbook — same den/num aggregation path as 112.
-        grain_norm = normalize_grain(grain)
+    elif domain == "conviction" and conviction_is_monthly(periods):
+        # Monthly conviction workbook — aggregate every court type so Session/JMFC extras stay aligned.
         entry = data[type_]
         monthly_facts = entry["facts"]
-        agg_facts, periods = aggregate_112_facts(entry["facts"], grain_norm)
-        data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
+        data, periods, grain_norm = aggregate_conviction_data(data, grain)
     elif domain == "hsp":
         entry = data[type_]
         monthly_facts = entry["facts"]
@@ -334,6 +332,35 @@ def default_periods(ds):
     if len(periods) == 1:
         return periods[0], periods[0]
     return periods[-2], periods[-1]
+
+
+def conviction_is_monthly(periods) -> bool:
+    return any(parse_month_period(p) for p in (periods or []))
+
+
+def aggregate_conviction_data(data: dict, grain: str):
+    """Roll every court-type fact map up to the requested grain (monthly → quarterly/…)."""
+    grain_norm = normalize_grain(grain)
+    periods_out: list = []
+    out = {}
+    for type_name, entry in (data or {}).items():
+        facts = (entry or {}).get("facts") or {}
+        units = (entry or {}).get("units") or []
+        agg_facts, periods = aggregate_112_facts(facts, grain_norm)
+        out[type_name] = {"facts": agg_facts, "units": units}
+        if periods:
+            periods_out = periods
+    return out, periods_out, grain_norm
+
+
+def conviction_grain_meta(periods):
+    """Period-grain block for conviction when the active dataset is monthly."""
+    grains = grain_meta_payload(periods)
+    return {
+        "period_grains": grains,
+        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
+        "default_period_grain": "monthly",
+    }
 
 
 # ---------------- Endpoints ----------------
@@ -509,26 +536,38 @@ async def conviction_executive_view(
     type: str = Query(None),
     base: str = Query(None),
     latest: str = Query(None),
+    grain: str = Query("monthly"),
     member: dict = Depends(viewer),
 ):
     """Executive Dashboard KPIs/charts for Overview → Conviction (filterable)."""
     ds = await active_dataset("conviction")
     default_base, default_latest = default_periods(ds)
     type_ = resolve_conviction_type(type, ds["types"])
-    b = base or default_base
-    l = latest or default_latest
-    if b not in ds["periods"] or l not in ds["periods"]:
-        raise HTTPException(status_code=400, detail="Unknown period")
-    _, _, rows, _, rng = await compute("conviction", type_, b, l, member)
     data = await load_facts(ds)
-    return {
+    periods_view = list(ds["periods"])
+    grain_norm = "monthly"
+    data_view = data
+    grain_block = {}
+    if conviction_is_monthly(ds.get("periods") or []):
+        data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
+        grain_block = conviction_grain_meta(ds["periods"])
+    b = base or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
+    l = latest or (periods_view[-1] if periods_view else default_latest)
+    if b not in periods_view or l not in periods_view:
+        raise HTTPException(status_code=400, detail="Unknown period")
+    _, _, rows, _, rng = await compute("conviction", type_, b, l, member, grain=grain_norm)
+    out = {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
-        "periods": ds["periods"],
+        "periods": periods_view,
         "court_options": [{"value": t, "label": t} for t in ds["types"]],
-        "executive": conviction_executive(data, rows, ds["periods"], b, l, type_),
+        "executive": conviction_executive(data_view, rows, periods_view, b, l, type_),
     }
+    if grain_block:
+        out["period_grain"] = grain_norm
+        out.update(grain_block)
+    return out
 
 
 @api_router.get("/conviction/detailed")
@@ -539,19 +578,30 @@ async def conviction_detailed_view(
     latest: str = Query(None),
     range: str = Query("All"),
     category: str = Query("All"),
+    grain: str = Query("monthly"),
     member: dict = Depends(viewer),
 ):
-    """Detailed Dashboard KPIs/charts for Conviction → Detailed (same filters as Unit rankings)."""
+    """Detailed Dashboard KPIs/charts for Conviction → Overview (monthly grain aware)."""
     ds = await active_dataset("conviction")
     default_base, default_latest = default_periods(ds)
     type_ = resolve_conviction_type(type, ds["types"])
-    b = base or default_base
-    l = latest or default_latest
-    if b not in ds["periods"] or l not in ds["periods"]:
-        raise HTTPException(status_code=400, detail="Unknown period")
     data = await load_facts(ds)
+    periods_view = list(ds["periods"])
+    grain_norm = "monthly"
+    data_view = data
+    grain_block = {}
+    if conviction_is_monthly(ds.get("periods") or []):
+        data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
+        grain_block = conviction_grain_meta(ds["periods"])
+    b = base or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
+    l = latest or (periods_view[-1] if periods_view else default_latest)
+    if b not in periods_view or l not in periods_view:
+        b = periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base)
+        l = periods_view[-1] if periods_view else default_latest
+    if b not in periods_view or l not in periods_view:
+        raise HTTPException(status_code=400, detail="Unknown period")
     policy = await get_policy()
-    entry = data.get(type_) or {"units": []}
+    entry = data_view.get(type_) or {"units": []}
     unit_names = sorted({u for u, _ in entry.get("units") or []})
     if not unit_names:
         raise HTTPException(status_code=404, detail="No units in conviction dataset")
@@ -560,17 +610,21 @@ async def conviction_detailed_view(
     range_param = range if range not in (None, "") else "All"
     cat_param = category if category not in (None, "") else "All"
     detailed = conviction_detailed(
-        data, ds["periods"], policy, unit_param, type_, b, l, range_param, cat_param,
+        data_view, periods_view, policy, unit_param, type_, b, l, range_param, cat_param,
     )
     rng = scope_range(member)
-    return {
+    out = {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
-        "periods": ds["periods"],
+        "periods": periods_view,
         "court_options": [{"value": t, "label": t} for t in ds["types"]],
         "detailed": detailed,
     }
+    if grain_block:
+        out["period_grain"] = grain_norm
+        out.update(grain_block)
+    return out
 
 
 @api_router.get("/timeliness/executive")
@@ -828,7 +882,7 @@ def _overview_pick_periods(periods, base, latest):
 
 async def _overview_domain_periods(domain, ds, type_, grain):
     """Period labels available for a domain under the requested grain."""
-    if domain == "emergency112":
+    if domain in ("emergency112", "conviction"):
         return list_grain_periods(ds.get("periods") or [], grain)
     if domain == "hsp":
         data = await load_facts(ds)
@@ -855,7 +909,11 @@ async def overview(
         except HTTPException:
             continue
         type_ = ds["types"][-1]
-        grain_for_domain = req_grain if domain in ("emergency112", "hsp") else None
+        grain_for_domain = None
+        if domain in ("emergency112", "hsp"):
+            grain_for_domain = req_grain
+        elif domain == "conviction" and conviction_is_monthly(ds.get("periods") or []):
+            grain_for_domain = req_grain
 
         try:
             if grain_for_domain:
@@ -895,9 +953,27 @@ async def overview(
                    "as_of": ds["uploaded_at"], "scope_range": rng}
         if domain == "conviction":
             data = await load_facts(ds)
-            payload["executive"] = conviction_executive(data, rows, ds["periods"], b, l, type_)
+            data_view = data
+            if grain_for_domain:
+                data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain_for_domain)
+                payload["period_grain"] = cohort.get("period_grain") or grain_norm
+                payload.update(conviction_grain_meta(ds["periods"]))
+                payload["default_period_grain"] = grain_for_domain
+                if filter_meta is None:
+                    g_block = (payload.get("period_grains") or {}).get(grain_for_domain) or {}
+                    periods_f = g_block.get("periods") or periods_view
+                    db, dl = default_grain_window(periods_f)
+                    filter_meta = {
+                        "period_grain_options": payload["period_grain_options"],
+                        "period_grains": payload["period_grains"],
+                        "default_period_grain": grain_for_domain,
+                        "periods": periods_f,
+                        "default_base": db,
+                        "default_latest": dl,
+                    }
+            payload["executive"] = conviction_executive(data_view, rows, periods_view, b, l, type_)
             payload["types"] = ds["types"]
-            payload["periods"] = ds["periods"]
+            payload["periods"] = periods_view
             payload["court_options"] = [{"value": t, "label": t} for t in ds["types"]]
         elif domain == "timeliness":
             data = await load_facts(ds)
