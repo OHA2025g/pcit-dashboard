@@ -84,7 +84,7 @@ export function cum(records, unit, month, cur) {
 }
 
 /**
- * Validate training/firing entry (same rules as DISHA Training Firing Form.html).
+ * Validate training/firing entry (same rules as DISHA_Training_Firing_Form v2.html).
  */
 export function validateTraining(values, { range, unit, month, records = {} }) {
   const v = {};
@@ -111,19 +111,19 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
 
   if (!te.length) {
     if (T != null && M != null && T > M) {
-      te.push("People trained cannot be more than Count of men.");
+      te.push("Officers & Staff trained cannot be more than Total Officers & Staff.");
       bad.add("tTrained");
     }
-    if (M === 0) te.push("Count of men cannot be 0.");
+    if (M === 0) te.push("Total Officers & Staff cannot be 0.");
     if (T > 0 && C === 0) tw.push("People were trained but 0 courses are entered. Please re-check.");
     if (C > 0 && N === 0) tw.push("Courses were conducted but 0 trainers are entered. Please re-check.");
   }
   if (!fe.length) {
     if (D != null && F != null && D > F) {
-      fe.push("Completed firing cannot be more than Total officers & staff.");
+      fe.push("Completed firing cannot be more than Total Officers & Staff.");
       bad.add("fDone");
     }
-    if (F === 0) fe.push("Total officers & staff cannot be 0.");
+    if (F === 0) fe.push("Total Officers & Staff cannot be 0.");
   }
 
   const ok1 = !te.length;
@@ -143,10 +143,10 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
     if (!ok2 || F == null) c.fc = null;
   }
   if (c.tc > 100) {
-    tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than the Count of men. Please re-check this and earlier months.`);
+    tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than Total Officers & Staff. Please re-check this and earlier months.`);
   }
   if (c.fc > 100) {
-    fw.push(`Year-to-date firing is ${fmtPct(c.fc)}, more than Total officers & staff. Please re-check this and earlier months.`);
+    fw.push(`Year-to-date firing is ${fmtPct(c.fc)}, more than Total Officers & Staff. Please re-check this and earlier months.`);
   }
 
   const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;

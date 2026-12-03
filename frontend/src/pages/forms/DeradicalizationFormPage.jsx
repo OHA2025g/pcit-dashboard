@@ -10,12 +10,12 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, previousYm, maxEntryYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
-  todayIso, ymFromDate, defaultDateForMonth, dateLabel,
+  SAMPLE_RANGES, previousYm, currentYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  ymFromDate, dateLabel,
 } from "@/lib/convictionForm";
 import {
-  FORM_ID, NUM_FIELDS, EMPTY_NUMS, NATGRID_POINTS, DESIGNATION_OPTIONS,
-  loadRecords, saveRecords, recordKey, validateDeradicalization, fmtScore, fmtMeetingDate,
+  FORM_ID, NUM_FIELDS, EMPTY_NUMS, DESIGNATION_OPTIONS,
+  loadRecords, saveRecords, recordKey, validateDeradicalization, fmtMeetingDate, meetingDateBounds,
 } from "@/lib/deradicalizationForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
@@ -49,15 +49,6 @@ const NumInput = ({ id, value, onChange, disabled, error, testId, min = 0 }) => 
       disabled && "bg-slate-50 opacity-100",
     )}
   />
-);
-
-const ScoreBox = ({ score }) => (
-  <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5 h-9 min-h-[36px] flex items-center justify-between gap-3">
-    <div className="text-[11px] font-semibold text-slate-600">NATGRID Score</div>
-    <div className="font-num text-lg font-bold text-brand-navy leading-none" data-testid="derad-gScore">
-      {fmtScore(score)}
-    </div>
-  </div>
 );
 
 const YesNo = ({ name, value, onChange, disabled, testId }) => (
@@ -99,16 +90,7 @@ function fieldProgress(flags) {
 function draftIsEmpty(d) {
   const numsEmpty = Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim());
   const extrasEmpty = !d?.mtg && !d?.off && !d?.mDate && !d?.mCount && !d?.oName && !d?.oDesig;
-  return !d?.range && !d?.unit && !d?.month && !d?.entryDate && numsEmpty && extrasEmpty;
-}
-
-/** Meeting date may run through today — not capped at the selected month's last day. */
-function meetingDateBounds(monthYm) {
-  const today = todayIso();
-  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) {
-    return { min: undefined, max: today };
-  }
-  return { min: `${monthYm}-01`, max: today };
+  return !d?.range && !d?.unit && numsEmpty && extrasEmpty;
 }
 
 export default function DeradicalizationFormPage() {
@@ -122,8 +104,8 @@ export default function DeradicalizationFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [mtg, setMtg] = useState("");
   const [off, setOff] = useState("");
@@ -138,7 +120,7 @@ export default function DeradicalizationFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = maxEntryYm();
+  const maxMonth = currentYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -217,7 +199,7 @@ export default function DeradicalizationFormPage() {
       !!range,
       !!unit,
       !!month,
-      validation.values.gSdpo != null,
+      ...NUM_FIELDS.map((k) => validation.values[k] != null),
       !!mtg,
       mtg !== "Yes" || (!!mDate && String(mCount).trim() !== ""),
       mtg === "No" || !!off,
@@ -267,7 +249,7 @@ export default function DeradicalizationFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
-    setEntryDate(ymFromDate(r?.date) || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
+    setEntryDate(ymFromDate(r?.date) || (nextMonth && nextMonth <= currentYm() ? nextMonth : ""));
   }, [records]);
 
   const draftSnapshot = useMemo(
@@ -321,8 +303,6 @@ export default function DeradicalizationFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
-    setMonth("");
-    setEntryDate("");
     setNums(EMPTY_NUMS);
     setMtg("");
     setOff("");
@@ -341,7 +321,7 @@ export default function DeradicalizationFormPage() {
 
   const onDateChange = (v) => {
     let ymVal = ymFromDate(v);
-    const max = maxEntryYm();
+    const max = currentYm();
     if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
@@ -398,7 +378,7 @@ export default function DeradicalizationFormPage() {
 
   const onConfirmSubmit = () => {
     const {
-      values, p, mtg: m, off: o, mDate: md, mCount: mc, oName: on, oDesig: od,
+      values, mtg: m, off: o, mDate: md, mCount: mc, oName: on, oDesig: od,
     } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
@@ -421,7 +401,6 @@ export default function DeradicalizationFormPage() {
         mCount: m === "Yes" ? mc : null,
         oName: o === "Yes" ? on : "",
         oDesig: o === "Yes" ? od : "",
-        p,
         ...stamps,
       },
     };
@@ -453,37 +432,37 @@ export default function DeradicalizationFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = maxEntryYm();
+    const cur = currentYm();
     let due = 0;
     let done = 0;
     let meetingsHeld = 0;
-    let portalUses = 0;
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m > cur;
+      const notDue = m >= cur;
       if (!notDue) due += 1;
       if (r) {
         done += 1;
         if (r.mtg === "Yes") meetingsHeld += 1;
-        portalUses += Number(r.gSdpo) || 0;
       }
     });
-    return { due, done, meetingsHeld, portalUses };
+    return { due, done, meetingsHeld };
   }, [logMonths, records, unit]);
 
   const confirmRows = useMemo(() => {
     const rows = [
-      ["No. Of Times Portal Used", validation.values.gSdpo],
-      ["NATGRID score (× 5)", validation.p],
-      ["Monthly Meeting Conducted?", validation.mtg],
+      ["Total authorised users", validation.values.gTotal],
+      ["Used / accessed NATGRID this month", validation.values.gUsed],
+      ["Did NOT access NATGRID this month", validation.values.gNotUsed],
+      ["Not started using NATGRID till now", validation.values.gNotStarted],
+      ["Monthly meeting conducted?", validation.mtg],
     ];
     if (validation.mtg === "Yes") {
       rows.push(
-        ["Date Of Meeting", fmtMeetingDate(validation.mDate)],
-        ["No. Of Attendees", validation.mCount],
+        ["Date of meeting", fmtMeetingDate(validation.mDate)],
+        ["No. of attendees", validation.mCount],
       );
     }
-    rows.push(["Senior Officer attended", validation.off]);
+    rows.push(["Senior officer attended", validation.off]);
     if (validation.off === "Yes") {
       rows.push(["Officer", `${validation.oName}, ${validation.oDesig}`]);
     }
@@ -512,7 +491,7 @@ export default function DeradicalizationFormPage() {
               Deradicalization - ATS
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Enter NATGRID portal use and meeting details on this page, then submit.
+              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
         </div>
@@ -557,10 +536,10 @@ export default function DeradicalizationFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="derad-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, Unit and Month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="dr-range">
-                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                <Select value={range || undefined} onValueChange={onRangeChange}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-range">
                     <SelectValue placeholder="Select range" />
                   </SelectTrigger>
@@ -572,7 +551,7 @@ export default function DeradicalizationFormPage() {
                 </Select>
               </Field>
               <Field label="Unit" id="dr-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-unit">
                     <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                   </SelectTrigger>
@@ -583,47 +562,69 @@ export default function DeradicalizationFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month" id="dr-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
+              <Field label="Month / Year" id="dr-date" hint="Enter data for the completed month.">
                 <Input
                   id="dr-date"
                   type="month"
-                  max={maxEntryYm()}
+                  max={currentYm()}
                   value={ymFromDate(entryDate) || month}
-                  disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="derad-form-month"
                 />
               </Field>
             </div>
-            {usingSample && (
-              <p className="mt-3 text-[11px] text-slate-500">
-                Range and unit lists are a sample until the official list is added.
-              </p>
-            )}
+            <p className="mt-3 text-[11px] text-slate-500">
+              {usingSample
+                ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
+                : "Enter data for the completed month."}
+            </p>
           </section>
 
           <section data-testid="derad-form-section-natgrid">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-              <h2 className="font-display text-sm font-semibold text-brand-navy">2. NATGRID</h2>
-              <span className="text-[11px] text-slate-500">National Intelligence Grid users</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <Field label="No. Of Times Portal Used" id="gSdpo">
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">2. NATGRID</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <Field label="Total no. of authorised users" id="gTotal">
                 <NumInput
-                  id="gSdpo"
-                  value={nums.gSdpo}
-                  onChange={(v) => setNum("gSdpo", v)}
+                  id="gTotal"
+                  value={nums.gTotal}
+                  onChange={(v) => setNum("gTotal", v)}
                   disabled={locked}
-                  error={validation.bad.has("gSdpo")}
-                  testId="derad-gSdpo"
+                  error={validation.bad.has("gTotal")}
+                  testId="derad-gTotal"
                 />
               </Field>
-              <ScoreBox score={validation.p} />
+              <Field label="Authorised users who used / accessed NATGRID this month" id="gUsed">
+                <NumInput
+                  id="gUsed"
+                  value={nums.gUsed}
+                  onChange={(v) => setNum("gUsed", v)}
+                  disabled={locked}
+                  error={validation.bad.has("gUsed")}
+                  testId="derad-gUsed"
+                />
+              </Field>
+              <Field label="Authorised users who did NOT access NATGRID this month" id="gNotUsed">
+                <NumInput
+                  id="gNotUsed"
+                  value={nums.gNotUsed}
+                  onChange={(v) => setNum("gNotUsed", v)}
+                  disabled={locked}
+                  error={validation.bad.has("gNotUsed")}
+                  testId="derad-gNotUsed"
+                />
+              </Field>
+              <Field label="Users who have not started using NATGRID facility till now" id="gNotStarted">
+                <NumInput
+                  id="gNotStarted"
+                  value={nums.gNotStarted}
+                  onChange={(v) => setNum("gNotStarted", v)}
+                  disabled={locked}
+                  error={validation.bad.has("gNotStarted")}
+                  testId="derad-gNotStarted"
+                />
+              </Field>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              NATGRID score = No. of times portal used × {NATGRID_POINTS}.
-            </p>
             <div className="mt-2 space-y-1" data-testid="derad-gMsg">
               {validation.errors.map((m) => (
                 <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
@@ -635,16 +636,16 @@ export default function DeradicalizationFormPage() {
           </section>
 
           <section data-testid="derad-form-section-meeting">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Deradicalization Meeting</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Deradicalization meeting</h2>
             <div className="space-y-4">
               <div>
                 <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
-                  Monthly Meeting Conducted? <span className="text-rose-600">*</span>
+                  Monthly meeting conducted? <span className="text-rose-600">*</span>
                 </div>
                 <div className="flex flex-wrap gap-3 items-end">
                   <YesNo name="Meeting conducted" value={mtg} onChange={onMtgChange} disabled={locked} testId="derad-mtg" />
                   <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !meetingOn && "opacity-50")}>
-                    <Field label="Date Of Meeting" id="mDate">
+                    <Field label="Date of meeting" id="mDate">
                       <Input
                         id="mDate"
                         type="date"
@@ -657,7 +658,7 @@ export default function DeradicalizationFormPage() {
                         data-testid="derad-mDate"
                       />
                     </Field>
-                    <Field label="No. Of Attendees" id="mCount">
+                    <Field label="No. of attendees" id="mCount">
                       <NumInput
                         id="mCount"
                         value={mCount}
@@ -674,18 +675,18 @@ export default function DeradicalizationFormPage() {
 
               <div className={cn(noMtg && "opacity-50")}>
                 <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
-                  Senior Officer Attended (IG / SP / DSP) <span className="text-rose-600">*</span>
+                  Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
                 </div>
                 <div className="flex flex-wrap gap-3 items-end">
                   <YesNo
-                    name="Senior Officer attended"
+                    name="Senior officer attended"
                     value={off}
                     onChange={onOffChange}
                     disabled={locked || noMtg}
                     testId="derad-off"
                   />
                   <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !officerOn && "opacity-50")}>
-                    <Field label="Officer Name" id="oName">
+                    <Field label="Officer name" id="oName">
                       <Input
                         id="oName"
                         type="text"
@@ -813,18 +814,20 @@ export default function DeradicalizationFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1180px]">
+            <table className="w-full text-xs min-w-[1280px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-right font-semibold px-3 py-2">Portal Used</th>
-                  <th className="text-right font-semibold px-3 py-2">NATGRID Score</th>
+                  <th className="text-right font-semibold px-3 py-2">Authorised users</th>
+                  <th className="text-right font-semibold px-3 py-2">Used</th>
+                  <th className="text-right font-semibold px-3 py-2">Not accessed</th>
+                  <th className="text-right font-semibold px-3 py-2">Not started</th>
                   <th className="text-right font-semibold px-3 py-2">Meeting</th>
                   <th className="text-right font-semibold px-3 py-2">Date</th>
                   <th className="text-right font-semibold px-3 py-2">Attendees</th>
-                  <th className="text-right font-semibold px-3 py-2">Senior Officer</th>
+                  <th className="text-right font-semibold px-3 py-2">Senior officer</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -832,12 +835,11 @@ export default function DeradicalizationFormPage() {
                 {logMonths.map((m) => {
                   const rowKey = `${unit}|${m}`;
                   const r = records[rowKey];
-                  const notDue = m > maxMonth;
+                  const notDue = m >= maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
                   else status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-900 border border-amber-100 font-medium">Pending</span>;
-                  const score = r ? (Number(r.gSdpo) || 0) * NATGRID_POINTS : null;
                   const officerLabel = r?.off === "Yes"
                     ? `${r.oName || ""}${r.oDesig ? `, ${r.oDesig}` : ""}`
                     : (r?.off || "—");
@@ -848,15 +850,17 @@ export default function DeradicalizationFormPage() {
                       <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
-                          <td className="px-3 py-2 text-right font-num">{r.gSdpo ?? "—"}</td>
-                          <td className="px-3 py-2 text-right font-num">{score}</td>
+                          <td className="px-3 py-2 text-right font-num">{r.gTotal ?? "—"}</td>
+                          <td className="px-3 py-2 text-right font-num">{r.gUsed ?? "—"}</td>
+                          <td className="px-3 py-2 text-right font-num">{r.gNotUsed ?? "—"}</td>
+                          <td className="px-3 py-2 text-right font-num">{r.gNotStarted ?? "—"}</td>
                           <td className="px-3 py-2 text-right">{r.mtg}</td>
                           <td className="px-3 py-2 text-right font-num">{r.mtg === "Yes" ? fmtMeetingDate(r.mDate) : "—"}</td>
                           <td className="px-3 py-2 text-right font-num">{r.mtg === "Yes" ? (r.mCount ?? "—") : "—"}</td>
                           <td className="px-3 py-2 text-right">{officerLabel}</td>
                         </>
                       ) : (
-                        <td colSpan={6} className="px-3 py-2 text-center text-slate-400">—</td>
+                        <td colSpan={8} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -866,7 +870,7 @@ export default function DeradicalizationFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -896,8 +900,10 @@ export default function DeradicalizationFormPage() {
                     <td className="px-3 py-2">Total</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
-                    <td className="px-3 py-2 text-right font-num">{logStats.portalUses}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.portalUses * NATGRID_POINTS}</td>
+                    <td className="px-3 py-2 text-right" />
+                    <td className="px-3 py-2 text-right" />
+                    <td className="px-3 py-2 text-right" />
+                    <td className="px-3 py-2 text-right" />
                     <td className="px-3 py-2 text-right">{logStats.meetingsHeld} of {logStats.done} held</td>
                     <td className="px-3 py-2 text-right" />
                     <td className="px-3 py-2 text-right" />

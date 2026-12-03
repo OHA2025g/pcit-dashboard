@@ -10,8 +10,8 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, previousYm, maxEntryYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
-  ymFromDate, defaultDateForMonth, dateLabel,
+  SAMPLE_RANGES, previousYm, currentYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  ymFromDate, dateLabel, pct,
 } from "@/lib/convictionForm";
 import {
   FORM_ID, NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateChargesheet, fmtPct,
@@ -75,8 +75,6 @@ function draftIsEmpty(d) {
   return (
     !d?.range
     && !d?.unit
-    && !d?.month
-    && !d?.entryDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -90,8 +88,8 @@ function BandSection({
       <h2 className="font-display text-sm font-semibold text-brand-navy">{title}</h2>
       <p className="text-[11px] text-slate-500 mt-0.5 mb-3">{subtitle}</p>
       <div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Field label="Registered Cases" id={`${prefix}Reg`}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Field label="Registered cases" id={`${prefix}Reg`}>
             <NumInput
               id={`${prefix}Reg`}
               value={nums[`${prefix}Reg`]}
@@ -101,7 +99,7 @@ function BandSection({
               testId={`chargesheet-${prefix}Reg`}
             />
           </Field>
-          <Field label="Chargesheeted Within Time" id={`${prefix}In`}>
+          <Field label="Chargesheeted within time" id={`${prefix}In`}>
             <NumInput
               id={`${prefix}In`}
               value={nums[`${prefix}In`]}
@@ -111,7 +109,7 @@ function BandSection({
               testId={`chargesheet-${prefix}In`}
             />
           </Field>
-          <Field label="Chargesheeted Beyond Time" id={`${prefix}Out`}>
+          <Field label="Chargesheeted beyond time" id={`${prefix}Out`}>
             <NumInput
               id={`${prefix}Out`}
               value={nums[`${prefix}Out`]}
@@ -121,24 +119,43 @@ function BandSection({
               testId={`chargesheet-${prefix}Out`}
             />
           </Field>
+          <Field label="Pending to be chargesheeted" id={`${prefix}Pend`}>
+            <NumInput
+              id={`${prefix}Pend`}
+              value={nums[`${prefix}Pend`]}
+              onChange={(v) => setNum(`${prefix}Pend`, v)}
+              disabled={locked}
+              error={validation.bad.has(`${prefix}Pend`)}
+              testId={`chargesheet-${prefix}Pend`}
+            />
+          </Field>
         </div>
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <RateCard
-            title="Chargesheeting % In Time"
+            title="Chargesheeting % in time"
             formula="Within time ÷ Registered × 100"
             pct={sec.pi}
             barClass="bg-brand-navy"
           />
           <RateCard
-            title="Chargesheeting % Beyond Time"
+            title="Chargesheeting % beyond time"
             formula="Beyond time ÷ Registered × 100"
             pct={sec.po}
             barClass="bg-teal-700"
+          />
+          <RateCard
+            title="Pending to be chargesheeted %"
+            formula="Pending ÷ Registered × 100"
+            pct={sec.pp}
+            barClass="bg-amber-500"
           />
         </div>
         <div className="mt-2 space-y-1">
           {sec.errors.map((m) => (
             <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+          ))}
+          {sec.warnings.map((m) => (
+            <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
           ))}
         </div>
       </div>
@@ -157,8 +174,8 @@ export default function ChargesheetFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -167,7 +184,7 @@ export default function ChargesheetFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = maxEntryYm();
+  const maxMonth = currentYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -274,7 +291,7 @@ export default function ChargesheetFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
-    setEntryDate(ymFromDate(r?.date) || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
+    setEntryDate(ymFromDate(r?.date) || (nextMonth && nextMonth <= currentYm() ? nextMonth : ""));
   }, [records]);
 
   const draftSnapshot = useMemo(
@@ -320,8 +337,6 @@ export default function ChargesheetFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
-    setMonth("");
-    setEntryDate("");
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
@@ -334,7 +349,7 @@ export default function ChargesheetFormPage() {
 
   const onDateChange = (v) => {
     let ymVal = ymFromDate(v);
-    const max = maxEntryYm();
+    const max = currentYm();
     if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
@@ -365,7 +380,7 @@ export default function ChargesheetFormPage() {
   };
 
   const onConfirmSubmit = () => {
-    const { values, api: aPi, apo, bpi, bpo } = validation;
+    const { values, api: aPi, apo, app, bpi, bpo, bpp } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
     const draft = loadDraft(FORM_ID, userId);
@@ -383,8 +398,10 @@ export default function ChargesheetFormPage() {
         ...values,
         api: aPi,
         apo,
+        app,
         bpi,
         bpo,
+        bpp,
         ...stamps,
       },
     };
@@ -416,13 +433,13 @@ export default function ChargesheetFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = maxEntryYm();
+    const cur = currentYm();
     let due = 0;
     let done = 0;
-    const S = { aReg: 0, aIn: 0, aOut: 0, bReg: 0, bIn: 0, bOut: 0 };
+    const S = { aReg: 0, aIn: 0, aOut: 0, aPend: 0, bReg: 0, bIn: 0, bOut: 0, bPend: 0 };
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m > cur;
+      const notDue = m >= cur;
       if (!notDue) due += 1;
       if (r) {
         done += 1;
@@ -454,7 +471,7 @@ export default function ChargesheetFormPage() {
               60-90 Days Charge Sheet
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Enter range, unit, month, and 60/90 day chargesheet figures on this page, then submit.
+              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
         </div>
@@ -499,10 +516,10 @@ export default function ChargesheetFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="chargesheet-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="cs-range">
-                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                <Select value={range || undefined} onValueChange={onRangeChange}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-range">
                     <SelectValue placeholder="Select range" />
                   </SelectTrigger>
@@ -514,7 +531,7 @@ export default function ChargesheetFormPage() {
                 </Select>
               </Field>
               <Field label="Unit" id="cs-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-unit">
                     <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                   </SelectTrigger>
@@ -525,28 +542,27 @@ export default function ChargesheetFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month" id="cs-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
+              <Field label="Month / Year" id="cs-date" hint="Enter data for the completed month.">
                 <Input
                   id="cs-date"
                   type="month"
-                  max={maxEntryYm()}
+                  max={currentYm()}
                   value={ymFromDate(entryDate) || month}
-                  disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="chargesheet-form-month"
                 />
               </Field>
             </div>
-            {usingSample && (
-              <p className="mt-3 text-[11px] text-slate-500">
-                Range and unit lists are a sample until the official list is linked.
-              </p>
-            )}
+            <p className="mt-3 text-[11px] text-slate-500">
+              {usingSample
+                ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
+                : "Enter data for the completed month."}
+            </p>
           </section>
 
           <BandSection
-            title="60 Day"
+            title="2. 60 Day"
             subtitle="Chargesheet due within 60 days"
             prefix="a"
             nums={nums}
@@ -557,7 +573,7 @@ export default function ChargesheetFormPage() {
           />
 
           <BandSection
-            title="90 Day"
+            title="3. 90 Day"
             subtitle="Chargesheet due within 90 days"
             prefix="b"
             nums={nums}
@@ -643,20 +659,20 @@ export default function ChargesheetFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1420px]">
+            <table className="w-full text-xs min-w-[1680px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
-                  <th colSpan={5} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">60 Day</th>
-                  <th colSpan={5} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">90 Day</th>
+                  <th colSpan={7} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">60 Day</th>
+                  <th colSpan={7} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">90 Day</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   {[
-                    ["a-reg", "Registered"], ["a-in", "Within"], ["a-out", "Beyond"], ["a-pi", "% In Time"], ["a-po", "% Beyond"],
-                    ["b-reg", "Registered"], ["b-in", "Within"], ["b-out", "Beyond"], ["b-pi", "% In Time"], ["b-po", "% Beyond"],
+                    ["a-reg", "Registered"], ["a-in", "Within"], ["a-out", "Beyond"], ["a-pend", "Pending"], ["a-pi", "% in time"], ["a-po", "% beyond"], ["a-pp", "% pending"],
+                    ["b-reg", "Registered"], ["b-in", "Within"], ["b-out", "Beyond"], ["b-pend", "Pending"], ["b-pi", "% in time"], ["b-po", "% beyond"], ["b-pp", "% pending"],
                   ].map(([k, h]) => (
                     <th key={k} className="text-right font-semibold px-3 py-2">{h}</th>
                   ))}
@@ -666,7 +682,7 @@ export default function ChargesheetFormPage() {
                 {logMonths.map((m) => {
                   const rowKey = `${unit}|${m}`;
                   const r = records[rowKey];
-                  const notDue = m > maxMonth;
+                  const notDue = m >= maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
@@ -681,16 +697,20 @@ export default function ChargesheetFormPage() {
                           <td className="px-3 py-2 text-right font-num">{r.aReg}</td>
                           <td className="px-3 py-2 text-right font-num">{r.aIn}</td>
                           <td className="px-3 py-2 text-right font-num">{r.aOut}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.api)}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.apo)}</td>
+                          <td className="px-3 py-2 text-right font-num">{r.aPend ?? "—"}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.aIn, r.aReg))}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.aOut, r.aReg))}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.aPend, r.aReg))}</td>
                           <td className="px-3 py-2 text-right font-num">{r.bReg}</td>
                           <td className="px-3 py-2 text-right font-num">{r.bIn}</td>
                           <td className="px-3 py-2 text-right font-num">{r.bOut}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.bpi)}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.bpo)}</td>
+                          <td className="px-3 py-2 text-right font-num">{r.bPend ?? "—"}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.bIn, r.bReg))}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.bOut, r.bReg))}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.bPend, r.bReg))}</td>
                         </>
                       ) : (
-                        <td colSpan={10} className="px-3 py-2 text-center text-slate-400">—</td>
+                        <td colSpan={14} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -700,7 +720,7 @@ export default function ChargesheetFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -733,13 +753,17 @@ export default function ChargesheetFormPage() {
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aReg}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aIn}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.aOut}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.aReg ? (100 * logStats.S.aIn) / logStats.S.aReg : null)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.aReg ? (100 * logStats.S.aOut) / logStats.S.aReg : null)}</td>
+                    <td className="px-3 py-2 text-right font-num">{logStats.S.aPend}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.aIn, logStats.S.aReg))}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.aOut, logStats.S.aReg))}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.aPend, logStats.S.aReg))}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.bReg}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.bIn}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.S.bOut}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.bReg ? (100 * logStats.S.bIn) / logStats.S.bReg : null)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.bReg ? (100 * logStats.S.bOut) / logStats.S.bReg : null)}</td>
+                    <td className="px-3 py-2 text-right font-num">{logStats.S.bPend}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.bIn, logStats.S.bReg))}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.bOut, logStats.S.bReg))}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.bPend, logStats.S.bReg))}</td>
                     <td />
                   </tr>
                 </tfoot>
@@ -763,16 +787,20 @@ export default function ChargesheetFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {[
-              ["60 Day registered", validation.values.aReg],
+              ["60 Day registered cases", validation.values.aReg],
               ["60 Day within time", validation.values.aIn],
               ["60 Day beyond time", validation.values.aOut],
-              ["60 Day % In Time", fmtPct(validation.api)],
-              ["60 Day % Beyond", fmtPct(validation.apo)],
-              ["90 Day registered", validation.values.bReg],
+              ["60 Day % in time", fmtPct(validation.api)],
+              ["60 Day % beyond time", fmtPct(validation.apo)],
+              ["60 Day pending to be chargesheeted", validation.values.aPend],
+              ["60 Day % pending", fmtPct(validation.app)],
+              ["90 Day registered cases", validation.values.bReg],
               ["90 Day within time", validation.values.bIn],
               ["90 Day beyond time", validation.values.bOut],
-              ["90 Day % In Time", fmtPct(validation.bpi)],
-              ["90 Day % Beyond", fmtPct(validation.bpo)],
+              ["90 Day % in time", fmtPct(validation.bpi)],
+              ["90 Day % beyond time", fmtPct(validation.bpo)],
+              ["90 Day pending to be chargesheeted", validation.values.bPend],
+              ["90 Day % pending", fmtPct(validation.bpp)],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>

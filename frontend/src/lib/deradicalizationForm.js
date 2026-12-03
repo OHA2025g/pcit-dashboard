@@ -1,16 +1,14 @@
-/** Helpers for DISHA Deradicalization ATS monthly entry form. */
+/** Helpers for DISHA Deradicalization ATS monthly entry form (v2). */
 
 import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
+import { todayIso } from "@/lib/convictionForm";
 
 export const STORAGE_KEY = "pcit-deradicalization-ats-form-v2";
 export const FORM_ID = "deradicalization";
 
-export const NUM_FIELDS = ["gSdpo"];
+export const NUM_FIELDS = ["gTotal", "gUsed", "gNotUsed", "gNotStarted"];
 
 export const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
-
-/** Points awarded per NATGRID portal use. */
-export const NATGRID_POINTS = 5;
 
 export const DESIGNATION_OPTIONS = ["IG", "DIG", "SP", "Addl. SP", "DSP", "SDPO"];
 
@@ -21,15 +19,26 @@ export function parseNum(raw) {
   return Number.isFinite(n) ? n : NaN;
 }
 
-export function fmtScore(score) {
-  return score == null ? "—" : String(score);
-}
-
 export function fmtMeetingDate(iso) {
   if (!iso) return "—";
   const [y, mo, da] = String(iso).split("-");
   if (!y || !mo || !da) return iso;
   return `${da}-${mo}-${y}`;
+}
+
+/** Meeting date must fall in the selected month and not after today. */
+export function meetingDateBounds(monthYm, d = new Date()) {
+  const today = todayIso(d);
+  if (!monthYm || !/^\d{4}-\d{2}$/.test(monthYm)) {
+    return { min: undefined, max: today };
+  }
+  const [y, mm] = monthYm.split("-").map(Number);
+  const last = new Date(y, mm, 0).getDate();
+  const monthEnd = `${monthYm}-${String(last).padStart(2, "0")}`;
+  return {
+    min: `${monthYm}-01`,
+    max: monthEnd < today ? monthEnd : today,
+  };
 }
 
 export function loadRecords(userId) {
@@ -45,7 +54,7 @@ export function recordKey(unit, month) {
 }
 
 /**
- * Validate deradicalization ATS entry (same rules as DISHA Deradicalization ATS Form.html).
+ * Validate deradicalization ATS entry (same rules as DISHA_Deradicalization_ATS_Form v2.html).
  * When meeting is No, senior officer is treated as N/A and detail fields are ignored.
  */
 export function validateDeradicalization(
@@ -77,12 +86,30 @@ export function validateDeradicalization(
   });
   if (bad.size) errors.push("Enter whole numbers (0 or more) only.");
 
-  const P = v.gSdpo;
-  if (!bad.size && P === 0) {
-    warnings.push("Portal not used this month. The score will be 0.");
-  }
+  const { gTotal: T, gUsed: U, gNotUsed: N, gNotStarted: Z } = v;
 
-  const p = bad.size || P == null ? null : P * NATGRID_POINTS;
+  if (!bad.size) {
+    if (U != null && T != null && U > T) {
+      errors.push("Users who used NATGRID cannot be more than Total authorised users.");
+      bad.add("gUsed");
+    }
+    if (N != null && T != null && N > T) {
+      errors.push("Users who did not access NATGRID cannot be more than Total authorised users.");
+      bad.add("gNotUsed");
+    }
+    if (!errors.length && T != null && U != null && N != null && U + N !== T) {
+      errors.push(`Used (${U}) + Not accessed (${N}) = ${U + N}, which should equal Total authorised users (${T}).`);
+      bad.add("gUsed");
+      bad.add("gNotUsed");
+    }
+    if (Z != null && N != null && Z > N) {
+      errors.push("Users who have not started till now cannot be more than users who did not access NATGRID this month.");
+      bad.add("gNotStarted");
+    }
+    if (!errors.length && T === 0) {
+      warnings.push("Total authorised users is 0. Please make sure this is correct.");
+    }
+  }
 
   const noMtg = mtg === "No";
   let resolvedMDate = "";
@@ -95,18 +122,8 @@ export function validateDeradicalization(
     const cs = String(mCount ?? "").trim();
     resolvedMCount = cs === "" ? null : Number(cs);
 
-    const t = new Date();
-    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-    const monthStart = month && /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : "";
-
-    // Allow through today's date (not capped at month-end); still not before the selected month.
-    if (resolvedMDate && monthStart && resolvedMDate < monthStart) {
-      dateBad = true;
-      meetingErrors.push("Date of meeting cannot be before the selected month.");
-    } else if (resolvedMDate && resolvedMDate > today) {
-      dateBad = true;
-      meetingErrors.push("Date of meeting cannot be after today.");
-    }
+    dateBad = !!(resolvedMDate && month && !resolvedMDate.startsWith(month));
+    if (dateBad) meetingErrors.push("Date of meeting must be in the selected month.");
 
     countBad = resolvedMCount != null && (!Number.isInteger(resolvedMCount) || resolvedMCount < 1);
     if (countBad) meetingErrors.push("No. of attendees must be a whole number, 1 or more.");
@@ -137,7 +154,6 @@ export function validateDeradicalization(
 
   return {
     values: v,
-    p,
     mtg,
     off: resolvedOff,
     mDate: resolvedMDate,

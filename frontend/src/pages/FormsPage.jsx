@@ -12,7 +12,7 @@ const FORMS = [
   {
     to: "/forms/chargesheet",
     title: "60-90 Days Charge Sheet",
-    description: "Monthly registered, within-time and beyond-time chargesheet counts for 60-day and 90-day bands.",
+    description: "Monthly registered, within-time, beyond-time and pending chargesheet counts for 60-day and 90-day bands.",
     icon: Timer,
     testId: "forms-card-chargesheet",
   },
@@ -40,7 +40,7 @@ const FORMS = [
   {
     to: "/forms/deradicalization",
     title: "Deradicalization - ATS",
-    description: "Monthly NATGRID active users and deradicalization meeting attendance for your unit.",
+    description: "Monthly NATGRID authorised-user access counts and deradicalization meeting details for your unit.",
     icon: Shield,
     testId: "forms-card-deradicalization",
   },

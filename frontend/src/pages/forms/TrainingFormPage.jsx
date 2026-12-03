@@ -10,8 +10,8 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, previousYm, maxEntryYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
-  ymFromDate, defaultDateForMonth, dateLabel,
+  SAMPLE_RANGES, previousYm, currentYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  ymFromDate, dateLabel, pct,
 } from "@/lib/convictionForm";
 import {
   FORM_ID, NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateTraining, fmtPct, cum,
@@ -75,8 +75,6 @@ function draftIsEmpty(d) {
   return (
     !d?.range
     && !d?.unit
-    && !d?.month
-    && !d?.entryDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -92,8 +90,8 @@ export default function TrainingFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -102,7 +100,7 @@ export default function TrainingFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = maxEntryYm();
+  const maxMonth = currentYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -208,7 +206,7 @@ export default function TrainingFormPage() {
       setLocked(false);
       setEditingKey(null);
     }
-    setEntryDate(ymFromDate(r?.date) || (nextMonth ? defaultDateForMonth(nextMonth) : ""));
+    setEntryDate(ymFromDate(r?.date) || (nextMonth && nextMonth <= currentYm() ? nextMonth : ""));
   }, [records]);
 
   const draftSnapshot = useMemo(
@@ -254,8 +252,6 @@ export default function TrainingFormPage() {
   const onRangeChange = (v) => {
     setRange(v);
     setUnit("");
-    setMonth("");
-    setEntryDate("");
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
@@ -268,7 +264,7 @@ export default function TrainingFormPage() {
 
   const onDateChange = (v) => {
     let ymVal = ymFromDate(v);
-    const max = maxEntryYm();
+    const max = currentYm();
     if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
@@ -351,21 +347,25 @@ export default function TrainingFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = maxEntryYm();
+    const cur = currentYm();
     let due = 0;
     let done = 0;
     let last = null;
+    const S = { tCourses: 0, tTrained: 0, tTrainers: 0, fDone: 0 };
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m > cur;
+      const notDue = m >= cur;
       if (!notDue) due += 1;
       if (r) {
         done += 1;
         last = r;
+        S.tCourses += Number(r.tCourses) || 0;
+        S.tTrained += Number(r.tTrained) || 0;
+        S.tTrainers += Number(r.tTrainers) || 0;
+        S.fDone += Number(r.fDone) || 0;
       }
     });
-    const cc = last ? cum(records, unit, last.month) : null;
-    return { due, done, last, cc };
+    return { due, done, last, S };
   }, [logMonths, records, unit]);
 
   if (metaLoading) {
@@ -390,8 +390,7 @@ export default function TrainingFormPage() {
               Training &amp; Firing
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Enter range, unit, month, training and firing figures on this page, then submit.
-              Grey boxes calculate on their own. You can Edit a submitted month later.
+              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
         </div>
@@ -436,10 +435,10 @@ export default function TrainingFormPage() {
 
         <div className="p-3 md:p-4 space-y-5">
           <section data-testid="training-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Range" id="tr-range">
-                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
+                <Select value={range || undefined} onValueChange={onRangeChange}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
                     <SelectValue placeholder="Select range" />
                   </SelectTrigger>
@@ -451,7 +450,7 @@ export default function TrainingFormPage() {
                 </Select>
               </Field>
               <Field label="Unit" id="tr-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
+                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
                   <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
                     <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                   </SelectTrigger>
@@ -462,35 +461,34 @@ export default function TrainingFormPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Month" id="tr-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
+              <Field label="Month / Year" id="tr-date" hint="Enter data for the completed month.">
                 <Input
                   id="tr-date"
                   type="month"
-                  max={maxEntryYm()}
+                  max={currentYm()}
                   value={ymFromDate(entryDate) || month}
-                  disabled={locked}
                   onChange={(e) => onDateChange(e.target.value)}
                   className="h-9 rounded-sm"
                   data-testid="training-form-month"
                 />
               </Field>
             </div>
-            {usingSample && (
-              <p className="mt-3 text-[11px] text-slate-500">
-                Range and unit lists are a sample until the official list is linked.
-              </p>
-            )}
+            <p className="mt-3 text-[11px] text-slate-500">
+              {usingSample
+                ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
+                : "Enter data for the completed month."}
+            </p>
           </section>
 
           <section data-testid="training-form-section-training">
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Training</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher Courses</p>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">2. Training</h2>
+            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Refresher courses</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                ["tMen", "Unit Wise Count Of Men"],
-                ["tCourses", "No. Of Refresher Courses Conducted"],
-                ["tTrained", "People Trained (Current Month)"],
-                ["tTrainers", "No. Of Trainers"],
+                ["tMen", "Total Officers & Staff (Police Officers & Police Amaldar)"],
+                ["tCourses", "No. of refresher courses conducted"],
+                ["tTrained", "Officers & Staff trained this month (Police Officers & Police Amaldar)"],
+                ["tTrainers", "No. of trainers"],
               ].map(([id, label]) => (
                 <Field key={id} label={label} id={id}>
                   <NumInput
@@ -505,14 +503,13 @@ export default function TrainingFormPage() {
               ))}
             </div>
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              <RateCard title="% Trained (Current Month)" pct={validation.tp} barClass="bg-brand-navy" />
-              <RateCard title="% Trained (Year To Date)" pct={validation.tc} barClass="bg-teal-700" />
-              <RateCard title="Cumulative Monthly Target" pct={validation.tgt} barClass="bg-slate-500" />
-              <RateCard title="Overall Target" fixed="100%" barClass="bg-emerald-600" />
+              <RateCard title="% trained (current month)" pct={validation.tp} barClass="bg-brand-navy" />
+              <RateCard title="% trained (year to date)" pct={validation.tc} barClass="bg-teal-700" />
+              <RateCard title="Cumulative monthly target" pct={validation.tgt} barClass="bg-slate-500" />
+              <RateCard title="Overall target" fixed="100%" barClass="bg-emerald-600" />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              % Trained = People trained ÷ Count of men × 100. Year To Date = all trained so far this year ÷ Count of men.
-              Target grows 8.33% each month of the year.
+              % trained = Officers &amp; Staff trained ÷ Total Officers &amp; Staff × 100. Year to date = all trained so far this year ÷ Total Officers &amp; Staff. Target grows 8.33% each month of the year.
             </p>
             <div className="mt-2 space-y-1">
               {validation.trainingErrors.map((m) => (
@@ -525,10 +522,10 @@ export default function TrainingFormPage() {
           </section>
 
           <section data-testid="training-form-section-firing">
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Firing</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">3. Firing</h2>
             <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Enter officers &amp; staff who completed firing in the current month</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Total Officers & Staff" id="fTotal">
+              <Field label="Total Officers & Staff (Police Officers & Police Amaldar)" id="fTotal">
                 <NumInput
                   id="fTotal"
                   value={nums.fTotal}
@@ -538,7 +535,7 @@ export default function TrainingFormPage() {
                   testId="training-fTotal"
                 />
               </Field>
-              <Field label="Completed Firing" id="fDone">
+              <Field label="Completed firing" id="fDone">
                 <NumInput
                   id="fDone"
                   value={nums.fDone}
@@ -550,12 +547,11 @@ export default function TrainingFormPage() {
               </Field>
             </div>
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <RateCard title="% Firing Completed (Current Month)" pct={validation.fp} barClass="bg-brand-navy" />
-              <RateCard title="% Firing Completed (Year To Date)" pct={validation.fc} barClass="bg-teal-700" />
+              <RateCard title="% firing completed (current month)" pct={validation.fp} barClass="bg-brand-navy" />
+              <RateCard title="% firing completed (year to date)" pct={validation.fc} barClass="bg-teal-700" />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              % firing completed = Completed firing ÷ Total officers &amp; staff × 100.
-              Year To Date = all completed so far this year ÷ Total officers &amp; staff.
+              % firing completed = Completed firing ÷ Total Officers &amp; Staff × 100. Year to date = all completed so far this year ÷ Total Officers &amp; Staff.
             </p>
             <div className="mt-2 space-y-1">
               {validation.firingErrors.map((m) => (
@@ -655,8 +651,8 @@ export default function TrainingFormPage() {
                 </tr>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   {[
-                    ["men", "Men"], ["courses", "Courses"], ["trained", "Trained"], ["trainers", "Trainers"],
-                    ["tpct", "% Trained"], ["tytd", "YTD %"], ["tgt", "Target"],
+                    ["men", "Officers & Staff"], ["courses", "Courses"], ["trained", "Trained"], ["trainers", "Trainers"],
+                    ["tpct", "% trained"], ["tytd", "YTD %"], ["tgt", "Target"],
                     ["staff", "Officers & Staff"], ["done", "Completed"], ["fpct", "%"], ["fytd", "YTD %"],
                   ].map(([k, h]) => (
                     <th key={k} className="text-right font-semibold px-3 py-2">{h}</th>
@@ -667,7 +663,7 @@ export default function TrainingFormPage() {
                 {logMonths.map((m) => {
                   const rowKey = `${unit}|${m}`;
                   const r = records[rowKey];
-                  const notDue = m > maxMonth;
+                  const notDue = m >= maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
@@ -684,12 +680,12 @@ export default function TrainingFormPage() {
                           <td className="px-3 py-2 text-right font-num">{r.tCourses}</td>
                           <td className="px-3 py-2 text-right font-num">{r.tTrained}</td>
                           <td className="px-3 py-2 text-right font-num">{r.tTrainers}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.tMen ? (100 * r.tTrained) / r.tMen : null)}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.tTrained, r.tMen))}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtPct(cc.tc)}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtPct(cc.tgt)}</td>
                           <td className="px-3 py-2 text-right font-num">{r.fTotal}</td>
                           <td className="px-3 py-2 text-right font-num">{r.fDone}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(r.fTotal ? (100 * r.fDone) / r.fTotal : null)}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.fDone, r.fTotal))}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtPct(cc.fc)}</td>
                         </>
                       ) : (
@@ -703,7 +699,7 @@ export default function TrainingFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -730,20 +726,20 @@ export default function TrainingFormPage() {
               {logStats.last && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Latest Submitted</td>
+                    <td className="px-3 py-2">Total</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
                     <td className="px-3 py-2 text-right font-num">{logStats.last.tMen}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.last.tCourses}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.last.tTrained}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.last.tTrainers}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.last.tMen ? (100 * logStats.last.tTrained) / logStats.last.tMen : null)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.cc?.tc)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.cc?.tgt)}</td>
+                    <td className="px-3 py-2 text-right font-num">{logStats.S.tCourses}</td>
+                    <td className="px-3 py-2 text-right font-num">{logStats.S.tTrained}</td>
+                    <td className="px-3 py-2 text-right font-num">{logStats.S.tTrainers}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.tTrained, logStats.last.tMen))}</td>
+                    <td className="px-3 py-2 text-right" />
+                    <td className="px-3 py-2 text-right" />
                     <td className="px-3 py-2 text-right font-num">{logStats.last.fTotal}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.last.fDone}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.last.fTotal ? (100 * logStats.last.fDone) / logStats.last.fTotal : null)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.cc?.fc)}</td>
+                    <td className="px-3 py-2 text-right font-num">{logStats.S.fDone}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.fDone, logStats.last.fTotal))}</td>
+                    <td className="px-3 py-2 text-right" />
                     <td />
                   </tr>
                 </tfoot>
@@ -767,17 +763,17 @@ export default function TrainingFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-72 overflow-y-auto">
             {[
-              ["Count of men", validation.values.tMen],
-              ["Refresher Courses", validation.values.tCourses],
-              ["People trained", validation.values.tTrained],
-              ["Trainers", validation.values.tTrainers],
-              ["% Trained (month)", fmtPct(validation.tp)],
-              ["% Trained (YTD)", fmtPct(validation.tc)],
-              ["Monthly target", fmtPct(validation.tgt)],
-              ["Total Officers & Staff", validation.values.fTotal],
-              ["Completed Firing", validation.values.fDone],
-              ["% firing (month)", fmtPct(validation.fp)],
-              ["% firing (YTD)", fmtPct(validation.fc)],
+              ["Training – Total Officers & Staff (Police Officers & Police Amaldar)", validation.values.tMen],
+              ["Refresher courses conducted", validation.values.tCourses],
+              ["Officers & Staff trained this month", validation.values.tTrained],
+              ["No. of trainers", validation.values.tTrainers],
+              ["% trained (current month)", fmtPct(validation.tp)],
+              ["% trained (year to date)", fmtPct(validation.tc)],
+              ["Cumulative monthly target", fmtPct(validation.tgt)],
+              ["Firing – Total Officers & Staff (Police Officers & Police Amaldar)", validation.values.fTotal],
+              ["Completed firing", validation.values.fDone],
+              ["% firing completed (current month)", fmtPct(validation.fp)],
+              ["% firing completed (year to date)", fmtPct(validation.fc)],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>
