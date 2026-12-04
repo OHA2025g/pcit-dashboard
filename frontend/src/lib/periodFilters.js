@@ -100,6 +100,7 @@ export function periodSpan(label) {
     if (m < 0) return null;
     return { start: y * 12, end: y * 12 + m };
   }
+  // Same-year month span: "Jan-Jun 2025", "Apr–Sep 2025", "Jan-Mar 2026"
   const range = text.match(/^([A-Za-z]{3})[–-]([A-Za-z]{3})\s+(20\d{2})$/);
   if (range) {
     const a = MONTHS.indexOf(range[1]);
@@ -107,6 +108,16 @@ export function periodSpan(label) {
     const y = Number(range[3]);
     if (a < 0 || b < 0) return null;
     return { start: y * 12 + a, end: y * 12 + b };
+  }
+  // Cross-year month span: "Oct 2025–Mar 2026"
+  const cross = text.match(/^([A-Za-z]{3})\s+(20\d{2})[–-]([A-Za-z]{3})\s+(20\d{2})$/);
+  if (cross) {
+    const a = MONTHS.indexOf(cross[1]);
+    const y1 = Number(cross[2]);
+    const b = MONTHS.indexOf(cross[3]);
+    const y2 = Number(cross[4]);
+    if (a < 0 || b < 0) return null;
+    return { start: y1 * 12 + a, end: y2 * 12 + b };
   }
   const quarter = text.match(/^Q([1-4])\s+(20\d{2})$/);
   if (quarter) {

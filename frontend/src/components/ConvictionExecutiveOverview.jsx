@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
@@ -88,21 +88,40 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
   const [loading, setLoading] = useState(!initial?.executive);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
+  const [monthlyTrendRows, setMonthlyTrendRows] = useState(
+    () => (initial?.period_grain === "monthly" || !initial?.period_grain
+      ? (initial?.executive?.period_trend || [])
+      : []),
+  );
+  const grainMetaRef = useRef(initial?.period_grains || null);
+  useEffect(() => {
+    if (payload?.period_grains) grainMetaRef.current = payload.period_grains;
+  }, [payload?.period_grains]);
 
   const load = useCallback(() => {
     if (!type || !base || !latest) return;
     setLoading(true);
     setError(null);
-    api("get", "/conviction/executive", { params: { type, base, latest, grain } })
-      .then((res) => {
+    const grains = grainMetaRef.current || initial?.period_grains;
+    const monthlyPeriods = grains?.monthly?.periods || [];
+    const monthlyBase = monthlyPeriods[Math.max(0, monthlyPeriods.length - 2)] || base;
+    const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || latest;
+    Promise.all([
+      api("get", "/conviction/executive", { params: { type, base, latest, grain } }),
+      api("get", "/conviction/executive", {
+        params: { type, base: monthlyBase, latest: monthlyLatest, grain: "monthly" },
+      }),
+    ])
+      .then(([res, monthlyRes]) => {
         setPayload(res);
+        setMonthlyTrendRows(monthlyRes?.executive?.period_trend || []);
         setLoading(false);
       })
       .catch((e) => {
         setError(errMsg(e));
         setLoading(false);
       });
-  }, [api, type, base, latest, grain]);
+  }, [api, type, base, latest, grain, initial?.period_grains]);
 
   useEffect(() => {
     if ((!base || !latest) && !payload?.periods?.length) {
@@ -113,7 +132,30 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
           setBase(res.executive?.base || "");
           setLatest(res.executive?.latest || "");
           if (res.period_grain) setGrain(res.period_grain);
-          setLoading(false);
+          const monthlyPeriods = res.period_grains?.monthly?.periods || [];
+          if (res.period_grain === "monthly") {
+            setMonthlyTrendRows(res.executive?.period_trend || []);
+            setLoading(false);
+            return;
+          }
+          const monthlyBase = monthlyPeriods[Math.max(0, monthlyPeriods.length - 2)];
+          const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1];
+          if (!monthlyBase || !monthlyLatest) {
+            setMonthlyTrendRows([]);
+            setLoading(false);
+            return;
+          }
+          return api("get", "/conviction/executive", {
+            params: {
+              type: res.executive?.type || res.types?.[res.types.length - 1],
+              base: monthlyBase,
+              latest: monthlyLatest,
+              grain: "monthly",
+            },
+          }).then((monthlyRes) => {
+            setMonthlyTrendRows(monthlyRes?.executive?.period_trend || []);
+            setLoading(false);
+          });
         })
         .catch((e) => { setError(errMsg(e)); setLoading(false); });
       return;
@@ -157,12 +199,14 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
   if (!ex) return null;
 
   const k = ex.kpis || {};
-  const monthlyTrend = (ex.period_trend || []).map((p) => ({ ...p, label: p.period || "" }));
+  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (ex.period_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
   const isQuarterly = trendGran === "quarterly";
   const trend = isQuarterly ? aggregateTrendByQuarter(monthlyTrend) : monthlyTrend;
   const axisPeriods = trend.map((p) => p.label || p.period);
-  const baseShade = shadeBounds(axisPeriods, ex.base || base, { shorten: false });
-  const latestShade = shadeBounds(axisPeriods, ex.latest || latest, { shorten: false });
+  // Bands follow selected Base/Latest; trend series stays monthly/quarterly regardless of period grain.
+  const baseShade = shadeBounds(axisPeriods, base || ex.base, { shorten: false });
+  const latestShade = shadeBounds(axisPeriods, latest || ex.latest, { shorten: false });
   const trendAxis = {
     interval: 0,
     angle: isQuarterly ? -25 : -45,

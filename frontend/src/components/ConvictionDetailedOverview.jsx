@@ -73,6 +73,7 @@ export default function ConvictionDetailedOverview() {
   const [f, setF] = useState(null);
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
+  const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
@@ -100,17 +101,29 @@ export default function ConvictionDetailedOverview() {
       category: f.category || "All",
       grain,
     };
+    // Trend charts always use monthly series; top period-grain only drives Base/Latest bands + KPIs.
+    const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
+    const monthlyBase = monthlyPeriods[Math.max(0, monthlyPeriods.length - 2)] || f.base;
+    const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || f.latest;
+    const trendParams = {
+      ...filterParams,
+      grain: "monthly",
+      base: monthlyBase,
+      latest: monthlyLatest,
+    };
     Promise.all([
       api("get", "/conviction/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: { domain: "conviction", ...filterParams } }),
+      api("get", "/conviction/detailed", { params: trendParams }),
     ])
-      .then(([res, dash]) => {
+      .then(([res, dash, monthlyRes]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
+        setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api, f, meta?.default_period_grain]);
+  }, [api, f, meta?.default_period_grain, meta?.period_grains, meta?.periods]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -135,12 +148,14 @@ export default function ConvictionDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const monthlyTrend = (d?.unit_trend || []).map((p) => ({ ...p, label: p.period || "" }));
+  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
   const trend = trendGran === "quarterly" ? aggregateTrendByQuarter(monthlyTrend) : monthlyTrend;
   const isQuarterly = trendGran === "quarterly";
   const axisPeriods = trend.map((p) => p.label || p.period);
-  const baseShade = shadeBounds(axisPeriods, d?.base || f.base, { shorten: false });
-  const latestShade = shadeBounds(axisPeriods, d?.latest || f.latest, { shorten: false });
+  // Bands follow filter Base/Latest (any grain); trend series stays monthly/quarterly.
+  const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: false });
+  const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: false });
   const periodBands = (
     <>
       {baseShade ? (
