@@ -117,6 +117,12 @@ export default function DomainDashboard({ domain }) {
             `Improvement from reduction % bands (Excel Chart). Final score = ${w}% performance + ${100 - w}% improvement (accidents 20% / killed 70%). Category by rank: Excellent ≤5 … Poor.`,
             `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
           ]
+        : domain === "conviction"
+          ? [
+            `Rate = 100 × ${labels.num} ÷ ${labels.den}. Improvement = latest − base (pp). Marks: ≤0→0, ≤1→2, ≤3→4, ≤5→6, ≤8→8, else→10; improvement score = marks × 10.`,
+            `Performance score = (unit latest rate − cohort min) ÷ (cohort max − cohort min) × 100. Overall = ${w}% performance + ${100 - w}% improvement score.`,
+            `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
+          ]
         : [
           `Rate = 100 × ${labels.num} ÷ ${labels.den}. Improvement = latest rate − base rate (percentage points).`,
           `Performance score = (unit latest rate − cohort min) ÷ (cohort max − cohort min) × 100. Overall = ${w}% performance + ${100 - w}% improvement score.`,

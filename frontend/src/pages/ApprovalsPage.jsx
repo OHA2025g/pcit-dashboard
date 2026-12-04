@@ -7,7 +7,8 @@ import { Panel } from "@/components/Primitives";
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 
-const bandText = (dp) => [...dp.bands.map((b) => `${b.op} ${b.value} pp → ${b.marks}`), `otherwise → ${dp.default_marks}`];
+const bandOp = (op) => (op === "<=" ? "≤" : op === ">=" ? "≥" : op);
+const bandText = (dp) => [...dp.bands.map((b) => `${bandOp(b.op)} ${b.value} pp → ${b.marks}`), `otherwise → ${dp.default_marks}`];
 const rankText = (p) => [...p.rank_bands.map((b) => `rank ≤ ${b.max_rank} → ${b.label}`), `otherwise → ${p.rank_default}`];
 
 const Row = ({ label, before, after }) => {

@@ -50,11 +50,11 @@ DEFAULT_POLICY = {
     "conviction": {
         "perf_weight": 0.70,
         "bands": [
-            {"op": "<", "value": 0, "marks": 0},
-            {"op": "<", "value": 1, "marks": 2},
-            {"op": "<", "value": 3, "marks": 4},
-            {"op": "<", "value": 5, "marks": 6},
-            {"op": "<", "value": 8, "marks": 8},
+            {"op": "<=", "value": 0, "marks": 0},
+            {"op": "<=", "value": 1, "marks": 2},
+            {"op": "<=", "value": 3, "marks": 4},
+            {"op": "<=", "value": 5, "marks": 6},
+            {"op": "<=", "value": 8, "marks": 8},
         ],
         "default_marks": 10,
     },
@@ -176,6 +176,18 @@ def categories_for(domain: str):
 
 def rate(num, den):
     return 100.0 * num / den if den else None
+
+
+def _band_op_label(op: str) -> str:
+    if op == "<=":
+        return "≤"
+    if op == ">=":
+        return "≥"
+    if op == "<":
+        return "<"
+    if op == ">":
+        return ">"
+    return str(op)
 
 
 def improvement_marks(value, dp):
@@ -2270,7 +2282,7 @@ def explain(domain, row, cohort, policy, type_, base, latest):
         {"step": 5, "title": "Improvement",
          "formula": f"Latest rate − Base rate = {f2(row['latest_rate'])} − {f2(row['base_rate'])} = {f2(row['improvement'])} pp"},
         {"step": 6, "title": "Improvement marks",
-         "table": [[f"Improvement {b['op']} {b['value']} pp", b["marks"]] for b in dp["bands"]] + [["Otherwise", dp["default_marks"]]],
+         "table": [[f"Improvement {_band_op_label(b['op'])} {b['value']} pp", b["marks"]] for b in dp["bands"]] + [["Otherwise (> last band)", dp["default_marks"]]],
          "formula": f"{f2(row['improvement'])} pp → {row['improvement_marks']} marks"},
         {"step": 7, "title": "Improvement score",
          "formula": f"Improvement marks × 10 = {row['improvement_marks']} × 10 = {row['improvement_score']}"},

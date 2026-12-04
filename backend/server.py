@@ -166,6 +166,28 @@ def scope_range(member: dict) -> Optional[str]:
 _cache: dict = {}
 
 
+# Legacy default conviction improvement bands (< thresholds) → current ≤ thresholds.
+_LEGACY_CONVICTION_BANDS = [
+    {"op": "<", "value": 0, "marks": 0},
+    {"op": "<", "value": 1, "marks": 2},
+    {"op": "<", "value": 3, "marks": 4},
+    {"op": "<", "value": 5, "marks": 6},
+    {"op": "<", "value": 8, "marks": 8},
+]
+
+
+def _migrate_conviction_improvement_bands(policy: dict) -> bool:
+    """Replace legacy conviction < bands with current ≤ defaults. Returns True if changed."""
+    conv = policy.get("conviction")
+    if not isinstance(conv, dict):
+        return False
+    bands = conv.get("bands")
+    if bands != _LEGACY_CONVICTION_BANDS:
+        return False
+    conv["bands"] = copy.deepcopy(DEFAULT_POLICY["conviction"]["bands"])
+    return True
+
+
 def _merge_policy(stored: dict | None) -> dict:
     policy = copy.deepcopy(DEFAULT_POLICY)
     if not stored:
@@ -177,6 +199,7 @@ def _merge_policy(stored: dict | None) -> dict:
             policy["combined_weights"] = {**policy.get("combined_weights", {}), **val}
         else:
             policy[key] = val
+    _migrate_conviction_improvement_bands(policy)
     if "combined_weights" not in policy:
         policy["combined_weights"] = combined_weights(policy)
     return policy
@@ -185,6 +208,18 @@ def _merge_policy(stored: dict | None) -> dict:
 async def get_policy() -> dict:
     p = await db.policy.find_one({"key": "current"}, {"_id": 0})
     return _merge_policy(p["policy"] if p else None)
+
+
+async def ensure_conviction_improvement_bands_migrated():
+    """Persist ≤ conviction improvement bands when stored policy still has legacy < defaults."""
+    doc = await db.policy.find_one({"key": "current"}, {"_id": 0})
+    if not doc or not isinstance(doc.get("policy"), dict):
+        return
+    stored = copy.deepcopy(doc["policy"])
+    if not _migrate_conviction_improvement_bands(stored):
+        return
+    await db.policy.update_one({"key": "current"}, {"$set": {"policy": stored}})
+    logger.info("Migrated conviction improvement bands from < to ≤ thresholds")
 
 
 async def active_dataset(domain: str) -> dict:
@@ -2099,6 +2134,7 @@ async def startup():
     await seed_datasets()
     await ensure_conviction_monthly_dataset()
     await ensure_timeliness_monthly_dataset()
+    await ensure_conviction_improvement_bands_migrated()
 
 
 @app.on_event("shutdown")

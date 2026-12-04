@@ -186,12 +186,12 @@ const DOMAIN_OVERRIDES = {
   ),
   "conviction:score": explain(
     "Conviction overall score blends period conviction performance with improvement marks under admin policy weights.",
-    "overall_score = w × performance_score + (1 − w) × improvement_score\nimprovement_score = improvement_marks × 10",
+    "overall_score = w × performance_score + (1 − w) × improvement_score\nimprovement_score = improvement_marks × 10\nimprovement marks (pp): ≤0→0, ≤1→2, ≤3→4, ≤5→6, ≤8→8, else→10",
   ),
   "conviction:improvement": explain(
-    "Change in conviction rate (JMFC/Session as filtered) between base and latest periods.",
+    "Change in conviction rate (JMFC/Session as filtered) between base and latest periods. Marks: ≤0→0, ≤1→2, ≤3→4, ≤5→6, ≤8→8, else→10 (×10 = improvement score).",
     "improvement_pp = latest_conviction_rate% − base_conviction_rate%\nrate% = 100 × convicted ÷ trials",
-    "Base 48%, latest 55% → +7 pp.",
+    "Base 48%, latest 55% → +7 pp → 8 marks → improvement score 80.",
   ),
   "conviction:rates": explain(
     "Conviction rates in the base and latest windows for each unit (or range).",
