@@ -227,7 +227,7 @@ export default function FilterBar({
     return undefined;
   }, [singleUnitSelected, selectedUnits, unitCategories, f.category, set]);
 
-  // Conviction keeps Case type + Period view (+ range/unit/base/latest/rank/reset).
+  // Conviction: Case type → Range → Unit → Period view → Base → Latest → Rank → Reset.
   const grid = snapshot
     ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.2fr_1.1fr_1.2fr_auto]"
     : hasPeriodGrain && !simple
@@ -289,6 +289,8 @@ export default function FilterBar({
     >
       <div className={`grid ${grid} gap-3 items-end`}>
         {!simple && <Field label="Case type" value={f.type} onChange={upd("type")} options={meta.types} testId="filter-type" />}
+        {rangeField}
+        {unitField}
         {hasPeriodGrain && (
           <Field
             label="Period view"
@@ -298,8 +300,6 @@ export default function FilterBar({
             testId="filter-period-grain"
           />
         )}
-        {rangeField}
-        {unitField}
         {!snapshot && (
           <>
             <Field
