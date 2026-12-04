@@ -194,8 +194,8 @@ export default function ConvictionDetailedOverview() {
     ? (isAll ? "Quarterly trend across all units · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
     : (isAll ? "Every available month across all units · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest");
   const volumesSubtitle = isQuarterly
-    ? "Trial and convicted counts by quarter"
-    : "Trial and convicted counts for every available month";
+    ? "Trial and convicted counts by quarter · shaded = Base / Latest"
+    : "Trial and convicted counts for every available month · shaded = Base / Latest";
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
@@ -364,11 +364,12 @@ export default function ConvictionDetailedOverview() {
               >
                 <div className="h-72">
                   <ResponsiveContainer>
-                    <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                       <Tooltip content={<TipBox />} />
+                      {periodBands}
                       <Legend content={<OrderedLegend />} />
                       <Bar dataKey="trials" name="Trial cases" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       <Bar dataKey="convicted" name="Convicted cases" fill={EXEC.convicted} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
