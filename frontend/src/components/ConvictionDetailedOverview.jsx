@@ -14,6 +14,8 @@ import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
+import { aggregateTrendByQuarter } from "@/lib/periodFilters";
+import { cn } from "@/lib/utils";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -22,6 +24,33 @@ function OverviewChartTitle({ title, explainId, testId }) {
       <span className="min-w-0">{title}</span>
       <ChartExplainButton explain={explain} testId={testId} />
     </span>
+  );
+}
+
+const TREND_GRAN_OPTS = [
+  { id: "monthly", label: "Monthly" },
+  { id: "quarterly", label: "Quarterly" },
+];
+
+function TrendGranSeg({ value, onChange, testId }) {
+  return (
+    <div className="flex flex-wrap gap-1" data-testid={testId}>
+      {TREND_GRAN_OPTS.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={cn(
+            "rounded-sm px-2 py-1 text-[11px] font-semibold border",
+            value === o.id
+              ? "bg-brand-navy text-white border-brand-navy"
+              : "bg-white text-slate-600 border-slate-200 hover:border-teal-600",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -68,6 +97,7 @@ export default function ConvictionDetailedOverview() {
   const [dashRows, setDashRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [trendGran, setTrendGran] = useState("monthly");
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "conviction" } })
@@ -127,13 +157,14 @@ export default function ConvictionDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  // Keep full monthly labels (e.g. "Feb 2024") so every available month is readable on the axis.
-  const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: p.period || "" }));
-  const monthlyAxis = {
+  const monthlyTrend = (d?.unit_trend || []).map((p) => ({ ...p, label: p.period || "" }));
+  const trend = trendGran === "quarterly" ? aggregateTrendByQuarter(monthlyTrend) : monthlyTrend;
+  const isQuarterly = trendGran === "quarterly";
+  const trendAxis = {
     interval: 0,
-    angle: -45,
+    angle: isQuarterly ? -25 : -45,
     textAnchor: "end",
-    height: 58,
+    height: isQuarterly ? 48 : 58,
     tick: { fill: EXEC.tick, fontSize: 10 },
     minTickGap: 0,
   };
@@ -151,6 +182,15 @@ export default function ConvictionDetailedOverview() {
   const courtRates = d?.court_rates || [];
   const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
   const rangesSelected = Array.isArray(f.range) ? f.range : [];
+  const trendGranControl = (
+    <TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-det-trend-gran" />
+  );
+  const rateSubtitle = isQuarterly
+    ? (isAll ? "Quarterly trend across all units" : "Quarterly trend for the current selection")
+    : (isAll ? "Every available month across all units" : "Every available month for the current selection");
+  const volumesSubtitle = isQuarterly
+    ? "Trial and convicted counts by quarter"
+    : "Trial and convicted counts for every available month";
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
@@ -274,14 +314,15 @@ export default function ConvictionDetailedOverview() {
                     testId="ov-det-chart-rates-info"
                   />
                 }
-                subtitle={isAll ? "Every available month across all units" : "Every available month for the current selection"}
+                subtitle={rateSubtitle}
+                right={trendGranControl}
                 testId="ov-det-chart-rates"
               >
                 <div className="h-72">
                   <ResponsiveContainer>
                     <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" {...monthlyAxis} />
+                      <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       <Legend />
@@ -302,14 +343,17 @@ export default function ConvictionDetailedOverview() {
                     testId="ov-det-chart-volumes-info"
                   />
                 }
-                subtitle="Trial and convicted counts for every available month"
+                subtitle={volumesSubtitle}
+                right={(
+                  <TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-det-volumes-trend-gran" />
+                )}
                 testId="ov-det-chart-volumes"
               >
                 <div className="h-72">
                   <ResponsiveContainer>
                     <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" {...monthlyAxis} />
+                      <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                       <Tooltip content={<TipBox />} />
                       <Legend content={<OrderedLegend />} />

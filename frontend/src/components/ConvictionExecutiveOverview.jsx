@@ -12,7 +12,8 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { clampLatestToBase, periodsAtOrBefore, shadeBounds } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, clampLatestToBase, periodsAtOrBefore, shadeBounds } from "@/lib/periodFilters";
+import { cn } from "@/lib/utils";
 
 /** Settled professional palette — navy / slate / teal, clear but restrained. */
 const EXEC = {
@@ -28,6 +29,33 @@ const EXEC = {
   zero: "#94A3B8",
 };
 const COURT_COLORS = ["#0F3D5E", "#1A6B6B"]; // JMFC navy · Session teal
+
+const TREND_GRAN_OPTS = [
+  { id: "monthly", label: "Monthly" },
+  { id: "quarterly", label: "Quarterly" },
+];
+
+function TrendGranSeg({ value, onChange, testId }) {
+  return (
+    <div className="flex flex-wrap gap-1" data-testid={testId}>
+      {TREND_GRAN_OPTS.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={cn(
+            "rounded-sm px-2 py-1 text-[11px] font-semibold border",
+            value === o.id
+              ? "bg-brand-navy text-white border-brand-navy"
+              : "bg-white text-slate-600 border-slate-200 hover:border-teal-600",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function courtLabel(type, courtOptions) {
   const hit = (courtOptions || []).find((o) => o.value === type);
@@ -81,6 +109,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
   } : null);
   const [loading, setLoading] = useState(!initial?.executive);
   const [error, setError] = useState(null);
+  const [trendGran, setTrendGran] = useState("monthly");
 
   const load = useCallback(() => {
     if (!type || !base || !latest) return;
@@ -150,16 +179,17 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
   if (!ex) return null;
 
   const k = ex.kpis || {};
-  // Full monthly labels (e.g. "Feb 2024") so every available month stays visible on the axis.
-  const trend = (ex.period_trend || []).map((p) => ({ ...p, label: p.period || "" }));
-  const trendPeriods = (ex.period_trend || []).map((p) => p.period);
-  const baseShade = shadeBounds(trendPeriods, ex.base || base, { shorten: false });
-  const latestShade = shadeBounds(trendPeriods, ex.latest || latest, { shorten: false });
-  const monthlyAxis = {
+  const monthlyTrend = (ex.period_trend || []).map((p) => ({ ...p, label: p.period || "" }));
+  const isQuarterly = trendGran === "quarterly";
+  const trend = isQuarterly ? aggregateTrendByQuarter(monthlyTrend) : monthlyTrend;
+  const axisPeriods = trend.map((p) => p.label || p.period);
+  const baseShade = shadeBounds(axisPeriods, ex.base || base, { shorten: false });
+  const latestShade = shadeBounds(axisPeriods, ex.latest || latest, { shorten: false });
+  const trendAxis = {
     interval: 0,
-    angle: -45,
+    angle: isQuarterly ? -25 : -45,
     textAnchor: "end",
-    height: 58,
+    height: isQuarterly ? 48 : 58,
     tick: { fill: EXEC.tick, fontSize: 10 },
     minTickGap: 0,
   };
@@ -195,6 +225,12 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
       ) : null}
     </>
   );
+  const rateSubtitle = isQuarterly
+    ? "Quarterly trend · shaded = Base / Latest"
+    : "Every available month · shaded = Base / Latest";
+  const volumesSubtitle = isQuarterly
+    ? "Trial and convicted counts by quarter · shaded = Base / Latest"
+    : "Trial and convicted counts for every available month · shaded = Base / Latest";
   const rangeRates = (ex.range_rates || []).map((r) => ({
     ...r,
     label: r.range.replace(/ Range$/i, ""),
@@ -328,14 +364,15 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <Panel
             title="Statewide Conviction Rate"
-            subtitle="Every available month · shaded = Base / Latest"
+            subtitle={rateSubtitle}
+            right={<TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-conv-trend-gran" />}
             testId="ov-conv-chart-rate-trend"
           >
             <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" {...monthlyAxis} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   {periodBands}
@@ -358,14 +395,15 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
 
           <Panel
             title="Statewide Case Volumes"
-            subtitle="Trial and convicted counts for every available month · shaded = Base / Latest"
+            subtitle={volumesSubtitle}
+            right={<TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-conv-volumes-trend-gran" />}
             testId="ov-conv-chart-volumes"
           >
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" {...monthlyAxis} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
                   <Legend content={<OrderedLegend />} />

@@ -32,6 +32,63 @@ export function shortPeriod(p) {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** "Jan 2024" → "Q1 2024"; non-month labels return null. */
+export function monthToQuarterLabel(period) {
+  if (!period) return null;
+  const mon = String(period).trim().match(/^([A-Za-z]{3})\s+(20\d{2})$/);
+  if (!mon) return null;
+  const m = MONTHS.indexOf(mon[1]);
+  if (m < 0) return null;
+  return `Q${Math.floor(m / 3) + 1} ${mon[2]}`;
+}
+
+/**
+ * Roll monthly trend rows into calendar quarters.
+ * Volumes sum; rates recomputed from summed trials/convicted.
+ * Non-month rows pass through unchanged.
+ */
+export function aggregateTrendByQuarter(points) {
+  const groups = new Map();
+  const order = [];
+  for (const p of points || []) {
+    const src = p.period || p.label || "";
+    const key = monthToQuarterLabel(src) || src;
+    if (!key) continue;
+    if (!groups.has(key)) {
+      order.push(key);
+      groups.set(key, []);
+    }
+    groups.get(key).push(p);
+  }
+  return order.map((key) => {
+    const rows = groups.get(key) || [];
+    const trials = rows.reduce((s, r) => s + (Number(r.trials) || 0), 0);
+    const convicted = rows.reduce((s, r) => s + (Number(r.convicted) || 0), 0);
+    const rate = trials > 0 ? (100 * convicted) / trials : null;
+    let stateWeighted = 0;
+    let stateWeight = 0;
+    for (const r of rows) {
+      if (r.state_rate == null || Number.isNaN(Number(r.state_rate))) continue;
+      const w = Number(r.trials) || 0;
+      if (w > 0) {
+        stateWeighted += Number(r.state_rate) * w;
+        stateWeight += w;
+      } else {
+        stateWeighted += Number(r.state_rate);
+        stateWeight += 1;
+      }
+    }
+    return {
+      period: key,
+      label: key,
+      trials,
+      convicted,
+      rate,
+      state_rate: stateWeight > 0 ? stateWeighted / stateWeight : null,
+    };
+  });
+}
+
 /** Inclusive month-index span (year * 12 + month) for a live period label. */
 export function periodSpan(label) {
   if (!label) return null;
@@ -50,6 +107,12 @@ export function periodSpan(label) {
     const y = Number(range[3]);
     if (a < 0 || b < 0) return null;
     return { start: y * 12 + a, end: y * 12 + b };
+  }
+  const quarter = text.match(/^Q([1-4])\s+(20\d{2})$/);
+  if (quarter) {
+    const q = Number(quarter[1]) - 1;
+    const y = Number(quarter[2]);
+    return { start: y * 12 + q * 3, end: y * 12 + q * 3 + 2 };
   }
   const mon = text.match(/^([A-Za-z]{3})\s+(20\d{2})$/);
   if (mon) {
