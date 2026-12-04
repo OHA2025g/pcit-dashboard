@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, PieChart, Pie, Cell, ReferenceLine,
+  Tooltip, Legend, PieChart, Pie, Cell, ReferenceLine, ReferenceArea,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,7 +12,7 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { clampLatestToBase, periodsAtOrBefore } from "@/lib/periodFilters";
+import { clampLatestToBase, periodsAtOrBefore, shadeBounds } from "@/lib/periodFilters";
 
 /** Settled professional palette — navy / slate / teal, clear but restrained. */
 const EXEC = {
@@ -156,6 +156,9 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
 
   const k = ex.kpis || {};
   const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  const trendPeriods = (ex.period_trend || []).map((p) => p.period);
+  const baseShade = shadeBounds(trendPeriods, ex.base || base);
+  const latestShade = shadeBounds(trendPeriods, ex.latest || latest);
   const trendRates = trend.map((p) => p.rate).filter((v) => v != null && !Number.isNaN(v));
   // Prefer a 20% floor when rates sit above it; otherwise drop so Session (~11–15%) still plots.
   const rateYDomain = (() => {
@@ -166,6 +169,28 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5);
     return [yMin, yMax];
   })();
+  const periodBands = (
+    <>
+      {baseShade ? (
+        <ReferenceArea
+          x1={baseShade.x1}
+          x2={baseShade.x2}
+          fill="#E7D7B4"
+          fillOpacity={0.55}
+          label={{ value: "Base", position: "insideTop", fill: "#8a6a28", fontSize: 11, fontWeight: 700 }}
+        />
+      ) : null}
+      {latestShade ? (
+        <ReferenceArea
+          x1={latestShade.x1}
+          x2={latestShade.x2}
+          fill="#E4EAF1"
+          fillOpacity={0.9}
+          label={{ value: "Latest", position: "insideTop", fill: "#0F3D5E", fontSize: 11, fontWeight: 700 }}
+        />
+      ) : null}
+    </>
+  );
   const rangeRates = (ex.range_rates || []).map((r) => ({
     ...r,
     label: r.range.replace(/ Range$/i, ""),
@@ -297,14 +322,19 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <Panel title="Statewide Conviction Rate" subtitle="All Half-Years For The Selected Case Type" testId="ov-conv-chart-rate-trend">
+          <Panel
+            title="Statewide Conviction Rate"
+            subtitle="All periods for the selected case type · shaded = Base / Latest"
+            testId="ov-conv-chart-rate-trend"
+          >
             <div className="h-56">
               <ResponsiveContainer>
-                <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
+                  {periodBands}
                   <Line
                     type="monotone"
                     dataKey="rate"
@@ -322,15 +352,20 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="Statewide Case Volumes" subtitle="Trial And Convicted Counts By Half-Year" testId="ov-conv-chart-volumes">
+          <Panel
+            title="Statewide Case Volumes"
+            subtitle="Trial and convicted counts · shaded = Base / Latest"
+            testId="ov-conv-chart-volumes"
+          >
             <div className="h-56">
               <ResponsiveContainer>
-                <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
                   <Legend content={<OrderedLegend />} />
+                  {periodBands}
                   <Bar dataKey="trials" name="Trial cases" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                   <Bar dataKey="convicted" name="Convicted cases" fill={EXEC.convicted} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                 </BarChart>
