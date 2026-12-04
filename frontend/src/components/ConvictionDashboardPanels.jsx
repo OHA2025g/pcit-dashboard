@@ -63,6 +63,12 @@ const UnitList = ({ title, icon: Icon, rows, tone, stroke, testId }) => (
   </div>
 );
 
+function statewideOverallScore(rows) {
+  const scores = (rows || []).map((r) => r.overall_score).filter((v) => v != null && Number.isFinite(Number(v)));
+  if (!scores.length) return null;
+  return scores.reduce((a, b) => a + Number(b), 0) / scores.length;
+}
+
 function buildPanels(rows) {
   const scored = [...rows].filter((r) => r.rank != null).sort((a, b) => a.rank - b.rank);
   const top = scored.slice(0, 5);
@@ -93,6 +99,9 @@ export default function ConvictionDashboardPanels({ rows }) {
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist, ranges } = buildPanels(included);
   const unitsByCategory = unitsByCategoryFromRows(included);
+  // Statewide benchmark (full cohort), same idea as New Dashboard “Maharashtra score”.
+  const mahScore = statewideOverallScore(rows);
+  const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
@@ -119,19 +128,41 @@ export default function ConvictionDashboardPanels({ rows }) {
       <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart dist={dist} unitsByCategory={unitsByCategory} testId="conviction-dash-categories" />
       </Panel>
-      <Panel title="Range Comparison" subtitle="Average overall score per range">
+      <Panel
+        title="Range Comparison"
+        subtitle="Average overall score per range · orange tick = Maharashtra"
+      >
         <div className="space-y-2.5" data-testid="conviction-dash-ranges">
-          {ranges.map((r, i) => (
-            <div key={r.range} className="text-xs">
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-700 truncate">{r.range} <span className="text-slate-400">({r.unit_count})</span></span>
-                <span className="font-num font-semibold">{fmt(r.avg_overall_score, 1)}</span>
+          {ranges.map((r, i) => {
+            const width = Math.max(0, Math.min(100, Number(r.avg_overall_score) || 0));
+            return (
+              <div key={r.range} className="text-xs">
+                <div className="flex justify-between mb-1 gap-2">
+                  <span className="text-slate-700 truncate">
+                    {r.range} <span className="text-slate-400">({r.unit_count})</span>
+                  </span>
+                  <span className="font-num font-semibold shrink-0">{fmt(r.avg_overall_score, 1)}</span>
+                </div>
+                <div className="relative h-1.5 rounded-sm bg-slate-100">
+                  <div
+                    className="absolute inset-y-0 left-0 bg-brand-navy bar-grow rounded-sm"
+                    style={{ width: `${width}%`, animationDelay: `${80 + i * 50}ms` }}
+                  />
+                  {mahTick != null ? (
+                    <span
+                      className="absolute -top-1 bottom-[-4px] w-0.5 bg-orange-600"
+                      style={{ left: `${mahTick}%` }}
+                      title={`Maharashtra ${fmt(mahTick, 1)}`}
+                    />
+                  ) : null}
+                </div>
               </div>
-              <div className="h-1.5 bg-slate-100 rounded-sm overflow-hidden">
-                <div className="h-full bg-brand-navy bar-grow rounded-sm" style={{ width: `${Math.max(0, r.avg_overall_score || 0)}%`, animationDelay: `${80 + i * 50}ms` }} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
+          <p className="pt-1 text-[11px] text-slate-500">
+            Maharashtra score{" "}
+            <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>
+          </p>
         </div>
       </Panel>
     </div>

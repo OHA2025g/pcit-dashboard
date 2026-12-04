@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 import { CategoryBadge } from "@/components/Primitives";
 import { CATEGORY_STYLES } from "@/lib/format";
@@ -40,18 +40,33 @@ function CategoryUnitsTip({ active, payload }) {
 }
 
 /**
- * Donut + legend for category counts. Hover (slice or legend) lists unit names in that category.
+ * Donut + legend for category counts. Center shows total units, or the hovered category count.
+ * Hover (slice or legend) lists unit names in that category.
  */
 export default function CategoryDistributionChart({ dist = {}, unitsByCategory = {}, testId = "category-distribution" }) {
-  const [legendHover, setLegendHover] = useState(null);
+  const [activeCategory, setActiveCategory] = useState(null);
 
-  const pieData = Object.entries(dist)
-    .filter(([, v]) => v > 0)
-    .map(([name, value]) => ({
-      name,
-      value,
-      units: unitsFor(unitsByCategory, name),
-    }));
+  const pieData = useMemo(
+    () => Object.entries(dist)
+      .filter(([, v]) => v > 0)
+      .map(([name, value]) => ({
+        name,
+        value,
+        units: unitsFor(unitsByCategory, name),
+      })),
+    [dist, unitsByCategory],
+  );
+
+  const total = useMemo(
+    () => pieData.reduce((sum, d) => sum + (Number(d.value) || 0), 0),
+    [pieData],
+  );
+
+  const activeCount = activeCategory != null && dist[activeCategory] != null
+    ? dist[activeCategory]
+    : null;
+  const centerCount = activeCount != null ? activeCount : total;
+  const centerLabel = activeCategory && activeCount != null ? activeCategory : "Total units";
 
   if (!pieData.length) {
     return <div className="text-sm text-slate-500 py-6 text-center">No category data</div>;
@@ -59,7 +74,7 @@ export default function CategoryDistributionChart({ dist = {}, unitsByCategory =
 
   return (
     <div className="flex h-full min-h-[200px] items-center justify-center gap-6 w-full" data-testid={testId}>
-      <div className="h-44 w-44 shrink-0">
+      <div className="relative h-44 w-44 shrink-0">
         <ResponsiveContainer>
           <PieChart>
             <Pie
@@ -72,25 +87,45 @@ export default function CategoryDistributionChart({ dist = {}, unitsByCategory =
               stroke="none"
               isAnimationActive
               animationDuration={CHART.animationDuration}
+              onMouseEnter={(_, index) => {
+                const row = pieData[index];
+                if (row) setActiveCategory(row.name);
+              }}
+              onMouseLeave={() => setActiveCategory(null)}
             >
               {pieData.map((d) => (
-                <Cell key={d.name} fill={(CATEGORY_STYLES[d.name] || CATEGORY_STYLES["Not scored"]).color} />
+                <Cell
+                  key={d.name}
+                  fill={(CATEGORY_STYLES[d.name] || CATEGORY_STYLES["Not scored"]).color}
+                  opacity={activeCategory && activeCategory !== d.name ? 0.45 : 1}
+                />
               ))}
             </Pie>
             <Tooltip content={<CategoryUnitsTip />} />
           </PieChart>
         </ResponsiveContainer>
+        <div
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3"
+          data-testid={`${testId}-center`}
+        >
+          <div className="font-num text-2xl font-bold text-brand-navy leading-none tabular-nums">
+            {centerCount}
+          </div>
+          <div className="mt-1 text-[10px] font-semibold text-slate-500 leading-snug max-w-[5.5rem] line-clamp-2">
+            {centerLabel}
+          </div>
+        </div>
       </div>
       <div className="space-y-2.5">
         {Object.entries(dist).map(([k, v]) => {
           const units = unitsFor(unitsByCategory, k);
-          const showTip = legendHover === k && units.length > 0;
+          const showTip = activeCategory === k && units.length > 0;
           return (
             <div
               key={k}
               className="relative flex items-center gap-2.5 text-xs"
-              onMouseEnter={() => setLegendHover(k)}
-              onMouseLeave={() => setLegendHover(null)}
+              onMouseEnter={() => setActiveCategory(k)}
+              onMouseLeave={() => setActiveCategory(null)}
               data-testid={`category-legend-${k}`}
             >
               <CategoryBadge value={k} />
