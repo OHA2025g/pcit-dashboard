@@ -13,7 +13,7 @@ import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, clampLatestToBase, periodsAtOrBefore, shadeBounds } from "@/lib/periodFilters";
-import { cn } from "@/lib/utils";
+import PillSwitch from "@/components/PillSwitch";
 
 /** Settled professional palette — navy / slate / teal, clear but restrained. */
 const EXEC = {
@@ -31,31 +31,9 @@ const EXEC = {
 const COURT_COLORS = ["#0F3D5E", "#1A6B6B"]; // JMFC navy · Session teal
 
 const TREND_GRAN_OPTS = [
-  { id: "monthly", label: "Monthly" },
-  { id: "quarterly", label: "Quarterly" },
+  { id: "monthly", label: "Month" },
+  { id: "quarterly", label: "Quarter" },
 ];
-
-function TrendGranSeg({ value, onChange, testId }) {
-  return (
-    <div className="flex flex-wrap gap-1" data-testid={testId}>
-      {TREND_GRAN_OPTS.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          className={cn(
-            "rounded-sm px-2 py-1 text-[11px] font-semibold border",
-            value === o.id
-              ? "bg-brand-navy text-white border-brand-navy"
-              : "bg-white text-slate-600 border-slate-200 hover:border-teal-600",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function courtLabel(type, courtOptions) {
   const hit = (courtOptions || []).find((o) => o.value === type);
@@ -365,7 +343,16 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
           <Panel
             title="Statewide Conviction Rate"
             subtitle={rateSubtitle}
-            right={<TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-conv-trend-gran" />}
+            right={(
+              <PillSwitch
+                value={trendGran}
+                onChange={setTrendGran}
+                options={TREND_GRAN_OPTS}
+                testId="ov-conv-trend-gran"
+                ariaLabel="Trend grain"
+                cols={2}
+              />
+            )}
             testId="ov-conv-chart-rate-trend"
           >
             <div className="h-72">
@@ -396,7 +383,16 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
           <Panel
             title="Statewide Case Volumes"
             subtitle={volumesSubtitle}
-            right={<TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-conv-volumes-trend-gran" />}
+            right={(
+              <PillSwitch
+                value={trendGran}
+                onChange={setTrendGran}
+                options={TREND_GRAN_OPTS}
+                testId="ov-conv-volumes-trend-gran"
+                ariaLabel="Trend grain"
+                cols={2}
+              />
+            )}
             testId="ov-conv-chart-volumes"
           >
             <div className="h-72">

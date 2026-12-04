@@ -15,7 +15,7 @@ import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter } from "@/lib/periodFilters";
-import { cn } from "@/lib/utils";
+import PillSwitch from "@/components/PillSwitch";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -28,31 +28,9 @@ function OverviewChartTitle({ title, explainId, testId }) {
 }
 
 const TREND_GRAN_OPTS = [
-  { id: "monthly", label: "Monthly" },
-  { id: "quarterly", label: "Quarterly" },
+  { id: "monthly", label: "Month" },
+  { id: "quarterly", label: "Quarter" },
 ];
-
-function TrendGranSeg({ value, onChange, testId }) {
-  return (
-    <div className="flex flex-wrap gap-1" data-testid={testId}>
-      {TREND_GRAN_OPTS.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          className={cn(
-            "rounded-sm px-2 py-1 text-[11px] font-semibold border",
-            value === o.id
-              ? "bg-brand-navy text-white border-brand-navy"
-              : "bg-white text-slate-600 border-slate-200 hover:border-teal-600",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const EXEC = {
   primary: "#0F3D5E",
@@ -183,7 +161,14 @@ export default function ConvictionDetailedOverview() {
   const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
   const rangesSelected = Array.isArray(f.range) ? f.range : [];
   const trendGranControl = (
-    <TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-det-trend-gran" />
+    <PillSwitch
+      value={trendGran}
+      onChange={setTrendGran}
+      options={TREND_GRAN_OPTS}
+      testId="ov-det-trend-gran"
+      ariaLabel="Trend grain"
+      cols={2}
+    />
   );
   const rateSubtitle = isQuarterly
     ? (isAll ? "Quarterly trend across all units" : "Quarterly trend for the current selection")
@@ -345,7 +330,14 @@ export default function ConvictionDetailedOverview() {
                 }
                 subtitle={volumesSubtitle}
                 right={(
-                  <TrendGranSeg value={trendGran} onChange={setTrendGran} testId="ov-det-volumes-trend-gran" />
+                  <PillSwitch
+                    value={trendGran}
+                    onChange={setTrendGran}
+                    options={TREND_GRAN_OPTS}
+                    testId="ov-det-volumes-trend-gran"
+                    ariaLabel="Trend grain"
+                    cols={2}
+                  />
                 )}
                 testId="ov-det-chart-volumes"
               >
