@@ -55,11 +55,11 @@ const OVERALL_TARGET_EXPLAIN = {
 };
 
 const Field = ({ label, id, hint, children }) => (
-  <div className="min-w-0">
-    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+  <div className="min-w-0 h-full flex flex-col">
+    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5 leading-snug min-h-[2.75rem]">
       {label} <span className="text-rose-600">*</span>
     </label>
-    {children}
+    <div className="mt-auto">{children}</div>
     {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
   </div>
 );
