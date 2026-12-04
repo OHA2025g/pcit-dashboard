@@ -647,12 +647,35 @@ def _112_movement_from_monthly(monthly_facts, units, policy):
     return movement, (prev_b, cur_l)
 
 
+def _sparkline_count(domain, fact):
+    """Primary count for Top/Bottom unit sparklines across the selected period span."""
+    if not fact:
+        return None
+    if domain == "hsp":
+        accidents, _killed, _injured = _hsp_counts(fact)
+        return accidents
+    if domain == "antf":
+        if fact.get("meetings") is not None:
+            return fact.get("meetings")
+        return fact.get("den")
+    if domain == "emergency112":
+        if fact.get("responded") is not None:
+            return fact.get("responded")
+        return fact.get("den")
+    # conviction / timeliness / training → numerator (convicted / within time / trained)
+    if fact.get("num") is not None:
+        return fact.get("num")
+    return None
+
+
 def enrich(domain, rows, data, types, type_, periods, base, latest, policy, monthly_facts=None):
     """Section A indicators: acquittal / pending, Session-JMFC gap, consistency, rank movement, workload share."""
     entry = data[type_]
     facts, units = entry["facts"], entry["units"]
     state_latest = sum(r["latest_den"] for r in rows)
     ib, il = periods.index(base), periods.index(latest)
+    lo, hi = (ib, il) if ib <= il else (il, ib)
+    spark_periods = periods[lo:hi + 1]
     prev, prev_window = {}, None
     movement_override = None
     if ib > 0 and il > 0:
@@ -671,6 +694,8 @@ def enrich(domain, rows, data, types, type_, periods, base, latest, policy, mont
     for r in rows:
         u = r["unit"]
         r["workload_share"] = 100.0 * r["latest_den"] / state_latest if state_latest else None
+        r["sparkline"] = [_sparkline_count(domain, facts.get((u, p))) for p in spark_periods]
+        r["sparkline_periods"] = list(spark_periods)
         if domain == "emergency112":
             vals = []
             for p in periods:

@@ -2,20 +2,62 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
 import { fmt } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
+/** Tiny SVG sparkline for monthly counts across the selected period span. */
+function Sparkline({ values, stroke = "#0F3D5E", className }) {
+  const pts = (values || [])
+    .map((v) => (v == null || v === "" ? null : Number(v)))
+    .filter((v) => v != null && Number.isFinite(v));
+  if (pts.length < 2) {
+    return <span className={cn("w-14 h-5 shrink-0", className)} aria-hidden />;
+  }
+  const min = Math.min(...pts);
+  const max = Math.max(...pts);
+  const w = 56;
+  const h = 20;
+  const pad = 1.5;
+  const span = max - min || 1;
+  const path = pts
+    .map((v, i) => {
+      const x = pad + (i / (pts.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
+    })
+    .join(" ");
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className={cn("w-14 h-5 shrink-0", className)}
+      role="img"
+      aria-label="Monthly count trend"
+    >
+      <path
+        d={path}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const UnitList = ({ title, icon: Icon, rows, tone, stroke, testId }) => (
   <div data-testid={testId}>
     <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}>
       <Icon className="h-3.5 w-3.5" />
       {title}
     </div>
     {rows.map((r) => (
-      <div key={r.unit} className="flex items-center justify-between py-1.5 border-b border-slate-100 text-sm">
-        <span className="truncate">
+      <div key={r.unit} className="flex items-center gap-2 py-1.5 border-b border-slate-100 text-sm">
+        <span className="truncate min-w-0 flex-1">
           <span className={`font-num text-xs mr-2 ${r.rank === 1 ? "text-teal-600 font-bold" : "text-slate-400"}`}>#{r.rank}</span>
           {r.unit}
         </span>
-        <span className="font-num font-semibold">{fmt(r.overall_score)}</span>
+        <Sparkline values={r.sparkline} stroke={stroke} />
+        <span className="font-num font-semibold shrink-0 w-[3.25rem] text-right tabular-nums">{fmt(r.overall_score)}</span>
       </div>
     ))}
   </div>
@@ -56,8 +98,22 @@ export default function ConvictionDashboardPanels({ rows }) {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
       <Panel title="Top & Bottom Units" subtitle="By overall score (current filters)">
         <div className="space-y-5">
-          <UnitList title="Top 5" icon={TrendingUp} rows={top} tone="text-emerald-700" testId="conviction-dash-top" />
-          <UnitList title="Bottom 5" icon={TrendingDown} rows={bottom} tone="text-rose-700" testId="conviction-dash-bottom" />
+          <UnitList
+            title="Top 5"
+            icon={TrendingUp}
+            rows={top}
+            tone="text-emerald-700"
+            stroke="#047857"
+            testId="conviction-dash-top"
+          />
+          <UnitList
+            title="Bottom 5"
+            icon={TrendingDown}
+            rows={bottom}
+            tone="text-rose-700"
+            stroke="#be123c"
+            testId="conviction-dash-bottom"
+          />
         </div>
       </Panel>
       <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
