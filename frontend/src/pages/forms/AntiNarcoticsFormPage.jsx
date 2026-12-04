@@ -283,9 +283,15 @@ export default function AntiNarcoticsFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    setNums(EMPTY_NUMS);
-    setMeetingDate("");
     clearUserDraft(unit, month);
+    setRange("");
+    setUnit("");
+    setMonth("");
+    setEntryDate("");
+    setMeetingDate("");
+    setNums(EMPTY_NUMS);
+    setLocked(false);
+    setEditingKey(null);
   };
 
   const onEdit = () => {

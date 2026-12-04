@@ -282,8 +282,14 @@ export default function TrainingFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    setNums(EMPTY_NUMS);
     clearUserDraft(unit, month);
+    setRange("");
+    setUnit("");
+    setMonth("");
+    setEntryDate("");
+    setNums(EMPTY_NUMS);
+    setLocked(false);
+    setEditingKey(null);
   };
 
   const onEdit = () => {

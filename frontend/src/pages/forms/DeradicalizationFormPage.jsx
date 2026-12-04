@@ -353,6 +353,11 @@ export default function DeradicalizationFormPage() {
 
   const onClear = () => {
     if (locked) return;
+    clearUserDraft(unit, month);
+    setRange("");
+    setUnit("");
+    setMonth("");
+    setEntryDate("");
     setNums(EMPTY_NUMS);
     setMtg("");
     setOff("");
@@ -360,7 +365,8 @@ export default function DeradicalizationFormPage() {
     setMCount("");
     setOName("");
     setODesig("");
-    clearUserDraft(unit, month);
+    setLocked(false);
+    setEditingKey(null);
   };
 
   const onEdit = () => {
