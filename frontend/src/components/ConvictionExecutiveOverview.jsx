@@ -29,11 +29,6 @@ const EXEC = {
 };
 const COURT_COLORS = ["#0F3D5E", "#1A6B6B"]; // JMFC navy · Session teal
 
-function shortPeriod(p) {
-  if (!p) return "";
-  return String(p).replace(/20(\d{2})/, "$1");
-}
-
 function courtLabel(type, courtOptions) {
   const hit = (courtOptions || []).find((o) => o.value === type);
   if (hit) return hit.label;
@@ -155,10 +150,19 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
   if (!ex) return null;
 
   const k = ex.kpis || {};
-  const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  // Full monthly labels (e.g. "Feb 2024") so every available month stays visible on the axis.
+  const trend = (ex.period_trend || []).map((p) => ({ ...p, label: p.period || "" }));
   const trendPeriods = (ex.period_trend || []).map((p) => p.period);
-  const baseShade = shadeBounds(trendPeriods, ex.base || base);
-  const latestShade = shadeBounds(trendPeriods, ex.latest || latest);
+  const baseShade = shadeBounds(trendPeriods, ex.base || base, { shorten: false });
+  const latestShade = shadeBounds(trendPeriods, ex.latest || latest, { shorten: false });
+  const monthlyAxis = {
+    interval: 0,
+    angle: -45,
+    textAnchor: "end",
+    height: 58,
+    tick: { fill: EXEC.tick, fontSize: 10 },
+    minTickGap: 0,
+  };
   const trendRates = trend.map((p) => p.rate).filter((v) => v != null && !Number.isNaN(v));
   // Prefer a 20% floor when rates sit above it; otherwise drop so Session (~11–15%) still plots.
   const rateYDomain = (() => {
@@ -324,14 +328,14 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <Panel
             title="Statewide Conviction Rate"
-            subtitle="All periods for the selected case type · shaded = Base / Latest"
+            subtitle="Every available month · shaded = Base / Latest"
             testId="ov-conv-chart-rate-trend"
           >
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
-                <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
+                <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...monthlyAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   {periodBands}
@@ -341,7 +345,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
                     name="Statewide"
                     stroke={EXEC.line}
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                    dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
                     activeDot={{ r: 6 }}
                     connectNulls
                     isAnimationActive
@@ -354,14 +358,14 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
 
           <Panel
             title="Statewide Case Volumes"
-            subtitle="Trial and convicted counts · shaded = Base / Latest"
+            subtitle="Trial and convicted counts for every available month · shaded = Base / Latest"
             testId="ov-conv-chart-volumes"
           >
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
-                <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
+                <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...monthlyAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
                   <Legend content={<OrderedLegend />} />

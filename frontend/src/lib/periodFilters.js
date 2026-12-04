@@ -70,11 +70,12 @@ export function spansOverlap(a, b) {
   return Boolean(a && b && a.start <= b.end && b.start <= a.end);
 }
 
-/** First/last short-period axis labels that overlap a filter period (for ReferenceArea). */
-export function shadeBounds(trendPeriods, filterLabel) {
+/** First/last axis labels that overlap a filter period (for ReferenceArea). */
+export function shadeBounds(trendPeriods, filterLabel, { shorten = true } = {}) {
   const target = periodSpan(filterLabel);
   if (!target) return null;
   const hits = (trendPeriods || []).filter((p) => spansOverlap(periodSpan(p), target));
   if (!hits.length) return null;
-  return { x1: shortPeriod(hits[0]), x2: shortPeriod(hits[hits.length - 1]) };
+  const label = shorten ? shortPeriod : (p) => p;
+  return { x1: label(hits[0]), x2: label(hits[hits.length - 1]) };
 }

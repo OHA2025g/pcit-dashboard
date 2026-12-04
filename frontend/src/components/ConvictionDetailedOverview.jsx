@@ -38,11 +38,6 @@ const EXEC = {
   tick: "#475569",
 };
 
-function shortPeriod(p) {
-  if (!p) return "";
-  return String(p).replace(/20(\d{2})/, "$1");
-}
-
 function summarizeList(selected, allLabel) {
   if (!selected?.length) return allLabel;
   if (selected.length === 1) return selected[0];
@@ -132,7 +127,16 @@ export default function ConvictionDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  // Keep full monthly labels (e.g. "Feb 2024") so every available month is readable on the axis.
+  const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: p.period || "" }));
+  const monthlyAxis = {
+    interval: 0,
+    angle: -45,
+    textAnchor: "end",
+    height: 58,
+    tick: { fill: EXEC.tick, fontSize: 10 },
+    minTickGap: 0,
+  };
   const trendRates = trend.flatMap((p) => [p.rate, p.state_rate]).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = (() => {
     if (!trendRates.length) return [0, 100];
@@ -270,18 +274,18 @@ export default function ConvictionDetailedOverview() {
                     testId="ov-det-chart-rates-info"
                   />
                 }
-                subtitle={isAll ? "All half-years across all units" : "All half-years for the current selection"}
+                subtitle={isAll ? "Every available month across all units" : "Every available month for the current selection"}
                 testId="ov-det-chart-rates"
               >
-                <div className="h-56">
+                <div className="h-72">
                   <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                      <XAxis dataKey="label" {...monthlyAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       <Legend />
-                      <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                       {!isAll && (
                         <Line type="monotone" dataKey="state_rate" name="Statewide" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                       )}
@@ -298,14 +302,14 @@ export default function ConvictionDetailedOverview() {
                     testId="ov-det-chart-volumes-info"
                   />
                 }
-                subtitle="Trial And Convicted Counts By Half-Year"
+                subtitle="Trial and convicted counts for every available month"
                 testId="ov-det-chart-volumes"
               >
-                <div className="h-56">
+                <div className="h-72">
                   <ResponsiveContainer>
-                    <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                      <XAxis dataKey="label" {...monthlyAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                       <Tooltip content={<TipBox />} />
                       <Legend content={<OrderedLegend />} />
