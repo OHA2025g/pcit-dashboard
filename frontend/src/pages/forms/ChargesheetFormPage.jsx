@@ -75,6 +75,8 @@ function draftIsEmpty(d) {
   return (
     !d?.range
     && !d?.unit
+    && !d?.month
+    && !d?.entryDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -174,8 +176,8 @@ export default function ChargesheetFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(() => previousYm());
-  const [entryDate, setEntryDate] = useState(() => previousYm());
+  const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -362,7 +364,7 @@ export default function ChargesheetFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    clearUserDraft(unit, month);
+    clearUserDraft("", "");
     setRange("");
     setUnit("");
     setMonth("");
@@ -370,6 +372,7 @@ export default function ChargesheetFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
+    setConfirmOpen(false);
   };
 
   const onEdit = () => {

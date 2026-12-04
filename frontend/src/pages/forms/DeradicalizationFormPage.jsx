@@ -90,7 +90,7 @@ function fieldProgress(flags) {
 function draftIsEmpty(d) {
   const numsEmpty = Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim());
   const extrasEmpty = !d?.mtg && !d?.off && !d?.mDate && !d?.mCount && !d?.oName && !d?.oDesig;
-  return !d?.range && !d?.unit && numsEmpty && extrasEmpty;
+  return !d?.range && !d?.unit && !d?.month && !d?.entryDate && numsEmpty && extrasEmpty;
 }
 
 export default function DeradicalizationFormPage() {
@@ -104,8 +104,8 @@ export default function DeradicalizationFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(() => previousYm());
-  const [entryDate, setEntryDate] = useState(() => previousYm());
+  const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [mtg, setMtg] = useState("");
   const [off, setOff] = useState("");
@@ -353,7 +353,7 @@ export default function DeradicalizationFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    clearUserDraft(unit, month);
+    clearUserDraft("", "");
     setRange("");
     setUnit("");
     setMonth("");
@@ -367,6 +367,7 @@ export default function DeradicalizationFormPage() {
     setODesig("");
     setLocked(false);
     setEditingKey(null);
+    setConfirmOpen(false);
   };
 
   const onEdit = () => {

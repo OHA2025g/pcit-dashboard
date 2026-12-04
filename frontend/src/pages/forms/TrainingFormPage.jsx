@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import ChartExplainButton from "@/components/ChartExplainButton";
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -19,6 +20,39 @@ import {
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
+
+const CUMULATIVE_TARGET_EXPLAIN = {
+  title: "Cumulative monthly target",
+  description:
+    "This is a schedule target for the selected month in the financial year (April–March). It does not use Officers & Staff trained — only the month position (and Total Officers & Staff for the headcount).",
+  expression:
+    "monthIdx = ((calendarMonth − 4 + 12) mod 12) + 1\n" +
+    "  (April = 1 … March = 12)\n\n" +
+    "Cumulative monthly target % = (monthIdx ÷ 12) × 100\n" +
+    "  ≈ 8.33% more each month\n\n" +
+    "Target headcount = round((Total Officers & Staff × monthIdx) ÷ 12)",
+  steps: [
+    "April → 8.3%, May → 16.7%, November → 66.7%, March → 100%.",
+    "Headcount appears once Total Officers & Staff is entered.",
+    "Compare this target with % trained (year to date) to see if the unit is on schedule.",
+  ],
+  example: "If Total Officers & Staff = 120 and the month is November (FY month 8), target = round(120 × 8 ÷ 12) = 80 people (66.7%).",
+};
+
+const OVERALL_TARGET_EXPLAIN = {
+  title: "Overall target",
+  description:
+    "Year-end goal for the financial year: train all Officers & Staff once. The percentage is always 100%; the headcount is Total Officers & Staff.",
+  expression:
+    "Overall target % = 100%\n" +
+    "Overall count = Total Officers & Staff (M)",
+  steps: [
+    "This is a fixed year-end goal, not driven by Officers & Staff trained this month.",
+    "The count updates when you enter Total Officers & Staff.",
+    "% trained (year to date) shows progress toward this overall goal.",
+  ],
+  example: "If Total Officers & Staff = 120, overall target is 120 people (100%) by the end of the financial year.",
+};
 
 const Field = ({ label, id, hint, children }) => (
   <div className="min-w-0">
@@ -50,11 +84,20 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
   />
 );
 
-const RateCard = ({ title, pct, barClass, sub, value }) => (
+const RateCard = ({ title, pct, barClass, sub, value, explain, explainTestId }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5">
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <div className="text-[11px] font-semibold text-slate-600">{title}</div>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="text-[11px] font-semibold text-slate-600 truncate">{title}</div>
+          {explain ? (
+            <ChartExplainButton
+              explain={explain}
+              testId={explainTestId}
+              eyebrow="How this target works"
+            />
+          ) : null}
+        </div>
         {sub ? <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{sub}</div> : null}
       </div>
       <div className="font-num text-xl font-bold text-brand-navy leading-none shrink-0">
@@ -80,6 +123,8 @@ function draftIsEmpty(d) {
   return (
     !d?.range
     && !d?.unit
+    && !d?.month
+    && !d?.entryDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -95,8 +140,8 @@ export default function TrainingFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState(() => previousYm());
-  const [entryDate, setEntryDate] = useState(() => previousYm());
+  const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -282,7 +327,7 @@ export default function TrainingFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    clearUserDraft(unit, month);
+    clearUserDraft("", "");
     setRange("");
     setUnit("");
     setMonth("");
@@ -290,6 +335,7 @@ export default function TrainingFormPage() {
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
+    setConfirmOpen(false);
   };
 
   const onEdit = () => {
@@ -521,6 +567,8 @@ export default function TrainingFormPage() {
                 title="Cumulative monthly target"
                 pct={validation.tgt}
                 barClass="bg-slate-500"
+                explain={CUMULATIVE_TARGET_EXPLAIN}
+                explainTestId="training-cum-target-info"
                 value={
                   validation.tgtCount != null
                     ? String(validation.tgtCount)
@@ -538,6 +586,8 @@ export default function TrainingFormPage() {
                 title="Overall target"
                 pct={validation.overallTgt}
                 barClass="bg-emerald-600"
+                explain={OVERALL_TARGET_EXPLAIN}
+                explainTestId="training-overall-target-info"
                 value={
                   validation.overallCount != null
                     ? String(validation.overallCount)

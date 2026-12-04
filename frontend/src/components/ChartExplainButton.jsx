@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Info } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-export default function ChartExplainButton({ explain, testId }) {
+export default function ChartExplainButton({ explain, testId, eyebrow = "How this graph works" }) {
   const [open, setOpen] = useState(false);
   if (!explain) return null;
 
@@ -23,7 +23,7 @@ export default function ChartExplainButton({ explain, testId }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto rounded-sm" data-testid={testId ? `${testId}-dialog` : "chart-explain-dialog"}>
           <DialogHeader>
-            <div className="text-[10px] tracking-[0.02em] font-semibold text-teal-700">How this graph works</div>
+            <div className="text-[10px] tracking-[0.02em] font-semibold text-teal-700">{eyebrow}</div>
             <DialogTitle className="font-display text-xl leading-snug pr-6">{explain.title}</DialogTitle>
             <DialogDescription className="text-sm text-slate-600 leading-relaxed">
               {explain.description}

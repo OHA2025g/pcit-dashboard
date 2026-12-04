@@ -291,7 +291,7 @@ export default function CybercrimeFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    clearUserDraft(unit, month);
+    clearUserDraft("", "");
     setRange("");
     setUnit("");
     setMonth("");
@@ -299,6 +299,7 @@ export default function CybercrimeFormPage() {
     setRows([EMPTY_ROW()]);
     setLocked(false);
     setEditingKey(null);
+    setConfirmOpen(false);
   };
 
   const onEdit = () => {
