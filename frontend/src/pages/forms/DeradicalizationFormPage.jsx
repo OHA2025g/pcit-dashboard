@@ -201,9 +201,10 @@ export default function DeradicalizationFormPage() {
       !!month,
       ...NUM_FIELDS.map((k) => validation.values[k] != null),
       !!mtg,
-      mtg !== "Yes" || (!!mDate && String(mCount).trim() !== ""),
+      // Dependent fields count only after the parent Yes/No is answered.
+      mtg === "No" || (mtg === "Yes" && !!mDate && String(mCount).trim() !== ""),
       mtg === "No" || !!off,
-      off !== "Yes" || (!!String(oName).trim() && !!String(oDesig).trim()),
+      mtg === "No" || off === "No" || (off === "Yes" && !!String(oName).trim() && !!String(oDesig).trim()),
     ]),
     [range, unit, month, validation.values, mtg, off, mDate, mCount, oName, oDesig],
   );
