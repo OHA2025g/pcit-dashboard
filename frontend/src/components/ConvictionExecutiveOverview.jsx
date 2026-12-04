@@ -4,16 +4,17 @@ import { motion } from "framer-motion";
 import { ArrowRight, Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, PieChart, Pie, Cell, ReferenceLine, ReferenceArea,
+  Tooltip, Legend, PieChart, Pie, Cell, ReferenceLine,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
+import PeriodShadeBands from "@/components/PeriodShadeBands";
+import PillSwitch from "@/components/PillSwitch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, clampLatestToBase, periodsAtOrBefore, shadeBounds } from "@/lib/periodFilters";
-import PillSwitch from "@/components/PillSwitch";
 
 /** Settled professional palette — navy / slate / teal, clear but restrained. */
 const EXEC = {
@@ -225,28 +226,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5);
     return [yMin, yMax];
   })();
-  const periodBands = (
-    <>
-      {baseShade ? (
-        <ReferenceArea
-          x1={baseShade.x1}
-          x2={baseShade.x2}
-          fill="#E7D7B4"
-          fillOpacity={0.55}
-          label={{ value: "Base", position: "insideTop", fill: "#8a6a28", fontSize: 11, fontWeight: 700 }}
-        />
-      ) : null}
-      {latestShade ? (
-        <ReferenceArea
-          x1={latestShade.x1}
-          x2={latestShade.x2}
-          fill="#E4EAF1"
-          fillOpacity={0.9}
-          label={{ value: "Latest", position: "insideTop", fill: "#0F3D5E", fontSize: 11, fontWeight: 700 }}
-        />
-      ) : null}
-    </>
-  );
+  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const rateSubtitle = isQuarterly
     ? "Quarterly trend · shaded = Base / Latest"
     : "Every available month · shaded = Base / Latest";

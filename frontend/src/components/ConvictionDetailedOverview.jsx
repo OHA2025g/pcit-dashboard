@@ -3,19 +3,20 @@ import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ReferenceArea,
+  Tooltip, Legend,
 } from "recharts";
 import { Panel, Kpi, Delta, CategoryBadge } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
+import PeriodShadeBands from "@/components/PeriodShadeBands";
+import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
-import PillSwitch from "@/components/PillSwitch";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -156,28 +157,7 @@ export default function ConvictionDetailedOverview() {
   // Bands follow filter Base/Latest (any grain); trend series stays monthly/quarterly.
   const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: false });
   const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: false });
-  const periodBands = (
-    <>
-      {baseShade ? (
-        <ReferenceArea
-          x1={baseShade.x1}
-          x2={baseShade.x2}
-          fill="#E7D7B4"
-          fillOpacity={0.55}
-          label={{ value: "Base", position: "insideTop", fill: "#8a6a28", fontSize: 11, fontWeight: 700 }}
-        />
-      ) : null}
-      {latestShade ? (
-        <ReferenceArea
-          x1={latestShade.x1}
-          x2={latestShade.x2}
-          fill="#E4EAF1"
-          fillOpacity={0.9}
-          label={{ value: "Latest", position: "insideTop", fill: "#0F3D5E", fontSize: 11, fontWeight: 700 }}
-        />
-      ) : null}
-    </>
-  );
+  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const trendAxis = {
     interval: 0,
     angle: isQuarterly ? -25 : -45,
