@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend,
+  Tooltip, Legend, ReferenceArea,
 } from "recharts";
 import { Panel, Kpi, Delta, CategoryBadge } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -14,7 +14,7 @@ import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { aggregateTrendByQuarter } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
 import PillSwitch from "@/components/PillSwitch";
 
 function OverviewChartTitle({ title, explainId, testId }) {
@@ -138,6 +138,31 @@ export default function ConvictionDetailedOverview() {
   const monthlyTrend = (d?.unit_trend || []).map((p) => ({ ...p, label: p.period || "" }));
   const trend = trendGran === "quarterly" ? aggregateTrendByQuarter(monthlyTrend) : monthlyTrend;
   const isQuarterly = trendGran === "quarterly";
+  const axisPeriods = trend.map((p) => p.label || p.period);
+  const baseShade = shadeBounds(axisPeriods, d?.base || f.base, { shorten: false });
+  const latestShade = shadeBounds(axisPeriods, d?.latest || f.latest, { shorten: false });
+  const periodBands = (
+    <>
+      {baseShade ? (
+        <ReferenceArea
+          x1={baseShade.x1}
+          x2={baseShade.x2}
+          fill="#E7D7B4"
+          fillOpacity={0.55}
+          label={{ value: "Base", position: "insideTop", fill: "#8a6a28", fontSize: 11, fontWeight: 700 }}
+        />
+      ) : null}
+      {latestShade ? (
+        <ReferenceArea
+          x1={latestShade.x1}
+          x2={latestShade.x2}
+          fill="#E4EAF1"
+          fillOpacity={0.9}
+          label={{ value: "Latest", position: "insideTop", fill: "#0F3D5E", fontSize: 11, fontWeight: 700 }}
+        />
+      ) : null}
+    </>
+  );
   const trendAxis = {
     interval: 0,
     angle: isQuarterly ? -25 : -45,
@@ -171,8 +196,8 @@ export default function ConvictionDetailedOverview() {
     />
   );
   const rateSubtitle = isQuarterly
-    ? (isAll ? "Quarterly trend across all units" : "Quarterly trend for the current selection")
-    : (isAll ? "Every available month across all units" : "Every available month for the current selection");
+    ? (isAll ? "Quarterly trend across all units · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
+    : (isAll ? "Every available month across all units · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest");
   const volumesSubtitle = isQuarterly
     ? "Trial and convicted counts by quarter"
     : "Trial and convicted counts for every available month";
@@ -305,11 +330,12 @@ export default function ConvictionDetailedOverview() {
               >
                 <div className="h-72">
                   <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
+                      {periodBands}
                       <Legend />
                       <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                       {!isAll && (
