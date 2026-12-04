@@ -50,16 +50,21 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
   />
 );
 
-const RateCard = ({ title, pct, barClass, fixed }) => (
+const RateCard = ({ title, pct, barClass, sub, value }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5">
     <div className="flex items-end justify-between gap-3">
-      <div className="text-[11px] font-semibold text-slate-600">{title}</div>
-      <div className="font-num text-xl font-bold text-brand-navy leading-none">{fixed ?? fmtPct(pct)}</div>
+      <div className="min-w-0">
+        <div className="text-[11px] font-semibold text-slate-600">{title}</div>
+        {sub ? <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{sub}</div> : null}
+      </div>
+      <div className="font-num text-xl font-bold text-brand-navy leading-none shrink-0">
+        {value ?? fmtPct(pct)}
+      </div>
     </div>
     <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
       <div
         className={cn("h-full rounded-full transition-all", barClass)}
-        style={{ width: `${Math.min(fixed != null ? 100 : (pct ?? 0), 100)}%` }}
+        style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
       />
     </div>
   </div>
@@ -295,7 +300,7 @@ export default function TrainingFormPage() {
   };
 
   const onConfirmSubmit = () => {
-    const { values, tp, fp, tc, fc, tgt } = validation;
+    const { values, tp, fp, tc, fc, tgt, overallTgt } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
     const draft = loadDraft(FORM_ID, userId);
@@ -316,6 +321,7 @@ export default function TrainingFormPage() {
         tc,
         fc,
         tgt,
+        overallTgt,
         ...stamps,
       },
     };
@@ -505,11 +511,45 @@ export default function TrainingFormPage() {
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
               <RateCard title="% trained (current month)" pct={validation.tp} barClass="bg-brand-navy" />
               <RateCard title="% trained (year to date)" pct={validation.tc} barClass="bg-teal-700" />
-              <RateCard title="Cumulative monthly target" pct={validation.tgt} barClass="bg-slate-500" />
-              <RateCard title="Overall target" fixed="100%" barClass="bg-emerald-600" />
+              <RateCard
+                title="Cumulative monthly target"
+                pct={validation.tgt}
+                barClass="bg-slate-500"
+                value={
+                  validation.tgtCount != null
+                    ? String(validation.tgtCount)
+                    : fmtPct(validation.tgt)
+                }
+                sub={
+                  validation.monthIdx == null
+                    ? "Select Month / Year"
+                    : validation.tgtCount != null
+                      ? `${fmtPct(validation.tgt)} · FY month ${validation.monthIdx}/12 · of ${validation.values.tMen}`
+                      : `FY month ${validation.monthIdx}/12 · enter Total Officers & Staff for headcount`
+                }
+              />
+              <RateCard
+                title="Overall target"
+                pct={validation.overallTgt}
+                barClass="bg-emerald-600"
+                value={
+                  validation.overallCount != null
+                    ? String(validation.overallCount)
+                    : validation.overallTgt != null
+                      ? "100%"
+                      : "—"
+                }
+                sub={
+                  validation.overallTgt == null
+                    ? "Select Month / Year"
+                    : validation.overallCount != null
+                      ? "100% year-end · all Officers & Staff"
+                      : "100% year-end · enter Total Officers & Staff for headcount"
+                }
+              />
             </div>
             <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              % trained = Officers &amp; Staff trained ÷ Total Officers &amp; Staff × 100. Year to date = all trained so far this year ÷ Total Officers &amp; Staff. Target grows 8.33% each month of the year.
+              % trained = Officers &amp; Staff trained ÷ Total Officers &amp; Staff × 100. Year to date = all trained so far this year ÷ Total Officers &amp; Staff. Cumulative monthly target = (FY month ÷ 12) × Total Officers &amp; Staff (≈ 8.33% more each month). Overall target = Total Officers &amp; Staff (100% by year end).
             </p>
             <div className="mt-2 space-y-1">
               {validation.trainingErrors.map((m) => (
@@ -699,7 +739,12 @@ export default function TrainingFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => {
+                                setMonth(m);
+                                setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || m);
+                                loadMonth(unit, m);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -769,7 +814,18 @@ export default function TrainingFormPage() {
               ["No. of trainers", validation.values.tTrainers],
               ["% trained (current month)", fmtPct(validation.tp)],
               ["% trained (year to date)", fmtPct(validation.tc)],
-              ["Cumulative monthly target", fmtPct(validation.tgt)],
+              [
+                "Cumulative monthly target",
+                validation.tgtCount != null
+                  ? `${validation.tgtCount} (${fmtPct(validation.tgt)})`
+                  : fmtPct(validation.tgt),
+              ],
+              [
+                "Overall target",
+                validation.overallCount != null
+                  ? `${validation.overallCount} (${fmtPct(validation.overallTgt)})`
+                  : fmtPct(validation.overallTgt),
+              ],
               ["Firing – Total Officers & Staff (Police Officers & Police Amaldar)", validation.values.fTotal],
               ["Completed firing", validation.values.fDone],
               ["% firing completed (current month)", fmtPct(validation.fp)],

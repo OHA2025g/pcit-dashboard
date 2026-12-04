@@ -76,10 +76,13 @@ export function cum(records, unit, month, cur) {
   const t = cur || records[`${unit}|${month}`] || {};
   tr += Number(t.tTrained) || 0;
   fd += Number(t.fDone) || 0;
+  const monthIdx = month ? yearIdx(month) : null;
   return {
     tc: pct(tr, t.tMen),
     fc: pct(fd, t.fTotal),
-    tgt: (yearIdx(month) / 12) * 100,
+    /** Progressive FY/CY target: month index ÷ 12 × 100 (≈ 8.33% per month). */
+    tgt: monthIdx == null ? null : (monthIdx / 12) * 100,
+    monthIdx,
   };
 }
 
@@ -131,7 +134,7 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
   const tp = ok1 ? pct(T, M) : null;
   const fp = ok2 ? pct(D, F) : null;
 
-  let c = { tc: null, fc: null, tgt: null };
+  let c = { tc: null, fc: null, tgt: null, monthIdx: null };
   if (unit && month) {
     c = cum(records, unit, month, {
       tMen: M,
@@ -142,6 +145,18 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
     if (!ok1 || M == null) c.tc = null;
     if (!ok2 || F == null) c.fc = null;
   }
+
+  // Schedule targets only once a month is chosen. Progressive target moves with the
+  // selected month; overall stays the year-end 100% goal (not input-driven).
+  const hasMonth = !!month;
+  const tgt = hasMonth ? c.tgt : null;
+  const overallTgt = hasMonth ? 100 : null;
+  /** Expected trained headcount by this month, when total staff is known. */
+  const tgtCount = hasMonth && M != null && !bad.has("tMen") && Number.isInteger(M)
+    ? Math.round((M * (c.monthIdx || 0)) / 12)
+    : null;
+  const overallCount = hasMonth && M != null && !bad.has("tMen") && Number.isInteger(M) ? M : null;
+
   if (c.tc > 100) {
     tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than Total Officers & Staff. Please re-check this and earlier months.`);
   }
@@ -158,7 +173,11 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
     fp,
     tc: c.tc,
     fc: c.fc,
-    tgt: c.tgt,
+    tgt,
+    overallTgt,
+    tgtCount,
+    overallCount,
+    monthIdx: c.monthIdx,
     trainingErrors: te,
     trainingWarnings: tw,
     firingErrors: fe,
