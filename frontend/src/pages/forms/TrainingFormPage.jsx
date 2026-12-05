@@ -280,11 +280,14 @@ export default function TrainingFormPage() {
     [range, unit, month, entryDate, nums],
   );
 
+  const [selectionKey, setSelectionKey] = useState(0);
+
   const { clearUserDraft, draftTimes } = useFormDraft({
     formId: FORM_ID,
     userId,
     snapshot: draftSnapshot,
     enabled: !!userId && !locked,
+    restoreOnLoad: false,
     isEmpty: draftIsEmpty,
     onRestore: (d) => {
       const ym = d.month || "";
@@ -352,6 +355,7 @@ export default function TrainingFormPage() {
     setLocked(false);
     setEditingKey(null);
     setConfirmOpen(false);
+    setSelectionKey((k) => k + 1);
   };
 
   const onEdit = () => {
@@ -510,7 +514,7 @@ export default function TrainingFormPage() {
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Field label="Range" id="tr-range">
-              <Select value={range || undefined} onValueChange={onRangeChange}>
+              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
                   <SelectValue placeholder="Select range" />
                 </SelectTrigger>
@@ -522,7 +526,7 @@ export default function TrainingFormPage() {
               </Select>
             </Field>
             <Field label="Unit" id="tr-unit">
-              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
                   <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                 </SelectTrigger>

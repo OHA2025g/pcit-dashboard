@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { clearDraft, loadDraft, loadDraftTimes, saveDraft } from "@/lib/formDraft";
 
 /**
- * Autosave an in-progress (unsubmitted) form draft per user, and restore it on login.
+ * Autosave an in-progress (unsubmitted) form draft per user, and optionally restore it on login.
  *
  * @param {object} opts
  * @param {string} opts.formId
@@ -11,6 +11,7 @@ import { clearDraft, loadDraft, loadDraftTimes, saveDraft } from "@/lib/formDraf
  * @param {boolean} opts.enabled — typically !locked && !!userId
  * @param {(draft: object) => void} opts.onRestore
  * @param {(snap: object) => boolean} opts.isEmpty — true when nothing worth saving
+ * @param {boolean} [opts.restoreOnLoad=true] — when false, forms open blank (draft still autosaves)
  */
 export function useFormDraft({
   formId,
@@ -19,6 +20,7 @@ export function useFormDraft({
   enabled,
   onRestore,
   isEmpty,
+  restoreOnLoad = true,
 }) {
   const restoredForUser = useRef(null);
   const skipNextSave = useRef(false);
@@ -29,7 +31,7 @@ export function useFormDraft({
 
   const [draftTimes, setDraftTimes] = useState(() => loadDraftTimes(formId, userId));
 
-  // Restore once per user session on this page.
+  // Restore once per user session on this page (unless restoreOnLoad is false).
   useEffect(() => {
     if (!userId) {
       setDraftTimes({});
@@ -38,12 +40,13 @@ export function useFormDraft({
     setDraftTimes(loadDraftTimes(formId, userId));
     if (restoredForUser.current === userId) return;
     restoredForUser.current = userId;
+    if (!restoreOnLoad) return;
     const draft = loadDraft(formId, userId);
     if (!draft || isEmptyRef.current(draft)) return;
     skipNextSave.current = true;
     onRestoreRef.current(draft);
     setDraftTimes(loadDraftTimes(formId, userId));
-  }, [formId, userId]);
+  }, [formId, userId, restoreOnLoad]);
 
   // Debounced autosave while editing.
   useEffect(() => {
