@@ -213,7 +213,7 @@ export default function DomainDashboard({ domain }) {
               {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
                 <div className="space-y-5 mt-5">
                   <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
-                  <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Faded rows are outside the current filters.</p>
+                  <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
                 </div>
               )}
             </TabsContent>
@@ -270,7 +270,7 @@ export default function DomainDashboard({ domain }) {
             {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
               <div className="space-y-5 mt-5">
                 <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
-                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Faded rows are outside the current filters.</p>
+                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
               </div>
             )}
           </TabsContent>
@@ -326,7 +326,7 @@ export default function DomainDashboard({ domain }) {
             {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
               <div className="space-y-5 mt-5">
                 <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
-                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Faded rows are outside the current filters.</p>
+                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
               </div>
             )}
           </TabsContent>
@@ -382,7 +382,7 @@ export default function DomainDashboard({ domain }) {
             {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
               <div className="space-y-5 mt-5">
                 <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
-                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Faded rows are outside the current filters.</p>
+                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
               </div>
             )}
           </TabsContent>
@@ -408,7 +408,7 @@ export default function DomainDashboard({ domain }) {
                 }
               />
               <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
-              <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Faded rows are outside the current filters.</p>
+              <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
             </div>
           )}
         </>

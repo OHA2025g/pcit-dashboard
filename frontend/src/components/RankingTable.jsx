@@ -102,15 +102,22 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   const [q, setQ] = useState("");
   const [sort, setSort] = useState({ key: "rank", dir: 1 });
   const cols = tableColumns(domain, labels);
+  // When unit/range/category filters are active, hide non-matching rows entirely.
+  // Clearing those filters restores the full cohort table.
+  const scopedRows = useMemo(() => {
+    const hasExcluded = (rows || []).some((r) => r.included === false);
+    return hasExcluded ? rows.filter((r) => r.included) : (rows || []);
+  }, [rows]);
+  const filtered = scopedRows.length !== (rows || []).length;
   const view = useMemo(() => {
-    const list = rows.filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()));
+    const list = scopedRows.filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()));
     return [...list].sort((a, b) => {
       const x = a[sort.key], y = b[sort.key];
       if (x === null || x === undefined) return 1;
       if (y === null || y === undefined) return -1;
       return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [rows, q, sort]);
+  }, [scopedRows, q, sort]);
   const toggle = (key) => setSort((s) => ({ key, dir: s.key === key ? -s.dir : 1 }));
 
   const render = (r, c) => {
@@ -130,16 +137,24 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   };
 
   return (
-    <Panel testId={`ranking-table-${domain}`} title="Unit-Wise Ranking And Score Calculation" subtitle={`${view.length} of ${rows.length} units · Rank 1 = highest overall score · click a column to sort`}
+    <Panel
+      testId={`ranking-table-${domain}`}
+      title="Unit-Wise Ranking And Score Calculation"
+      subtitle={
+        filtered
+          ? `${view.length} selected of ${rows.length} units · Rank 1 = highest overall score · click a column to sort`
+          : `${view.length} of ${rows.length} units · Rank 1 = highest overall score · click a column to sort`
+      }
       right={
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <div className="relative w-full sm:w-52">
             <Search className="h-4 w-4 absolute left-2.5 top-2.5 text-slate-400" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search unit or range" className="h-9 pl-8 w-full rounded-sm" data-testid="ranking-search-input" />
           </div>
-          <ExportMenu title={`${labels.label} Rankings`} view={`${domain}-rankings`} columns={cols} rows={view.filter((r) => r.included)} context={exportContext} notes={exportNotes} testId="ranking-export" />
+          <ExportMenu title={`${labels.label} Rankings`} view={`${domain}-rankings`} columns={cols} rows={view} context={exportContext} notes={exportNotes} testId="ranking-export" />
         </div>
-      }>
+      }
+    >
       <div className="overflow-x-auto overflow-y-auto max-h-[min(70vh,640px)] -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
         <table className="w-full min-w-[720px] text-[12.5px]" data-testid="ranking-table">
           <thead className="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 shadow-[0_1px_0_0_rgb(241,245,249)]">
@@ -155,7 +170,7 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
           </thead>
           <tbody>
             {view.map((r) => (
-              <tr key={r.unit} className={`border-b border-slate-100 hover:bg-teal-50/60 transition-colors ${r.rank === 1 && r.included ? "bg-teal-50/30" : ""} ${r.included ? "" : "opacity-40"}`} data-testid={`ranking-row-${slug(r.unit)}`}>
+              <tr key={r.unit} className={`border-b border-slate-100 hover:bg-teal-50/60 transition-colors ${r.rank === 1 ? "bg-teal-50/30" : ""}`} data-testid={`ranking-row-${slug(r.unit)}`}>
                 {cols.map((c) => <td key={c.key} className="px-3 py-2 whitespace-nowrap">{render(r, c)}</td>)}
                 <td className="px-3 py-2">
                   <button disabled={!r.eligible} onClick={() => onExplain(r.unit)} data-testid={`explain-btn-${slug(r.unit)}`}
