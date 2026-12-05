@@ -56,8 +56,16 @@ function buildDishaRows(domainRows) {
       if (!r?.unit) return;
       const key = unitMatchKey(r.unit);
       if (!key) return;
-      if (!byUnit[key]) byUnit[key] = { unit: r.unit, scoresByDomain: {} };
-      byUnit[key].unit = preferUnitName(byUnit[key].unit, r.unit);
+      if (!byUnit[key]) {
+        byUnit[key] = { unit: r.unit, scoresByDomain: {}, hasConvictionName: false };
+      }
+      // Overview DISHA map labels must match Conviction unit spelling/casing.
+      if (o.key === "conviction") {
+        byUnit[key].unit = r.unit;
+        byUnit[key].hasConvictionName = true;
+      } else if (!byUnit[key].hasConvictionName) {
+        byUnit[key].unit = preferUnitName(byUnit[key].unit, r.unit);
+      }
       const v = r.overall_score;
       if (v != null && !Number.isNaN(Number(v))) {
         // One score per domain so name variants in the same feed do not skew the average.
