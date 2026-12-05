@@ -84,13 +84,21 @@ export const tableColumns = (domain, labels) => {
     ...(domain === "timeliness"
       ? [{ key: "base_beyond_rate", label: "Base Beyond %" }, { key: "latest_beyond_rate", label: "Latest Beyond %" }, { key: "latest_beyond", label: "Latest Beyond-Time" },
          { key: "latest_pending", label: "Latest Pending" }, { key: "latest_pending_rate", label: "Pending %" }]
-      : [{ key: "latest_acquittal_rate", label: "Acquittal %" }, { key: "session_jmfc_gap", label: "Session − JMFC Gap (pp)" }]),
+      : [{ key: "latest_acquittal_rate", label: "Acquittal %" }]),
     { key: "rank_movement", label: "Rank Move" },
-    { key: "volatility", label: "Volatility (pp)" },
-    { key: "workload_share", label: "Workload Share %" },
+    // Conviction Unit Level Table omits gap / volatility / workload; keep them for timeliness.
+    ...(domain === "timeliness"
+      ? [
+        { key: "volatility", label: "Volatility (pp)" },
+        { key: "workload_share", label: "Workload Share %" },
+      ]
+      : []),
     { key: "performance_score", label: "Performance Score" },
     { key: "improvement_marks", label: "Imp. Marks" },
     { key: "improvement_score", label: "Imp. Score" },
+    ...(domain === "conviction"
+      ? [{ key: "maharashtra_score", label: "Maharashtra Score" }]
+      : []),
     { key: "overall_score", label: "Overall Score" },
     { key: "category", label: "Rank Category" },
   ];
@@ -102,6 +110,15 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   const [q, setQ] = useState("");
   const [sort, setSort] = useState({ key: "rank", dir: 1 });
   const cols = tableColumns(domain, labels);
+  // Statewide Maharashtra score = mean of all scored unit overall scores (full cohort).
+  const maharashtraScore = useMemo(() => {
+    const scores = (rows || [])
+      .map((r) => r.overall_score)
+      .filter((v) => v != null && Number.isFinite(Number(v)))
+      .map(Number);
+    if (!scores.length) return null;
+    return scores.reduce((a, b) => a + b, 0) / scores.length;
+  }, [rows]);
   // When unit/range/category filters are active, hide non-matching rows entirely.
   // Clearing those filters restores the full cohort table.
   const scopedRows = useMemo(() => {
@@ -110,14 +127,16 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   }, [rows]);
   const filtered = scopedRows.length !== (rows || []).length;
   const view = useMemo(() => {
-    const list = scopedRows.filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()));
+    const list = scopedRows
+      .filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()))
+      .map((r) => (domain === "conviction" ? { ...r, maharashtra_score: maharashtraScore } : r));
     return [...list].sort((a, b) => {
       const x = a[sort.key], y = b[sort.key];
       if (x === null || x === undefined) return 1;
       if (y === null || y === undefined) return -1;
       return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir;
     });
-  }, [scopedRows, q, sort]);
+  }, [scopedRows, q, sort, domain, maharashtraScore]);
   const toggle = (key) => setSort((s) => ({ key, dir: s.key === key ? -s.dir : 1 }));
 
   const render = (r, c) => {
@@ -129,6 +148,9 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
     if (c.key === "unit") return <span className="font-medium text-slate-900">{v}</span>;
     if (c.key === "range") return <span className="text-slate-500">{v}</span>;
     if (c.key === "rank") return <span className={`font-num font-bold ${v === 1 ? "text-teal-600" : "text-slate-900"}`}>{v ?? "—"}</span>;
+    if (c.key === "maharashtra_score") {
+      return <span className="font-num text-slate-700">{v == null ? "—" : fmt(v)}</span>;
+    }
     if (c.key === "overall_score") return <span className="font-num font-bold text-brand-navy">{fmt(v)}</span>;
     if (c.key === "marks") return <span className="font-num font-bold text-teal-800">{v ?? "—"}</span>;
     if (c.key === "base_total_sec" || c.key === "latest_total_sec") return <span className="font-num">{fmtDuration(v)}</span>;
