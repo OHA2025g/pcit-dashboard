@@ -410,9 +410,47 @@ function chartBodyHeight(count, geometry) {
   if (geometry === "quadrant") return 480;
   if (geometry === "horizontal") return Math.max(320, count * 18);
   const axis = categoryAxisProps(count).height;
-  // Extra headroom for dual-axis combo + category legend row.
-  if (geometry === "barArea") return 248 + axis;
   return 220 + axis;
+}
+
+/** Series + category color legend for the dual-axis rank/score combo (sits under the plot). */
+function ComboCategoryLegend({ barName, areaName, areaColor }) {
+  return (
+    <div
+      className="mt-3 pt-3 border-t border-slate-100 flex flex-col items-center gap-2 w-full"
+      data-testid="chart-combo-legend"
+    >
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-700">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 rounded-sm shrink-0"
+            style={{ background: areaColor || CHART.amber }}
+            aria-hidden
+          />
+          {areaName || "Overall score"}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-slate-500">
+          <span className="h-2.5 w-2.5 rounded-sm shrink-0 bg-slate-400" aria-hidden />
+          {barName || "Overall rank"} (by category)
+        </span>
+      </div>
+      <div
+        className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[10px] text-slate-600"
+        data-testid="chart-category-legend"
+      >
+        {MAP_LEGEND.map((item) => (
+          <span key={item.label} className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
+              style={{ background: item.color }}
+              aria-hidden
+            />
+            {item.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function niceCeil(value, step = 1) {
@@ -482,7 +520,7 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
   return (
     <ComposedChart
       data={plotData}
-      margin={{ top: 52, right: 16, left: 0, bottom: 4 }}
+      margin={{ top: 10, right: 16, left: 0, bottom: 4 }}
       onClick={(e) => {
         if (!e?.activeLabel || byRange) return;
         onSelectUnit(e.activeLabel);
@@ -514,48 +552,6 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
       <Tooltip
         content={<TipBox extras={[["category", "Category"]]} />}
         cursor={{ fill: CHART.cursor }}
-      />
-      <Legend
-        verticalAlign="top"
-        height={48}
-        content={({ payload }) => {
-          const scoreEntry = (payload || []).find((p) => p.dataKey === areaKey);
-          return (
-            <div className="flex flex-col items-center gap-1.5 w-full px-1 pb-1">
-              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-700">
-                {scoreEntry ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="h-2.5 w-2.5 rounded-sm shrink-0"
-                      style={{ background: scoreEntry.color || areaColor }}
-                      aria-hidden
-                    />
-                    {scoreEntry.value || areaName}
-                  </span>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5 text-slate-500">
-                  <span className="h-2.5 w-2.5 rounded-sm shrink-0 bg-slate-400" aria-hidden />
-                  {barName} (by category)
-                </span>
-              </div>
-              <div
-                className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-slate-600"
-                data-testid="chart-category-legend"
-              >
-                {MAP_LEGEND.map((item) => (
-                  <span key={item.label} className="inline-flex items-center gap-1.5">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
-                      style={{ background: item.color }}
-                      aria-hidden
-                    />
-                    {item.label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        }}
       />
       <Bar
         yAxisId="left"
@@ -1025,14 +1021,23 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
           No score-eligible units match the current filters.
         </div>
       ) : (
-        <div
-          className={`w-full min-w-0 ${isQuadrant ? "overflow-visible" : "overflow-hidden"}`}
-          style={{ height, width: "100%" }}
-          data-testid={`chart-geometry-${chartDef.id}-${activeGeometry}`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            {chart}
-          </ResponsiveContainer>
+        <div className="w-full min-w-0">
+          <div
+            className={`w-full min-w-0 ${isQuadrant ? "overflow-visible" : "overflow-hidden"}`}
+            style={{ height, width: "100%" }}
+            data-testid={`chart-geometry-${chartDef.id}-${activeGeometry}`}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              {chart}
+            </ResponsiveContainer>
+          </div>
+          {activeGeometry === "barArea" ? (
+            <ComboCategoryLegend
+              barName={activeDef.keys?.[0]?.[1] || "Overall rank"}
+              areaName={activeDef.areaKey?.[1] || "Overall score"}
+              areaColor={CHART.amber}
+            />
+          ) : null}
         </div>
       )}
     </Panel>
