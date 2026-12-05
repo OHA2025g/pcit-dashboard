@@ -26,16 +26,63 @@ const MAP_DOMAIN_OPTIONS = [
 ];
 
 /**
+ * Places that commonly appear as City / Rural / Railway units.
+ * Bare names without a role (e.g. 112 "Chatrapati Sambhajinagar") map to city.
+ */
+const MULTI_ROLE_PLACES = new Set([
+  "csnagar", "amravati", "mumbai", "nagpur", "nasik", "pune", "solapur", "thane",
+]);
+
+/**
+ * Collapse renamed / abbreviated place spellings onto one token.
+ * Longer patterns first so "chhatrapati sambhajinagar" wins over shorter fragments.
+ */
+function canonicalizePlace(place) {
+  let p = place;
+  const rules = [
+    [/\b(chhatrapati|chatrapati)\s+sambhajinagar\b/g, "csnagar"],
+    [/\bchh\s+sambhaji\s+n(?:agar)?\b/g, "csnagar"],
+    [/\bc\s+s\s+nagar\b/g, "csnagar"],
+    [/\baurangabad\b/g, "csnagar"],
+    [/\bahilyanagar\b/g, "ahmednagar"],
+    [/\bdharashiv\b/g, "osmanabad"],
+    [/\bnashik\b/g, "nasik"],
+    [/\bmira\s+bhyander(?:\s+v\s*v)?\b/g, "mirabhyander"],
+    [/\bmb\s+vv\b/g, "mirabhyander"],
+    [/\bpimpri\s+chinchwad\b/g, "pimprichinchwad"],
+    [/\bpcmc\b|\bpcpc\b/g, "pimprichinchwad"],
+  ];
+  for (const [re, to] of rules) p = p.replace(re, to);
+  return p.replace(/\s+/g, " ").trim();
+}
+
+/**
  * Stable identity for the same police unit across domains
- * (casing / (C)↔City / Rly↔Railway differences).
+ * (casing / (C)↔City / ®↔Rural / Rly↔Railway / renamed districts).
  */
 function unitMatchKey(name) {
-  return norm(name)
-    .replace(/\b(railway|railways|rly)\b/g, "rly")
-    .replace(/\bc\b/g, "city")
-    .replace(/\br\b/g, "rural")
+  // ® is used as Rural in HSP / some workbooks — preserve before stripping symbols.
+  let s = String(name || "")
+    .toLowerCase()
+    .replace(/®/g, " rural ")
+    .replace(/[().,_-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+  let role = "";
+  if (/\b(railway|railways|rly)\b/.test(s)) role = "rly";
+  else if (/\b(city|urban)\b/.test(s) || /(^|\s)c(\s|$)/.test(s)) role = "city";
+  else if (/\brural\b/.test(s) || /(^|\s)r(\s|$)/.test(s)) role = "rural";
+
+  let place = s
+    .replace(/\b(railway|railways|rly|city|urban|rural)\b/g, " ")
+    .replace(/(^|\s)[cr](\s|$)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  place = canonicalizePlace(place);
+
+  if (!role && MULTI_ROLE_PLACES.has(place)) role = "city";
+  return role ? `${place} ${role}` : place;
 }
 
 function preferUnitName(current, candidate) {
@@ -145,6 +192,9 @@ function districtKey(name) {
 
 function findUnitRow(list, unitName) {
   if (!list?.length || !unitName) return null;
+  const key = unitMatchKey(unitName);
+  const byKey = list.find((r) => unitMatchKey(r.unit) === key);
+  if (byKey) return byKey;
   const n = districtKey(unitName);
   const exact = list.find((r) => districtKey(r.unit) === n);
   if (exact) return exact;
@@ -793,13 +843,22 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
                   );
                 })}
               </svg>
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-slate-600" data-testid="map-category-legend">
-                {MAP_LEGEND.map((item) => (
-                  <div key={item.label} className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm shrink-0 border border-black/10" style={{ background: item.color }} />
-                    <span>{item.label}</span>
-                  </div>
-                ))}
+              <div
+                className="absolute bottom-2 right-2 z-10 pointer-events-none max-w-[min(100%,220px)] rounded-sm border border-slate-200/90 bg-white/92 backdrop-blur-sm px-2.5 py-2 shadow-sm shadow-slate-900/10"
+                data-testid="map-category-legend"
+              >
+                <div className="flex flex-col gap-1.5 text-[10px] text-slate-600 leading-tight">
+                  {MAP_LEGEND.map((item) => (
+                    <div key={item.label} className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
+                        style={{ background: item.color }}
+                        aria-hidden
+                      />
+                      <span>{item.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
