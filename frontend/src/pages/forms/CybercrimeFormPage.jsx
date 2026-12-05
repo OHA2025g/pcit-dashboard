@@ -430,7 +430,7 @@ export default function CybercrimeFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
@@ -496,7 +496,7 @@ export default function CybercrimeFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-fraud">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. Cyber fraud cases</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">2. Cyber Fraud Cases</h2>
           <span className="text-[11px] text-slate-500">Add one block for each type of fraud</span>
         </div>
         <div className="p-3 md:p-4 space-y-3">
@@ -635,7 +635,7 @@ export default function CybercrimeFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>

@@ -424,7 +424,7 @@ export default function ConvictionFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
           <span
             className={cn(
               "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
@@ -485,11 +485,11 @@ export default function ConvictionFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-jmfc">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. JMFC court</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">2. JMFC Court</h2>
           <span className="text-[11px] text-slate-500">Judicial Magistrate First Class</span>
         </div>
         <div className="p-3 md:p-4">
-          <SubHead>Total cases</SubHead>
+          <SubHead>Total Cases</SubHead>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="No. of all cases in which trial completed and judgement delivered" id="jTot">
               <NumInput id="jTot" value={nums.jTot} onChange={(v) => setNum("jTot", v)} disabled={locked} error={validation.bad.has("jTot")} testId="conviction-form-jTot" />
@@ -499,7 +499,7 @@ export default function ConvictionFormPage() {
             </Field>
           </div>
 
-          <SubHead>Unfined cases – excluding below sections</SubHead>
+          <SubHead>Unfined Cases – Excluding Below Sections</SubHead>
           <div className="mb-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-[12px] text-amber-950" data-testid="conviction-form-exclusions">
             <p className="font-semibold">Exclude these sections:</p>
             <ul className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 list-disc pl-4">
@@ -517,7 +517,7 @@ export default function ConvictionFormPage() {
             </Field>
           </div>
 
-          <SubHead>Fined cases (Total − Unfined)</SubHead>
+          <SubHead>Fined Cases (Total − Unfined)</SubHead>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <CalcBox
               title="Fined trial cases"
@@ -553,7 +553,7 @@ export default function ConvictionFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-sessions">
         <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Sessions court</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Sessions Court</h2>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -582,7 +582,7 @@ export default function ConvictionFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5" data-testid="conviction-form-log-sub">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
