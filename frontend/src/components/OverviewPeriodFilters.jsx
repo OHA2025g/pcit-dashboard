@@ -33,6 +33,9 @@ const Field = ({ label, value, onChange, options, testId, disabledOptions = [] }
   </div>
 );
 
+const DEFAULT_COURT_TYPE_OPTIONS = ["JMFC", "Session", "Both JMFC and Session"];
+const DEFAULT_CASE_TYPE_OPTIONS = ["60 Day", "90 Day", "Both 60 Day & 90 Day"];
+
 export default function OverviewPeriodFilters({
   comparison,
   onComparisonChange,
@@ -45,17 +48,34 @@ export default function OverviewPeriodFilters({
   onBaseChange,
   onLatestChange,
   onPeriodChange,
+  showCourtType = false,
+  courtType,
+  courtTypeOptions = DEFAULT_COURT_TYPE_OPTIONS,
+  onCourtTypeChange,
+  showCaseType = false,
+  caseType,
+  caseTypeOptions = DEFAULT_CASE_TYPE_OPTIONS,
+  onCaseTypeChange,
 }) {
   const latestDisabled = comparison === "base_vs_latest"
     ? periodsAtOrBefore(periods, base)
     : [];
+  const periodFieldCount = comparison === "selected" ? 1 : 2;
+  const domainFilterCount = (showCourtType ? 1 : 0) + (showCaseType ? 1 : 0);
+  const extraFields = (periodTypeOptions.length > 0 ? 1 : 0) + periodFieldCount + domainFilterCount;
+  const gridClass = cn(
+    "grid grid-cols-1 sm:grid-cols-2 gap-3 items-end",
+    extraFields <= 3
+      ? "lg:grid-cols-[auto_repeat(3,minmax(0,1fr))]"
+      : "lg:grid-cols-[auto_repeat(4,minmax(0,1fr))]",
+  );
 
   return (
     <div
       className="surface-panel rounded-sm p-3"
       data-testid="overview-period-filters"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[auto_repeat(3,minmax(0,1fr))] gap-3 items-end">
+      <div className={gridClass}>
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Comparison</div>
           <div className="inline-flex h-9 w-full sm:w-auto items-center rounded-sm border border-slate-200 bg-white p-0.5">
@@ -127,6 +147,26 @@ export default function OverviewPeriodFilters({
               testId="overview-filter-latest"
             />
           </>
+        )}
+
+        {showCourtType && courtType && onCourtTypeChange && (
+          <Field
+            label="Court type"
+            value={courtType}
+            onChange={onCourtTypeChange}
+            options={courtTypeOptions?.length ? courtTypeOptions : DEFAULT_COURT_TYPE_OPTIONS}
+            testId="overview-filter-court-type"
+          />
+        )}
+
+        {showCaseType && caseType && onCaseTypeChange && (
+          <Field
+            label="Case type"
+            value={caseType}
+            onChange={onCaseTypeChange}
+            options={caseTypeOptions?.length ? caseTypeOptions : DEFAULT_CASE_TYPE_OPTIONS}
+            testId="overview-filter-case-type"
+          />
         )}
       </div>
     </div>

@@ -1056,6 +1056,8 @@ async def overview(
     base: Optional[str] = Query(None),
     latest: Optional[str] = Query(None),
     grain: Optional[str] = Query(None),
+    conviction_type: Optional[str] = Query(None),
+    timeliness_type: Optional[str] = Query(None),
 ):
     out = {}
     filter_meta = None
@@ -1068,6 +1070,10 @@ async def overview(
         except HTTPException:
             continue
         type_ = ds["types"][-1]
+        if domain == "conviction":
+            type_ = resolve_conviction_type(conviction_type, ds["types"])
+        elif domain == "timeliness":
+            type_ = resolve_timeliness_type(timeliness_type, ds["types"])
         grain_for_domain = None
         if domain in ("emergency112", "hsp"):
             grain_for_domain = req_grain

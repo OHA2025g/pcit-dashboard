@@ -159,7 +159,11 @@ export default function Overview() {
   const [periodType, setPeriodType] = useState("monthly");
   const [base, setBase] = useState(null);
   const [latest, setLatest] = useState(null);
+  const [courtType, setCourtType] = useState("Both JMFC and Session");
+  const [caseType, setCaseType] = useState("Both 60 Day & 90 Day");
   const [filtersReady, setFiltersReady] = useState(false);
+  const showCourtType = selectedScoreKey === "conviction" || mapDomain === "conviction";
+  const showCaseType = selectedScoreKey === "timeliness" || mapDomain === "timeliness";
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +181,9 @@ export default function Overview() {
     } else {
       params.grain = periodType || "monthly";
     }
+    // Domain-specific filters only scope when that gauge/map is active.
+    if (showCourtType && courtType) params.conviction_type = courtType;
+    if (showCaseType && caseType) params.timeliness_type = caseType;
     api("get", "/overview", { params })
       .then((res) => {
         if (cancelled) return;
@@ -201,6 +208,26 @@ export default function Overview() {
         } else {
           setFiltersReady(true);
         }
+        const convTypes = domains?.conviction?.types;
+        if (
+          showCourtType
+          && Array.isArray(convTypes)
+          && convTypes.length
+          && courtType
+          && !convTypes.includes(courtType)
+        ) {
+          setCourtType(convTypes[convTypes.length - 1]);
+        }
+        const timTypes = domains?.timeliness?.types;
+        if (
+          showCaseType
+          && Array.isArray(timTypes)
+          && timTypes.length
+          && caseType
+          && !timTypes.includes(caseType)
+        ) {
+          setCaseType(timTypes[timTypes.length - 1]);
+        }
         setError(null);
       })
       .catch((e) => {
@@ -210,7 +237,7 @@ export default function Overview() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [api, filtersReady, comparison, periodType, base, latest]);
+  }, [api, filtersReady, comparison, periodType, base, latest, courtType, showCourtType, caseType, showCaseType]);
 
   const domainPayload = data;
   const domains = useMemo(
@@ -229,6 +256,20 @@ export default function Overview() {
     if (!filterMeta) return [];
     return filterMeta.period_grains?.[periodType]?.periods || filterMeta.periods || [];
   }, [filterMeta, periodType]);
+
+  const courtTypeOptions = useMemo(() => {
+    const fromApi = domainPayload?.conviction?.court_options
+      || (domainPayload?.conviction?.types || []).map((t) => ({ value: t, label: t }));
+    if (fromApi?.length) return fromApi;
+    return ["JMFC", "Session", "Both JMFC and Session"];
+  }, [domainPayload]);
+
+  const caseTypeOptions = useMemo(() => {
+    const fromApi = domainPayload?.timeliness?.deadline_options
+      || (domainPayload?.timeliness?.types || []).map((t) => ({ value: t, label: t }));
+    if (fromApi?.length) return fromApi;
+    return ["60 Day", "90 Day", "Both 60 Day & 90 Day"];
+  }, [domainPayload]);
 
   const onSelectScoreCard = (meta) => {
     setSelectedScoreKey(meta.key);
@@ -294,6 +335,14 @@ export default function Overview() {
                 setLatest(p);
                 setBase(p);
               }}
+              showCourtType={showCourtType}
+              courtType={courtType}
+              courtTypeOptions={courtTypeOptions}
+              onCourtTypeChange={setCourtType}
+              showCaseType={showCaseType}
+              caseType={caseType}
+              caseTypeOptions={caseTypeOptions}
+              onCaseTypeChange={setCaseType}
             />
           )}
           {loading && (
