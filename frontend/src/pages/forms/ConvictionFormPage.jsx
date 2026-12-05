@@ -20,9 +20,15 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
 
-const Field = ({ label, id, children, hint, required = true }) => (
-  <div className="min-w-0 flex flex-col">
-    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5 flex-1">
+const Field = ({ label, id, children, hint, required = true, stretchLabel = false }) => (
+  <div className={cn("min-w-0", stretchLabel && "h-full flex flex-col")}>
+    <label
+      htmlFor={id}
+      className={cn(
+        "block text-[11px] font-semibold text-slate-600 mb-1.5",
+        stretchLabel && "flex-1",
+      )}
+    >
       {label}{required && <span className="text-rose-600"> *</span>}
     </label>
     {children}
@@ -438,7 +444,7 @@ export default function ConvictionFormPage() {
           </span>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="conv-range">
               <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-range">
@@ -490,11 +496,11 @@ export default function ConvictionFormPage() {
         </div>
         <div className="p-3 md:p-4">
           <SubHead>Total Cases</SubHead>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="No. of all cases in which trial completed and judgement delivered" id="jTot">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+            <Field stretchLabel label="No. of all cases in which trial completed and judgement delivered" id="jTot">
               <NumInput id="jTot" value={nums.jTot} onChange={(v) => setNum("jTot", v)} disabled={locked} error={validation.bad.has("jTot")} testId="conviction-form-jTot" />
             </Field>
-            <Field label="No. of convicted cases" id="jTotConv">
+            <Field stretchLabel label="No. of convicted cases" id="jTotConv">
               <NumInput id="jTotConv" value={nums.jTotConv} onChange={(v) => setNum("jTotConv", v)} disabled={locked} error={validation.bad.has("jTotConv")} testId="conviction-form-jTotConv" />
             </Field>
           </div>
@@ -508,11 +514,11 @@ export default function ConvictionFormPage() {
               ))}
             </ul>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="No. of cases in which trial completed and judgement delivered, excluding above sections" id="jUf">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+            <Field stretchLabel label="No. of cases in which trial completed and judgement delivered, excluding above sections" id="jUf">
               <NumInput id="jUf" value={nums.jUf} onChange={(v) => setNum("jUf", v)} disabled={locked} error={validation.bad.has("jUf")} testId="conviction-form-jUf" />
             </Field>
-            <Field label="No. of convicted cases, excluding above sections" id="jUfConv">
+            <Field stretchLabel label="No. of convicted cases, excluding above sections" id="jUfConv">
               <NumInput id="jUfConv" value={nums.jUfConv} onChange={(v) => setNum("jUfConv", v)} disabled={locked} error={validation.bad.has("jUfConv")} testId="conviction-form-jUfConv" />
             </Field>
           </div>
@@ -556,11 +562,11 @@ export default function ConvictionFormPage() {
           <h2 className="font-display text-sm font-semibold text-brand-navy">3. Sessions Court</h2>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="No. of all cases in which trial completed and judgement delivered" id="sTrial">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+            <Field stretchLabel label="No. of all cases in which trial completed and judgement delivered" id="sTrial">
               <NumInput id="sTrial" value={nums.sTrial} onChange={(v) => setNum("sTrial", v)} disabled={locked} error={validation.bad.has("sTrial")} testId="conviction-form-sTrial" />
             </Field>
-            <Field label="No. of convicted cases" id="sConv">
+            <Field stretchLabel label="No. of convicted cases" id="sConv">
               <NumInput id="sConv" value={nums.sConv} onChange={(v) => setNum("sConv", v)} disabled={locked} error={validation.bad.has("sConv")} testId="conviction-form-sConv" />
             </Field>
           </div>

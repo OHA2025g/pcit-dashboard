@@ -531,7 +531,7 @@ export default function ChargesheetFormPage() {
           </div>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="cs-range">
               <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="chargesheet-form-range">

@@ -54,12 +54,18 @@ const OVERALL_TARGET_EXPLAIN = {
   example: "If Total No. of Men = 120, overall target is 120 people (100%) by the end of the financial year.",
 };
 
-const Field = ({ label, id, hint, children }) => (
-  <div className="min-w-0 h-full flex flex-col">
-    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+const Field = ({ label, id, hint, children, stretchLabel = false }) => (
+  <div className={cn("min-w-0", stretchLabel && "h-full flex flex-col")}>
+    <label
+      htmlFor={id}
+      className={cn(
+        "block text-[11px] font-semibold text-slate-600 mb-1.5",
+        stretchLabel && "flex-1",
+      )}
+    >
       {label} <span className="text-rose-600">*</span>
     </label>
-    <div className="mt-auto w-full">{children}</div>
+    {children}
     {hint ? <p className="mt-1 text-[11px] text-slate-500">{hint}</p> : null}
   </div>
 );
@@ -512,7 +518,7 @@ export default function TrainingFormPage() {
           </div>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="tr-range">
               <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
@@ -563,14 +569,14 @@ export default function TrainingFormPage() {
           <span className="text-[11px] text-slate-500">Refresher courses</span>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
             {[
               ["tMen", "Total No. of Men (Police Amaldar)"],
               ["tCourses", "No. of refresher courses conducted"],
               ["tTrained", "Total No. of Men (Police Amaldar) Trained (this month)"],
               ["tTrainers", "No. of trainers"],
             ].map(([id, label]) => (
-              <Field key={id} label={label} id={id}>
+              <Field key={id} stretchLabel label={label} id={id}>
                 <NumInput
                   id={id}
                   value={nums[id]}
@@ -635,8 +641,8 @@ export default function TrainingFormPage() {
           <span className="text-[11px] text-slate-500">Enter Officers and Men who attended firing practice this month</span>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Total No. of Officers and Men (Police Adhikari and Police Amaldar)" id="fTotal">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+            <Field stretchLabel label="Total No. of Officers and Men (Police Adhikari and Police Amaldar)" id="fTotal">
               <NumInput
                 id="fTotal"
                 value={nums.fTotal}
@@ -646,7 +652,7 @@ export default function TrainingFormPage() {
                 testId="training-fTotal"
               />
             </Field>
-            <Field label="No. of Officers and Men (Police Adhikari and Police Amaldar) who attended firing practice (this month)" id="fDone">
+            <Field stretchLabel label="No. of Officers and Men (Police Adhikari and Police Amaldar) who attended firing practice (this month)" id="fDone">
               <NumInput
                 id="fDone"
                 value={nums.fDone}
