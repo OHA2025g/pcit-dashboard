@@ -20,6 +20,22 @@ function selectionLabel(f) {
   return parts.length ? parts.join(" · ") : "Current filter selection";
 }
 
+/** Selection row header: count + unit/range names (no category). */
+function selectionHeaderLabel(f, sel) {
+  const units = selectedFilterValues(f?.unit);
+  const ranges = selectedFilterValues(f?.range);
+  const count = sel?.unit_count ?? (units.length || 0);
+  let names;
+  if (units.length) {
+    names = units.length <= 3 ? units.join(", ") : `${units.slice(0, 2).join(", ")} +${units.length - 2}`;
+  } else if (ranges.length) {
+    names = ranges.length <= 2 ? ranges.join(", ") : `${ranges[0]} +${ranges.length - 1}`;
+  } else {
+    names = selectionLabel(f);
+  }
+  return `Selection · ${fmtInt(count)} · ${names}`;
+}
+
 /** Normalize Unit/Range filter values; treat All / empty as no selection. */
 function selectedFilterValues(raw) {
   const list = Array.isArray(raw)
@@ -237,7 +253,13 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     <div className="space-y-5">
       <div>
         <RowLabel>Statewide</RowLabel>
-        <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+        <motion.div
+          variants={staggerFast}
+          initial="hidden"
+          animate="show"
+          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 ${domain === "conviction" ? "xl:grid-cols-8" : "xl:grid-cols-7"}`}
+          data-testid="kpi-row"
+        >
           <Kpi testId="kpi-base-den" label={`${scope} base ${labels.den.toLowerCase()}`} value={fmtInt(s.base_den)} sub={f.base}
             formula={{ description: `Total ${labels.den.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.den} (base period)`, example: `${f.base}: ${fmtInt(s.base_den)}` }} />
           <Kpi testId="kpi-base-num" label={`${scope} base ${labels.num.toLowerCase()}`} value={fmtInt(s.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.base_beyond)}` : f.base}
@@ -252,15 +274,29 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             formula={{ description: `${labels.rate} for the latest period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.latest_num)} ÷ ${fmtInt(s.latest_den)}) × 100 = ${fmt(s.latest_rate)}%` }} />
           <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} />} sub="Latest − base rate"
             formula={{ description: "Change in the statewide rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Latest rate − Base rate", example: `${fmt(s.latest_rate)}% − ${fmt(s.base_rate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}` }} />
+          {domain === "conviction" && (
+            <Kpi
+              testId="kpi-mh-overall-score"
+              label="Maharashtra Overall Score"
+              value={s.avg_overall_score == null ? "—" : fmt(s.avg_overall_score)}
+              sub={`${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`}
+              accent
+              formula={{
+                description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
+                expression: `Avg(unit overall score)\nOverall = ${w}% performance + ${iw}% improvement`,
+                example: s.avg_overall_score == null
+                  ? "No scored units"
+                  : `${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units · average ${fmt(s.avg_overall_score)}`,
+              }}
+            />
+          )}
         </motion.div>
       </div>
 
       {showSelection && (
         <div>
-          <RowLabel>Selection</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-3" data-testid="kpi-unit-row">
-            <Kpi testId="kpi-unit-count" label="Units" value={fmtInt(sel.unit_count)} sub={selName}
-              formula={{ description: "Number of units included by the current Unit / Range / Rank category filters.", expression: "COUNT of units where Include = 1", example: `${fmtInt(sel.unit_count)} unit${sel.unit_count === 1 ? "" : "s"} · ${selName}` }} />
+          <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
             <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
               formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
             <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}
