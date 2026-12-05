@@ -88,9 +88,9 @@ export default function AntiNarcoticsFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  // DISHA form defaults the month picker to the previous completed month.
-  const [month, setMonth] = useState(() => previousYm());
-  const [entryDate, setEntryDate] = useState(() => previousYm());
+  // Start blank so the form loads in reset mode until the user picks scope.
+  const [month, setMonth] = useState("");
+  const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
