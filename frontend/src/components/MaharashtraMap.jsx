@@ -3,7 +3,7 @@ import { Loader2, MapPinned } from "lucide-react";
 import {
   ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip,
 } from "recharts";
-import { Panel, CategoryBadge } from "@/components/Primitives";
+import { Panel, CategoryBadge, Delta } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, slug, MAP_LEGEND, mapCategoryColor } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
@@ -352,17 +352,31 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
   const overall = tot.avg_overall_score ?? avg(scored.map((r) => r.overall_score));
   if (overall == null && !list.length) return null;
 
+  let baseRate = tot.base_rate;
   let latestRate = tot.latest_rate;
-  if (latestRate == null && domainKey !== "hsp") {
-    const ld = list.reduce((s, r) => s + (r.latest_den || 0), 0);
-    const ln = list.reduce((s, r) => s + (r.latest_num || 0), 0);
-    latestRate = ld > 0 ? (100 * ln) / ld : avg(list.map((r) => r.latest_rate).filter((v) => v != null));
+  if (domainKey !== "hsp") {
+    if (baseRate == null) {
+      const bd = list.reduce((s, r) => s + (r.base_den || 0), 0);
+      const bn = list.reduce((s, r) => s + (r.base_num || 0), 0);
+      baseRate = bd > 0 ? (100 * bn) / bd : avg(list.map((r) => r.base_rate).filter((v) => v != null));
+    }
+    if (latestRate == null) {
+      const ld = list.reduce((s, r) => s + (r.latest_den || 0), 0);
+      const ln = list.reduce((s, r) => s + (r.latest_num || 0), 0);
+      latestRate = ld > 0 ? (100 * ln) / ld : avg(list.map((r) => r.latest_rate).filter((v) => v != null));
+    }
+  } else {
+    const ba = tot.base_accidents ?? list.reduce((s, r) => s + (r.base_accidents || r.base_den || 0), 0);
+    const bk = tot.base_killed ?? list.reduce((s, r) => s + (r.base_killed || r.base_num || 0), 0);
+    const la = tot.total_accidents ?? list.reduce((s, r) => s + (r.latest_accidents || r.latest_den || 0), 0);
+    const lk = tot.total_killed ?? list.reduce((s, r) => s + (r.latest_killed || r.latest_num || 0), 0);
+    if (baseRate == null) baseRate = ba > 0 ? (100 * bk) / ba : null;
+    if (latestRate == null) latestRate = la > 0 ? (100 * lk) / la : null;
   }
-  if (latestRate == null && domainKey === "hsp") {
-    const la = list.reduce((s, r) => s + (r.latest_accidents || 0), 0);
-    const lk = list.reduce((s, r) => s + (r.latest_killed || 0), 0);
-    latestRate = la > 0 ? (100 * lk) / la : null;
-  }
+
+  const improvement = tot.improvement != null && domainKey !== "hsp"
+    ? tot.improvement
+    : (baseRate != null && latestRate != null ? latestRate - baseRate : null);
 
   const cat = districtCategory(scored);
 
@@ -371,13 +385,34 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
     overall_score: overall,
     rank: null,
     category: cat,
+    base_rate: baseRate,
     latest_rate: latestRate,
+    improvement,
     latest_accidents: tot.total_accidents ?? list.reduce((s, r) => s + (r.latest_accidents || 0), 0),
     latest_killed: tot.total_killed ?? list.reduce((s, r) => s + (r.latest_killed || 0), 0),
     latest_injured: tot.total_injured ?? list.reduce((s, r) => s + (r.latest_injured || 0), 0),
     unit_count: tot.unit_count ?? list.length,
     scored_count: tot.scored_count ?? scored.length,
   };
+}
+
+/** Rate change (pp) between Base and Latest from the Overview period filters. */
+function domainTrendPp(domainKey, row) {
+  if (!row) return null;
+  // HSP unit rows store improvement as a 0–100 score — always use fatality-rate delta.
+  if (domainKey === "hsp") {
+    if (row.base_rate != null && row.latest_rate != null) {
+      return Number(row.latest_rate) - Number(row.base_rate);
+    }
+    return null;
+  }
+  if (row.improvement != null && !Number.isNaN(Number(row.improvement))) {
+    return Number(row.improvement);
+  }
+  if (row.base_rate != null && row.latest_rate != null) {
+    return Number(row.latest_rate) - Number(row.base_rate);
+  }
+  return null;
 }
 
 function fmtIntSafe(v) {
@@ -387,7 +422,9 @@ function fmtIntSafe(v) {
 
 function DomainSnapshotCard({ domainKey, row }) {
   const meta = DOMAIN_CARD_META[domainKey];
-  const missing = !row || row.overall_score == null;
+  const missing = !row;
+  const trend = domainTrendPp(domainKey, row);
+  const invertTrend = domainKey === "hsp"; // lower fatality rate is better
   let metric = "—";
   if (!missing) {
     if (domainKey === "hsp") {
@@ -410,14 +447,24 @@ function DomainSnapshotCard({ domainKey, row }) {
       ) : (
         <div className="mt-1.5 space-y-1">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-num text-lg font-bold text-brand-navy leading-none">{fmt(row.overall_score)}</span>
-            <span className="font-num text-xs text-slate-600">
+            <span
+              className="font-num text-lg font-bold leading-none"
+              data-testid={`map-domain-trend-${domainKey}`}
+            >
+              <Delta value={trend} invert={invertTrend} suffix=" pp" />
+            </span>
+            <span className="font-num text-[10px] text-slate-500 shrink-0">
               {row.rank != null
                 ? `#${row.rank}`
                 : (row.scored_count != null || row.unit_count != null
                   ? `${row.scored_count ?? row.unit_count} units`
-                  : "avg")}
+                  : "Base → Latest")}
             </span>
+          </div>
+          <div className="text-[10px] text-slate-400 leading-tight">
+            {row.base_rate != null && row.latest_rate != null
+              ? `${fmt(row.base_rate)}% → ${fmt(row.latest_rate)}%`
+              : "Trend vs selected periods"}
           </div>
           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
             <span className="truncate">{meta.rateLabel}</span>
