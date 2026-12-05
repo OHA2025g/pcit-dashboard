@@ -450,18 +450,19 @@ function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId })
   const max = Math.max(...pts);
   const w = 96;
   const h = 28;
-  const pad = 2;
+  const pad = 4; // room for point dots at the edges
   const span = max - min || 1;
-  const path = pts
-    .map((v, i) => {
-      const x = pad + (i / (pts.length - 1)) * (w - pad * 2);
-      const y = h - pad - ((v - min) / span) * (h - pad * 2);
-      return `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
+  const coords = pts.map((v, i) => ({
+    x: pad + (i / (pts.length - 1)) * (w - pad * 2),
+    y: h - pad - ((v - min) / span) * (h - pad * 2),
+  }));
+  const path = coords
+    .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)} ${c.y.toFixed(2)}`)
     .join(" ");
   const rising = pts[pts.length - 1] >= pts[0];
   // HSP: higher fatalities are worse; other domains: higher rate/score is better.
   const favorable = invert ? !rising : rising;
+  const color = favorable ? stroke : "#9B2C2C";
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
@@ -473,11 +474,22 @@ function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId })
       <path
         d={path}
         fill="none"
-        stroke={favorable ? stroke : "#9B2C2C"}
-        strokeWidth="1.8"
+        stroke={color}
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {coords.map((c, i) => (
+        <circle
+          key={`dot-${i}`}
+          cx={c.x}
+          cy={c.y}
+          r={i === coords.length - 1 ? 2.4 : 1.8}
+          fill={color}
+          stroke="#fff"
+          strokeWidth="0.8"
+        />
+      ))}
     </svg>
   );
 }
