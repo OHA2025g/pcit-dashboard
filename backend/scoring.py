@@ -1099,6 +1099,26 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
     range_rows = [r for r in rows if r.get("range") == unit_range] if unit_range else []
     range_tot = totals("conviction", range_rows) if range_rows else {}
 
+    trend_pairs = focus_pairs
+    if sel_ranges:
+        ranged = [(u, r) for u, r in trend_pairs if r in sel_ranges]
+        if ranged:
+            trend_pairs = ranged
+
+    # Multi unit → one chart line per unit; multi range (no unit pick) → one line per range.
+    trend_series = []
+    if len(sel_units) > 1:
+        for i, u in enumerate(sel_units):
+            trend_series.append({"key": f"s{i}", "label": u, "kind": "unit", "id": u})
+    elif len(sel_ranges) > 1 and not sel_units:
+        for i, r in enumerate(sel_ranges):
+            trend_series.append({
+                "key": f"s{i}",
+                "label": _display_range(r) or r,
+                "kind": "range",
+                "id": r,
+            })
+
     unit_trend = []
     for p in periods:
         sd, sn = _sum_period(facts, units, p)
@@ -1106,9 +1126,21 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         if single_unit:
             ur, ud, un = _period_rate_for_unit(facts, sel_units[0], p)
         else:
-            ud, un = _sum_period(facts, focus_pairs, p)
+            ud, un = _sum_period(facts, trend_pairs, p)
             ur = rate(un, ud)
-        unit_trend.append({"period": p, "trials": ud, "convicted": un, "rate": ur, "state_rate": state_rate})
+        point = {"period": p, "trials": ud, "convicted": un, "rate": ur, "state_rate": state_rate}
+        for series in trend_series:
+            key = series["key"]
+            if series["kind"] == "unit":
+                sr, std, stn = _period_rate_for_unit(facts, series["id"], p)
+            else:
+                pairs = [(u, r) for u, r in units if r == series["id"]]
+                std, stn = _sum_period(facts, pairs, p)
+                sr = rate(stn, std)
+            point[key] = sr
+            point[f"{key}_trials"] = std
+            point[f"{key}_convicted"] = stn
+        unit_trend.append(point)
 
     if single_unit:
         comparison = [
@@ -1271,6 +1303,7 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
             "improvement_score": imp_score,
         },
         "unit_trend": unit_trend,
+        "trend_series": trend_series,
         "comparison": comparison,
         "top_scores": top_scores,
         "court_rates": court_rates,

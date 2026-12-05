@@ -71,9 +71,10 @@ export function monthToQuarterLabel(period) {
 /**
  * Roll monthly trend rows into calendar quarters.
  * Volumes sum; rates recomputed from summed trials/convicted.
+ * Optional `seriesKeys` (e.g. ["s0","s1"]) keep per-unit / per-range rates.
  * Non-month rows pass through unchanged.
  */
-export function aggregateTrendByQuarter(points) {
+export function aggregateTrendByQuarter(points, seriesKeys = []) {
   const groups = new Map();
   const order = [];
   for (const p of points || []) {
@@ -86,6 +87,7 @@ export function aggregateTrendByQuarter(points) {
     }
     groups.get(key).push(p);
   }
+  const keys = Array.isArray(seriesKeys) ? seriesKeys.filter(Boolean) : [];
   return order.map((key) => {
     const rows = groups.get(key) || [];
     const trials = rows.reduce((s, r) => s + (Number(r.trials) || 0), 0);
@@ -104,7 +106,7 @@ export function aggregateTrendByQuarter(points) {
         stateWeight += 1;
       }
     }
-    return {
+    const out = {
       period: key,
       label: key,
       trials,
@@ -112,6 +114,14 @@ export function aggregateTrendByQuarter(points) {
       rate,
       state_rate: stateWeight > 0 ? stateWeighted / stateWeight : null,
     };
+    for (const sk of keys) {
+      const t = rows.reduce((s, r) => s + (Number(r[`${sk}_trials`]) || 0), 0);
+      const c = rows.reduce((s, r) => s + (Number(r[`${sk}_convicted`]) || 0), 0);
+      out[`${sk}_trials`] = t;
+      out[`${sk}_convicted`] = c;
+      out[sk] = t > 0 ? (100 * c) / t : null;
+    }
+    return out;
   });
 }
 

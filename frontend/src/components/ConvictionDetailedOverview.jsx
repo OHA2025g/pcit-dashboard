@@ -46,6 +46,20 @@ const EXEC = {
   tick: "#475569",
 };
 
+/** Distinct strokes for multi unit / range rate lines. */
+const TREND_SERIES_COLORS = [
+  "#0F3D5E",
+  "#1A6B6B",
+  "#9B2C2C",
+  "#B45309",
+  "#5B21B6",
+  "#0369A1",
+  "#15803D",
+  "#BE123C",
+  "#0F766E",
+  "#7C2D12",
+];
+
 function summarizeList(selected, allLabel) {
   if (!selected?.length) return allLabel;
   if (selected.length === 1) return selected[0];
@@ -76,6 +90,7 @@ export default function ConvictionDetailedOverview() {
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
   const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
+  const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
@@ -122,6 +137,11 @@ export default function ConvictionDetailedOverview() {
         setPayload(res);
         setDashRows(dash?.rows || []);
         setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
+        setTrendSeriesMeta(
+          monthlyRes?.detailed?.trend_series
+          || res?.detailed?.trend_series
+          || [],
+        );
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
@@ -150,9 +170,15 @@ export default function ConvictionDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
+    .filter((s) => s?.key);
+  const multiTrend = trendSeries.length > 1;
+  const seriesKeys = trendSeries.map((s) => s.key);
   const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
-  const trend = trendGran === "quarterly" ? aggregateTrendByQuarter(monthlyTrend) : monthlyTrend;
+  const trend = trendGran === "quarterly"
+    ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
+    : monthlyTrend;
   const isQuarterly = trendGran === "quarterly";
   const axisPeriods = trend.map((p) => p.label || p.period);
   // Bands follow filter Base/Latest (any grain); trend series stays monthly/quarterly.
@@ -167,7 +193,11 @@ export default function ConvictionDetailedOverview() {
     tick: { fill: EXEC.tick, fontSize: 10 },
     minTickGap: 0,
   };
-  const trendRates = trend.flatMap((p) => [p.rate, p.state_rate]).filter((v) => v != null && !Number.isNaN(v));
+  const trendRates = trend.flatMap((p) => {
+    const vals = [p.rate, p.state_rate];
+    for (const key of seriesKeys) vals.push(p[key]);
+    return vals;
+  }).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = (() => {
     if (!trendRates.length) return [0, 100];
     const lo = Math.min(...trendRates);
@@ -177,10 +207,18 @@ export default function ConvictionDetailedOverview() {
     return [yMin, yMax];
   })();
   const comparison = d?.comparison || [];
-  const topScores = d?.top_scores || [];
   const courtRates = d?.court_rates || [];
   const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
-  const rangesSelected = Array.isArray(f.range) ? f.range : [];
+  const rateChartTitle = isAll
+    ? "Statewide Conviction Rate"
+    : multiTrend
+      ? (trendSeries[0]?.kind === "range" ? "Range and statewide conviction rates" : "Unit and statewide conviction rates")
+      : "Unit and statewide conviction rates";
+  const rateSubtitleMulti = multiTrend
+    ? (isQuarterly
+      ? `Quarterly trend for each selected ${trendSeries[0]?.kind === "range" ? "range" : "unit"} · shaded = Base / Latest`
+      : `Every available month for each selected ${trendSeries[0]?.kind === "range" ? "range" : "unit"} · shaded = Base / Latest`)
+    : null;
   const trendGranControl = (
     <PillSwitch
       value={trendGran}
@@ -191,9 +229,9 @@ export default function ConvictionDetailedOverview() {
       cols={2}
     />
   );
-  const rateSubtitle = isQuarterly
+  const rateSubtitle = rateSubtitleMulti || (isQuarterly
     ? (isAll ? "Quarterly trend across all units · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
-    : (isAll ? "Every available month across all units · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest");
+    : (isAll ? "Every available month across all units · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest"));
   const volumesSubtitle = isQuarterly
     ? "Trial and convicted counts by quarter · shaded = Base / Latest"
     : "Trial and convicted counts for every available month · shaded = Base / Latest";
@@ -314,7 +352,7 @@ export default function ConvictionDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide Conviction Rate" : "Unit and statewide conviction rates"}
+                    title={rateChartTitle}
                     explainId="rates"
                     testId="ov-det-chart-rates-info"
                   />
@@ -331,8 +369,28 @@ export default function ConvictionDetailedOverview() {
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       {periodBands}
-                      <Legend />
-                      <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Legend content={<OrderedLegend />} />
+                      {multiTrend ? (
+                        trendSeries.map((series, idx) => {
+                          const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                          return (
+                            <Line
+                              key={series.key}
+                              type="monotone"
+                              dataKey={series.key}
+                              name={series.label || series.id || series.key}
+                              stroke={color}
+                              strokeWidth={2.25}
+                              dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                              connectNulls
+                              isAnimationActive
+                              animationDuration={CHART.animationDuration}
+                            />
+                          );
+                        })
+                      ) : (
+                        <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                      )}
                       {!isAll && (
                         <Line type="monotone" dataKey="state_rate" name="Statewide" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                       )}
@@ -403,31 +461,6 @@ export default function ConvictionDetailedOverview() {
                   </ResponsiveContainer>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-2">Comparisons use the same case type and period selections.</p>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title="Highest Overall Scores In The Selected Range"
-                    explainId="topscores"
-                    testId="ov-det-chart-topscores-info"
-                  />
-                }
-                subtitle={!rangesSelected.length ? "Top 5 units statewide" : `Top 5 units in ${rangeSummary}`}
-                testId="ov-det-chart-topscores"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={topScores} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} domain={[0, 100]} />
-                      <YAxis type="category" dataKey="label" width={140} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox />} />
-                      <Bar dataKey="overall_score" name="Overall score" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">Showing {topScores.length} ranked units{!rangesSelected.length ? " in all ranges" : ""}.</p>
               </Panel>
 
               <Panel
