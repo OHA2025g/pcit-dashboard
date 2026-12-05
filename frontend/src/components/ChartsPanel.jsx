@@ -96,7 +96,7 @@ const CHARTS = {
       label: "Score / rank",
       tabs: [
         { id: "score", label: "Overall score", title: "Conviction overall score", unit: "0–100", keys: [["overall_score", "Overall score"]], sortAlpha: true, forceGeometry: "line" },
-        { id: "rank", label: "Overall rank", title: "Conviction overall rank", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true, sortAlpha: true, forceGeometry: "bar" },
+        { id: "rank", label: "Overall rank", title: "Conviction overall rank", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true, sortAlpha: true, forceGeometry: "bar", barFromBottom: true },
       ],
     },
     ...COMMON("Conviction").filter((c) => c.id !== "movement"),
@@ -408,8 +408,10 @@ function niceCeil(value, step = 1) {
 
 function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
   const axis = categoryAxisProps(data.length);
-  // 180° flip: reverse category order and Y so negative (favourable) bars rise from the bottom
-  const plotData = c.flip180 ? [...data].reverse() : data;
+  // flip180: reverse categories + Y so signed/favourable bars rise from the bottom.
+  // barFromBottom: 180° flip of hanging rank bars — categories reversed, Y normal (0 at bottom).
+  const plotData = (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
+  const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
   return (
     <BarChart
       data={plotData}
@@ -429,7 +431,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
         tick={{ fontSize: axis.fontSize, fill: CHART.tick }}
         minTickGap={0}
       />
-      <YAxis tick={{ fontSize: 10, fill: CHART.tick }} reversed={!!c.rank || !!c.flip180} width={42} />
+      <YAxis tick={{ fontSize: 10, fill: CHART.tick }} reversed={yReversed} width={42} />
       <Tooltip content={<TipBox />} cursor={{ fill: CHART.cursor }} />
       {c.keys.length > 1 && (
         <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
