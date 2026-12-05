@@ -8,7 +8,7 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
-import { mapCategoryColor } from "@/lib/format";
+import { MAP_LEGEND, mapCategoryColor } from "@/lib/format";
 
 const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
   {
@@ -410,6 +410,8 @@ function chartBodyHeight(count, geometry) {
   if (geometry === "quadrant") return 480;
   if (geometry === "horizontal") return Math.max(320, count * 18);
   const axis = categoryAxisProps(count).height;
+  // Extra headroom for dual-axis combo + category legend row.
+  if (geometry === "barArea") return 248 + axis;
   return 220 + axis;
 }
 
@@ -480,7 +482,7 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
   return (
     <ComposedChart
       data={plotData}
-      margin={{ top: 28, right: 16, left: 0, bottom: 4 }}
+      margin={{ top: 52, right: 16, left: 0, bottom: 4 }}
       onClick={(e) => {
         if (!e?.activeLabel || byRange) return;
         onSelectUnit(e.activeLabel);
@@ -513,7 +515,48 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
         content={<TipBox extras={[["category", "Category"]]} />}
         cursor={{ fill: CHART.cursor }}
       />
-      <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
+      <Legend
+        verticalAlign="top"
+        height={48}
+        content={({ payload }) => {
+          const scoreEntry = (payload || []).find((p) => p.dataKey === areaKey);
+          return (
+            <div className="flex flex-col items-center gap-1.5 w-full px-1 pb-1">
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-700">
+                {scoreEntry ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm shrink-0"
+                      style={{ background: scoreEntry.color || areaColor }}
+                      aria-hidden
+                    />
+                    {scoreEntry.value || areaName}
+                  </span>
+                ) : null}
+                <span className="inline-flex items-center gap-1.5 text-slate-500">
+                  <span className="h-2.5 w-2.5 rounded-sm shrink-0 bg-slate-400" aria-hidden />
+                  {barName} (by category)
+                </span>
+              </div>
+              <div
+                className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-slate-600"
+                data-testid="chart-category-legend"
+              >
+                {MAP_LEGEND.map((item) => (
+                  <span key={item.label} className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
+                      style={{ background: item.color }}
+                      aria-hidden
+                    />
+                    {item.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        }}
+      />
       <Bar
         yAxisId="left"
         dataKey={barKey}
