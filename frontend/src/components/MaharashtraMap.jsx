@@ -587,53 +587,32 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     const covered = Object.values(districtCats).filter(Boolean).length;
 
     const raw = [];
-    // Overall DISHA is a district-level composite — one label per district.
-    // Single-domain views still plot every unit that maps into the district.
-    if (domain === "disha") {
-      Object.entries(byDist).forEach(([dist]) => {
-        const [lon, lat] = centroids[dist];
-        const [x, y] = project([lon, lat]);
+    // Plot every unit on the map (Overall DISHA and single-domain views).
+    // District fill still uses the district composite score / category.
+    Object.entries(byDist).forEach(([dist, list]) => {
+      const [lon, lat] = centroids[dist];
+      const n = list.length;
+      const ordered = [...list].sort((a, b) => a.unit.localeCompare(b.unit));
+      ordered.forEach((r, i) => {
+        const angle = n === 1 ? -Math.PI / 2 : (i / n) * Math.PI * 2 - Math.PI / 2;
+        const radius = n === 1 ? 0 : 0.28 + Math.min(0.22, (n - 2) * 0.06);
+        const lon2 = lon + Math.cos(angle) * radius;
+        const lat2 = lat + Math.sin(angle) * radius * 0.85;
+        const [x, y] = project([lon2, lat2]);
+        const lx = x + (n === 1 ? 8 : Math.cos(angle) * 14 + 8);
+        const ly = y + (n === 1 ? 3 : Math.sin(angle) * 12);
         raw.push({
-          unit: dist,
-          overall_score: districtScores[dist],
-          category: districtCats[dist],
+          ...r,
           district: dist,
           districtScore: districtScores[dist],
           districtCategory: districtCats[dist],
-          range: "",
-          rank: null,
           x,
           y,
-          lx: x + 8,
-          ly: y + 3,
+          lx,
+          ly,
         });
       });
-    } else {
-      Object.entries(byDist).forEach(([dist, list]) => {
-        const [lon, lat] = centroids[dist];
-        const n = list.length;
-        const ordered = [...list].sort((a, b) => a.unit.localeCompare(b.unit));
-        ordered.forEach((r, i) => {
-          const angle = n === 1 ? -Math.PI / 2 : (i / n) * Math.PI * 2 - Math.PI / 2;
-          const radius = n === 1 ? 0 : 0.28 + Math.min(0.22, (n - 2) * 0.06);
-          const lon2 = lon + Math.cos(angle) * radius;
-          const lat2 = lat + Math.sin(angle) * radius * 0.85;
-          const [x, y] = project([lon2, lat2]);
-          const lx = x + (n === 1 ? 8 : Math.cos(angle) * 14 + 8);
-          const ly = y + (n === 1 ? 3 : Math.sin(angle) * 12);
-          raw.push({
-            ...r,
-            district: dist,
-            districtScore: districtScores[dist],
-            districtCategory: districtCats[dist],
-            x,
-            y,
-            lx,
-            ly,
-          });
-        });
-      });
-    }
+    });
 
     const points = resolveLabelOverlaps(raw, size.w, size.h);
     return {
@@ -642,10 +621,10 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       districtScores,
       districtCats,
       placed: points.length,
-      total: domain === "disha" ? points.length : rows.length,
+      total: rows.length,
       covered,
     };
-  }, [domain, rows, centroids, districtNames, project, size.w, size.h]);
+  }, [rows, centroids, districtNames, project, size.w, size.h]);
 
   const selectedInfo = selected
     ? {
@@ -690,7 +669,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       <div className="min-w-0">
         <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra Map</h2>
         <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-          {domainLabel} · {domain === "disha" ? "One label per district" : "All units plotted on district boundaries"} · tahasils from{" "}
+          {domainLabel} · All units plotted on district boundaries · tahasils from{" "}
           <a
             className="text-teal-700 hover:underline"
             href="https://gist.github.com/maheshwarLigade/f0ae609cf7e68480622c2acc20b06a7f"
@@ -708,7 +687,7 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4">
         <Panel
           title="District-Wise Details"
-          subtitle={`${markers.covered} districts coloured · ${markers.placed} ${domain === "disha" ? "district labels" : "unit labels"}${unplaced ? ` · ${unplaced} unmatched` : ""}`}
+          subtitle={`${markers.covered} districts coloured · ${markers.placed} unit labels${unplaced ? ` · ${unplaced} unmatched` : ""}`}
           testId="map-panel"
         >
           {loading ? (
