@@ -404,31 +404,65 @@ function sliceTrendByFilter(periodTrend, base, latest) {
   return list.slice(lo, hi + 1);
 }
 
-/** Statewide metric values between Overview Base → Latest (inclusive). */
-function statewideTrendValues(domainKey, overviewSnap) {
+/** KPI pair used when period_trend collapses to fewer than 2 points. */
+function trendFallbackPair(domainKey, overviewSnap, filterBase, filterLatest) {
+  const ex = overviewSnap?.executive;
+  const k = ex?.kpis || {};
+  const tot = overviewSnap?.totals || {};
+  const full = ex?.period_trend || [];
+  const bPeriod = filterBase || overviewSnap?.base;
+  const lPeriod = filterLatest || overviewSnap?.latest;
+  const pair = [];
+  if (domainKey === "hsp") {
+    const b = full.find((p) => p.period === bPeriod) || full.find((p) => p.period === overviewSnap?.base);
+    const l = full.find((p) => p.period === lPeriod) || full.find((p) => p.period === overviewSnap?.latest);
+    if (b?.fatality_per_100 != null) pair.push(Number(b.fatality_per_100));
+    if (l?.fatality_per_100 != null) pair.push(Number(l.fatality_per_100));
+  } else if (domainKey === "emergency112") {
+    // 112 executive KPIs use pct_100m / closure_rate — not base_rate / latest_rate.
+    const candidates = [
+      k.base_pct_100m ?? k.base_closure_rate ?? tot.base_rate,
+      k.latest_pct_100m ?? k.latest_closure_rate ?? tot.latest_rate,
+    ];
+    for (const v of candidates) {
+      if (v != null && v !== "" && Number.isFinite(Number(v))) pair.push(Number(v));
+    }
+  } else {
+    if (k.base_rate != null) pair.push(Number(k.base_rate));
+    else if (tot.base_rate != null) pair.push(Number(tot.base_rate));
+    if (k.latest_rate != null) pair.push(Number(k.latest_rate));
+    else if (tot.latest_rate != null) pair.push(Number(tot.latest_rate));
+  }
+  return pair.filter((v) => Number.isFinite(v));
+}
+
+/**
+ * Statewide metric values for the Overview top date filter.
+ * Prefer the shared filter window (not domain-clamped base/latest): domains like 112 have a
+ * shorter series, so clamping often collapses Base→Latest to one month and hides the sparkline.
+ * When the filter Base label is missing from a domain series, sliceTrendByFilter starts at the
+ * first available period so the overlap still plots.
+ */
+function statewideTrendValues(domainKey, overviewSnap, filterWindow) {
   const ex = overviewSnap?.executive;
   const field = trendFieldForDomain(domainKey);
-  const sliced = sliceTrendByFilter(ex?.period_trend, overviewSnap?.base, overviewSnap?.latest);
-  const vals = sliced
+  const winBase = filterWindow?.base || overviewSnap?.base;
+  const winLatest = filterWindow?.latest || overviewSnap?.latest;
+  let sliced = sliceTrendByFilter(ex?.period_trend, winBase, winLatest);
+  let vals = sliced
     .map((p) => p?.[field])
     .map((v) => (v == null || v === "" ? null : Number(v)))
     .filter((v) => v != null && Number.isFinite(v));
-  if (vals.length >= 2) return vals;
-  // Selected-period / single-bucket: fall back to base→latest KPI pair when available.
-  const k = ex?.kpis || {};
-  const pair = [];
-  if (domainKey === "hsp") {
-    // Prefer fatality rates from the two filter endpoints in period_trend if present.
-    const full = ex?.period_trend || [];
-    const b = full.find((p) => p.period === overviewSnap?.base);
-    const l = full.find((p) => p.period === overviewSnap?.latest);
-    if (b?.fatality_per_100 != null) pair.push(Number(b.fatality_per_100));
-    if (l?.fatality_per_100 != null) pair.push(Number(l.fatality_per_100));
-  } else {
-    if (k.base_rate != null) pair.push(Number(k.base_rate));
-    if (k.latest_rate != null) pair.push(Number(k.latest_rate));
+  // Domain-clamped single period (or empty overlap): retry with domain endpoints, then KPI pair.
+  if (vals.length < 2) {
+    sliced = sliceTrendByFilter(ex?.period_trend, overviewSnap?.base, overviewSnap?.latest);
+    vals = sliced
+      .map((p) => p?.[field])
+      .map((v) => (v == null || v === "" ? null : Number(v)))
+      .filter((v) => v != null && Number.isFinite(v));
   }
-  return pair.filter((v) => Number.isFinite(v));
+  if (vals.length >= 2) return vals;
+  return trendFallbackPair(domainKey, overviewSnap, winBase, winLatest);
 }
 
 /** Compact trend line for domain cards (replaces score-out-of-100). */
@@ -771,7 +805,7 @@ function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
   return items;
 }
 
-export default function MaharashtraMap({ overview, domain: domainProp }) {
+export default function MaharashtraMap({ overview, domain: domainProp, trendBase, trendLatest }) {
   const api = useApi();
   const [domainInternal, setDomainInternal] = useState(domainProp || "disha");
   const domain = domainProp ?? domainInternal;
@@ -950,13 +984,18 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       }
     : null;
 
+  const filterWindow = useMemo(
+    () => ({ base: trendBase || null, latest: trendLatest || null }),
+    [trendBase, trendLatest],
+  );
+
   const stateSnapshots = useMemo(
     () => DOMAIN_OPTIONS.map((o) => ({
       key: o.key,
       row: stateDomainRow(o.key, domainRows[o.key], overview?.[o.key]?.totals),
-      trendValues: statewideTrendValues(o.key, overview?.[o.key]),
+      trendValues: statewideTrendValues(o.key, overview?.[o.key], filterWindow),
     })),
-    [domainRows, overview],
+    [domainRows, overview, filterWindow],
   );
 
   const domainSnapshots = useMemo(() => {

@@ -383,11 +383,21 @@ export default function Overview() {
                 </TabsContent>
               ))}
               <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">
-                <MaharashtraMap overview={domainPayload} domain={mapDomain} />
+                <MaharashtraMap
+                  overview={domainPayload}
+                  domain={mapDomain}
+                  trendBase={base}
+                  trendLatest={latest}
+                />
               </TabsContent>
             </Tabs>
           ) : (
-            <MaharashtraMap overview={domainPayload} domain={mapDomain} />
+            <MaharashtraMap
+              overview={domainPayload}
+              domain={mapDomain}
+              trendBase={base}
+              trendLatest={latest}
+            />
           )}
         </div>
       </motion.div>

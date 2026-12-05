@@ -1188,10 +1188,18 @@ async def overview(
             payload["deadline_options"] = [{"value": t, "label": t} for t in ds["types"]]
         elif domain == "emergency112":
             data = await load_facts(ds)
-            payload["executive"] = emergency112_executive(data, rows, periods_view, b, l, type_)
+            entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+            # Match HSP: build executive series from grain-aggregated facts so period
+            # labels align with periods_view (raw workbook labels can differ).
+            grain_norm = cohort.get("period_grain") or grain_for_domain or "monthly"
+            facts112, periods112 = aggregate_112_facts(entry["facts"], grain_norm)
+            data_view = {type_: {"facts": facts112, "units": entry["units"]}}
+            payload["executive"] = emergency112_executive(
+                data_view, rows, periods112 or periods_view, b, l, type_,
+            )
             payload["types"] = ds["types"]
-            payload["periods"] = periods_view
-            payload["period_grain"] = cohort.get("period_grain") or grain_for_domain
+            payload["periods"] = periods112 or periods_view
+            payload["period_grain"] = grain_norm
             payload["period_grains"] = grain_meta_payload(ds["periods"])
             payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
             payload["default_period_grain"] = grain_for_domain
