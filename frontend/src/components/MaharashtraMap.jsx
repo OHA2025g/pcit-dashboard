@@ -3,7 +3,7 @@ import { Loader2, MapPinned } from "lucide-react";
 import {
   ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip,
 } from "recharts";
-import { Panel, CategoryBadge, Delta } from "@/components/Primitives";
+import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, slug, MAP_LEGEND, mapCategoryColor } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
@@ -352,31 +352,17 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
   const overall = tot.avg_overall_score ?? avg(scored.map((r) => r.overall_score));
   if (overall == null && !list.length) return null;
 
-  let baseRate = tot.base_rate;
   let latestRate = tot.latest_rate;
-  if (domainKey !== "hsp") {
-    if (baseRate == null) {
-      const bd = list.reduce((s, r) => s + (r.base_den || 0), 0);
-      const bn = list.reduce((s, r) => s + (r.base_num || 0), 0);
-      baseRate = bd > 0 ? (100 * bn) / bd : avg(list.map((r) => r.base_rate).filter((v) => v != null));
-    }
-    if (latestRate == null) {
-      const ld = list.reduce((s, r) => s + (r.latest_den || 0), 0);
-      const ln = list.reduce((s, r) => s + (r.latest_num || 0), 0);
-      latestRate = ld > 0 ? (100 * ln) / ld : avg(list.map((r) => r.latest_rate).filter((v) => v != null));
-    }
-  } else {
-    const ba = tot.base_accidents ?? list.reduce((s, r) => s + (r.base_accidents || r.base_den || 0), 0);
-    const bk = tot.base_killed ?? list.reduce((s, r) => s + (r.base_killed || r.base_num || 0), 0);
-    const la = tot.total_accidents ?? list.reduce((s, r) => s + (r.latest_accidents || r.latest_den || 0), 0);
-    const lk = tot.total_killed ?? list.reduce((s, r) => s + (r.latest_killed || r.latest_num || 0), 0);
-    if (baseRate == null) baseRate = ba > 0 ? (100 * bk) / ba : null;
-    if (latestRate == null) latestRate = la > 0 ? (100 * lk) / la : null;
+  if (latestRate == null && domainKey !== "hsp") {
+    const ld = list.reduce((s, r) => s + (r.latest_den || 0), 0);
+    const ln = list.reduce((s, r) => s + (r.latest_num || 0), 0);
+    latestRate = ld > 0 ? (100 * ln) / ld : avg(list.map((r) => r.latest_rate).filter((v) => v != null));
   }
-
-  const improvement = tot.improvement != null && domainKey !== "hsp"
-    ? tot.improvement
-    : (baseRate != null && latestRate != null ? latestRate - baseRate : null);
+  if (latestRate == null && domainKey === "hsp") {
+    const la = list.reduce((s, r) => s + (r.latest_accidents || 0), 0);
+    const lk = list.reduce((s, r) => s + (r.latest_killed || 0), 0);
+    latestRate = la > 0 ? (100 * lk) / la : null;
+  }
 
   const cat = districtCategory(scored);
 
@@ -385,9 +371,7 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
     overall_score: overall,
     rank: null,
     category: cat,
-    base_rate: baseRate,
     latest_rate: latestRate,
-    improvement,
     latest_accidents: tot.total_accidents ?? list.reduce((s, r) => s + (r.latest_accidents || 0), 0),
     latest_killed: tot.total_killed ?? list.reduce((s, r) => s + (r.latest_killed || 0), 0),
     latest_injured: tot.total_injured ?? list.reduce((s, r) => s + (r.latest_injured || 0), 0),
@@ -396,35 +380,111 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
   };
 }
 
-/** Rate change (pp) between Base and Latest from the Overview period filters. */
-function domainTrendPp(domainKey, row) {
-  if (!row) return null;
-  // HSP unit rows store improvement as a 0–100 score — always use fatality-rate delta.
-  if (domainKey === "hsp") {
-    if (row.base_rate != null && row.latest_rate != null) {
-      return Number(row.latest_rate) - Number(row.base_rate);
-    }
-    return null;
-  }
-  if (row.improvement != null && !Number.isNaN(Number(row.improvement))) {
-    return Number(row.improvement);
-  }
-  if (row.base_rate != null && row.latest_rate != null) {
-    return Number(row.latest_rate) - Number(row.base_rate);
-  }
-  return null;
-}
-
 function fmtIntSafe(v) {
   if (v == null || Number.isNaN(v)) return "—";
   return Math.round(Number(v)).toLocaleString("en-IN");
 }
 
-function DomainSnapshotCard({ domainKey, row }) {
+/** Primary series field on executive.period_trend for each domain. */
+function trendFieldForDomain(domainKey) {
+  if (domainKey === "hsp") return "fatality_per_100";
+  if (domainKey === "emergency112") return "closure_rate";
+  return "rate";
+}
+
+function sliceTrendByFilter(periodTrend, base, latest) {
+  const list = periodTrend || [];
+  if (!list.length) return [];
+  if (!base && !latest) return list;
+  let lo = base ? list.findIndex((p) => p.period === base) : 0;
+  let hi = latest ? list.findIndex((p) => p.period === latest) : list.length - 1;
+  if (lo < 0) lo = 0;
+  if (hi < 0) hi = list.length - 1;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  return list.slice(lo, hi + 1);
+}
+
+/** Statewide metric values between Overview Base → Latest (inclusive). */
+function statewideTrendValues(domainKey, overviewSnap) {
+  const ex = overviewSnap?.executive;
+  const field = trendFieldForDomain(domainKey);
+  const sliced = sliceTrendByFilter(ex?.period_trend, overviewSnap?.base, overviewSnap?.latest);
+  const vals = sliced
+    .map((p) => p?.[field])
+    .map((v) => (v == null || v === "" ? null : Number(v)))
+    .filter((v) => v != null && Number.isFinite(v));
+  if (vals.length >= 2) return vals;
+  // Selected-period / single-bucket: fall back to base→latest KPI pair when available.
+  const k = ex?.kpis || {};
+  const pair = [];
+  if (domainKey === "hsp") {
+    // Prefer fatality rates from the two filter endpoints in period_trend if present.
+    const full = ex?.period_trend || [];
+    const b = full.find((p) => p.period === overviewSnap?.base);
+    const l = full.find((p) => p.period === overviewSnap?.latest);
+    if (b?.fatality_per_100 != null) pair.push(Number(b.fatality_per_100));
+    if (l?.fatality_per_100 != null) pair.push(Number(l.fatality_per_100));
+  } else {
+    if (k.base_rate != null) pair.push(Number(k.base_rate));
+    if (k.latest_rate != null) pair.push(Number(k.latest_rate));
+  }
+  return pair.filter((v) => Number.isFinite(v));
+}
+
+/** Compact trend line for domain cards (replaces score-out-of-100). */
+function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId }) {
+  const pts = (values || [])
+    .map((v) => (v == null || v === "" ? null : Number(v)))
+    .filter((v) => v != null && Number.isFinite(v));
+  if (pts.length < 2) {
+    return (
+      <span
+        className="inline-flex h-7 min-w-[5.5rem] items-center text-[10px] text-slate-400"
+        data-testid={testId}
+      >
+        No trend
+      </span>
+    );
+  }
+  const min = Math.min(...pts);
+  const max = Math.max(...pts);
+  const w = 96;
+  const h = 28;
+  const pad = 2;
+  const span = max - min || 1;
+  const path = pts
+    .map((v, i) => {
+      const x = pad + (i / (pts.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
+    })
+    .join(" ");
+  const rising = pts[pts.length - 1] >= pts[0];
+  // HSP: higher fatalities are worse; other domains: higher rate/score is better.
+  const favorable = invert ? !rising : rising;
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="h-7 w-[5.5rem] shrink-0"
+      role="img"
+      aria-label="Domain trend for selected periods"
+      data-testid={testId}
+    >
+      <path
+        d={path}
+        fill="none"
+        stroke={favorable ? stroke : "#9B2C2C"}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function DomainSnapshotCard({ domainKey, row, trendValues }) {
   const meta = DOMAIN_CARD_META[domainKey];
-  const missing = !row;
-  const trend = domainTrendPp(domainKey, row);
-  const invertTrend = domainKey === "hsp"; // lower fatality rate is better
+  const missing = !row || row.overall_score == null;
   let metric = "—";
   if (!missing) {
     if (domainKey === "hsp") {
@@ -446,25 +506,19 @@ function DomainSnapshotCard({ domainKey, row }) {
         <div className="text-xs text-slate-400 mt-1.5">No matching unit</div>
       ) : (
         <div className="mt-1.5 space-y-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span
-              className="font-num text-lg font-bold leading-none"
-              data-testid={`map-domain-trend-${domainKey}`}
-            >
-              <Delta value={trend} invert={invertTrend} suffix=" pp" />
-            </span>
-            <span className="font-num text-[10px] text-slate-500 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <DomainSparkline
+              values={trendValues}
+              invert={domainKey === "hsp"}
+              testId={`map-domain-trend-${domainKey}`}
+            />
+            <span className="font-num text-xs text-slate-600 shrink-0">
               {row.rank != null
                 ? `#${row.rank}`
                 : (row.scored_count != null || row.unit_count != null
                   ? `${row.scored_count ?? row.unit_count} units`
-                  : "Base → Latest")}
+                  : "avg")}
             </span>
-          </div>
-          <div className="text-[10px] text-slate-400 leading-tight">
-            {row.base_rate != null && row.latest_rate != null
-              ? `${fmt(row.base_rate)}% → ${fmt(row.latest_rate)}%`
-              : "Trend vs selected periods"}
           </div>
           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
             <span className="truncate">{meta.rateLabel}</span>
@@ -888,16 +942,22 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     () => DOMAIN_OPTIONS.map((o) => ({
       key: o.key,
       row: stateDomainRow(o.key, domainRows[o.key], overview?.[o.key]?.totals),
+      trendValues: statewideTrendValues(o.key, overview?.[o.key]),
     })),
     [domainRows, overview],
   );
 
   const domainSnapshots = useMemo(() => {
     if (!selectedInfo?.unit) return stateSnapshots;
-    return DOMAIN_OPTIONS.map((o) => ({
-      key: o.key,
-      row: findUnitRow(domainRows[o.key], selectedInfo.unit),
-    }));
+    return DOMAIN_OPTIONS.map((o) => {
+      const row = findUnitRow(domainRows[o.key], selectedInfo.unit);
+      return {
+        key: o.key,
+        row,
+        // Unit dashboard rows carry sparkline counts for the same Base→Latest window.
+        trendValues: row?.sparkline || [],
+      };
+    });
   }, [domainRows, selectedInfo?.unit, stateSnapshots]);
 
   const detailMode = selectedInfo ? "unit" : "state";
@@ -1122,7 +1182,12 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
                 {detailMode === "unit" ? "Domain scores" : "Statewide domain scores"}
               </div>
               {domainSnapshots?.map((d) => (
-                <DomainSnapshotCard key={d.key} domainKey={d.key} row={d.row} />
+                <DomainSnapshotCard
+                  key={d.key}
+                  domainKey={d.key}
+                  row={d.row}
+                  trendValues={d.trendValues}
+                />
               ))}
             </div>
 
