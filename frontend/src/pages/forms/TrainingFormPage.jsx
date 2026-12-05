@@ -24,34 +24,34 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 const CUMULATIVE_TARGET_EXPLAIN = {
   title: "Cumulative monthly target",
   description:
-    "This is a schedule target for the selected month in the financial year (April–March). It does not use Officers & Staff trained — only the month position (and Total Officers & Staff for the headcount).",
+    "This is a schedule target for the selected month in the financial year (April–March). It does not use Men trained — only the month position (and Total No. of Men for the headcount).",
   expression:
     "monthIdx = ((calendarMonth − 4 + 12) mod 12) + 1\n" +
     "  (April = 1 … March = 12)\n\n" +
     "Cumulative monthly target % = (monthIdx ÷ 12) × 100\n" +
     "  ≈ 8.33% more each month\n\n" +
-    "Target headcount = round((Total Officers & Staff × monthIdx) ÷ 12)",
+    "Target headcount = round((Total No. of Men × monthIdx) ÷ 12)",
   steps: [
     "April → 8.3%, May → 16.7%, November → 66.7%, March → 100%.",
-    "Headcount appears once Total Officers & Staff is entered.",
+    "Headcount appears once Total No. of Men is entered.",
     "Compare this target with % trained (year to date) to see if the unit is on schedule.",
   ],
-  example: "If Total Officers & Staff = 120 and the month is November (FY month 8), target = round(120 × 8 ÷ 12) = 80 people (66.7%).",
+  example: "If Total No. of Men = 120 and the month is November (FY month 8), target = round(120 × 8 ÷ 12) = 80 people (66.7%).",
 };
 
 const OVERALL_TARGET_EXPLAIN = {
   title: "Overall target",
   description:
-    "Year-end goal for the financial year: train all Officers & Staff once. The percentage is always 100%; the headcount is Total Officers & Staff.",
+    "Year-end goal for the financial year: train all Men (Police Amaldar) once. The percentage is always 100%; the headcount is Total No. of Men.",
   expression:
     "Overall target % = 100%\n" +
-    "Overall count = Total Officers & Staff (M)",
+    "Overall count = Total No. of Men (M)",
   steps: [
-    "This is a fixed year-end goal, not driven by Officers & Staff trained this month.",
-    "The count updates when you enter Total Officers & Staff.",
+    "This is a fixed year-end goal, not driven by Men trained this month.",
+    "The count updates when you enter Total No. of Men.",
     "% trained (year to date) shows progress toward this overall goal.",
   ],
-  example: "If Total Officers & Staff = 120, overall target is 120 people (100%) by the end of the financial year.",
+  example: "If Total No. of Men = 120, overall target is 120 people (100%) by the end of the financial year.",
 };
 
 const Field = ({ label, id, hint, children }) => (
@@ -109,6 +109,21 @@ const RateCard = ({ title, pct, barClass, sub, value, explain, explainTestId }) 
         className={cn("h-full rounded-full transition-all", barClass)}
         style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
       />
+    </div>
+  </div>
+);
+
+const CumulativeCountCard = ({ title, hint, value, testId }) => (
+  <div
+    className="rounded-sm bg-brand-chrome text-white px-4 py-3.5 flex items-center justify-between gap-4"
+    data-testid={testId}
+  >
+    <div className="min-w-0">
+      <div className="text-sm font-semibold leading-snug">{title}</div>
+      <div className="text-[12px] text-slate-300 mt-1 leading-snug">{hint}</div>
+    </div>
+    <div className="font-num text-2xl font-bold leading-none shrink-0 tabular-nums">
+      {value == null ? "—" : value.toLocaleString("en-IN")}
     </div>
   </div>
 );
@@ -443,7 +458,7 @@ export default function TrainingFormPage() {
               DISHA · Unit monthly data entry
             </div>
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
-              Training / Firing
+              Training &amp; Firing
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
@@ -540,9 +555,9 @@ export default function TrainingFormPage() {
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              ["tMen", "Total Officers & Staff (Police Officers & Police Amaldar)"],
+              ["tMen", "Total No. of Men (Police Amaldar)"],
               ["tCourses", "No. of refresher courses conducted"],
-              ["tTrained", "Officers & Staff trained this month (Police Officers & Police Amaldar)"],
+              ["tTrained", "Total No. of Men (Police Amaldar) Trained (this month)"],
               ["tTrainers", "No. of trainers"],
             ].map(([id, label]) => (
               <Field key={id} label={label} id={id}>
@@ -556,6 +571,14 @@ export default function TrainingFormPage() {
                 />
               </Field>
             ))}
+          </div>
+          <div className="mt-3">
+            <CumulativeCountCard
+              title="Cumulative Men (Police Amaldar) trained – year to date"
+              hint="Men trained in earlier submitted months of this year + this month"
+              value={validation.trainedYtd}
+              testId="training-trained-ytd"
+            />
           </div>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             <RateCard title="% trained (current month)" pct={validation.tp} barClass="bg-brand-navy" />
@@ -577,7 +600,7 @@ export default function TrainingFormPage() {
             />
           </div>
           <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-            % trained = Officers &amp; Staff trained ÷ Total Officers &amp; Staff × 100. Year to date = all trained so far this year ÷ Total Officers &amp; Staff. Target grows 8.33% each month of the year.
+            % trained = Men trained this month ÷ Total No. of Men × 100. Year to date = all trained so far this year ÷ Total No. of Men. Target grows 8.33% each month of the year.
           </p>
           <div className="mt-2 space-y-1" data-testid="training-form-tMsg">
             {validation.trainingErrors.map((m) => (
@@ -593,11 +616,11 @@ export default function TrainingFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-firing">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-sm font-semibold text-brand-navy">3. Firing</h2>
-          <span className="text-[11px] text-slate-500">Enter officers &amp; staff who completed firing in the current month</span>
+          <span className="text-[11px] text-slate-500">Enter Officers and Men who attended firing practice this month</span>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Total Officers & Staff (Police Officers & Police Amaldar)" id="fTotal">
+            <Field label="Total No. of Officers and Men (Police Adhikari and Police Amaldar)" id="fTotal">
               <NumInput
                 id="fTotal"
                 value={nums.fTotal}
@@ -607,7 +630,7 @@ export default function TrainingFormPage() {
                 testId="training-fTotal"
               />
             </Field>
-            <Field label="Completed firing" id="fDone">
+            <Field label="No. of Officers and Men (Police Adhikari and Police Amaldar) who attended firing practice (this month)" id="fDone">
               <NumInput
                 id="fDone"
                 value={nums.fDone}
@@ -623,7 +646,7 @@ export default function TrainingFormPage() {
             <RateCard title="% firing completed (year to date)" pct={validation.fc} barClass="bg-teal-700" />
           </div>
           <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-            % firing completed = Completed firing ÷ Total Officers &amp; Staff × 100. Year to date = all completed so far this year ÷ Total Officers &amp; Staff.
+            % firing completed = Officers and Men who attended firing ÷ Total No. of Officers and Men × 100. Year to date = all completed so far this year ÷ Total No. of Officers and Men.
           </p>
           <div className="mt-2 space-y-1" data-testid="training-form-fMsg">
             {validation.firingErrors.map((m) => (
@@ -847,15 +870,16 @@ export default function TrainingFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-72 overflow-y-auto">
             {[
-              ["Training – Total Officers & Staff (Police Officers & Police Amaldar)", validation.values.tMen],
+              ["Training – Total No. of Men (Police Amaldar)", validation.values.tMen],
               ["Refresher courses conducted", validation.values.tCourses],
-              ["Officers & Staff trained this month", validation.values.tTrained],
+              ["Men (Police Amaldar) trained this month", validation.values.tTrained],
               ["No. of trainers", validation.values.tTrainers],
+              ["Cumulative Men trained (YTD)", validation.trainedYtd ?? "—"],
               ["% trained (current month)", fmtPct(validation.tp)],
               ["% trained (year to date)", fmtPct(validation.tc)],
               ["Cumulative monthly target", fmtPct(validation.tgt)],
-              ["Firing – Total Officers & Staff (Police Officers & Police Amaldar)", validation.values.fTotal],
-              ["Completed firing", validation.values.fDone],
+              ["Firing – Total No. of Officers and Men", validation.values.fTotal],
+              ["Attended firing practice (this month)", validation.values.fDone],
               ["% firing completed (current month)", fmtPct(validation.fp)],
               ["% firing completed (year to date)", fmtPct(validation.fc)],
             ].map(([k, v]) => (

@@ -80,6 +80,9 @@ export function cum(records, unit, month, cur) {
   return {
     tc: pct(tr, t.tMen),
     fc: pct(fd, t.fTotal),
+    /** Raw YTD headcount: earlier submitted months + this month. */
+    trainedYtd: tr,
+    firingYtd: fd,
     /** Progressive FY/CY target: month index ÷ 12 × 100 (≈ 8.33% per month). */
     tgt: monthIdx == null ? null : (monthIdx / 12) * 100,
     monthIdx,
@@ -114,19 +117,19 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
 
   if (!te.length) {
     if (T != null && M != null && T > M) {
-      te.push("Officers & Staff trained cannot be more than Total Officers & Staff.");
+      te.push("Men trained this month cannot be more than Total No. of Men.");
       bad.add("tTrained");
     }
-    if (M === 0) te.push("Total Officers & Staff cannot be 0.");
+    if (M === 0) te.push("Total No. of Men cannot be 0.");
     if (T > 0 && C === 0) tw.push("People were trained but 0 courses are entered. Please re-check.");
     if (C > 0 && N === 0) tw.push("Courses were conducted but 0 trainers are entered. Please re-check.");
   }
   if (!fe.length) {
     if (D != null && F != null && D > F) {
-      fe.push("Completed firing cannot be more than Total Officers & Staff.");
+      fe.push("Officers and Men who attended firing cannot be more than Total No. of Officers and Men.");
       bad.add("fDone");
     }
-    if (F === 0) fe.push("Total Officers & Staff cannot be 0.");
+    if (F === 0) fe.push("Total No. of Officers and Men cannot be 0.");
   }
 
   const ok1 = !te.length;
@@ -134,16 +137,18 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
   const tp = ok1 ? pct(T, M) : null;
   const fp = ok2 ? pct(D, F) : null;
 
-  let c = { tc: null, fc: null, tgt: null, monthIdx: null };
+  let c = { tc: null, fc: null, trainedYtd: null, firingYtd: null, tgt: null, monthIdx: null };
   if (unit && month) {
     c = cum(records, unit, month, {
       tMen: M,
-      tTrained: ok1 ? (T || 0) : 0,
+      tTrained: T != null && !bad.has("tTrained") ? T : 0,
       fTotal: F,
-      fDone: ok2 ? (D || 0) : 0,
+      fDone: D != null && !bad.has("fDone") ? D : 0,
     });
     if (!ok1 || M == null) c.tc = null;
     if (!ok2 || F == null) c.fc = null;
+    // Show YTD headcount once this month has a trained value, or earlier months already contribute.
+    if (T == null && c.trainedYtd === 0) c.trainedYtd = null;
   }
 
   // Schedule targets only once a month is chosen. Progressive target moves with the
@@ -158,10 +163,10 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
   const overallCount = hasMonth && M != null && !bad.has("tMen") && Number.isInteger(M) ? M : null;
 
   if (c.tc > 100) {
-    tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than Total Officers & Staff. Please re-check this and earlier months.`);
+    tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than Total No. of Men. Please re-check this and earlier months.`);
   }
   if (c.fc > 100) {
-    fw.push(`Year-to-date firing is ${fmtPct(c.fc)}, more than Total Officers & Staff. Please re-check this and earlier months.`);
+    fw.push(`Year-to-date firing is ${fmtPct(c.fc)}, more than Total No. of Officers and Men. Please re-check this and earlier months.`);
   }
 
   const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;
@@ -173,6 +178,8 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
     fp,
     tc: c.tc,
     fc: c.fc,
+    trainedYtd: c.trainedYtd,
+    firingYtd: c.firingYtd,
     tgt,
     overallTgt,
     tgtCount,
