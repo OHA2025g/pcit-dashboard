@@ -71,11 +71,16 @@ export const TipBox = ({ active, payload, label, unit = "", extras = [] }) => {
       ))}
       {(extras || []).map(([key, name]) => {
         const v = row?.[key];
+        const display = v == null || v === undefined
+          ? "—"
+          : (typeof v === "number" || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)))
+            ? fmt(v)
+            : String(v));
         return (
           <div key={key} className="font-num flex items-center gap-2">
             <span className="h-2 w-2 rounded-full shrink-0 bg-slate-500" />
             <span className="text-slate-400">{name}:</span>
-            <span className="font-semibold">{v == null || v === undefined ? "—" : fmt(v)}</span>
+            <span className="font-semibold">{display}</span>
           </div>
         );
       })}

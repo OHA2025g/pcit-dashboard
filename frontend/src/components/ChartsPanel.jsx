@@ -8,6 +8,7 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
+import { mapCategoryColor } from "@/lib/format";
 
 const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
   {
@@ -508,7 +509,10 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
         width={44}
         domain={[0, 100]}
       />
-      <Tooltip content={<TipBox />} cursor={{ fill: CHART.cursor }} />
+      <Tooltip
+        content={<TipBox extras={[["category", "Category"]]} />}
+        cursor={{ fill: CHART.cursor }}
+      />
       <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
       <Bar
         yAxisId="left"
@@ -519,7 +523,14 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
         className={byRange ? undefined : "cursor-pointer"}
         isAnimationActive
         animationDuration={CHART.animationDuration}
-      />
+      >
+        {plotData.map((r) => (
+          <Cell
+            key={r.unit}
+            fill={mapCategoryColor(r.category)}
+          />
+        ))}
+      </Bar>
       <Area
         yAxisId="right"
         type="monotone"
