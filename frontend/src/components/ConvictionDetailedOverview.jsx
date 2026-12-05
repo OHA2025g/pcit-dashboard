@@ -12,7 +12,7 @@ import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt, fmtDate } from "@/lib/format";
+import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -238,13 +238,6 @@ export default function ConvictionDetailedOverview() {
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
-      <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">Unit Conviction Review</h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
-        </p>
-      </div>
-
       <FilterBar
         meta={meta}
         f={f}
