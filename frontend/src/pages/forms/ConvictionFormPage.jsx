@@ -97,8 +97,9 @@ export default function ConvictionFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  // DISHA v2 defaults the month picker to the previous completed month.
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -175,7 +176,7 @@ export default function ConvictionFormPage() {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
-    return "Fill all fields marked *. Progress is auto-saved until you submit.";
+    return "Fill all fields marked * to submit.";
   }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
@@ -371,7 +372,7 @@ export default function ConvictionFormPage() {
 
   return (
     <div
-      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-4"
+      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-24"
       data-testid="conviction-form-page"
     >
       <div className="bg-brand-chrome text-white rounded-sm px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
@@ -379,7 +380,10 @@ export default function ConvictionFormPage() {
         <div className="relative flex items-start gap-3">
           <Scale className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
+            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+              DISHA · Unit monthly data entry
+            </div>
+            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
               Conviction
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
@@ -391,10 +395,10 @@ export default function ConvictionFormPage() {
 
       {locked && (
         <div
-          className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60"
+          className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="conviction-form-lock"
         >
-          <p className="text-sm text-amber-950">
+          <p className="text-sm text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
           <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="conviction-form-lock-edit">
@@ -403,12 +407,13 @@ export default function ConvictionFormPage() {
         </div>
       )}
 
-      <div className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-body">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-scope">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -421,147 +426,123 @@ export default function ConvictionFormPage() {
               {progressPct}% complete
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="conviction-form-note">
-            {noteText}
-          </p>
         </div>
-
-        <div className="p-3 md:p-4 space-y-5">
-          <section data-testid="conviction-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field label="Range" id="conv-range">
-                <Select value={range || undefined} onValueChange={onRangeChange}>
-                  <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-range">
-                    <SelectValue placeholder="Select range" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-sm max-h-72">
-                    {rangeOptions.map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Unit" id="conv-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-                  <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-unit">
-                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-sm max-h-72">
-                    {unitOptions.map((u) => (
-                      <SelectItem key={u} value={u}>{u}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Month / Year" id="conv-date" hint="Data for the completed month.">
-                <Input
-                  id="conv-date"
-                  type="month"
-                  max={currentYm()}
-                  value={ymFromDate(entryDate) || month}
-                  onChange={(e) => onDateChange(e.target.value)}
-                  className="h-9 rounded-sm"
-                  data-testid="conviction-form-month"
-                />
-              </Field>
-            </div>
-            {usingSample && (
-              <p className="mt-3 text-[11px] text-slate-500">
-                Range and unit lists are a sample until the official list is added.
-              </p>
-            )}
-          </section>
-
-          <section data-testid="conviction-form-section-jmfc">
-            <h2 className="font-display text-sm font-semibold text-brand-navy">2. JMFC court</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">Judicial Magistrate First Class</p>
-            <div className="mb-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-[12px] text-amber-950" data-testid="conviction-form-exclusions">
-              <p className="font-semibold">Exclude these sections (count IPC + BNS cases only, leaving out):</p>
-              <ul className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 list-disc pl-4">
-                {JMFC_EXCLUSIONS.map((section) => (
-                  <li key={section}>{section}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Trial cases, excluding above sections" id="jTrial" hint="Cases in which trial was completed">
-                <NumInput id="jTrial" value={nums.jTrial} onChange={(v) => setNum("jTrial", v)} disabled={locked} error={validation.bad.has("jTrial")} testId="conviction-form-jTrial" />
-              </Field>
-              <Field label="Convicted cases, excluding above sections" id="jConv">
-                <NumInput id="jConv" value={nums.jConv} onChange={(v) => setNum("jConv", v)} disabled={locked} error={validation.bad.has("jConv")} testId="conviction-form-jConv" />
-              </Field>
-            </div>
-            <RateCard
-              title="JMFC conviction %"
-              formula="Convicted cases ÷ Trial cases × 100 (excluding above sections)"
-              pct={validation.jp}
-              barClass="bg-brand-navy"
-            />
-            <div className="mt-2 space-y-1" data-testid="conviction-form-jMsg">
-              {validation.errors.jmfc.map((m) => (
-                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-              {validation.warnings.jmfc.map((m) => (
-                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-            </div>
-          </section>
-
-          <section data-testid="conviction-form-section-sessions">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Sessions court</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Trial cases" id="sTrial">
-                <NumInput id="sTrial" value={nums.sTrial} onChange={(v) => setNum("sTrial", v)} disabled={locked} error={validation.bad.has("sTrial")} testId="conviction-form-sTrial" />
-              </Field>
-              <Field label="Convicted cases" id="sConv">
-                <NumInput id="sConv" value={nums.sConv} onChange={(v) => setNum("sConv", v)} disabled={locked} error={validation.bad.has("sConv")} testId="conviction-form-sConv" />
-              </Field>
-            </div>
-            <RateCard
-              title="Sessions conviction %"
-              formula="Convicted cases ÷ Trial cases × 100"
-              pct={validation.sp}
-              barClass="bg-teal-700"
-            />
-            <div className="mt-2 space-y-1" data-testid="conviction-form-sMsg">
-              {validation.errors.sessions.map((m) => (
-                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-            </div>
-          </section>
+        <div className="p-3 md:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Range" id="conv-range">
+              <Select value={range || undefined} onValueChange={onRangeChange}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-range">
+                  <SelectValue placeholder="Select range" />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {rangeOptions.map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Unit" id="conv-unit">
+              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="conviction-form-unit">
+                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {unitOptions.map((u) => (
+                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Month / Year" id="conv-date" hint="Data for the completed month.">
+              <Input
+                id="conv-date"
+                type="month"
+                max={currentYm()}
+                value={ymFromDate(entryDate) || month}
+                onChange={(e) => onDateChange(e.target.value)}
+                className="h-9 rounded-sm"
+                data-testid="conviction-form-month"
+              />
+            </Field>
+          </div>
+          {usingSample && (
+            <p className="mt-3 text-[11px] text-slate-500">
+              Range and unit lists are a sample until the official list is added.
+            </p>
+          )}
         </div>
+      </section>
 
-        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
-          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="conviction-form-clear">
-            Clear
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-sm h-9"
-            disabled={!(existing && locked) || editingKey === recKey}
-            onClick={onEdit}
-            data-testid="conviction-form-edit"
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-            disabled={locked}
-            onClick={onSubmitClick}
-            data-testid="conviction-form-submit"
-          >
-            {existing ? "Resubmit" : "Submit"}
-          </Button>
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-jmfc">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">2. JMFC court</h2>
+          <span className="text-[11px] text-slate-500">Judicial Magistrate First Class</span>
         </div>
-      </div>
+        <div className="p-3 md:p-4">
+          <div className="mb-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-[12px] text-amber-950" data-testid="conviction-form-exclusions">
+            <p className="font-semibold">Exclude these sections (count IPC + BNS cases only, leaving out):</p>
+            <ul className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 list-disc pl-4">
+              {JMFC_EXCLUSIONS.map((section) => (
+                <li key={section}>{section}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Trial cases, excluding above sections" id="jTrial" hint="Cases in which trial was completed">
+              <NumInput id="jTrial" value={nums.jTrial} onChange={(v) => setNum("jTrial", v)} disabled={locked} error={validation.bad.has("jTrial")} testId="conviction-form-jTrial" />
+            </Field>
+            <Field label="Convicted cases, excluding above sections" id="jConv">
+              <NumInput id="jConv" value={nums.jConv} onChange={(v) => setNum("jConv", v)} disabled={locked} error={validation.bad.has("jConv")} testId="conviction-form-jConv" />
+            </Field>
+          </div>
+          <RateCard
+            title="JMFC conviction %"
+            formula="Convicted cases ÷ Trial cases × 100 (excluding above sections)"
+            pct={validation.jp}
+            barClass="bg-brand-navy"
+          />
+          <div className="mt-2 space-y-1" data-testid="conviction-form-jMsg">
+            {validation.errors.jmfc.map((m) => (
+              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+            {validation.warnings.jmfc.map((m) => (
+              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-sessions">
+        <div className="px-3 py-2.5 border-b border-slate-100">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Sessions court</h2>
+        </div>
+        <div className="p-3 md:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Trial cases" id="sTrial">
+              <NumInput id="sTrial" value={nums.sTrial} onChange={(v) => setNum("sTrial", v)} disabled={locked} error={validation.bad.has("sTrial")} testId="conviction-form-sTrial" />
+            </Field>
+            <Field label="Convicted cases" id="sConv">
+              <NumInput id="sConv" value={nums.sConv} onChange={(v) => setNum("sConv", v)} disabled={locked} error={validation.bad.has("sConv")} testId="conviction-form-sConv" />
+            </Field>
+          </div>
+          <RateCard
+            title="Sessions conviction %"
+            formula="Convicted cases ÷ Trial cases × 100"
+            pct={validation.sp}
+            barClass="bg-teal-700"
+          />
+          <div className="mt-2 space-y-1" data-testid="conviction-form-sMsg">
+            {validation.errors.sessions.map((m) => (
+              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5" data-testid="conviction-form-log-sub">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -577,7 +558,7 @@ export default function ConvictionFormPage() {
                 onClick={() => setYearMode("FY")}
                 data-testid="conviction-form-fy"
               >
-                Financial Year
+                Financial year
               </button>
               <button
                 type="button"
@@ -588,7 +569,7 @@ export default function ConvictionFormPage() {
                 onClick={() => setYearMode("CY")}
                 data-testid="conviction-form-cy"
               >
-                Calendar Year
+                Calendar year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -710,8 +691,41 @@ export default function ConvictionFormPage() {
       </section>
 
       <p className="text-[11px] text-slate-500">
-        Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
+        Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
+
+      <div
+        className="fixed left-0 right-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 sm:px-4 py-2.5"
+        data-testid="conviction-form-action-bar"
+      >
+        <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
+          <p className="text-[12px] text-slate-500 flex-1 min-w-[12rem]" data-testid="conviction-form-note">
+            {noteText}
+          </p>
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="conviction-form-clear">
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="conviction-form-edit"
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="conviction-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
+        </div>
+      </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="conviction-form-confirm">

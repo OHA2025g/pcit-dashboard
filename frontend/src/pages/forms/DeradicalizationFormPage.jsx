@@ -104,8 +104,9 @@ export default function DeradicalizationFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  // DISHA v2 defaults the month picker to the previous completed month.
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [mtg, setMtg] = useState("");
   const [off, setOff] = useState("");
@@ -213,7 +214,7 @@ export default function DeradicalizationFormPage() {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
-    return "Fill all fields marked *. Progress is auto-saved until you submit.";
+    return "Fill all fields marked * to submit.";
   }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
@@ -487,7 +488,7 @@ export default function DeradicalizationFormPage() {
 
   return (
     <div
-      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-4"
+      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-24"
       data-testid="derad-form-page"
     >
       <div className="bg-brand-chrome text-white rounded-sm px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
@@ -495,7 +496,10 @@ export default function DeradicalizationFormPage() {
         <div className="relative flex items-start gap-3">
           <Shield className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
+            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+              DISHA · Unit monthly data entry
+            </div>
+            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
               Deradicalization - ATS
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
@@ -507,10 +511,10 @@ export default function DeradicalizationFormPage() {
 
       {locked && (
         <div
-          className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60"
+          className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="derad-form-lock"
         >
-          <p className="text-sm text-amber-950">
+          <p className="text-sm text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
           <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="derad-form-lock-edit">
@@ -519,12 +523,13 @@ export default function DeradicalizationFormPage() {
         </div>
       )}
 
-      <div className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-body">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-scope">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -537,246 +542,220 @@ export default function DeradicalizationFormPage() {
               {progressPct}% complete
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="derad-form-note">
-            {noteText}
+        </div>
+        <div className="p-3 md:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Range" id="dr-range">
+              <Select value={range || undefined} onValueChange={onRangeChange}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-range">
+                  <SelectValue placeholder="Select range" />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {rangeOptions.map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Unit" id="dr-unit">
+              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-unit">
+                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {unitOptions.map((u) => (
+                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Month / Year" id="dr-date">
+              <Input
+                id="dr-date"
+                type="month"
+                max={currentYm()}
+                value={ymFromDate(entryDate) || month}
+                onChange={(e) => onDateChange(e.target.value)}
+                className="h-9 rounded-sm"
+                data-testid="derad-form-month"
+              />
+            </Field>
+          </div>
+          <p className="mt-3 text-[11px] text-slate-500">
+            {usingSample
+              ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
+              : "Enter data for the completed month."}
           </p>
         </div>
+      </section>
 
-        <div className="p-3 md:p-4 space-y-5">
-          <section data-testid="derad-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">1. Range, unit and month</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field label="Range" id="dr-range">
-                <Select value={range || undefined} onValueChange={onRangeChange}>
-                  <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-range">
-                    <SelectValue placeholder="Select range" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-sm max-h-72">
-                    {rangeOptions.map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Unit" id="dr-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-                  <SelectTrigger className="h-9 rounded-sm" data-testid="derad-form-unit">
-                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-sm max-h-72">
-                    {unitOptions.map((u) => (
-                      <SelectItem key={u} value={u}>{u}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Month / Year" id="dr-date" hint="Enter data for the completed month.">
-                <Input
-                  id="dr-date"
-                  type="month"
-                  max={currentYm()}
-                  value={ymFromDate(entryDate) || month}
-                  onChange={(e) => onDateChange(e.target.value)}
-                  className="h-9 rounded-sm"
-                  data-testid="derad-form-month"
-                />
-              </Field>
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-natgrid">
+        <div className="px-3 py-2.5 border-b border-slate-100">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">2. NATGRID</h2>
+        </div>
+        <div className="p-3 md:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <Field label="Total no. of authorised users" id="gTotal">
+              <NumInput
+                id="gTotal"
+                value={nums.gTotal}
+                onChange={(v) => setNum("gTotal", v)}
+                disabled={locked}
+                error={validation.bad.has("gTotal")}
+                testId="derad-gTotal"
+              />
+            </Field>
+            <Field label="Authorised users who used / accessed NATGRID this month" id="gUsed">
+              <NumInput
+                id="gUsed"
+                value={nums.gUsed}
+                onChange={(v) => setNum("gUsed", v)}
+                disabled={locked}
+                error={validation.bad.has("gUsed")}
+                testId="derad-gUsed"
+              />
+            </Field>
+            <Field label="Authorised users who did NOT access NATGRID this month" id="gNotUsed">
+              <NumInput
+                id="gNotUsed"
+                value={nums.gNotUsed}
+                onChange={(v) => setNum("gNotUsed", v)}
+                disabled={locked}
+                error={validation.bad.has("gNotUsed")}
+                testId="derad-gNotUsed"
+              />
+            </Field>
+            <Field label="Users who have not started using NATGRID facility till now" id="gNotStarted">
+              <NumInput
+                id="gNotStarted"
+                value={nums.gNotStarted}
+                onChange={(v) => setNum("gNotStarted", v)}
+                disabled={locked}
+                error={validation.bad.has("gNotStarted")}
+                testId="derad-gNotStarted"
+              />
+            </Field>
+          </div>
+          <div className="mt-2 space-y-1" data-testid="derad-gMsg">
+            {validation.errors.map((m) => (
+              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+            {validation.warnings.map((m) => (
+              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-meeting">
+        <div className="px-3 py-2.5 border-b border-slate-100">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Deradicalization meeting</h2>
+        </div>
+        <div className="p-3 md:p-4 space-y-4">
+          <div>
+            <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+              Monthly meeting conducted? <span className="text-rose-600">*</span>
             </div>
-            <p className="mt-3 text-[11px] text-slate-500">
-              {usingSample
-                ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
-                : "Enter data for the completed month."}
-            </p>
-          </section>
-
-          <section data-testid="derad-form-section-natgrid">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">2. NATGRID</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <Field label="Total no. of authorised users" id="gTotal">
-                <NumInput
-                  id="gTotal"
-                  value={nums.gTotal}
-                  onChange={(v) => setNum("gTotal", v)}
-                  disabled={locked}
-                  error={validation.bad.has("gTotal")}
-                  testId="derad-gTotal"
-                />
-              </Field>
-              <Field label="Authorised users who used / accessed NATGRID this month" id="gUsed">
-                <NumInput
-                  id="gUsed"
-                  value={nums.gUsed}
-                  onChange={(v) => setNum("gUsed", v)}
-                  disabled={locked}
-                  error={validation.bad.has("gUsed")}
-                  testId="derad-gUsed"
-                />
-              </Field>
-              <Field label="Authorised users who did NOT access NATGRID this month" id="gNotUsed">
-                <NumInput
-                  id="gNotUsed"
-                  value={nums.gNotUsed}
-                  onChange={(v) => setNum("gNotUsed", v)}
-                  disabled={locked}
-                  error={validation.bad.has("gNotUsed")}
-                  testId="derad-gNotUsed"
-                />
-              </Field>
-              <Field label="Users who have not started using NATGRID facility till now" id="gNotStarted">
-                <NumInput
-                  id="gNotStarted"
-                  value={nums.gNotStarted}
-                  onChange={(v) => setNum("gNotStarted", v)}
-                  disabled={locked}
-                  error={validation.bad.has("gNotStarted")}
-                  testId="derad-gNotStarted"
-                />
-              </Field>
-            </div>
-            <div className="mt-2 space-y-1" data-testid="derad-gMsg">
-              {validation.errors.map((m) => (
-                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-              {validation.warnings.map((m) => (
-                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-            </div>
-          </section>
-
-          <section data-testid="derad-form-section-meeting">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">3. Deradicalization meeting</h2>
-            <div className="space-y-4">
-              <div>
-                <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
-                  Monthly meeting conducted? <span className="text-rose-600">*</span>
-                </div>
-                <div className="flex flex-wrap gap-3 items-end">
-                  <YesNo name="Meeting conducted" value={mtg} onChange={onMtgChange} disabled={locked} testId="derad-mtg" />
-                  <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !meetingOn && "opacity-50")}>
-                    <Field label="Date of meeting" id="mDate">
-                      <Input
-                        id="mDate"
-                        type="date"
-                        min={dateBounds.min}
-                        max={dateBounds.max}
-                        value={mDate}
-                        disabled={locked || !meetingOn}
-                        onChange={(e) => setMDate(e.target.value)}
-                        className={cn("h-9 rounded-sm", validation.dateBad && "border-rose-500")}
-                        data-testid="derad-mDate"
-                      />
-                    </Field>
-                    <Field label="No. of attendees" id="mCount">
-                      <NumInput
-                        id="mCount"
-                        value={mCount}
-                        onChange={setMCount}
-                        disabled={locked || !meetingOn}
-                        error={validation.countBad}
-                        testId="derad-mCount"
-                        min={1}
-                      />
-                    </Field>
-                  </div>
-                </div>
-              </div>
-
-              <div className={cn(noMtg && "opacity-50")}>
-                <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
-                  Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
-                </div>
-                <div className="flex flex-wrap gap-3 items-end">
-                  <YesNo
-                    name="Senior officer attended"
-                    value={off}
-                    onChange={onOffChange}
-                    disabled={locked || noMtg}
-                    testId="derad-off"
+            <div className="flex flex-wrap gap-3 items-end">
+              <YesNo name="Meeting conducted" value={mtg} onChange={onMtgChange} disabled={locked} testId="derad-mtg" />
+              <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !meetingOn && "opacity-50")}>
+                <Field label="Date of meeting" id="mDate">
+                  <Input
+                    id="mDate"
+                    type="date"
+                    min={dateBounds.min}
+                    max={dateBounds.max}
+                    value={mDate}
+                    disabled={locked || !meetingOn}
+                    onChange={(e) => setMDate(e.target.value)}
+                    className={cn("h-9 rounded-sm", validation.dateBad && "border-rose-500")}
+                    data-testid="derad-mDate"
                   />
-                  <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !officerOn && "opacity-50")}>
-                    <Field label="Officer name" id="oName">
-                      <Input
-                        id="oName"
-                        type="text"
-                        autoComplete="off"
-                        placeholder="Full name"
-                        value={oName}
-                        disabled={locked || !officerOn}
-                        onChange={(e) => setOName(e.target.value)}
-                        className="h-9 rounded-sm"
-                        data-testid="derad-oName"
-                      />
-                    </Field>
-                    <Field label="Designation" id="oDesig">
-                      <Input
-                        id="oDesig"
-                        type="text"
-                        list="derad-desigs"
-                        autoComplete="off"
-                        placeholder="e.g. SP"
-                        value={oDesig}
-                        disabled={locked || !officerOn}
-                        onChange={(e) => setODesig(e.target.value)}
-                        className="h-9 rounded-sm"
-                        data-testid="derad-oDesig"
-                      />
-                      <datalist id="derad-desigs">
-                        {DESIGNATION_OPTIONS.map((d) => (
-                          <option key={d} value={d} />
-                        ))}
-                      </datalist>
-                    </Field>
-                  </div>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {noMtg
-                    ? "Not needed: no meeting was conducted this month."
-                    : "Did an IG, SP or DSP attend the meeting?"}
-                </p>
-              </div>
-
-              <div className="space-y-1" data-testid="derad-mMsg">
-                {validation.meetingErrors.map((m) => (
-                  <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-                ))}
-                {validation.meetingWarnings.map((m) => (
-                  <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-                ))}
+                </Field>
+                <Field label="No. of attendees" id="mCount">
+                  <NumInput
+                    id="mCount"
+                    value={mCount}
+                    onChange={setMCount}
+                    disabled={locked || !meetingOn}
+                    error={validation.countBad}
+                    testId="derad-mCount"
+                    min={1}
+                  />
+                </Field>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
 
-        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
-          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="derad-form-clear">
-            Clear
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-sm h-9"
-            disabled={!(existing && locked) || editingKey === recKey}
-            onClick={onEdit}
-            data-testid="derad-form-edit"
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-            disabled={locked}
-            onClick={onSubmitClick}
-            data-testid="derad-form-submit"
-          >
-            {existing ? "Resubmit" : "Submit"}
-          </Button>
+          <div className={cn(noMtg && "opacity-50")}>
+            <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+              Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
+            </div>
+            <div className="flex flex-wrap gap-3 items-end">
+              <YesNo
+                name="Senior officer attended"
+                value={off}
+                onChange={onOffChange}
+                disabled={locked || noMtg}
+                testId="derad-off"
+              />
+              <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-[240px]", !officerOn && "opacity-50")}>
+                <Field label="Officer name" id="oName">
+                  <Input
+                    id="oName"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="Full name"
+                    value={oName}
+                    disabled={locked || !officerOn}
+                    onChange={(e) => setOName(e.target.value)}
+                    className="h-9 rounded-sm"
+                    data-testid="derad-oName"
+                  />
+                </Field>
+                <Field label="Designation" id="oDesig">
+                  <Input
+                    id="oDesig"
+                    type="text"
+                    list="derad-desigs"
+                    autoComplete="off"
+                    placeholder="e.g. SP"
+                    value={oDesig}
+                    disabled={locked || !officerOn}
+                    onChange={(e) => setODesig(e.target.value)}
+                    className="h-9 rounded-sm"
+                    data-testid="derad-oDesig"
+                  />
+                  <datalist id="derad-desigs">
+                    {DESIGNATION_OPTIONS.map((d) => (
+                      <option key={d} value={d} />
+                    ))}
+                  </datalist>
+                </Field>
+              </div>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {noMtg
+                ? "Not needed: no meeting was conducted this month."
+                : "Did an IG, SP or DSP attend the meeting?"}
+            </p>
+          </div>
+
+          <div className="space-y-1" data-testid="derad-mMsg">
+            {validation.meetingErrors.map((m) => (
+              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+            {validation.meetingWarnings.map((m) => (
+              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -788,14 +767,14 @@ export default function DeradicalizationFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial Year
+                Financial year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar Year
+                Calendar year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -926,8 +905,41 @@ export default function DeradicalizationFormPage() {
       </section>
 
       <p className="text-[11px] text-slate-500">
-        Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
+        Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
+
+      <div
+        className="fixed left-0 right-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 sm:px-4 py-2.5"
+        data-testid="derad-form-action-bar"
+      >
+        <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
+          <p className="text-[12px] text-slate-500 flex-1 min-w-[12rem]" data-testid="derad-form-note">
+            {noteText}
+          </p>
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="derad-form-clear">
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="derad-form-edit"
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="derad-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
+        </div>
+      </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="derad-form-confirm">

@@ -10,12 +10,11 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, previousYm, maxEntryYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  SAMPLE_RANGES, previousYm, currentYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
   ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
   FORM_ID, NUM_FIELDS, EMPTY_NUMS, loadRecords, saveRecords, recordKey, validateAntiNarcotics, score,
-  formatMeetingDate, meetingDateBounds,
 } from "@/lib/antinarcoticsForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
@@ -51,8 +50,12 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
   />
 );
 
-const StatBox = ({ label, value }) => (
-  <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2">
+const StatBox = ({ label, value, highlight = false }) => (
+  <div className={cn(
+    "rounded-sm border px-3 py-2",
+    highlight ? "border-brand-navy/30 bg-sky-50" : "border-slate-200 bg-slate-50",
+  )}
+  >
     <div className="text-[11px] font-semibold text-slate-600">{label}</div>
     <div className="font-num text-lg font-bold text-brand-navy mt-0.5 leading-tight">{value ?? "—"}</div>
   </div>
@@ -70,7 +73,6 @@ function draftIsEmpty(d) {
     && !d?.unit
     && !d?.month
     && !d?.entryDate
-    && !d?.meetingDate
     && Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim())
   );
 }
@@ -86,9 +88,9 @@ export default function AntiNarcoticsFormPage() {
 
   const [range, setRange] = useState("");
   const [unit, setUnit] = useState("");
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
-  const [meetingDate, setMeetingDate] = useState("");
+  // DISHA form defaults the month picker to the previous completed month.
+  const [month, setMonth] = useState(() => previousYm());
+  const [entryDate, setEntryDate] = useState(() => previousYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
@@ -97,7 +99,7 @@ export default function AntiNarcoticsFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const maxMonth = maxEntryYm();
+  const maxMonth = currentYm();
 
   useEffect(() => {
     if (!userId) return;
@@ -148,11 +150,9 @@ export default function AntiNarcoticsFormPage() {
   const unitOptions = useMemo(() => (range ? (rangeMap[range] || []) : []), [range, rangeMap]);
 
   const validation = useMemo(
-    () => validateAntiNarcotics(nums, { range, unit, month, meetingDate }),
-    [nums, range, unit, month, meetingDate],
+    () => validateAntiNarcotics(nums, { range, unit, month }),
+    [nums, range, unit, month],
   );
-
-  const dateBounds = useMemo(() => meetingDateBounds(month), [month]);
 
   const recKey = recordKey(unit, month);
   const existing = recKey ? records[recKey] : null;
@@ -172,16 +172,15 @@ export default function AntiNarcoticsFormPage() {
       !!unit,
       !!month,
       ...NUM_FIELDS.map((k) => validation.values[k] != null),
-      !!validation.meetingDate && !validation.dateBad,
     ]),
-    [range, unit, month, validation.values, validation.meetingDate, validation.dateBad],
+    [range, unit, month, validation.values],
   );
 
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
     if (validation.ok) return "All set. Review and Submit.";
-    return "Fill all fields marked *. Progress is auto-saved until you submit.";
+    return "Fill all fields marked * to submit.";
   }, [locked, validation.hasErr, validation.ok]);
 
   const yearOptions = useMemo(() => {
@@ -199,12 +198,10 @@ export default function AntiNarcoticsFormPage() {
       const next = { ...EMPTY_NUMS };
       NUM_FIELDS.forEach((f) => { next[f] = String(r[f] ?? ""); });
       setNums(next);
-      setMeetingDate(String(r.meetingDate || "").trim());
       setLocked(true);
       setEditingKey(null);
     } else {
       setNums(EMPTY_NUMS);
-      setMeetingDate("");
       setLocked(false);
       setEditingKey(null);
     }
@@ -212,8 +209,8 @@ export default function AntiNarcoticsFormPage() {
   }, [records]);
 
   const draftSnapshot = useMemo(
-    () => ({ range, unit, month, entryDate, meetingDate, nums }),
-    [range, unit, month, entryDate, meetingDate, nums],
+    () => ({ range, unit, month, entryDate, nums }),
+    [range, unit, month, entryDate, nums],
   );
 
   const { clearUserDraft, draftTimes } = useFormDraft({
@@ -241,7 +238,6 @@ export default function AntiNarcoticsFormPage() {
       setUnit(u);
       setMonth(ym);
       setEntryDate(ymFromDate(d.entryDate) || d.month || "");
-      setMeetingDate(String(d.meetingDate || "").trim());
       setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
       setLocked(false);
       setEditingKey(null);
@@ -257,7 +253,6 @@ export default function AntiNarcoticsFormPage() {
     setUnit("");
     setMonth("");
     setEntryDate("");
-    setMeetingDate("");
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);
@@ -270,7 +265,7 @@ export default function AntiNarcoticsFormPage() {
 
   const onDateChange = (v) => {
     let ymVal = ymFromDate(v);
-    const max = maxEntryYm();
+    const max = currentYm();
     if (ymVal && ymVal > max) ymVal = max;
     setEntryDate(ymVal);
     setMonth(ymVal);
@@ -283,15 +278,8 @@ export default function AntiNarcoticsFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    clearUserDraft("", "");
-    setRange("");
-    setUnit("");
-    setMonth("");
-    setEntryDate("");
-    setMeetingDate("");
+    clearUserDraft(unit, month);
     setNums(EMPTY_NUMS);
-    setLocked(false);
-    setEditingKey(null);
     setConfirmOpen(false);
   };
 
@@ -309,7 +297,7 @@ export default function AntiNarcoticsFormPage() {
   };
 
   const onConfirmSubmit = () => {
-    const { values, pm, pu, pt, meetingDate: mDate } = validation;
+    const { values, pm, pu, pt } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
     const draft = loadDraft(FORM_ID, userId);
@@ -324,7 +312,6 @@ export default function AntiNarcoticsFormPage() {
         unit,
         month,
         date: entryDate,
-        meetingDate: mDate,
         ...values,
         pm,
         pu,
@@ -360,14 +347,14 @@ export default function AntiNarcoticsFormPage() {
   }, [unit, year, yearMode]);
 
   const logStats = useMemo(() => {
-    const cur = maxEntryYm();
+    const cur = currentYm();
     let due = 0;
     let done = 0;
     let meet = 0;
     let mom = 0;
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
-      const notDue = m > cur;
+      const notDue = m >= cur;
       if (!notDue) due += 1;
       if (r) {
         done += 1;
@@ -388,7 +375,7 @@ export default function AntiNarcoticsFormPage() {
 
   return (
     <div
-      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-4"
+      className="mt-4 w-[90%] mx-auto flex flex-col gap-4 pb-24"
       data-testid="antinarcotics-form-page"
     >
       <div className="bg-brand-chrome text-white rounded-sm px-3 py-3 md:px-4 md:py-3.5 relative overflow-hidden">
@@ -396,11 +383,14 @@ export default function AntiNarcoticsFormPage() {
         <div className="relative flex items-start gap-3">
           <Pill className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
+            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+              DISHA · Unit monthly data entry
+            </div>
+            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
               Anti-Narcotics
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
-              Fill once a month for your unit. Enter range, unit, month, and NCORD meeting figures on this page, then submit.
+              Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
         </div>
@@ -408,10 +398,10 @@ export default function AntiNarcoticsFormPage() {
 
       {locked && (
         <div
-          className="surface-panel rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-amber-200 bg-amber-50/60"
+          className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="antinarcotics-form-lock"
         >
-          <p className="text-sm text-amber-950">
+          <p className="text-sm text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
           <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="antinarcotics-form-lock-edit">
@@ -420,12 +410,13 @@ export default function AntiNarcoticsFormPage() {
         </div>
       )}
 
-      <div className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-body">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-scope">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, unit and month</h2>
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -438,150 +429,104 @@ export default function AntiNarcoticsFormPage() {
               {progressPct}% complete
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 sm:text-right" data-testid="antinarcotics-form-note">
-            {noteText}
+        </div>
+        <div className="p-3 md:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Field label="Range" id="an-range">
+              <Select value={range || undefined} onValueChange={onRangeChange}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-range">
+                  <SelectValue placeholder="Select range" />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {rangeOptions.map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Unit" id="an-unit">
+              <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+                <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-unit">
+                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                </SelectTrigger>
+                <SelectContent className="rounded-sm max-h-72">
+                  {unitOptions.map((u) => (
+                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Month / Year" id="an-date">
+              <Input
+                id="an-date"
+                type="month"
+                max={currentYm()}
+                value={ymFromDate(entryDate) || month}
+                onChange={(e) => onDateChange(e.target.value)}
+                className="h-9 rounded-sm"
+                data-testid="antinarcotics-form-month"
+              />
+            </Field>
+          </div>
+          <p className="mt-3 text-[11px] text-slate-500">
+            {usingSample
+              ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
+              : "Enter data for the completed month."}
           </p>
         </div>
+      </section>
 
-        <div className="p-3 md:p-4 space-y-5">
-          <section data-testid="antinarcotics-form-section-scope">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">Range, Unit and Month</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field label="Range" id="an-range">
-                <Select value={range || undefined} onValueChange={onRangeChange} disabled={locked}>
-                  <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-range">
-                    <SelectValue placeholder="Select range" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-sm max-h-72">
-                    {rangeOptions.map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Unit" id="an-unit">
-                <Select value={unit || undefined} onValueChange={onUnitChange} disabled={!range || locked}>
-                  <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-unit">
-                    <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-sm max-h-72">
-                    {unitOptions.map((u) => (
-                      <SelectItem key={u} value={u}>{u}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Month" id="an-date" hint="Until the 10th, only last month can be selected. From the 11th, the current month is open.">
-                <Input
-                  id="an-date"
-                  type="month"
-                  max={maxEntryYm()}
-                  value={ymFromDate(entryDate) || month}
-                  disabled={locked}
-                  onChange={(e) => onDateChange(e.target.value)}
-                  className="h-9 rounded-sm"
-                  data-testid="antinarcotics-form-month"
-                />
-              </Field>
-            </div>
-            {usingSample && (
-              <p className="mt-3 text-[11px] text-slate-500">
-                Range and unit lists are a sample until the official list is linked.
-              </p>
-            )}
-          </section>
-
-          <section data-testid="antinarcotics-form-section-ncord">
-            <h2 className="font-display text-sm font-semibold text-brand-navy mb-3">NCORD Meetings</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5 mb-3">National Narcotics Coordination</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <Field label="No. Of Meetings Conducted" id="nMeet">
-                <NumInput
-                  id="nMeet"
-                  value={nums.nMeet}
-                  onChange={(v) => setNum("nMeet", v)}
-                  disabled={locked}
-                  error={validation.bad.has("nMeet")}
-                  testId="antinarcotics-nMeet"
-                />
-              </Field>
-              <Field label="No. Of MOM Uploaded Within 3 Days (Timely)" id="nMom">
-                <NumInput
-                  id="nMom"
-                  value={nums.nMom}
-                  onChange={(v) => setNum("nMom", v)}
-                  disabled={locked}
-                  error={validation.bad.has("nMom")}
-                  testId="antinarcotics-nMom"
-                />
-              </Field>
-              <Field label="Date Of Meeting" id="meetingDate" hint="Select the meeting date (shown as DD/MM/YYYY).">
-                <Input
-                  id="meetingDate"
-                  type="date"
-                  min={dateBounds.min}
-                  max={dateBounds.max}
-                  value={meetingDate}
-                  disabled={locked || !month}
-                  onChange={(e) => setMeetingDate(e.target.value)}
-                  data-testid="antinarcotics-meetingDate"
-                  className={cn(
-                    "h-9 rounded-sm",
-                    validation.dateBad && "border-rose-500 focus-visible:ring-rose-500/40",
-                    (locked || !month) && "bg-slate-50 opacity-100",
-                  )}
-                />
-              </Field>
-            </div>
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <StatBox label="Meetings Points" value={validation.pm} />
-              <StatBox label="Timely MOM Points" value={validation.pu} />
-              <StatBox label="Total Score" value={validation.pt} />
-            </div>
-            <p className="mt-2 text-[11px] text-slate-500">
-              Total Score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
-            </p>
-            <div className="mt-2 space-y-1" data-testid="antinarcotics-form-ncord-msg">
-              {validation.errors.map((m) => (
-                <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-              {validation.warnings.map((m) => (
-                <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
-              ))}
-            </div>
-          </section>
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-ncord">
+        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-brand-navy">2. NCORD meetings</h2>
+          <span className="text-[11px] text-slate-500">National Narcotics Coordination</span>
         </div>
-
-        <div className="px-3 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/60">
-          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="antinarcotics-form-clear">
-            Clear
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-sm h-9"
-            disabled={!(existing && locked) || editingKey === recKey}
-            onClick={onEdit}
-            data-testid="antinarcotics-form-edit"
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
-            disabled={locked}
-            onClick={onSubmitClick}
-            data-testid="antinarcotics-form-submit"
-          >
-            {existing ? "Resubmit" : "Submit"}
-          </Button>
+        <div className="p-3 md:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="No. of meetings conducted" id="nMeet">
+              <NumInput
+                id="nMeet"
+                value={nums.nMeet}
+                onChange={(v) => setNum("nMeet", v)}
+                disabled={locked}
+                error={validation.bad.has("nMeet")}
+                testId="antinarcotics-nMeet"
+              />
+            </Field>
+            <Field label="No. of MOM uploaded within 3 days (timely)" id="nMom">
+              <NumInput
+                id="nMom"
+                value={nums.nMom}
+                onChange={(v) => setNum("nMom", v)}
+                disabled={locked}
+                error={validation.bad.has("nMom")}
+                testId="antinarcotics-nMom"
+              />
+            </Field>
+          </div>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <StatBox label="Meetings points" value={validation.pm} />
+            <StatBox label="Timely MOM points" value={validation.pu} />
+            <StatBox label="Total score" value={validation.pt} highlight />
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">
+            Total score = (Meetings conducted × 3) + (Timely MOM uploads × 2).
+          </p>
+          <div className="mt-2 space-y-1" data-testid="antinarcotics-form-ncord-msg">
+            {validation.errors.map((m) => (
+              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+            {validation.warnings.map((m) => (
+              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
+            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted months</h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
@@ -593,14 +538,14 @@ export default function AntiNarcoticsFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial Year
+                Financial year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar Year
+                Calendar year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -627,18 +572,17 @@ export default function AntiNarcoticsFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1140px]">
+            <table className="w-full text-xs min-w-[980px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-left font-semibold px-3 py-2">Date Of Meeting</th>
                   <th className="text-right font-semibold px-3 py-2">Meetings</th>
                   <th className="text-right font-semibold px-3 py-2">Timely MOM</th>
-                  <th className="text-right font-semibold px-3 py-2">Meetings Pts</th>
-                  <th className="text-right font-semibold px-3 py-2">MOM Pts</th>
-                  <th className="text-right font-semibold px-3 py-2">Total Score</th>
+                  <th className="text-right font-semibold px-3 py-2">Meetings pts</th>
+                  <th className="text-right font-semibold px-3 py-2">MOM pts</th>
+                  <th className="text-right font-semibold px-3 py-2">Total score</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -646,7 +590,7 @@ export default function AntiNarcoticsFormPage() {
                 {logMonths.map((m) => {
                   const rowKey = `${unit}|${m}`;
                   const r = records[rowKey];
-                  const notDue = m > maxMonth;
+                  const notDue = m >= maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
@@ -658,7 +602,6 @@ export default function AntiNarcoticsFormPage() {
                       <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
-                          <td className="px-3 py-2 font-num whitespace-nowrap">{formatMeetingDate(r.meetingDate)}</td>
                           <td className="px-3 py-2 text-right font-num">{r.nMeet}</td>
                           <td className="px-3 py-2 text-right font-num">{r.nMom}</td>
                           <td className="px-3 py-2 text-right font-num">{r.nMeet * 3}</td>
@@ -666,7 +609,7 @@ export default function AntiNarcoticsFormPage() {
                           <td className="px-3 py-2 text-right font-num">{score(r.nMeet, r.nMom)}</td>
                         </>
                       ) : (
-                        <td colSpan={6} className="px-3 py-2 text-center text-slate-400">—</td>
+                        <td colSpan={5} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -703,10 +646,9 @@ export default function AntiNarcoticsFormPage() {
               {logStats.done > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Year To Date</td>
+                    <td className="px-3 py-2">Total</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
-                    <td className="px-3 py-2 text-slate-400">—</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.meet}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.mom}</td>
                     <td className="px-3 py-2 text-right font-num">{logStats.meet * 3}</td>
@@ -722,8 +664,41 @@ export default function AntiNarcoticsFormPage() {
       </section>
 
       <p className="text-[11px] text-slate-500">
-        Submissions are kept in this browser for now. In DISHA they will be saved to the central database.
+        Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
+
+      <div
+        className="fixed left-0 right-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-3 sm:px-4 py-2.5"
+        data-testid="antinarcotics-form-action-bar"
+      >
+        <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
+          <p className="text-[12px] text-slate-500 flex-1 min-w-[12rem]" data-testid="antinarcotics-form-note">
+            {noteText}
+          </p>
+          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="antinarcotics-form-clear">
+            Clear
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-sm h-9"
+            disabled={!(existing && locked) || editingKey === recKey}
+            onClick={onEdit}
+            data-testid="antinarcotics-form-edit"
+          >
+            Edit
+          </Button>
+          <Button
+            type="button"
+            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            disabled={locked}
+            onClick={onSubmitClick}
+            data-testid="antinarcotics-form-submit"
+          >
+            {existing ? "Resubmit" : "Submit"}
+          </Button>
+        </div>
+      </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="antinarcotics-form-confirm">
@@ -735,12 +710,11 @@ export default function AntiNarcoticsFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {[
-              ["Date of meeting", formatMeetingDate(validation.meetingDate)],
               ["Meetings conducted", validation.values.nMeet],
-              ["Timely MOM uploads", validation.values.nMom],
-              ["Meetings Points", validation.pm],
-              ["Timely MOM Points", validation.pu],
-              ["Total Score", validation.pt],
+              ["Timely MOM uploads (within 3 days)", validation.values.nMom],
+              ["Meetings points (× 3)", validation.pm],
+              ["Timely MOM points (× 2)", validation.pu],
+              ["Total score", validation.pt],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>

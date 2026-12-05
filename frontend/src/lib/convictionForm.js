@@ -168,6 +168,7 @@ export function validateConviction(values, { range, unit, month }) {
     bad.add("sConv");
   }
 
+  // Match DISHA_Conviction_Form_v2.html: hide % when the related inputs are invalid.
   const jp = bad.has("jConv") || bad.has("jTrial") ? null : pct(c, t);
   const sp = bad.has("sConv") || bad.has("sTrial") ? null : pct(sc, st);
 
