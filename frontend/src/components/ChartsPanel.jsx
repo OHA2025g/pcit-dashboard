@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, Legend,
-  ReferenceLine, ScatterChart, Scatter, ZAxis, LineChart, Line, AreaChart, Area,
+  ReferenceLine, ScatterChart, Scatter, ZAxis, LineChart, Line, AreaChart, Area, ComposedChart,
 } from "recharts";
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
@@ -100,13 +100,13 @@ const CHARTS = {
           id: "rank",
           label: "Overall rank",
           title: "Conviction overall rank",
-          unit: "rank (1 = best)",
+          unit: "rank (1 = best) · score 0–100",
           keys: [["rank", "Overall rank"]],
+          areaKey: ["overall_score", "Overall score"],
           rank: true,
           sortAlpha: true,
-          forceGeometry: "bar",
+          forceGeometry: "barArea",
           barFromBottom: true,
-          tooltipExtras: [["overall_score", "Overall score"]],
         },
       ],
     },
@@ -465,6 +465,78 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
         </Bar>
       ))}
     </BarChart>
+  );
+}
+
+/** Dual-axis combo: bars on left axis + area on right axis (e.g. rank + overall score). */
+function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
+  const axis = categoryAxisProps(data.length);
+  const plotData = (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
+  const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
+  const [barKey, barName] = c.keys[0] || ["rank", "Overall rank"];
+  const [areaKey, areaName] = c.areaKey || ["overall_score", "Overall score"];
+  const areaColor = CHART.amber;
+  return (
+    <ComposedChart
+      data={plotData}
+      margin={{ top: 28, right: 16, left: 0, bottom: 4 }}
+      onClick={(e) => {
+        if (!e?.activeLabel || byRange) return;
+        onSelectUnit(e.activeLabel);
+      }}
+    >
+      <CartesianGrid strokeDasharray="2 4" stroke={CHART.grid} vertical={false} />
+      <XAxis
+        dataKey="unit"
+        interval={0}
+        angle={axis.angle}
+        textAnchor="end"
+        height={axis.height}
+        tick={{ fontSize: axis.fontSize, fill: CHART.tick }}
+        minTickGap={0}
+      />
+      <YAxis
+        yAxisId="left"
+        tick={{ fontSize: 10, fill: CHART.tick }}
+        reversed={yReversed}
+        width={42}
+      />
+      <YAxis
+        yAxisId="right"
+        orientation="right"
+        tick={{ fontSize: 10, fill: CHART.tick }}
+        width={44}
+        domain={[0, 100]}
+      />
+      <Tooltip content={<TipBox />} cursor={{ fill: CHART.cursor }} />
+      <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
+      <Bar
+        yAxisId="left"
+        dataKey={barKey}
+        name={barName}
+        fill={CHART.navy}
+        radius={[2, 2, 0, 0]}
+        className={byRange ? undefined : "cursor-pointer"}
+        isAnimationActive
+        animationDuration={CHART.animationDuration}
+      />
+      <Area
+        yAxisId="right"
+        type="monotone"
+        dataKey={areaKey}
+        name={areaName}
+        stroke={areaColor}
+        fill={areaColor}
+        fillOpacity={0.22}
+        strokeWidth={2}
+        baseValue={0}
+        dot={false}
+        activeDot={{ r: 4 }}
+        isAnimationActive
+        animationDuration={CHART.animationDuration}
+        connectNulls={false}
+      />
+    </ComposedChart>
   );
 }
 
@@ -861,6 +933,8 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
     chart = <LinePlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else if (activeGeometry === "area") {
     chart = <AreaPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
+  } else if (activeGeometry === "barArea") {
+    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else if (activeGeometry === "dots") {
     chart = <DotPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else {
