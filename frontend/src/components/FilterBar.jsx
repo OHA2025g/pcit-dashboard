@@ -227,7 +227,8 @@ export default function FilterBar({
     return undefined;
   }, [singleUnitSelected, selectedUnits, unitCategories, f.category, set]);
 
-  // Conviction: Case type → Range → Unit → Period view → Base → Latest → Rank → Reset.
+  // Conviction: Court Type → Range → Unit → Period view → Base → Latest → Rank → Reset.
+  const typeFilterLabel = meta.domain === "conviction" ? "Court Type" : "Case type";
   const grid = snapshot
     ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.2fr_1.1fr_1.2fr_auto]"
     : hasPeriodGrain && !simple
@@ -288,7 +289,7 @@ export default function FilterBar({
       data-testid={testId}
     >
       <div className={`grid ${grid} gap-3 items-end`}>
-        {!simple && <Field label="Case type" value={f.type} onChange={upd("type")} options={meta.types} testId="filter-type" />}
+        {!simple && <Field label={typeFilterLabel} value={f.type} onChange={upd("type")} options={meta.types} testId="filter-type" />}
         {rangeField}
         {unitField}
         {hasPeriodGrain && (

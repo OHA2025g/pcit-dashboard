@@ -66,7 +66,7 @@ export default function DomainDashboard({ domain }) {
 
   const context = useMemo(() => f && ({
     Domain: meta?.labels.label,
-    "Case type": f.type,
+    ...(domain === "conviction" ? { "Court Type": f.type } : { "Case type": f.type }),
     Unit: filterLabel(f.unit),
     "Base period": f.base,
     "Latest period": f.latest,

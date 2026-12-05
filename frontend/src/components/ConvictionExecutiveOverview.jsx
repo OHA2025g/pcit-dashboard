@@ -275,7 +275,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
           />
         )}
         <FilterField
-          label="Case type"
+          label="Court Type"
           value={type}
           onChange={setType}
           options={courtOptions}
