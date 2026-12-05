@@ -278,8 +278,14 @@ export default function AntiNarcoticsFormPage() {
 
   const onClear = () => {
     if (locked) return;
-    clearUserDraft(unit, month);
+    clearUserDraft("", "");
+    setRange("");
+    setUnit("");
+    setMonth("");
+    setEntryDate("");
     setNums(EMPTY_NUMS);
+    setLocked(false);
+    setEditingKey(null);
     setConfirmOpen(false);
   };
 
