@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { clampLatestToBase, periodsAtOrBefore } from "@/lib/periodFilters";
+import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
 
 const Field = ({ label, value, onChange, options, testId, allLabel, disabledOptions = [], disabled = false }) => (
   <div className="min-w-0">
@@ -156,8 +156,9 @@ export default function FilterBar({
       const period = next?.default_latest || nextPeriods[nextPeriods.length - 1] || p.latest || p.base;
       return { ...p, period_grain: nextGrain, base: period, latest: period };
     }
-    const nextBase = next?.default_base || nextPeriods[Math.max(0, nextPeriods.length - 2)] || p.base;
-    const nextLatest = next?.default_latest || nextPeriods[nextPeriods.length - 1] || p.latest;
+    const win = defaultPeriodWindow(nextPeriods, nextGrain);
+    const nextBase = next?.default_base || win.base || p.base;
+    const nextLatest = next?.default_latest || win.latest || p.latest;
     return { ...p, period_grain: nextGrain, base: nextBase, latest: nextLatest };
   });
 
@@ -169,10 +170,11 @@ export default function FilterBar({
     let nextBase = p.base;
     let nextLatest = p.latest;
     if (p.base === p.latest) {
+      const win = defaultPeriodWindow(periods, grainId);
       nextBase = grainMeta?.default_base || meta.default_base
-        || periods[Math.max(0, periods.length - 2)] || p.base;
+        || win.base || p.base;
       nextLatest = grainMeta?.default_latest || meta.default_latest
-        || periods[periods.length - 1] || p.latest;
+        || win.latest || p.latest;
     }
     return {
       ...p,

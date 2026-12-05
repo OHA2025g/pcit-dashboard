@@ -12,7 +12,7 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { clampLatestToBase, periodsAtOrBefore } from "@/lib/periodFilters";
+import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
 
 const EXEC = {
   primary: "#0F3D5E",
@@ -152,8 +152,9 @@ export default function HspExecutiveOverview({ d: initial }) {
     const next = payload?.period_grains?.[nextGrain];
     setGrain(nextGrain);
     if (next?.periods?.length) {
-      setBase(next.default_base || next.periods[Math.max(0, next.periods.length - 2)]);
-      setLatest(next.default_latest || next.periods[next.periods.length - 1]);
+      const win = defaultPeriodWindow(next.periods || [], nextGrain);
+      setBase(next.default_base || win.base);
+      setLatest(next.default_latest || win.latest);
     }
   };
 

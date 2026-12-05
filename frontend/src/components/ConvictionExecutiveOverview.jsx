@@ -14,7 +14,13 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { aggregateTrendByQuarter, clampLatestToBase, periodsAtOrBefore, shadeBounds } from "@/lib/periodFilters";
+import {
+  aggregateTrendByQuarter,
+  clampLatestToBase,
+  defaultPeriodWindow,
+  periodsAtOrBefore,
+  shadeBounds,
+} from "@/lib/periodFilters";
 
 /** Settled professional palette — navy / slate / teal, clear but restrained. */
 const EXEC = {
@@ -105,7 +111,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     setError(null);
     const grains = grainMetaRef.current || initial?.period_grains;
     const monthlyPeriods = grains?.monthly?.periods || [];
-    const monthlyBase = monthlyPeriods[Math.max(0, monthlyPeriods.length - 2)] || base;
+    const monthlyBase = defaultPeriodWindow(monthlyPeriods, "monthly").base || base;
     const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || latest;
     Promise.all([
       api("get", "/conviction/executive", { params: { type, base, latest, grain } }),
@@ -139,7 +145,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             setLoading(false);
             return;
           }
-          const monthlyBase = monthlyPeriods[Math.max(0, monthlyPeriods.length - 2)];
+          const monthlyBase = defaultPeriodWindow(monthlyPeriods, "monthly").base;
           const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1];
           if (!monthlyBase || !monthlyLatest) {
             setMonthlyTrendRows([]);
@@ -185,8 +191,9 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     const next = (payload?.period_grains || initial?.period_grains)?.[nextGrain];
     setGrain(nextGrain);
     if (next?.periods?.length) {
-      setBase(next.default_base || next.periods[Math.max(0, next.periods.length - 2)]);
-      setLatest(next.default_latest || next.periods[next.periods.length - 1]);
+      const win = defaultPeriodWindow(next.periods || [], nextGrain);
+      setBase(next.default_base || win.base);
+      setLatest(next.default_latest || win.latest);
     }
   };
 

@@ -16,7 +16,7 @@ import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -105,7 +105,7 @@ export default function ConvictionDetailedOverview() {
     };
     // Trend charts always use monthly series; top period-grain only drives Base/Latest bands + KPIs.
     const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
-    const monthlyBase = monthlyPeriods[Math.max(0, monthlyPeriods.length - 2)] || f.base;
+    const monthlyBase = defaultPeriodWindow(monthlyPeriods, "monthly").base || f.base;
     const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || f.latest;
     const trendParams = {
       ...filterParams,

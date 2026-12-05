@@ -1,3 +1,29 @@
+/** Portal-wide default: Base is ~6 months before Latest. */
+export const DEFAULT_BASE_LAG_MONTHS = 6;
+
+/** Steps back from Latest ≈ 6 calendar months for a period grain. */
+export function defaultBaseSteps(grain) {
+  const g = grain || "monthly";
+  if (g === "monthly" || g === "ytd") return DEFAULT_BASE_LAG_MONTHS;
+  if (g === "quarterly") return Math.max(1, Math.floor(DEFAULT_BASE_LAG_MONTHS / 3));
+  if (g === "half_yearly" || g === "yearly") return 1;
+  return DEFAULT_BASE_LAG_MONTHS;
+}
+
+/**
+ * Default Base → Latest window (~6 months on monthly series).
+ * Falls back to earliest available period when history is shorter.
+ */
+export function defaultPeriodWindow(periods, grain) {
+  const list = periods || [];
+  if (!list.length) return { base: null, latest: null };
+  if (list.length === 1) return { base: list[0], latest: list[0] };
+  const latest = list[list.length - 1];
+  const steps = defaultBaseSteps(grain);
+  const baseIdx = Math.max(0, list.length - 1 - steps);
+  return { base: list[baseIdx], latest };
+}
+
 /** First period strictly after `base` in chronological order (array order). */
 export function firstPeriodAfter(periods, base) {
   const list = periods || [];

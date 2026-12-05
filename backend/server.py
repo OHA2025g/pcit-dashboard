@@ -368,10 +368,15 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
 
 
 def default_periods(ds):
+    """Portal default Base→Latest (~6 months when periods are monthly)."""
     periods = ds["periods"]
-    if len(periods) == 1:
-        return periods[0], periods[0]
-    return periods[-2], periods[-1]
+    return default_grain_window(periods)
+
+
+def _default_window_or(periods, fallback_base=None, fallback_latest=None, grain=None):
+    """Prefer a ~6-month default window from `periods`, else provided fallbacks."""
+    db, dl = default_grain_window(periods or [], grain)
+    return (db or fallback_base), (dl or fallback_latest)
 
 
 def conviction_is_monthly(periods) -> bool:
@@ -442,11 +447,12 @@ def clamp_timeliness_window(data: dict, type_: str, periods: list, base: str, la
         return base, latest
     b, l = base, latest
     if l not in usable:
-        l = usable[-1]
+        db, dl = default_grain_window(usable)
+        l = dl or usable[-1]
         if b == l or b not in usable:
-            b = usable[-2] if len(usable) >= 2 else usable[-1]
+            b = db or usable[0]
         elif b in periods and l in periods and periods.index(b) >= periods.index(l):
-            b = usable[-2] if len(usable) >= 2 else usable[-1]
+            b = db or usable[0]
     return b, l
 
 
@@ -675,8 +681,11 @@ async def conviction_executive_view(
     if conviction_is_monthly(ds.get("periods") or []):
         data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
         grain_block = conviction_grain_meta(ds["periods"])
-    b = base or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
-    l = latest or (periods_view[-1] if periods_view else default_latest)
+    b, l = _default_window_or(periods_view, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if b not in periods_view or l not in periods_view:
         raise HTTPException(status_code=400, detail="Unknown period")
     _, _, rows, _, rng = await compute("conviction", type_, b, l, member, grain=grain_norm)
@@ -717,11 +726,13 @@ async def conviction_detailed_view(
     if conviction_is_monthly(ds.get("periods") or []):
         data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
         grain_block = conviction_grain_meta(ds["periods"])
-    b = base or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
-    l = latest or (periods_view[-1] if periods_view else default_latest)
+    b, l = _default_window_or(periods_view, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if b not in periods_view or l not in periods_view:
-        b = periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base)
-        l = periods_view[-1] if periods_view else default_latest
+        b, l = _default_window_or(periods_view, default_base, default_latest, grain_norm)
     if b not in periods_view or l not in periods_view:
         raise HTTPException(status_code=400, detail="Unknown period")
     policy = await get_policy()
@@ -772,8 +783,13 @@ async def timeliness_executive_view(
         data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
         grain_block = apply_timeliness_grain_defaults(conviction_grain_meta(ds["periods"]), data_view, type_)
     db, dl = default_timeliness_window(data_view, type_, periods_view)
-    b = base or db or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
-    l = latest or dl or (periods_view[-1] if periods_view else default_latest)
+    b, l = db or None, dl or None
+    if not b or not l:
+        b, l = _default_window_or(periods_view, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if not base or not latest:
         b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
     if b not in periods_view or l not in periods_view:
@@ -817,8 +833,13 @@ async def timeliness_detailed_view(
         data_view, periods_view, grain_norm = aggregate_conviction_data(data, grain)
         grain_block = apply_timeliness_grain_defaults(conviction_grain_meta(ds["periods"]), data_view, type_)
     db, dl = default_timeliness_window(data_view, type_, periods_view)
-    b = base or db or (periods_view[-2] if len(periods_view) >= 2 else (periods_view[0] if periods_view else default_base))
-    l = latest or dl or (periods_view[-1] if periods_view else default_latest)
+    b, l = db or None, dl or None
+    if not b or not l:
+        b, l = _default_window_or(periods_view, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if not base or not latest:
         b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
     if b not in periods_view or l not in periods_view:
@@ -868,8 +889,11 @@ async def emergency112_executive_view(
     data = await load_facts(ds)
     entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
     facts112, periods112 = aggregate_112_facts(entry["facts"], grain_norm)
-    b = base or (periods112[-2] if len(periods112) >= 2 else (periods112[0] if periods112 else default_base))
-    l = latest or (periods112[-1] if periods112 else default_latest)
+    b, l = _default_window_or(periods112, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if b not in periods112 or l not in periods112:
         raise HTTPException(status_code=400, detail="Unknown period")
     _, _, rows, _, rng = await compute("emergency112", type_, b, l, member, grain=grain_norm)
@@ -943,12 +967,14 @@ async def hsp_executive_view(
     source = hsp_source_kind(ds.get("periods") or [])
     facts_hsp, periods_hsp, grain_norm, _src = resolve_hsp_facts(entry["facts"], ds.get("periods") or [], grain)
     data_view = {type_: {"facts": facts_hsp, "units": entry["units"]}}
-    b = base or (periods_hsp[-2] if len(periods_hsp) >= 2 else (periods_hsp[0] if periods_hsp else default_base))
-    l = latest or (periods_hsp[-1] if periods_hsp else default_latest)
+    b, l = _default_window_or(periods_hsp, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if b not in periods_hsp or l not in periods_hsp:
         # Client still holding an old grain window — fall back to defaults for this grain
-        b = periods_hsp[-2] if len(periods_hsp) >= 2 else (periods_hsp[0] if periods_hsp else default_base)
-        l = periods_hsp[-1] if periods_hsp else default_latest
+        b, l = _default_window_or(periods_hsp, default_base, default_latest, grain_norm)
     if b not in periods_hsp or l not in periods_hsp:
         raise HTTPException(status_code=400, detail="Unknown period")
     _, _, rows, _, rng = await compute("hsp", type_, b, l, member, grain=grain_norm)
@@ -986,11 +1012,13 @@ async def hsp_detailed_view(
     source = hsp_source_kind(ds.get("periods") or [])
     facts_hsp, periods_hsp, grain_norm, _src = resolve_hsp_facts(entry["facts"], ds.get("periods") or [], grain)
     data_view = {type_: {"facts": facts_hsp, "units": entry["units"]}}
-    b = base or (periods_hsp[-2] if len(periods_hsp) >= 2 else (periods_hsp[0] if periods_hsp else default_base))
-    l = latest or (periods_hsp[-1] if periods_hsp else default_latest)
+    b, l = _default_window_or(periods_hsp, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if b not in periods_hsp or l not in periods_hsp:
-        b = periods_hsp[-2] if len(periods_hsp) >= 2 else (periods_hsp[0] if periods_hsp else default_base)
-        l = periods_hsp[-1] if periods_hsp else default_latest
+        b, l = _default_window_or(periods_hsp, default_base, default_latest, grain_norm)
     if b not in periods_hsp or l not in periods_hsp:
         raise HTTPException(status_code=400, detail="Unknown period")
     unit_names = sorted({u for u, _ in entry.get("units") or []})
@@ -1017,15 +1045,16 @@ async def hsp_detailed_view(
     return out
 
 
-def _overview_pick_periods(periods, base, latest):
+def _overview_pick_periods(periods, base, latest, grain=None):
     """Resolve base/latest against a period list; allow base == latest for selected-period mode."""
     periods = list(periods or [])
     if not periods:
         return None, None
     if base and latest and base == latest and base in periods:
         return base, latest
-    b = base if base in periods else (periods[-2] if len(periods) >= 2 else periods[0])
-    l = latest if latest in periods else periods[-1]
+    db, dl = default_grain_window(periods, grain)
+    b = base if base in periods else (db or periods[0])
+    l = latest if latest in periods else (dl or periods[-1])
     bi, li = periods.index(b), periods.index(l)
     if li < bi:
         if bi + 1 < len(periods):
@@ -1083,7 +1112,7 @@ async def overview(
         try:
             if grain_for_domain:
                 periods_view = await _overview_domain_periods(domain, ds, type_, grain_for_domain)
-                b0, l0 = default_grain_window(periods_view)
+                b0, l0 = default_grain_window(periods_view, grain_for_domain)
                 # 60-90 workbook can include a trailing month with registered cases but no
                 # within-time filings yet — Overview KPIs must use the last populated month.
                 if domain == "timeliness":
@@ -1092,10 +1121,10 @@ async def overview(
                         data_pre, grain_for_domain,
                     )
                     b0, l0 = default_timeliness_window(data_view_pre, type_, periods_view)
-                    b, l = _overview_pick_periods(periods_view, base or b0, latest or l0)
+                    b, l = _overview_pick_periods(periods_view, base or b0, latest or l0, grain_for_domain)
                     b, l = clamp_timeliness_window(data_view_pre, type_, periods_view, b, l)
                 else:
-                    b, l = _overview_pick_periods(periods_view, base or b0, latest or l0)
+                    b, l = _overview_pick_periods(periods_view, base or b0, latest or l0, grain_for_domain)
                 _, _, rows, cohort, rng = await compute(
                     domain, type_, b, l, member, grain=grain_for_domain,
                 )
@@ -1142,7 +1171,7 @@ async def overview(
                         g_block = (payload.get("period_grains") or {}).get(grain_for_domain) or {}
                         preferred = grain_for_domain
                     periods_f = g_block.get("periods") or periods_view
-                    db, dl = default_grain_window(periods_f)
+                    db, dl = default_grain_window(periods_f, preferred)
                     filter_meta = {
                         "period_grain_options": payload["period_grain_options"],
                         "period_grains": payload["period_grains"],
@@ -1206,7 +1235,7 @@ async def overview(
             if filter_meta is None:
                 g_block = (payload["period_grains"] or {}).get(grain_for_domain) or {}
                 periods_f = g_block.get("periods") or periods_view
-                db, dl = default_grain_window(periods_f)
+                db, dl = default_grain_window(periods_f, grain_for_domain)
                 filter_meta = {
                     "period_grain_options": payload["period_grain_options"],
                     "period_grains": payload["period_grains"],
@@ -1234,7 +1263,7 @@ async def overview(
             if filter_meta is None:
                 g_block = (payload["period_grains"] or {}).get(grain_norm) or {}
                 periods_f = g_block.get("periods") or periods_hsp
-                db, dl = default_grain_window(periods_f)
+                db, dl = default_grain_window(periods_f, grain_norm)
                 filter_meta = {
                     "period_grain_options": payload["period_grain_options"],
                     "period_grains": payload["period_grains"],
@@ -1254,7 +1283,7 @@ async def overview(
                 continue
             db, dl = out[key].get("base"), out[key].get("latest")
             if not db or not dl:
-                db, dl = default_grain_window(periods_f)
+                db, dl = default_grain_window(periods_f, "half_yearly")
             filter_meta = {
                 "period_grain_options": [{"id": "half_yearly", "label": GRAIN_LABELS["half_yearly"]}],
                 "period_grains": {

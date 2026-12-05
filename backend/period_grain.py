@@ -133,12 +133,57 @@ def list_grain_periods(monthly_periods: list, grain: str) -> list:
     return sorted(labels.keys(), key=lambda L: labels[L])
 
 
-def default_grain_window(periods: list):
+# Portal-wide default: Base is ~6 months before Latest.
+DEFAULT_BASE_LAG_MONTHS = 6
+
+
+def _default_base_steps(grain: str | None) -> int:
+    """How many periods back from Latest ≈ 6 calendar months for this grain."""
+    g = normalize_grain(grain) if grain else "monthly"
+    if g == "monthly" or g == "ytd":
+        return DEFAULT_BASE_LAG_MONTHS
+    if g == "quarterly":
+        return max(1, DEFAULT_BASE_LAG_MONTHS // 3)  # 2 quarters
+    if g in ("half_yearly", "yearly"):
+        return 1  # one prior half / year (closest to a 6-month shift)
+    return DEFAULT_BASE_LAG_MONTHS
+
+
+def infer_period_grain(periods: list) -> str:
+    """Best-effort grain from period label shapes (for default window sizing)."""
+    sample = [str(p or "") for p in (periods or [])[:8] if p]
+    if not sample:
+        return "monthly"
+    if any(parse_month_period(p) for p in sample):
+        # YTD labels still parse as months in some paths; prefer monthly when ambiguous.
+        if any("YTD" in p.upper() for p in sample):
+            return "ytd"
+        return "monthly"
+    if any(parse_quarter_period(p) for p in sample):
+        return "quarterly"
+    if any(("Jan-Jun" in p or "Jul-Dec" in p) for p in sample):
+        return "half_yearly"
+    if all(str(p).isdigit() and len(str(p)) == 4 for p in sample):
+        return "yearly"
+    return "monthly"
+
+
+def default_grain_window(periods: list, grain: str | None = None):
+    """
+    Default Base → Latest window for filters across the portal.
+
+    Latest is the last available period; Base is ~6 months earlier (or the earliest
+    period when history is shorter). Non-monthly grains use an equivalent step count.
+    """
     if not periods:
         return None, None
     if len(periods) == 1:
         return periods[0], periods[0]
-    return periods[-2], periods[-1]
+    g = normalize_grain(grain) if grain else infer_period_grain(periods)
+    steps = _default_base_steps(g)
+    latest = periods[-1]
+    base_idx = max(0, len(periods) - 1 - steps)
+    return periods[base_idx], latest
 
 
 def _weighted_avg(pairs):
@@ -248,7 +293,7 @@ def grain_meta_payload(monthly_periods: list) -> dict:
     out = {}
     for g in GRAINS:
         periods = list_grain_periods(monthly_periods, g)
-        b, l = default_grain_window(periods)
+        b, l = default_grain_window(periods, g)
         out[g] = {
             "label": GRAIN_LABELS[g],
             "periods": periods,
@@ -290,7 +335,7 @@ def grain_meta_payload_hsp(periods: list) -> dict:
     out = {}
     for g in hsp_allowed_grains(source):
         plist = list_quarter_grain_periods(periods, g) if source == "quarterly" else list(periods or [])
-        b, l = default_grain_window(plist)
+        b, l = default_grain_window(plist, g)
         out[g] = {
             "label": GRAIN_LABELS[g],
             "periods": plist,
