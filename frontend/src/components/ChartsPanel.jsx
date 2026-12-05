@@ -413,23 +413,15 @@ function chartBodyHeight(count, geometry) {
   return 220 + axis;
 }
 
-/** Series + category color legend for the dual-axis rank/score combo (sits under the plot). */
-function ComboCategoryLegend({ barName, areaName, areaColor }) {
+/** Category color legend for the dual-axis rank/score combo (sits under the plot). */
+function ComboCategoryLegend({ barName }) {
   return (
     <div
       className="mt-3 pt-3 border-t border-slate-100 flex flex-col items-center gap-2 w-full"
       data-testid="chart-combo-legend"
     >
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-700">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
         <span className="inline-flex items-center gap-1.5">
-          <span
-            className="h-2.5 w-2.5 rounded-sm shrink-0"
-            style={{ background: areaColor || CHART.amber }}
-            aria-hidden
-          />
-          {areaName || "Overall score"}
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-slate-500">
           <span className="h-2.5 w-2.5 rounded-sm shrink-0 bg-slate-400" aria-hidden />
           {barName || "Overall rank"} (by category)
         </span>
@@ -1034,8 +1026,6 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
           {activeGeometry === "barArea" ? (
             <ComboCategoryLegend
               barName={activeDef.keys?.[0]?.[1] || "Overall rank"}
-              areaName={activeDef.areaKey?.[1] || "Overall score"}
-              areaColor={CHART.amber}
             />
           ) : null}
         </div>
