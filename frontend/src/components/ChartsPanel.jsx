@@ -94,22 +94,16 @@ const CHARTS = {
     },
     {
       id: "score_rank",
-      label: "Score / rank",
-      tabs: [
-        { id: "score", label: "Overall score", title: "Conviction overall score", unit: "0–100", keys: [["overall_score", "Overall score"]], sortAlpha: true, forceGeometry: "line" },
-        {
-          id: "rank",
-          label: "Overall rank",
-          title: "Conviction overall rank",
-          unit: "rank (1 = best) · score 0–100",
-          keys: [["rank", "Overall rank"]],
-          areaKey: ["overall_score", "Overall score"],
-          rank: true,
-          sortAlpha: true,
-          forceGeometry: "barArea",
-          barFromBottom: true,
-        },
-      ],
+      label: "Overall rank",
+      title: "Conviction overall rank",
+      unit: "rank (1 = best) · score 0–100",
+      keys: [["rank", "Overall rank"]],
+      areaKey: ["overall_score", "Overall score"],
+      rank: true,
+      sortAlpha: true,
+      forceGeometry: "barArea",
+      barFromBottom: true,
+      wide: true,
     },
   ],
   timeliness: [
@@ -412,34 +406,31 @@ function chartBodyHeight(count, geometry) {
   return 220 + axis;
 }
 
-/** Category color legend for the dual-axis rank/score combo (sits under the plot). */
-function ComboCategoryLegend({ barName }) {
+/** Category + overall-score area legend for the dual-axis rank/score combo (under the plot). */
+function ComboCategoryLegend({ areaName, areaColor }) {
   return (
     <div
-      className="mt-3 pt-3 border-t border-slate-100 flex flex-col items-center gap-2 w-full"
+      className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5 w-full text-[10px] text-slate-600"
       data-testid="chart-combo-legend"
     >
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm shrink-0 bg-slate-400" aria-hidden />
-          {barName || "Overall rank"} (by category)
+      {MAP_LEGEND.map((item) => (
+        <span key={item.label} className="inline-flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
+            style={{ background: item.color }}
+            aria-hidden
+          />
+          {item.label}
         </span>
-      </div>
-      <div
-        className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[10px] text-slate-600"
-        data-testid="chart-category-legend"
-      >
-        {MAP_LEGEND.map((item) => (
-          <span key={item.label} className="inline-flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
-              style={{ background: item.color }}
-              aria-hidden
-            />
-            {item.label}
-          </span>
-        ))}
-      </div>
+      ))}
+      <span className="inline-flex items-center gap-1.5" data-testid="chart-score-legend">
+        <span
+          className="h-2.5 w-2.5 rounded-sm shrink-0"
+          style={{ background: areaColor || CHART.amber }}
+          aria-hidden
+        />
+        {areaName || "Overall score"} (area map)
+      </span>
     </div>
   );
 }
@@ -1024,7 +1015,8 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
           </div>
           {activeGeometry === "barArea" ? (
             <ComboCategoryLegend
-              barName={activeDef.keys?.[0]?.[1] || "Overall rank"}
+              areaName={activeDef.areaKey?.[1] || "Overall score"}
+              areaColor={CHART.amber}
             />
           ) : null}
         </div>
@@ -1037,7 +1029,7 @@ function renderChartGrid(chartDefs, props) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {chartDefs.map((chartDef) => (
-        <div key={chartDef.id} className={chartDef.tabs ? "xl:col-span-2" : undefined}>
+        <div key={chartDef.id} className={chartDef.tabs || chartDef.wide ? "xl:col-span-2" : undefined}>
           <ChartCard chartDef={chartDef} {...props} />
         </div>
       ))}
