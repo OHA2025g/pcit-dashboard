@@ -152,6 +152,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
   const signalWorstRank = !singleSelectionEntity && scoredIncluded.length
     ? Math.max(...scoredIncluded.map((r) => r.rank))
     : null;
+  const selectionRankMoves = included
+    .map((r) => r.rank_movement)
+    .filter((m) => m != null);
+  const selMovedUp = selectionRankMoves.filter((m) => m > 0).length;
+  const selMovedDown = selectionRankMoves.filter((m) => m < 0).length;
+  const movedUp = showSelection ? selMovedUp : s.moved_up;
+  const movedDown = showSelection ? selMovedDown : s.moved_down;
+  const rankMoveScope = showSelection
+    ? (singleUnit ? selectedUnits[0] : (singleRangeName || `${fmtInt(included.length)} selected units`))
+    : scope;
 
   if (domain === "antf") {
     return (
@@ -257,8 +267,8 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             {showSignals && (
               <motion.div key="signals-row" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
                 <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" data-testid="kpi-extra-row">
-                  <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {s.moved_up}</span> <span className="text-rose-700 ml-2">▼ {s.moved_down}</span></span>}
-                    sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}` : "No earlier window"} />
+                  <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {movedUp}</span> <span className="text-rose-700 ml-2">▼ {movedDown}</span></span>}
+                    sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}${showSelection ? ` · ${rankMoveScope}` : ""}` : "No earlier window"} />
                   <Kpi testId="kpi-most-consistent" label="Most consistent unit" value={<span className="text-lg">{mc ? mc.unit : "—"}</span>} sub={mc ? `±${fmt(mc.volatility)} pp` : ""} />
                 </motion.div>
               </motion.div>
@@ -315,8 +325,8 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" data-testid="kpi-extra-row">
                   <Kpi testId="kpi-closed" label="Events closed ≤100m (latest)" value={fmtInt(s.latest_num)} sub={`of ${fmtInt(s.latest_responded || s.latest_den)} responded`} />
                   <Kpi testId="kpi-pct-imp" label="% ≤100m improvement" value={<Delta value={s.improvement} />} sub="statewide pp" />
-                  <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {s.moved_up}</span> <span className="text-rose-700 ml-2">▼ {s.moved_down}</span></span>}
-                    sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}` : "No earlier window"} />
+                  <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {movedUp}</span> <span className="text-rose-700 ml-2">▼ {movedDown}</span></span>}
+                    sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}${showSelection ? ` · ${rankMoveScope}` : ""}` : "No earlier window"} />
                   <Kpi testId="kpi-most-consistent" label="Most consistent district" value={<span className="text-lg">{mc ? mc.unit : "—"}</span>} sub={mc ? `±${fmt(mc.volatility)} pp` : ""} />
                 </motion.div>
               </motion.div>
@@ -501,9 +511,17 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                       formula={{ description: "Share charge-sheeted beyond prescribed time.", expression: "(Beyond-time ÷ Registered) × 100", example: `(${fmtInt(s.latest_beyond)} ÷ ${fmtInt(s.latest_den)}) × 100 = ${fmt(s.latest_beyond_rate)}%` }} />
                   </>
                 ) : null}
-                <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {s.moved_up}</span> <span className="text-rose-700 ml-2">▼ {s.moved_down}</span></span>}
-                  sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}` : "No earlier window to compare"}
-                  formula={{ description: "Units that improved or declined in overall rank vs the previous window.", expression: "▲ count (prev − current > 0)\n▼ count (prev − current < 0)", example: data.prev_window ? `▲ ${s.moved_up} · ▼ ${s.moved_down}` : "No earlier window." }} />
+                <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {movedUp}</span> <span className="text-rose-700 ml-2">▼ {movedDown}</span></span>}
+                  sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}${showSelection ? ` · ${rankMoveScope}` : ""}` : "No earlier window to compare"}
+                  formula={{
+                    description: showSelection
+                      ? "Units in the current Unit/Range selection that improved or declined in overall rank vs the previous window."
+                      : "Units that improved or declined in overall rank vs the previous window.",
+                    expression: "▲ count (prev − current > 0)\n▼ count (prev − current < 0)",
+                    example: data.prev_window
+                      ? `▲ ${movedUp} · ▼ ${movedDown}${showSelection ? ` · ${rankMoveScope}` : ""}`
+                      : "No earlier window.",
+                  }} />
                 <Kpi testId="kpi-most-consistent" label="Most consistent unit" value={<span className="text-lg">{mc ? mc.unit : "—"}</span>} sub={mc ? `±${fmt(mc.volatility)} pp across all periods` : ""}
                   formula={{ description: "Unit with the lowest rate volatility across periods.", expression: "argmin(pstdev(rates))", example: mc ? `${mc.unit}: ±${fmt(mc.volatility)} pp` : "No unit with enough history." }} />
               </motion.div>
