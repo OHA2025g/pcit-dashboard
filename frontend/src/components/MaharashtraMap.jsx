@@ -95,6 +95,32 @@ function preferUnitName(current, candidate) {
   return candidate.length > current.length ? candidate : current;
 }
 
+/** Conviction unit spelling keyed by unitMatchKey — shared Overview map labels. */
+function convictionNameByKey(convictionRows) {
+  const byKey = {};
+  (convictionRows || []).forEach((r) => {
+    if (!r?.unit) return;
+    const key = unitMatchKey(r.unit);
+    if (key) byKey[key] = r.unit;
+  });
+  return byKey;
+}
+
+/**
+ * Relabel domain rows to Conviction unit names when a match exists
+ * (60-90 / 112 / HSP workbooks use different spellings for the same unit).
+ */
+function withConvictionUnitNames(rows, convictionRows) {
+  const names = convictionNameByKey(convictionRows);
+  if (!Object.keys(names).length) return rows || [];
+  return (rows || []).map((r) => {
+    if (!r?.unit) return r;
+    const canon = names[unitMatchKey(r.unit)];
+    if (!canon || canon === r.unit) return r;
+    return { ...r, unit: canon, unit_source: r.unit };
+  });
+}
+
 /** Per-unit equal average of the four domain scores (same definition as Overview DISHA gauge). */
 function buildDishaRows(domainRows) {
   const byUnit = {};
@@ -592,7 +618,9 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
 
   const rows = useMemo(() => {
     if (domain === "disha") return buildDishaRows(domainRows);
-    return domainRows[domain] || [];
+    if (domain === "conviction") return domainRows.conviction || [];
+    // 60-90 / 112 / HSP: same unit labels as Conviction & Overall DISHA.
+    return withConvictionUnitNames(domainRows[domain], domainRows.conviction);
   }, [domain, domainRows]);
 
   const districtNames = useMemo(
