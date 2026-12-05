@@ -83,10 +83,21 @@ const initialFilters = (m) => ({
   comparison: "base_vs_latest",
 });
 
-export default function ConvictionDetailedOverview() {
+export default function ConvictionDetailedOverview({
+  meta: sharedMeta = null,
+  f: sharedF = null,
+  setF: sharedSetF = null,
+  unitCategories: sharedUnitCategories = null,
+  hideFilters = false,
+  onReset = null,
+} = {}) {
   const api = useApi();
-  const [meta, setMeta] = useState(null);
-  const [f, setF] = useState(null);
+  const controlled = Boolean(sharedMeta && sharedF && sharedSetF);
+  const [localMeta, setLocalMeta] = useState(null);
+  const [localF, setLocalF] = useState(null);
+  const meta = controlled ? sharedMeta : localMeta;
+  const f = controlled ? sharedF : localF;
+  const setF = controlled ? sharedSetF : setLocalF;
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
   const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
@@ -96,16 +107,18 @@ export default function ConvictionDetailedOverview() {
   const [trendGran, setTrendGran] = useState("monthly");
 
   useEffect(() => {
+    if (controlled) return undefined;
     api("get", "/meta", { params: { domain: "conviction" } })
       .then((m) => {
-        setMeta(m);
-        setF(initialFilters(m));
+        setLocalMeta(m);
+        setLocalF(initialFilters(m));
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api]);
+    return undefined;
+  }, [api, controlled]);
 
   const load = useCallback(() => {
-    if (!f) return;
+    if (!f || !meta) return;
     setLoading(true);
     setError(null);
     const grain = f.period_grain || meta?.default_period_grain || "monthly";
@@ -145,17 +158,18 @@ export default function ConvictionDetailedOverview() {
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api, f, meta?.default_period_grain, meta?.period_grains, meta?.periods]);
+  }, [api, f, meta]);
 
   useEffect(() => { load(); }, [load]);
 
-  const unitCategories = useMemo(() => {
+  const localUnitCategories = useMemo(() => {
     const map = {};
     for (const r of dashRows) {
       if (r?.unit && r.category) map[r.unit] = r.category;
     }
     return map;
   }, [dashRows]);
+  const unitCategories = sharedUnitCategories || localUnitCategories;
 
   if (error) return <div className="text-rose-700 text-sm" data-testid="conviction-detailed-error">{error}</div>;
   if (!meta || !f) {
@@ -238,15 +252,17 @@ export default function ConvictionDetailedOverview() {
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
-      <FilterBar
-        meta={meta}
-        f={f}
-        set={setF}
-        onReset={() => setF(initialFilters(meta))}
-        embedded
-        unitCategories={unitCategories}
-        testId="conviction-detailed-filters"
-      />
+      {!hideFilters && (
+        <FilterBar
+          meta={meta}
+          f={f}
+          set={setF}
+          onReset={onReset || (() => setF(initialFilters(meta)))}
+          embedded
+          unitCategories={unitCategories}
+          testId="conviction-detailed-filters"
+        />
+      )}
 
       <div className="relative">
         {(loading || !d) && (
