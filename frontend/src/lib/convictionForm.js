@@ -1,11 +1,11 @@
-/** Shared helpers for DISHA Conviction monthly entry form. */
+/** Shared helpers for DISHA Conviction monthly entry form (v2). */
 
 import { loadUserRecords, saveUserRecords } from "@/lib/formDraft";
 
-export const STORAGE_KEY = "pcit-conviction-form-v1";
+export const STORAGE_KEY = "pcit-conviction-form-v2";
 export const FORM_ID = "conviction";
 
-/** JMFC counts exclude these IPC / BNS sections (DISHA Conviction Form v2). */
+/** JMFC unfined counts exclude these IPC / BNS sections (DISHA Conviction Form v2). */
 export const JMFC_EXCLUSIONS = [
   "Sec. 223 BNS (Sec. 188 IPC)",
   "Sec. 271 BNS (Sec. 269 IPC)",
@@ -13,9 +13,14 @@ export const JMFC_EXCLUSIONS = [
   "Sec. 285 BNS (Sec. 283 IPC)",
 ];
 
-export const NUM_FIELDS = ["jTrial", "jConv", "sTrial", "sConv"];
+/** Numeric entry fields — matches DISHA_Conviction_Form_v2.html. */
+export const NUM_FIELDS = ["jTot", "jTotConv", "jUf", "jUfConv", "sTrial", "sConv"];
 
-/** Sample range → units from DISHA Conviction Form.html (fallback if /meta unavailable). */
+export const JMFC_TOTAL_FIELDS = ["jTot", "jTotConv"];
+export const JMFC_UNFINED_FIELDS = ["jUf", "jUfConv"];
+export const SESSIONS_FIELDS = ["sTrial", "sConv"];
+
+/** Sample range → units from DISHA Conviction Form v2 (fallback if /meta unavailable). */
 export const SAMPLE_RANGES = {
   Commissionerates: [
     "Mumbai", "Thane City", "Navi Mumbai", "Mira-Bhayandar Vasai-Virar",
@@ -137,15 +142,17 @@ export function recordKey(unit, month) {
 
 /**
  * Validate conviction entry values (same rules as DISHA_Conviction_Form_v2.html).
- * JMFC % = convicted ÷ trial × 100, excluding the sections in JMFC_EXCLUSIONS.
- * Sessions % = convicted ÷ trial × 100.
- * @returns {{ values, jp, sp, ok, filled, hasErr, errors, warnings, bad }}
+ * JMFC % = jUfConv ÷ jUf × 100 (excluding listed sections).
+ * Fined = Total − Unfined.
+ * Sessions % = sConv ÷ sTrial × 100.
+ * @returns {{ values, jp, sp, jFin, jFinConv, ok, filled, hasErr, errors, warnings, bad }}
  */
 export function validateConviction(values, { range, unit, month }) {
   const v = {};
   NUM_FIELDS.forEach((k) => { v[k] = parseNum(values[k]); });
 
   const je = [];
+  const jw = [];
   const se = [];
   const bad = new Set();
 
@@ -153,24 +160,47 @@ export function validateConviction(values, { range, unit, month }) {
     const x = v[k];
     if (x != null && (Number.isNaN(x) || x < 0 || !Number.isInteger(x))) bad.add(k);
   });
-  const whole = "Enter whole numbers (0 or more) only.";
-  if (["jTrial", "jConv"].some((k) => bad.has(k))) je.push(whole);
-  if (["sTrial", "sConv"].some((k) => bad.has(k))) se.push(whole);
+  if (bad.size) je.push("Enter whole numbers (0 or more) only.");
 
-  const { jTrial: t, jConv: c, sTrial: st, sConv: sc } = v;
+  const { jTot: T, jTotConv: TC, jUf: t, jUfConv: c, sTrial: st, sConv: sc } = v;
 
-  if (c != null && t != null && c > t) {
-    je.push("Convicted cases cannot be more than Trial cases.");
-    bad.add("jConv");
+  if (!bad.size) {
+    if (TC != null && T != null && TC > T) {
+      je.push("Total: convicted cases cannot be more than cases with judgement delivered.");
+      bad.add("jTotConv");
+    }
+    if (c != null && t != null && c > t) {
+      je.push("Convicted cases (excluding above sections) cannot be more than cases with judgement delivered (excluding above sections).");
+      bad.add("jUfConv");
+    }
+    if (t != null && T != null && t > T) {
+      je.push("Cases excluding above sections cannot be more than Total cases.");
+      bad.add("jUf");
+    }
+    if (c != null && TC != null && c > TC) {
+      je.push("Convicted cases excluding above sections cannot be more than Total convicted cases.");
+      bad.add("jUfConv");
+    }
   }
+
+  const ok4 = [T, TC, t, c].every((x) => x != null)
+    && !["jTot", "jTotConv", "jUf", "jUfConv"].some((k) => bad.has(k));
+  const jFin = ok4 ? T - t : null;
+  const jFinConv = ok4 ? TC - c : null;
+  if (ok4 && jFinConv > jFin) {
+    jw.push(
+      `Fined convicted (${jFinConv}) is more than Fined trial cases (${jFin}). Please re-check the Total and excluding-sections figures.`,
+    );
+  }
+
   if (sc != null && st != null && sc > st) {
     se.push("Convicted cases cannot be more than Trial cases.");
     bad.add("sConv");
   }
 
-  // Match DISHA_Conviction_Form_v2.html: hide % when the related inputs are invalid.
-  const jp = bad.has("jConv") || bad.has("jTrial") ? null : pct(c, t);
-  const sp = bad.has("sConv") || bad.has("sTrial") ? null : pct(sc, st);
+  // Match HTML: hide JMFC % when unfined inputs are invalid; Sessions % when sConv invalid.
+  const jp = bad.has("jUf") || bad.has("jUfConv") ? null : pct(c, t);
+  const sp = bad.has("sConv") ? null : pct(sc, st);
 
   const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;
   const hasErr = je.length + se.length > 0;
@@ -180,11 +210,13 @@ export function validateConviction(values, { range, unit, month }) {
     values: v,
     jp,
     sp,
+    jFin,
+    jFinConv,
     ok,
     filled,
     hasErr,
     errors: { jmfc: je, sessions: se },
-    warnings: { jmfc: [] },
+    warnings: { jmfc: jw },
     bad,
   };
 }
