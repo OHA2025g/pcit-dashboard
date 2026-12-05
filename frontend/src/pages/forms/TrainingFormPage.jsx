@@ -589,6 +589,11 @@ export default function TrainingFormPage() {
               barClass="bg-slate-500"
               explain={CUMULATIVE_TARGET_EXPLAIN}
               explainTestId="training-cum-target-info"
+              sub={
+                validation.monthIdx == null
+                  ? "Select Month / Year"
+                  : `FY month ${validation.monthIdx}/12 · grows ~8.33% each month`
+              }
             />
             <RateCard
               title="Overall target"
@@ -597,10 +602,11 @@ export default function TrainingFormPage() {
               explain={OVERALL_TARGET_EXPLAIN}
               explainTestId="training-overall-target-info"
               value={validation.overallTgt != null ? "100%" : "—"}
+              sub={validation.overallTgt != null ? "Fixed year-end goal (not monthly progress)" : "Select Month / Year"}
             />
           </div>
           <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-            % trained = Men trained this month ÷ Total No. of Men × 100. Year to date = all trained so far this year ÷ Total No. of Men. Target grows 8.33% each month of the year.
+            % trained = Men trained this month ÷ Total No. of Men × 100. Year to date = all trained so far this year ÷ Total No. of Men. Cumulative monthly target grows ~8.33% each month of the year. Overall target stays 100% (year-end goal).
           </p>
           <div className="mt-2 space-y-1" data-testid="training-form-tMsg">
             {validation.trainingErrors.map((m) => (

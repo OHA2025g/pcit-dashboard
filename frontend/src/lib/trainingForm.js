@@ -137,36 +137,51 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
   const tp = ok1 ? pct(T, M) : null;
   const fp = ok2 ? pct(D, F) : null;
 
-  let c = { tc: null, fc: null, trainedYtd: null, firingYtd: null, tgt: null, monthIdx: null };
-  if (unit && month) {
-    c = cum(records, unit, month, {
-      tMen: M,
-      tTrained: T != null && !bad.has("tTrained") ? T : 0,
-      fTotal: F,
-      fDone: D != null && !bad.has("fDone") ? D : 0,
-    });
-    if (!ok1 || M == null) c.tc = null;
-    if (!ok2 || F == null) c.fc = null;
-    // Show YTD headcount once this month has a trained value, or earlier months already contribute.
-    if (T == null && c.trainedYtd === 0) c.trainedYtd = null;
+  // Progressive monthly target only needs the selected month (≈ 8.33% × FY month index).
+  // Overall target is the fixed year-end goal of 100% — not a live progress %.
+  const hasMonth = !!month;
+  const monthIdx = hasMonth ? yearIdx(month) : null;
+  const tgt = monthIdx == null ? null : (monthIdx / 12) * 100;
+  const overallTgt = hasMonth ? 100 : null;
+
+  const cur = {
+    tMen: M,
+    tTrained: T != null && !bad.has("tTrained") ? T : 0,
+    fTotal: F,
+    fDone: D != null && !bad.has("fDone") ? D : 0,
+  };
+
+  // YTD uses prior submitted months for the unit when available; otherwise this month alone.
+  let trainedYtd = null;
+  let firingYtd = null;
+  let tc = null;
+  let fc = null;
+  if (month) {
+    const c = unit
+      ? cum(records, unit, month, cur)
+      : {
+        trainedYtd: cur.tTrained,
+        firingYtd: cur.fDone,
+        tc: pct(T, M),
+        fc: pct(D, F),
+      };
+    trainedYtd = T == null && c.trainedYtd === 0 ? null : c.trainedYtd;
+    firingYtd = D == null && c.firingYtd === 0 ? null : c.firingYtd;
+    tc = ok1 && M != null ? c.tc : null;
+    fc = ok2 && F != null ? c.fc : null;
   }
 
-  // Schedule targets only once a month is chosen. Progressive target moves with the
-  // selected month; overall stays the year-end 100% goal (not input-driven).
-  const hasMonth = !!month;
-  const tgt = hasMonth ? c.tgt : null;
-  const overallTgt = hasMonth ? 100 : null;
-  /** Expected trained headcount by this month, when total staff is known. */
+  /** Expected trained headcount by this month, when total men is known. */
   const tgtCount = hasMonth && M != null && !bad.has("tMen") && Number.isInteger(M)
-    ? Math.round((M * (c.monthIdx || 0)) / 12)
+    ? Math.round((M * (monthIdx || 0)) / 12)
     : null;
   const overallCount = hasMonth && M != null && !bad.has("tMen") && Number.isInteger(M) ? M : null;
 
-  if (c.tc > 100) {
-    tw.push(`Year-to-date trained is ${fmtPct(c.tc)}, more than Total No. of Men. Please re-check this and earlier months.`);
+  if (tc > 100) {
+    tw.push(`Year-to-date trained is ${fmtPct(tc)}, more than Total No. of Men. Please re-check this and earlier months.`);
   }
-  if (c.fc > 100) {
-    fw.push(`Year-to-date firing is ${fmtPct(c.fc)}, more than Total No. of Officers and Men. Please re-check this and earlier months.`);
+  if (fc > 100) {
+    fw.push(`Year-to-date firing is ${fmtPct(fc)}, more than Total No. of Officers and Men. Please re-check this and earlier months.`);
   }
 
   const filled = NUM_FIELDS.every((k) => v[k] != null) && !!range && !!unit && !!month;
@@ -176,15 +191,15 @@ export function validateTraining(values, { range, unit, month, records = {} }) {
     values: v,
     tp,
     fp,
-    tc: c.tc,
-    fc: c.fc,
-    trainedYtd: c.trainedYtd,
-    firingYtd: c.firingYtd,
+    tc,
+    fc,
+    trainedYtd,
+    firingYtd,
     tgt,
     overallTgt,
     tgtCount,
     overallCount,
-    monthIdx: c.monthIdx,
+    monthIdx,
     trainingErrors: te,
     trainingWarnings: tw,
     firingErrors: fe,
