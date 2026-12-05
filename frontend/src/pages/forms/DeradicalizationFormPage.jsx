@@ -87,6 +87,12 @@ const YesNo = ({ name, value, onChange, disabled, testId }) => (
   </div>
 );
 
+function fieldProgress(flags) {
+  if (!flags.length) return 0;
+  const done = flags.filter(Boolean).length;
+  return Math.round((100 * done) / flags.length);
+}
+
 function draftIsEmpty(d) {
   const numsEmpty = Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim());
   const extrasEmpty = !d?.mtg && !d?.off && !d?.mDate && !d?.mCount && !d?.oName && !d?.oDesig;
@@ -194,6 +200,21 @@ export default function DeradicalizationFormPage() {
     if (existing && !locked) return "Editing submitted month";
     return "Draft";
   }, [existing, locked]);
+
+  const progressPct = useMemo(
+    () => fieldProgress([
+      !!range,
+      !!unit,
+      !!month,
+      ...NUM_FIELDS.map((k) => validation.values[k] != null),
+      !!mtg,
+      // Dependent fields count only after the parent Yes/No is answered.
+      mtg === "No" || (mtg === "Yes" && !!mDate && String(mCount).trim() !== ""),
+      mtg === "No" || !!off,
+      mtg === "No" || off === "No" || (off === "Yes" && !!String(oName).trim() && !!String(oDesig).trim()),
+    ]),
+    [range, unit, month, validation.values, mtg, off, mDate, mCount, oName, oDesig],
+  );
 
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
@@ -515,17 +536,22 @@ export default function DeradicalizationFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
-          <span
-            className={cn(
-              "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
-              existing && locked
-                ? "bg-emerald-50 text-emerald-800 border-emerald-100"
-                : "bg-slate-50 text-slate-600 border-slate-200",
-            )}
-            data-testid="derad-form-status"
-          >
-            {statusLabel}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
+                existing && locked
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                  : "bg-slate-50 text-slate-600 border-slate-200",
+              )}
+              data-testid="derad-form-status"
+            >
+              {statusLabel}
+            </span>
+            <span className="text-[11px] text-slate-500" data-testid="derad-form-progress">
+              {progressPct}% complete
+            </span>
+          </div>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
