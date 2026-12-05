@@ -194,6 +194,116 @@ const UNIT_DISTRICT = {
   "Thane (R)": "Thane",
 };
 
+/** Prefer City → Rural → Railway ordering when fanning markers in a district. */
+function unitMarkerSortKey(name) {
+  const k = unitMatchKey(name);
+  if (k.endsWith(" city")) return `0:${k}`;
+  if (k.endsWith(" rural")) return `1:${k}`;
+  if (k.endsWith(" rly")) return `2:${k}`;
+  return `3:${k}`;
+}
+
+function unitRole(name) {
+  const k = unitMatchKey(name);
+  if (k.endsWith(" city")) return "city";
+  if (k.endsWith(" rural")) return "rural";
+  if (k.endsWith(" rly")) return "rly";
+  return null;
+}
+
+function angleDelta(a, b) {
+  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+}
+
+/**
+ * Spread multiple units around a district centroid so dots stay distinct.
+ * City → west, Rural → east, Railway → north when those roles are present.
+ */
+function multiUnitOffsets(ordered) {
+  const n = ordered.length;
+  if (n <= 1) return [{ dLon: 0, dLat: 0, angle: -Math.PI / 2 }];
+
+  // Degrees of lon/lat — wide enough to read separate dots on the Overview map.
+  const baseR = n === 2 ? 0.58 : n === 3 ? 0.68 : 0.58 + Math.min(0.42, (n - 3) * 0.1);
+  const roleAngles = {
+    city: Math.PI, // west
+    rural: 0, // east
+    rly: -Math.PI / 2, // north
+  };
+
+  const angles = new Array(n).fill(null);
+  const claimedRoles = new Set();
+  ordered.forEach((r, i) => {
+    const role = unitRole(r.unit);
+    if (role && !claimedRoles.has(role)) {
+      angles[i] = roleAngles[role];
+      claimedRoles.add(role);
+    }
+  });
+
+  const even = Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2 - Math.PI / 2);
+  let ei = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (angles[i] != null) continue;
+    let picked = even[i];
+    for (let attempt = 0; attempt < n * 2; attempt += 1) {
+      const cand = even[ei % n] + Math.floor(ei / n) * 0.2;
+      ei += 1;
+      const clash = angles.some((a) => a != null && angleDelta(a, cand) < 0.55);
+      if (!clash) {
+        picked = cand;
+        break;
+      }
+    }
+    angles[i] = picked;
+  }
+
+  return angles.map((angle) => ({
+    dLon: Math.cos(angle) * baseR,
+    dLat: Math.sin(angle) * baseR * 0.92,
+    angle,
+  }));
+}
+
+/** Push clustered markers apart in screen space until each pair clears minDist. */
+function separateClusterDots(points, minDist = 18) {
+  const byDist = {};
+  points.forEach((p, idx) => {
+    (byDist[p.district] || (byDist[p.district] = [])).push(idx);
+  });
+  Object.values(byDist).forEach((idxs) => {
+    if (idxs.length < 2) return;
+    for (let pass = 0; pass < 10; pass += 1) {
+      let moved = false;
+      for (let i = 0; i < idxs.length; i += 1) {
+        for (let j = i + 1; j < idxs.length; j += 1) {
+          const a = points[idxs[i]];
+          const b = points[idxs[j]];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.01;
+          if (dist >= minDist) continue;
+          const push = (minDist - dist) / 2;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          a.x -= ux * push;
+          a.y -= uy * push;
+          b.x += ux * push;
+          b.y += uy * push;
+          // Keep label leaders attached to the moved dots.
+          a.lx -= ux * push;
+          a.ly -= uy * push;
+          b.lx += ux * push;
+          b.ly += uy * push;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+  });
+  return points;
+}
+
 const ALIASES = {
   ahmednagar: ["ahilyanagar"],
   aurangabad: ["chh sambhaji n", "chhatrapati sambhajinagar", "chatrapati sambhajinagar", "c s nagar"],
@@ -678,20 +788,23 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
     Object.entries(byDist).forEach(([dist, list]) => {
       const [lon, lat] = centroids[dist];
       const n = list.length;
-      const ordered = [...list].sort((a, b) => a.unit.localeCompare(b.unit));
+      const ordered = [...list].sort((a, b) => (
+        unitMarkerSortKey(a.unit).localeCompare(unitMarkerSortKey(b.unit))
+      ));
+      const offsets = multiUnitOffsets(ordered);
       ordered.forEach((r, i) => {
-        const angle = n === 1 ? -Math.PI / 2 : (i / n) * Math.PI * 2 - Math.PI / 2;
-        const radius = n === 1 ? 0 : 0.28 + Math.min(0.22, (n - 2) * 0.06);
-        const lon2 = lon + Math.cos(angle) * radius;
-        const lat2 = lat + Math.sin(angle) * radius * 0.85;
+        const off = offsets[i] || { dLon: 0, dLat: 0, angle: -Math.PI / 2 };
+        const lon2 = lon + off.dLon;
+        const lat2 = lat + off.dLat;
         const [x, y] = project([lon2, lat2]);
-        const lx = x + (n === 1 ? 8 : Math.cos(angle) * 14 + 8);
-        const ly = y + (n === 1 ? 3 : Math.sin(angle) * 12);
+        const lx = x + (n === 1 ? 8 : Math.cos(off.angle) * 20 + 6);
+        const ly = y + (n === 1 ? 3 : Math.sin(off.angle) * 16);
         raw.push({
           ...r,
           district: dist,
           districtScore: districtScores[dist],
           districtCategory: districtCats[dist],
+          clusterSize: n,
           x,
           y,
           lx,
@@ -700,6 +813,8 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
       });
     });
 
+    // Enforce a minimum pixel gap between dots that share a district.
+    separateClusterDots(raw, Math.max(16, Math.round(size.w * 0.024)));
     const points = resolveLabelOverlaps(raw, size.w, size.h);
     return {
       points,
@@ -826,6 +941,8 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
                 })}
                 {markers.points.map((m) => {
                   const active = selected?.unit === m.unit;
+                  const clustered = (m.clusterSize || 1) > 1;
+                  const dotR = active ? 4.2 : (clustered ? 3.6 : (size.w < 520 ? 2.8 : 2.4));
                   return (
                     <g
                       key={m.unit}
@@ -839,17 +956,26 @@ export default function MaharashtraMap({ overview, domain: domainProp }) {
                           y1={m.y}
                           x2={m.lx - 2}
                           y2={m.ly - 2}
-                          stroke={active ? "#0F3D5E" : "rgba(15,23,42,0.35)"}
-                          strokeWidth={active ? 1.2 : 0.6}
+                          stroke={active ? "#0F3D5E" : "rgba(15,23,42,0.4)"}
+                          strokeWidth={active ? 1.4 : 0.8}
                         />
                       )}
+                      {/* Halo so dots stay visible on dark district fills / borders */}
                       <circle
                         cx={m.x}
                         cy={m.y}
-                        r={active ? 3.2 : (size.w < 520 ? 2.8 : 2.2)}
+                        r={dotR + 1.8}
                         fill="#FFFFFF"
-                        stroke={active ? "#0F3D5E" : "#334155"}
-                        strokeWidth={1.2}
+                        opacity={0.95}
+                        pointerEvents="none"
+                      />
+                      <circle
+                        cx={m.x}
+                        cy={m.y}
+                        r={dotR}
+                        fill="#FFFFFF"
+                        stroke={active ? "#0F3D5E" : "#0F172A"}
+                        strokeWidth={clustered || active ? 1.6 : 1.25}
                       />
                       {size.w >= 520 && (
                         <text
