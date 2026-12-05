@@ -54,6 +54,59 @@ function hasUnitOrRangeSelection(f) {
   return selectedFilterValues(f?.unit).length > 0 || selectedFilterValues(f?.range).length > 0;
 }
 
+/** Rank of `unit` among peers in the same range (by statewide rank). */
+function rankWithinRange(rows, row) {
+  if (!row?.range || row.rank == null) return null;
+  const peers = rows
+    .filter((r) => r.range === row.range && r.rank != null)
+    .sort((a, b) => a.rank - b.rank);
+  const idx = peers.findIndex((r) => r.unit === row.unit);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+/** Places gained/lost in conviction-rate rank (base → latest). Positive = improved. */
+function rateRankMovement(rows, unit) {
+  const byLatest = rows
+    .filter((r) => r.latest_rate != null)
+    .slice()
+    .sort((a, b) => b.latest_rate - a.latest_rate || String(a.unit).localeCompare(String(b.unit)));
+  const byBase = rows
+    .filter((r) => r.base_rate != null)
+    .slice()
+    .sort((a, b) => b.base_rate - a.base_rate || String(a.unit).localeCompare(String(b.unit)));
+  const latestIdx = byLatest.findIndex((r) => r.unit === unit);
+  const baseIdx = byBase.findIndex((r) => r.unit === unit);
+  if (latestIdx < 0 || baseIdx < 0) return null;
+  return (baseIdx + 1) - (latestIdx + 1);
+}
+
+/** Statewide range ranks from unit overall scores (mean of scored units in each range). */
+function rangeRankTable(rows) {
+  const buckets = {};
+  for (const r of rows) {
+    if (!r.range || r.overall_score == null) continue;
+    const b = buckets[r.range] || (buckets[r.range] = { name: r.range, scores: [] });
+    b.scores.push(r.overall_score);
+  }
+  const list = Object.values(buckets)
+    .map((b) => ({
+      name: b.name,
+      score: b.scores.reduce((a, v) => a + v, 0) / b.scores.length,
+    }))
+    .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name)));
+  list.forEach((r, i) => {
+    r.rank = i + 1;
+  });
+  return list;
+}
+
+function RankMoveMark({ value }) {
+  if (value == null) return null;
+  if (value > 0) return <span className="text-emerald-700 font-semibold">▲{value}</span>;
+  if (value < 0) return <span className="text-rose-700 font-semibold">▼{-value}</span>;
+  return <span className="text-slate-500 font-semibold">=</span>;
+}
+
 const RowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
     <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
@@ -72,8 +125,33 @@ export default function KpiRow({ domain, data, f, labels, included }) {
   const iw = 100 - w;
   const selName = selectionLabel(f);
   const showSelection = hasUnitOrRangeSelection(f);
-  const singleUnit = Array.isArray(f.unit) ? f.unit.length === 1 : (f.unit && f.unit !== "All");
-  const unitName = Array.isArray(f.unit) ? f.unit[0] : f.unit;
+  const selectedUnits = selectedFilterValues(f?.unit);
+  const selectedRanges = selectedFilterValues(f?.range);
+  const selectionItemCount = selectedUnits.length + (selectedUnits.length ? 0 : selectedRanges.length);
+  const scoredIncluded = included.filter((r) => r.rank != null);
+  const allRows = data.rows || [];
+  const poolSize = allRows.filter((r) => r.rank != null).length || s.scored_count || 0;
+  const singleUnit = selectedUnits.length === 1;
+  const unitName = singleUnit ? selectedUnits[0] : (Array.isArray(f.unit) ? f.unit[0] : f.unit);
+  const singleSelectionEntity = selectionItemCount === 1;
+  const rankSignalRow = singleUnit
+    ? (allRows.find((r) => r.unit === selectedUnits[0] && r.rank != null)
+      || allRows.find((r) => r.unit === selectedUnits[0])
+      || null)
+    : null;
+  const singleRangeName = !selectedUnits.length && selectedRanges.length === 1 ? selectedRanges[0] : null;
+  const rangeRanks = singleRangeName ? rangeRankTable(allRows) : [];
+  const rankSignalRange = singleRangeName
+    ? rangeRanks.find((r) => r.name === singleRangeName) || null
+    : null;
+  const signalUnitRrank = rankSignalRow ? rankWithinRange(allRows, rankSignalRow) : null;
+  const signalUnitRateMove = rankSignalRow ? rateRankMovement(allRows, rankSignalRow.unit) : null;
+  const signalBestRank = !singleSelectionEntity && scoredIncluded.length
+    ? Math.min(...scoredIncluded.map((r) => r.rank))
+    : null;
+  const signalWorstRank = !singleSelectionEntity && scoredIncluded.length
+    ? Math.max(...scoredIncluded.map((r) => r.rank))
+    : null;
 
   if (domain === "antf") {
     return (
@@ -343,6 +421,65 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               className="overflow-hidden"
             >
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" data-testid="kpi-extra-row">
+                {showSelection && singleSelectionEntity && rankSignalRow?.rank != null && (
+                  <Kpi
+                    testId="kpi-signal-rank"
+                    label="Rank"
+                    value={(
+                      <span>
+                        #{rankSignalRow.rank}
+                        <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                      </span>
+                    )}
+                    sub={(
+                      <span>
+                        {signalUnitRrank != null ? `#${signalUnitRrank} in ${rankSignalRow.range}` : (rankSignalRow.range || "—")}
+                        {signalUnitRateMove != null && (
+                          <>
+                            {" · rate rank "}
+                            <RankMoveMark value={signalUnitRateMove} />
+                          </>
+                        )}
+                      </span>
+                    )}
+                    formula={{
+                      description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in conviction-rate rank vs the base period.",
+                      expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
+                      example: `#${rankSignalRow.rank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
+                    }}
+                  />
+                )}
+                {showSelection && singleSelectionEntity && !rankSignalRow && rankSignalRange && (
+                  <Kpi
+                    testId="kpi-signal-rank"
+                    label="Rank"
+                    value={(
+                      <span>
+                        #{rankSignalRange.rank}
+                        <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(rangeRanks.length)}</span>
+                      </span>
+                    )}
+                    sub="Among ranges"
+                    formula={{
+                      description: "Rank of the selected range by mean unit overall score among all ranges (1 = best).",
+                      expression: "Rank ranges by Avg(unit overall score)",
+                      example: `#${rankSignalRange.rank} of ${fmtInt(rangeRanks.length)} ranges`,
+                    }}
+                  />
+                )}
+                {showSelection && !singleSelectionEntity && signalBestRank != null && signalWorstRank != null && (
+                  <Kpi
+                    testId="kpi-signal-best-worst-rank"
+                    label="Best / worst rank"
+                    value={`#${signalBestRank} — #${signalWorstRank}`}
+                    sub="Statewide positions in selection"
+                    formula={{
+                      description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
+                      expression: "min(rank), max(rank) over selected scored units",
+                      example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredIncluded.length)} scored units`,
+                    }}
+                  />
+                )}
                 {domain === "conviction" ? (
                   <>
                     <Kpi testId="kpi-acquittal-rate" label={`${scope} acquittal rate`} value={`${fmt(s.latest_acquittal_rate)}%`} sub={`Base ${fmt(s.base_acquittal_rate)}% · lower is better`}
