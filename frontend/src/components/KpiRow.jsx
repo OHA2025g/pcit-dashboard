@@ -420,7 +420,13 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" data-testid="kpi-extra-row">
+              <motion.div
+                variants={staggerFast}
+                initial="hidden"
+                animate="show"
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${showSelection ? "lg:grid-cols-5" : "md:grid-cols-4"}`}
+                data-testid="kpi-extra-row"
+              >
                 {showSelection && singleSelectionEntity && rankSignalRow?.rank != null && (
                   <Kpi
                     testId="kpi-signal-rank"
