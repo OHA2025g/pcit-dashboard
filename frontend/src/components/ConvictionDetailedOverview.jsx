@@ -213,7 +213,6 @@ export default function ConvictionDetailedOverview() {
         set={setF}
         onReset={() => setF(initialFilters(meta))}
         embedded
-        singleSelectUnitRange
         unitCategories={unitCategories}
         testId="conviction-detailed-filters"
       />
