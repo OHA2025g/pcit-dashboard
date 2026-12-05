@@ -26,7 +26,7 @@ const FORMS = [
   {
     to: "/forms/anti-narcotics",
     title: "Anti-Narcotics",
-    description: "Monthly NCORD Meetings conducted and timely MOM uploads with scoring.",
+    description: "Monthly NCORD meeting conducted, Minutes of Meeting upload within 3 days, and auto scoring.",
     icon: Pill,
     testId: "forms-card-anti-narcotics",
   },
@@ -40,7 +40,7 @@ const FORMS = [
   {
     to: "/forms/deradicalization",
     title: "Deradicalization - ATS",
-    description: "Monthly NATGRID authorised-user access counts and deradicalization meeting details for your unit.",
+    description: "Monthly NATGRID authorised-user access counts and ATC / ATB meeting details for your unit.",
     icon: Shield,
     testId: "forms-card-deradicalization",
   },

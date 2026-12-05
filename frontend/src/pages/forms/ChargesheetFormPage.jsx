@@ -20,10 +20,17 @@ import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
-const Field = ({ label, id, hint, children }) => (
-  <div className="min-w-0">
-    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
-      {label} <span className="text-rose-600">*</span>
+const Field = ({ label, id, hint, children, required = true, stretchLabel = false }) => (
+  <div className={cn("min-w-0", stretchLabel && "h-full flex flex-col")}>
+    <label
+      htmlFor={id}
+      className={cn(
+        "block text-[11px] font-semibold text-slate-600 mb-1.5",
+        stretchLabel && "flex-1",
+      )}
+    >
+      {label}
+      {required ? <span className="text-rose-600"> *</span> : null}
     </label>
     {children}
     {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
@@ -43,33 +50,36 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
     onChange={(e) => onChange(e.target.value)}
     data-testid={testId}
     className={cn(
-      "font-num text-right",
+      "font-num text-right h-9 rounded-sm",
       error && "border-rose-500 focus-visible:ring-rose-500/40",
-      disabled && "bg-slate-50 opacity-100",
+      disabled && "bg-slate-50 opacity-100 border-dashed",
     )}
   />
 );
 
-const RateCard = ({ title, formula, pct, barClass }) => (
-  <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5">
+const AutoBox = ({ value, testId }) => (
+  <div
+    className="h-9 rounded-sm bg-slate-100 border border-slate-200 px-3 flex items-center justify-end font-num text-base font-bold text-brand-navy"
+    data-testid={testId}
+  >
+    {value == null ? "—" : value}
+  </div>
+);
+
+const RateCard = ({ title, formula, pctVal, barClass, testId }) => (
+  <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5" data-testid={testId}>
     <div className="flex items-end justify-between gap-3">
       <div>
         <div className="text-[11px] font-semibold text-slate-600">{title}</div>
         <div className="text-[11px] text-slate-500 mt-0.5">{formula}</div>
       </div>
-      <div className="font-num text-xl font-bold text-brand-navy leading-none">{fmtPct(pct)}</div>
+      <div className="font-num text-xl font-bold text-brand-navy leading-none">{fmtPct(pctVal)}</div>
     </div>
     <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
-      <div className={cn("h-full rounded-full transition-all", barClass)} style={{ width: `${Math.min(pct ?? 0, 100)}%` }} />
+      <div className={cn("h-full rounded-full transition-all", barClass)} style={{ width: `${Math.min(pctVal ?? 0, 100)}%` }} />
     </div>
   </div>
 );
-
-function fieldProgress(flags) {
-  if (!flags.length) return 0;
-  const done = flags.filter(Boolean).length;
-  return Math.round((100 * done) / flags.length);
-}
 
 function draftIsEmpty(d) {
   return (
@@ -92,8 +102,8 @@ function BandSection({
         <span className="text-[11px] text-slate-500">{subtitle}</span>
       </div>
       <div className="p-3 md:p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <Field label="Registered cases" id={`${prefix}Reg`}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+          <Field stretchLabel label="Registered cases" id={`${prefix}Reg`}>
             <NumInput
               id={`${prefix}Reg`}
               value={nums[`${prefix}Reg`]}
@@ -103,7 +113,7 @@ function BandSection({
               testId={`chargesheet-${prefix}Reg`}
             />
           </Field>
-          <Field label="Chargesheeted within time" id={`${prefix}In`}>
+          <Field stretchLabel label="Chargesheeted within time" id={`${prefix}In`}>
             <NumInput
               id={`${prefix}In`}
               value={nums[`${prefix}In`]}
@@ -113,7 +123,7 @@ function BandSection({
               testId={`chargesheet-${prefix}In`}
             />
           </Field>
-          <Field label="Chargesheeted beyond time" id={`${prefix}Out`}>
+          <Field stretchLabel label="Chargesheeted beyond time" id={`${prefix}Out`}>
             <NumInput
               id={`${prefix}Out`}
               value={nums[`${prefix}Out`]}
@@ -123,38 +133,39 @@ function BandSection({
               testId={`chargesheet-${prefix}Out`}
             />
           </Field>
-          <Field label="Pending to be chargesheeted" id={`${prefix}Pend`}>
-            <NumInput
-              id={`${prefix}Pend`}
-              value={nums[`${prefix}Pend`]}
-              onChange={(v) => setNum(`${prefix}Pend`, v)}
-              disabled={locked}
-              error={validation.bad.has(`${prefix}Pend`)}
-              testId={`chargesheet-${prefix}Pend`}
-            />
+          <Field
+            stretchLabel
+            required={false}
+            label={<>Pending to be chargesheeted <span className="font-medium text-slate-400">(auto)</span></>}
+            id={`${prefix}Pend`}
+          >
+            <AutoBox value={sec.pending} testId={`chargesheet-${prefix}Pend`} />
           </Field>
         </div>
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <RateCard
             title="Chargesheeting % in time"
             formula="Within time ÷ Registered × 100"
-            pct={sec.pi}
+            pctVal={sec.pi}
             barClass="bg-brand-navy"
+            testId={`chargesheet-${prefix}-pct-in`}
           />
           <RateCard
             title="Chargesheeting % beyond time"
             formula="Beyond time ÷ Registered × 100"
-            pct={sec.po}
+            pctVal={sec.po}
             barClass="bg-teal-700"
+            testId={`chargesheet-${prefix}-pct-out`}
           />
           <RateCard
             title="Pending to be chargesheeted %"
-            formula="Pending ÷ Registered × 100"
-            pct={sec.pp}
+            formula="(Registered − Within − Beyond) ÷ Registered × 100"
+            pctVal={sec.pp}
             barClass="bg-amber-500"
+            testId={`chargesheet-${prefix}-pct-pend`}
           />
         </div>
-        <div className="mt-2 space-y-1">
+        <div className="mt-2 space-y-1" data-testid={`chargesheet-${prefix}-msg`}>
           {sec.errors.map((m) => (
             <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
           ))}
@@ -188,6 +199,7 @@ export default function ChargesheetFormPage() {
   const [yearMode, setYearMode] = useState("FY");
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selectionKey, setSelectionKey] = useState(0);
 
   const maxMonth = currentYm();
 
@@ -257,16 +269,6 @@ export default function ChargesheetFormPage() {
     return "Draft";
   }, [existing, locked]);
 
-  const progressPct = useMemo(
-    () => fieldProgress([
-      !!range,
-      !!unit,
-      !!month,
-      ...NUM_FIELDS.map((k) => validation.values[k] != null),
-    ]),
-    [range, unit, month, validation.values],
-  );
-
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
     if (validation.hasErr) return "Fix the red items before submitting.";
@@ -304,8 +306,6 @@ export default function ChargesheetFormPage() {
     [range, unit, month, entryDate, nums],
   );
 
-  const [selectionKey, setSelectionKey] = useState(0);
-
   const { clearUserDraft, draftTimes } = useFormDraft({
     formId: FORM_ID,
     userId,
@@ -314,25 +314,27 @@ export default function ChargesheetFormPage() {
     restoreOnLoad: false,
     isEmpty: draftIsEmpty,
     onRestore: (d) => {
-      const ym = d.month || "";
+      const ymVal = d.month || "";
       const u = d.unit || "";
       const recs = loadRecords(userId);
-      const k = recordKey(u, ym);
+      const k = recordKey(u, ymVal);
       setRecords(recs);
       if (k && recs[k]) {
-        clearDraft(FORM_ID, userId, u, ym);
+        clearDraft(FORM_ID, userId, u, ymVal);
         setRange(d.range || "");
         setUnit(u);
-        setMonth(ym);
+        setMonth(ymVal);
         setEntryDate(ymFromDate(d.entryDate) || d.month || "");
-        loadMonth(u, ym, recs);
+        loadMonth(u, ymVal, recs);
         return;
       }
       setRange(d.range || "");
       setUnit(u);
-      setMonth(ym);
+      setMonth(ymVal);
       setEntryDate(ymFromDate(d.entryDate) || d.month || "");
-      setNums({ ...EMPTY_NUMS, ...(d.nums || {}) });
+      const restored = { ...EMPTY_NUMS };
+      NUM_FIELDS.forEach((f) => { restored[f] = String(d.nums?.[f] ?? ""); });
+      setNums(restored);
       setLocked(false);
       setEditingKey(null);
     },
@@ -396,7 +398,7 @@ export default function ChargesheetFormPage() {
   };
 
   const onConfirmSubmit = () => {
-    const { values, api: aPi, apo, app, bpi, bpo, bpp } = validation;
+    const { values, aP, bP, api: aPi, apo, app, bpi, bpo, bpp } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
     const draft = loadDraft(FORM_ID, userId);
@@ -412,6 +414,8 @@ export default function ChargesheetFormPage() {
         month,
         date: entryDate,
         ...values,
+        aPend: aP,
+        bPend: bP,
         api: aPi,
         apo,
         app,
@@ -443,6 +447,13 @@ export default function ChargesheetFormPage() {
     toast.success(`Deleted ${monthLabel(m)}.`);
   };
 
+  const openMonth = (m) => {
+    setMonth(m);
+    setEntryDate(m);
+    loadMonth(unit, m);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const logMonths = useMemo(() => {
     if (!unit) return [];
     return monthsInYear(year, yearMode);
@@ -459,7 +470,14 @@ export default function ChargesheetFormPage() {
       if (!notDue) due += 1;
       if (r) {
         done += 1;
-        NUM_FIELDS.forEach((f) => { S[f] += Number(r[f]) || 0; });
+        S.aReg += Number(r.aReg) || 0;
+        S.aIn += Number(r.aIn) || 0;
+        S.aOut += Number(r.aOut) || 0;
+        S.aPend += Number(r.aPend ?? ((Number(r.aReg) || 0) - (Number(r.aIn) || 0) - (Number(r.aOut) || 0))) || 0;
+        S.bReg += Number(r.bReg) || 0;
+        S.bIn += Number(r.bIn) || 0;
+        S.bOut += Number(r.bOut) || 0;
+        S.bPend += Number(r.bPend ?? ((Number(r.bReg) || 0) - (Number(r.bIn) || 0) - (Number(r.bOut) || 0))) || 0;
       }
     });
     return { due, done, S };
@@ -513,22 +531,17 @@ export default function ChargesheetFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="chargesheet-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
-                existing && locked
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
-                  : "bg-slate-50 text-slate-600 border-slate-200",
-              )}
-              data-testid="chargesheet-form-status"
-            >
-              {statusLabel}
-            </span>
-            <span className="text-[11px] text-slate-500" data-testid="chargesheet-form-progress">
-              {progressPct}% complete
-            </span>
-          </div>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
+              existing && locked
+                ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                : "bg-slate-50 text-slate-600 border-slate-200",
+            )}
+            data-testid="chargesheet-form-status"
+          >
+            {statusLabel}
+          </span>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
@@ -602,7 +615,7 @@ export default function ChargesheetFormPage() {
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
             <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[11px] text-slate-500 mt-0.5" data-testid="chargesheet-form-log-sub">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
           </div>
@@ -612,6 +625,7 @@ export default function ChargesheetFormPage() {
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
+                data-testid="chargesheet-form-fy"
               >
                 Financial year
               </button>
@@ -619,12 +633,13 @@ export default function ChargesheetFormPage() {
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
+                data-testid="chargesheet-form-cy"
               >
                 Calendar year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="h-8 w-[140px] rounded-sm text-xs">
+              <SelectTrigger className="h-8 w-[140px] rounded-sm text-xs" data-testid="chargesheet-form-year">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-sm">
@@ -636,7 +651,7 @@ export default function ChargesheetFormPage() {
               </SelectContent>
             </Select>
             {unit && (
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500" data-testid="chargesheet-form-count">
                 {logStats.done} of {logStats.due} due month{logStats.due === 1 ? "" : "s"} submitted
               </span>
             )}
@@ -653,8 +668,8 @@ export default function ChargesheetFormPage() {
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
-                  <th colSpan={7} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">60 Day</th>
-                  <th colSpan={7} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">90 Day</th>
+                  <th colSpan={7} className="text-center font-semibold px-3 py-1.5 border-b border-slate-200 text-brand-navy">60 Day</th>
+                  <th colSpan={7} className="text-center font-semibold px-3 py-1.5 border-b border-slate-200 text-brand-navy">90 Day</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
@@ -662,7 +677,7 @@ export default function ChargesheetFormPage() {
                     ["a-reg", "Registered"], ["a-in", "Within"], ["a-out", "Beyond"], ["a-pend", "Pending"], ["a-pi", "% in time"], ["a-po", "% beyond"], ["a-pp", "% pending"],
                     ["b-reg", "Registered"], ["b-in", "Within"], ["b-out", "Beyond"], ["b-pend", "Pending"], ["b-pi", "% in time"], ["b-po", "% beyond"], ["b-pp", "% pending"],
                   ].map(([k, h]) => (
-                    <th key={k} className="text-right font-semibold px-3 py-2">{h}</th>
+                    <th key={k} className="text-right font-semibold px-2 py-2">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -675,27 +690,29 @@ export default function ChargesheetFormPage() {
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
                   else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
                   else status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-900 border border-amber-100 font-medium">Pending</span>;
+                  const aPend = r ? (r.aPend ?? ((Number(r.aReg) || 0) - (Number(r.aIn) || 0) - (Number(r.aOut) || 0))) : null;
+                  const bPend = r ? (r.bPend ?? ((Number(r.bReg) || 0) - (Number(r.bIn) || 0) - (Number(r.bOut) || 0))) : null;
                   return (
                     <tr key={m} className={cn("border-t border-slate-100", m === month && "bg-teal-50/40")}>
-                      <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{monthLabel(m)}</td>
+                      <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap sticky left-0 bg-inherit">{monthLabel(m)}</td>
                       <td className="px-3 py-2">{status}</td>
                       <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
                       {r ? (
                         <>
-                          <td className="px-3 py-2 text-right font-num">{r.aReg}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.aIn}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.aOut}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.aPend ?? "—"}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.aIn, r.aReg))}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.aOut, r.aReg))}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.aPend, r.aReg))}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.bReg}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.bIn}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.bOut}</td>
-                          <td className="px-3 py-2 text-right font-num">{r.bPend ?? "—"}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.bIn, r.bReg))}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.bOut, r.bReg))}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(r.bPend, r.bReg))}</td>
+                          <td className="px-2 py-2 text-right font-num">{r.aReg}</td>
+                          <td className="px-2 py-2 text-right font-num">{r.aIn}</td>
+                          <td className="px-2 py-2 text-right font-num">{r.aOut}</td>
+                          <td className="px-2 py-2 text-right font-num">{aPend}</td>
+                          <td className="px-2 py-2 text-right font-num">{fmtPct(pct(r.aIn, r.aReg))}</td>
+                          <td className="px-2 py-2 text-right font-num">{fmtPct(pct(r.aOut, r.aReg))}</td>
+                          <td className="px-2 py-2 text-right font-num">{fmtPct(pct(aPend, r.aReg))}</td>
+                          <td className="px-2 py-2 text-right font-num">{r.bReg}</td>
+                          <td className="px-2 py-2 text-right font-num">{r.bIn}</td>
+                          <td className="px-2 py-2 text-right font-num">{r.bOut}</td>
+                          <td className="px-2 py-2 text-right font-num">{bPend}</td>
+                          <td className="px-2 py-2 text-right font-num">{fmtPct(pct(r.bIn, r.bReg))}</td>
+                          <td className="px-2 py-2 text-right font-num">{fmtPct(pct(r.bOut, r.bReg))}</td>
+                          <td className="px-2 py-2 text-right font-num">{fmtPct(pct(bPend, r.bReg))}</td>
                         </>
                       ) : (
                         <td colSpan={14} className="px-3 py-2 text-center text-slate-400">—</td>
@@ -708,7 +725,7 @@ export default function ChargesheetFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => openMonth(m)}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
@@ -734,24 +751,24 @@ export default function ChargesheetFormPage() {
               </tbody>
               {logStats.done > 0 && (
                 <tfoot>
-                  <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                    <td className="px-3 py-2">Year To Date</td>
+                  <tr className="border-t-2 border-slate-200 bg-slate-50 font-semibold">
+                    <td className="px-3 py-2">Year to date</td>
                     <td className="px-3 py-2">{logStats.done} month{logStats.done > 1 ? "s" : ""}</td>
                     <FormTimestampFooterCells />
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.aReg}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.aIn}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.aOut}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.aPend}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.aIn, logStats.S.aReg))}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.aOut, logStats.S.aReg))}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.aPend, logStats.S.aReg))}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.bReg}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.bIn}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.bOut}</td>
-                    <td className="px-3 py-2 text-right font-num">{logStats.S.bPend}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.bIn, logStats.S.bReg))}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.bOut, logStats.S.bReg))}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.bPend, logStats.S.bReg))}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.aReg}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.aIn}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.aOut}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.aPend}</td>
+                    <td className="px-2 py-2 text-right font-num">{fmtPct(pct(logStats.S.aIn, logStats.S.aReg))}</td>
+                    <td className="px-2 py-2 text-right font-num">{fmtPct(pct(logStats.S.aOut, logStats.S.aReg))}</td>
+                    <td className="px-2 py-2 text-right font-num">{fmtPct(pct(logStats.S.aPend, logStats.S.aReg))}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.bReg}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.bIn}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.bOut}</td>
+                    <td className="px-2 py-2 text-right font-num">{logStats.S.bPend}</td>
+                    <td className="px-2 py-2 text-right font-num">{fmtPct(pct(logStats.S.bIn, logStats.S.bReg))}</td>
+                    <td className="px-2 py-2 text-right font-num">{fmtPct(pct(logStats.S.bOut, logStats.S.bReg))}</td>
+                    <td className="px-2 py-2 text-right font-num">{fmtPct(pct(logStats.S.bPend, logStats.S.bReg))}</td>
                     <td />
                   </tr>
                 </tfoot>
@@ -813,14 +830,14 @@ export default function ChargesheetFormPage() {
               ["60 Day beyond time", validation.values.aOut],
               ["60 Day % in time", fmtPct(validation.api)],
               ["60 Day % beyond time", fmtPct(validation.apo)],
-              ["60 Day pending to be chargesheeted", validation.values.aPend],
+              ["60 Day pending to be chargesheeted", validation.aP],
               ["60 Day % pending", fmtPct(validation.app)],
               ["90 Day registered cases", validation.values.bReg],
               ["90 Day within time", validation.values.bIn],
               ["90 Day beyond time", validation.values.bOut],
               ["90 Day % in time", fmtPct(validation.bpi)],
               ["90 Day % beyond time", fmtPct(validation.bpo)],
-              ["90 Day pending to be chargesheeted", validation.values.bPend],
+              ["90 Day pending to be chargesheeted", validation.bP],
               ["90 Day % pending", fmtPct(validation.bpp)],
             ].map(([k, v]) => (
               <div key={k} className="contents">

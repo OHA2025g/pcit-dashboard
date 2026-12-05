@@ -10,7 +10,10 @@ export const NUM_FIELDS = ["gTotal", "gUsed", "gNotUsed", "gNotStarted"];
 
 export const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
 
-export const DESIGNATION_OPTIONS = ["IG", "DIG", "SP", "Addl. SP", "DSP", "SDPO"];
+/** Senior officer designations from DISHA_Deradicalization_ATS_Form v2.html */
+export const DESIGNATION_OPTIONS = [
+  "Addl. SP", "SP", "IG", "DCP", "Addl. CP", "Jt. CP", "CP",
+];
 
 export function parseNum(raw) {
   const s = String(raw ?? "").trim();
@@ -130,7 +133,7 @@ export function validateDeradicalization(
   }
 
   if (noMtg) {
-    meetingWarnings.push("Monthly meeting not conducted. Please make sure this is correct.");
+    meetingWarnings.push("Monthly ATC / ATB meeting not conducted. Please make sure this is correct.");
   }
 
   const resolvedOff = noMtg ? "N/A" : off;

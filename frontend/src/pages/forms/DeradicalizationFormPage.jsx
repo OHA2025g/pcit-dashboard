@@ -21,10 +21,16 @@ import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
-const Field = ({ label, id, hint, children, required = true }) => (
-  <div className="min-w-0">
-    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
-      {label}{required ? <> <span className="text-rose-600">*</span></> : null}
+const Field = ({ label, id, hint, children, required = true, stretchLabel = false }) => (
+  <div className={cn("min-w-0", stretchLabel && "h-full flex flex-col")}>
+    <label
+      htmlFor={id}
+      className={cn(
+        "block text-[11px] font-semibold text-slate-600 mb-1.5",
+        stretchLabel && "flex-1",
+      )}
+    >
+      {label}{required ? <span className="text-rose-600"> *</span> : null}
     </label>
     {children}
     {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
@@ -44,9 +50,9 @@ const NumInput = ({ id, value, onChange, disabled, error, testId, min = 0 }) => 
     onChange={(e) => onChange(e.target.value)}
     data-testid={testId}
     className={cn(
-      "font-num text-right",
+      "font-num text-right h-9 rounded-sm",
       error && "border-rose-500 focus-visible:ring-rose-500/40",
-      disabled && "bg-slate-50 opacity-100",
+      disabled && "bg-slate-50 opacity-100 border-dashed",
     )}
   />
 );
@@ -80,12 +86,6 @@ const YesNo = ({ name, value, onChange, disabled, testId }) => (
     })}
   </div>
 );
-
-function fieldProgress(flags) {
-  if (!flags.length) return 0;
-  const done = flags.filter(Boolean).length;
-  return Math.round((100 * done) / flags.length);
-}
 
 function draftIsEmpty(d) {
   const numsEmpty = Object.values(d?.nums || {}).every((v) => !String(v ?? "").trim());
@@ -194,21 +194,6 @@ export default function DeradicalizationFormPage() {
     if (existing && !locked) return "Editing submitted month";
     return "Draft";
   }, [existing, locked]);
-
-  const progressPct = useMemo(
-    () => fieldProgress([
-      !!range,
-      !!unit,
-      !!month,
-      ...NUM_FIELDS.map((k) => validation.values[k] != null),
-      !!mtg,
-      // Dependent fields count only after the parent Yes/No is answered.
-      mtg === "No" || (mtg === "Yes" && !!mDate && String(mCount).trim() !== ""),
-      mtg === "No" || !!off,
-      mtg === "No" || off === "No" || (off === "Yes" && !!String(oName).trim() && !!String(oDesig).trim()),
-    ]),
-    [range, unit, month, validation.values, mtg, off, mDate, mCount, oName, oDesig],
-  );
 
   const noteText = useMemo(() => {
     if (locked) return "This month is submitted. Use Edit to change it.";
@@ -504,7 +489,7 @@ export default function DeradicalizationFormPage() {
               DISHA · Unit monthly data entry
             </div>
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
-              Deradicalization - ATS
+              ATS – NATGRID &amp; ATC / ATB Meeting
             </h1>
             <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
@@ -530,22 +515,17 @@ export default function DeradicalizationFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
-                existing && locked
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-100"
-                  : "bg-slate-50 text-slate-600 border-slate-200",
-              )}
-              data-testid="derad-form-status"
-            >
-              {statusLabel}
-            </span>
-            <span className="text-[11px] text-slate-500" data-testid="derad-form-progress">
-              {progressPct}% complete
-            </span>
-          </div>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
+              existing && locked
+                ? "bg-emerald-50 text-emerald-800 border-emerald-100"
+                : "bg-slate-50 text-slate-600 border-slate-200",
+            )}
+            data-testid="derad-form-status"
+          >
+            {statusLabel}
+          </span>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
@@ -598,8 +578,8 @@ export default function DeradicalizationFormPage() {
           <h2 className="font-display text-sm font-semibold text-brand-navy">2. NATGRID</h2>
         </div>
         <div className="p-3 md:p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <Field label="Total no. of authorised users" id="gTotal">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+            <Field stretchLabel label="Total no. of authorised users" id="gTotal">
               <NumInput
                 id="gTotal"
                 value={nums.gTotal}
@@ -609,7 +589,7 @@ export default function DeradicalizationFormPage() {
                 testId="derad-gTotal"
               />
             </Field>
-            <Field label="Authorised users who used / accessed NATGRID this month" id="gUsed">
+            <Field stretchLabel label="Authorised users who used / accessed NATGRID this month" id="gUsed">
               <NumInput
                 id="gUsed"
                 value={nums.gUsed}
@@ -619,7 +599,7 @@ export default function DeradicalizationFormPage() {
                 testId="derad-gUsed"
               />
             </Field>
-            <Field label="Authorised users who did NOT access NATGRID this month" id="gNotUsed">
+            <Field stretchLabel label="Authorised users who did NOT access NATGRID this month" id="gNotUsed">
               <NumInput
                 id="gNotUsed"
                 value={nums.gNotUsed}
@@ -629,7 +609,7 @@ export default function DeradicalizationFormPage() {
                 testId="derad-gNotUsed"
               />
             </Field>
-            <Field label="Users who have not started using NATGRID facility till now" id="gNotStarted">
+            <Field stretchLabel label="Users who have not started using NATGRID facility till now" id="gNotStarted">
               <NumInput
                 id="gNotStarted"
                 value={nums.gNotStarted}
@@ -653,7 +633,7 @@ export default function DeradicalizationFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="derad-form-section-meeting">
         <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Deradicalization Meeting</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">3. ATC / ATB Meeting</h2>
         </div>
         <div className="p-3 md:p-4 space-y-4">
           <div>
@@ -693,7 +673,7 @@ export default function DeradicalizationFormPage() {
 
           <div className={cn(noMtg && "opacity-50")}>
             <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
-              Senior officer attended (IG / SP / DSP) <span className="text-rose-600">*</span>
+              Senior officer attended (Addl. SP / SP / IG) (DCP / Addl. CP / Jt. CP / CP) <span className="text-rose-600">*</span>
             </div>
             <div className="flex flex-wrap gap-3 items-end">
               <YesNo
@@ -741,7 +721,7 @@ export default function DeradicalizationFormPage() {
             <p className="mt-1 text-[11px] text-slate-500">
               {noMtg
                 ? "Not needed: no meeting was conducted this month."
-                : "Did an IG, SP or DSP attend the meeting?"}
+                : "Did an Addl. SP, SP, IG, DCP, Addl. CP, Jt. CP or CP attend the meeting?"}
             </p>
           </div>
 
@@ -861,7 +841,12 @@ export default function DeradicalizationFormPage() {
                               variant={r ? "outline" : "default"}
                               size="sm"
                               className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
-                              onClick={() => { setMonth(m); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                              onClick={() => {
+                                setMonth(m);
+                                setEntryDate(m);
+                                loadMonth(unit, m);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
                             >
                               {r ? "Open" : "Fill"}
                             </Button>
