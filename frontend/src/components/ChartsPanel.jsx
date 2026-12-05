@@ -111,7 +111,6 @@ const CHARTS = {
         },
       ],
     },
-    ...COMMON("Conviction").filter((c) => c.id !== "movement"),
   ],
   timeliness: [
     {
