@@ -382,11 +382,10 @@ export default function ConvictionDetailedOverview({
                 subtitle={rateSubtitle}
                 right={trendGranControl}
                 testId="ov-det-chart-rates"
-                bodyClassName="p-0 sm:p-0"
               >
-                <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trend} margin={{ top: 18, right: 8, left: 4, bottom: 4 }}>
+                <div className="h-72">
+                  <ResponsiveContainer>
+                    <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
@@ -442,11 +441,10 @@ export default function ConvictionDetailedOverview({
                   />
                 )}
                 testId="ov-det-chart-volumes"
-                bodyClassName="p-0 sm:p-0"
               >
-                <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={trend} margin={{ top: 18, right: 8, left: 4, bottom: 4 }}>
+                <div className="h-72">
+                  <ResponsiveContainer>
+                    <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
