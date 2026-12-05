@@ -96,7 +96,7 @@ const CHARTS = {
       label: "Score / rank",
       tabs: [
         { id: "score", label: "Overall score", title: "Conviction overall score", unit: "0–100", keys: [["overall_score", "Overall score"]], sortAlpha: true, forceGeometry: "line" },
-        { id: "rank", label: "Overall rank", title: "Conviction overall rank", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true, sortAlpha: true, forceGeometry: "area" },
+        { id: "rank", label: "Overall rank", title: "Conviction overall rank", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true, sortAlpha: true, forceGeometry: "bar" },
       ],
     },
     ...COMMON("Conviction").filter((c) => c.id !== "movement"),
