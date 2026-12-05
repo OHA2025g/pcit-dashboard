@@ -447,12 +447,12 @@ export default function ConvictionDetailedOverview() {
                 subtitle="Base Vs Latest For The Current Selection"
                 testId="ov-det-chart-comparison"
               >
-                <div className="h-56">
+                <div style={{ height: Math.max(224, Math.min(480, 36 + comparison.length * 44)) }}>
                   <ResponsiveContainer>
                     <BarChart data={comparison} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                       <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" />
-                      <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                      <YAxis type="category" dataKey="label" width={130} tick={{ fill: EXEC.tick, fontSize: 10 }} />
                       <Tooltip content={<TipBox unit="%" />} />
                       <Legend content={<OrderedLegend />} />
                       <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />

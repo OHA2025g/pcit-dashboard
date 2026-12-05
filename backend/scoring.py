@@ -1160,6 +1160,40 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
                 "latest_rate": state_latest,
             },
         ]
+    elif len(sel_units) > 1:
+        # One Base/Latest bar group per selected unit (do not club into "Unit +N").
+        comparison = []
+        by_unit = {r["unit"]: r for r in rows}
+        for u in sel_units:
+            ur = by_unit.get(u) or {}
+            comparison.append({
+                "label": u,
+                "base_rate": ur.get("base_rate"),
+                "latest_rate": ur.get("latest_rate"),
+            })
+        comparison.append({
+            "label": "Statewide",
+            "base_rate": state_base,
+            "latest_rate": state_latest,
+        })
+    elif len(sel_ranges) > 1:
+        # One Base/Latest bar group per selected range.
+        comparison = []
+        for rng in sel_ranges:
+            scoped = [r for r in rows if r.get("range") == rng]
+            if category != "All":
+                scoped = [r for r in scoped if r.get("category") == category]
+            scoped_tot = totals("conviction", scoped) if scoped else {}
+            comparison.append({
+                "label": _display_range(rng) or rng,
+                "base_rate": scoped_tot.get("base_rate"),
+                "latest_rate": scoped_tot.get("latest_rate"),
+            })
+        comparison.append({
+            "label": "Statewide",
+            "base_rate": state_base,
+            "latest_rate": state_latest,
+        })
     else:
         comparison = [
             {
@@ -1175,7 +1209,7 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
                 scoped = [r for r in scoped if r.get("category") == category]
             scoped_tot = totals("conviction", scoped) if scoped else {}
             comparison.append({
-                "label": _selection_label([_display_range(r) or r for r in sel_ranges], "Ranges"),
+                "label": _display_range(sel_ranges[0]) or sel_ranges[0],
                 "base_rate": scoped_tot.get("base_rate"),
                 "latest_rate": scoped_tot.get("latest_rate"),
             })
