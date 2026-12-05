@@ -55,9 +55,10 @@ export function OrderedLegend({ payload }) {
   );
 }
 
-export const TipBox = ({ active, payload, label, unit = "" }) => {
+export const TipBox = ({ active, payload, label, unit = "", extras = [] }) => {
   if (!active || !payload?.length) return null;
   const rows = orderSeriesItems(payload);
+  const row = payload[0]?.payload;
   return (
     <div className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800">
       <div className="font-semibold mb-1 text-slate-200">{label}</div>
@@ -68,6 +69,16 @@ export const TipBox = ({ active, payload, label, unit = "" }) => {
           <span className="font-semibold">{p.value == null || p.value === undefined ? "—" : `${fmt(p.value)}${unit}`}</span>
         </div>
       ))}
+      {(extras || []).map(([key, name]) => {
+        const v = row?.[key];
+        return (
+          <div key={key} className="font-num flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full shrink-0 bg-slate-500" />
+            <span className="text-slate-400">{name}:</span>
+            <span className="font-semibold">{v == null || v === undefined ? "—" : fmt(v)}</span>
+          </div>
+        );
+      })}
     </div>
   );
 };

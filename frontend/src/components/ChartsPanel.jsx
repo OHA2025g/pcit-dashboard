@@ -96,7 +96,18 @@ const CHARTS = {
       label: "Score / rank",
       tabs: [
         { id: "score", label: "Overall score", title: "Conviction overall score", unit: "0–100", keys: [["overall_score", "Overall score"]], sortAlpha: true, forceGeometry: "line" },
-        { id: "rank", label: "Overall rank", title: "Conviction overall rank", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true, sortAlpha: true, forceGeometry: "bar", barFromBottom: true },
+        {
+          id: "rank",
+          label: "Overall rank",
+          title: "Conviction overall rank",
+          unit: "rank (1 = best)",
+          keys: [["rank", "Overall rank"]],
+          rank: true,
+          sortAlpha: true,
+          forceGeometry: "bar",
+          barFromBottom: true,
+          tooltipExtras: [["overall_score", "Overall score"]],
+        },
       ],
     },
     ...COMMON("Conviction").filter((c) => c.id !== "movement"),
@@ -432,7 +443,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
         minTickGap={0}
       />
       <YAxis tick={{ fontSize: 10, fill: CHART.tick }} reversed={yReversed} width={42} />
-      <Tooltip content={<TipBox />} cursor={{ fill: CHART.cursor }} />
+      <Tooltip content={<TipBox extras={c.tooltipExtras || []} />} cursor={{ fill: CHART.cursor }} />
       {c.keys.length > 1 && (
         <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
       )}
