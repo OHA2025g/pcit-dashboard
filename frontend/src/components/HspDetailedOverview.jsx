@@ -71,6 +71,7 @@ const initialFilters = (m) => ({
   range: [],
   category: "All",
   period_grain: m.default_period_grain || "monthly",
+  comparison: "base_vs_latest",
 });
 
 export default function HspDetailedOverview() {

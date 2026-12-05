@@ -140,16 +140,54 @@ export default function FilterBar({
   const grainMeta = hasPeriodGrain ? (meta.period_grains?.[grainId] || null) : null;
   const periods = grainMeta?.periods || meta.periods || [];
   const unitRanges = meta.unit_ranges || {};
-  const latestDisabled = periodsAtOrBefore(periods, f.base);
-  const baseDisabled = periods.length ? [periods[periods.length - 1]] : [];
+  const comparison = f.comparison === "selected" ? "selected" : "base_vs_latest";
+  const showPeriodFilters = !snapshot || periods.length > 0;
+  const latestDisabled = comparison === "base_vs_latest"
+    ? periodsAtOrBefore(periods, f.base)
+    : [];
+  const baseDisabled = comparison === "base_vs_latest" && periods.length
+    ? [periods[periods.length - 1]]
+    : [];
 
   const setPeriodGrain = (nextGrain) => set((p) => {
     const next = meta.period_grains?.[nextGrain];
     const nextPeriods = next?.periods || meta.periods || [];
+    if ((p.comparison || "base_vs_latest") === "selected") {
+      const period = next?.default_latest || nextPeriods[nextPeriods.length - 1] || p.latest || p.base;
+      return { ...p, period_grain: nextGrain, base: period, latest: period };
+    }
     const nextBase = next?.default_base || nextPeriods[Math.max(0, nextPeriods.length - 2)] || p.base;
     const nextLatest = next?.default_latest || nextPeriods[nextPeriods.length - 1] || p.latest;
     return { ...p, period_grain: nextGrain, base: nextBase, latest: nextLatest };
   });
+
+  const setComparison = (mode) => set((p) => {
+    if (mode === "selected") {
+      const period = p.latest || p.base;
+      return { ...p, comparison: mode, base: period, latest: period };
+    }
+    let nextBase = p.base;
+    let nextLatest = p.latest;
+    if (p.base === p.latest) {
+      nextBase = grainMeta?.default_base || meta.default_base
+        || periods[Math.max(0, periods.length - 2)] || p.base;
+      nextLatest = grainMeta?.default_latest || meta.default_latest
+        || periods[periods.length - 1] || p.latest;
+    }
+    return {
+      ...p,
+      comparison: mode,
+      base: nextBase,
+      latest: clampLatestToBase(periods, nextBase, nextLatest),
+    };
+  });
+
+  const setSelectedPeriod = (period) => set((p) => ({
+    ...p,
+    comparison: "selected",
+    base: period,
+    latest: period,
+  }));
 
   const selectedUnitsRaw = Array.isArray(f.unit) ? f.unit : (f.unit && f.unit !== "All" ? [f.unit] : []);
   const selectedRangesRaw = Array.isArray(f.range) ? f.range : (f.range && f.range !== "All" ? [f.range] : []);
@@ -227,17 +265,21 @@ export default function FilterBar({
     return undefined;
   }, [singleUnitSelected, selectedUnits, unitCategories, f.category, set]);
 
-  // Conviction: Court Type → Range → Unit → Period view → Base → Latest → Rank → Reset.
+  // Comparison → Type? → Range → Unit → Period view? → Period(s) → Rank → Reset.
   const typeFilterLabel = meta.domain === "conviction" ? "Court Type" : "Case type";
-  const grid = snapshot
-    ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.2fr_1.1fr_1.2fr_auto]"
-    : hasPeriodGrain && !simple
-      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.15fr_1fr_1fr_1fr_0.95fr_0.95fr_1.05fr_auto]"
-      : hasPeriodGrain
-        ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.2fr_1.1fr_1.1fr_1fr_1fr_1.1fr_auto]"
-        : simple
-          ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.2fr_1.1fr_1fr_1fr_1.1fr_auto]"
-          : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.3fr_1.1fr_1.2fr_1fr_1fr_1.1fr_auto]";
+  const periodSlotCount = !showPeriodFilters ? 0 : (comparison === "selected" ? 1 : 2);
+  const filterCount = 1 // comparison
+    + (!simple ? 1 : 0) // type
+    + 2 // range + unit
+    + (hasPeriodGrain ? 1 : 0)
+    + periodSlotCount
+    + 1 // category
+    + 1; // reset
+  const grid = filterCount >= 8
+    ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[auto_repeat(7,minmax(0,1fr))_auto]"
+    : filterCount >= 7
+      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[auto_repeat(6,minmax(0,1fr))_auto]"
+      : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[auto_repeat(5,minmax(0,1fr))_auto]";
 
   const unitField = singleSelectUnitRange ? (
     <Field
@@ -289,19 +331,61 @@ export default function FilterBar({
       data-testid={testId}
     >
       <div className={`grid ${grid} gap-3 items-end`}>
+        {showPeriodFilters && (
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Comparison</div>
+            <div className="inline-flex h-9 w-full sm:w-auto items-center rounded-sm border border-slate-200 bg-white p-0.5">
+              <button
+                type="button"
+                data-testid="filter-comparison-base-latest"
+                onClick={() => setComparison("base_vs_latest")}
+                className={cn(
+                  "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+                  comparison === "base_vs_latest"
+                    ? "bg-brand-chrome text-white font-semibold shadow-sm"
+                    : "text-slate-600 hover:text-slate-900",
+                )}
+              >
+                Base vs Latest
+              </button>
+              <button
+                type="button"
+                data-testid="filter-comparison-selected"
+                onClick={() => setComparison("selected")}
+                className={cn(
+                  "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+                  comparison === "selected"
+                    ? "bg-brand-chrome text-white font-semibold shadow-sm"
+                    : "text-slate-600 hover:text-slate-900",
+                )}
+              >
+                Selected period
+              </button>
+            </div>
+          </div>
+        )}
         {!simple && <Field label={typeFilterLabel} value={f.type} onChange={upd("type")} options={meta.types} testId="filter-type" />}
         {rangeField}
         {unitField}
         {hasPeriodGrain && (
           <Field
-            label="Period view"
+            label="Period type"
             value={grainId}
             onChange={setPeriodGrain}
             options={(meta.period_grain_options || []).map((o) => ({ value: o.id, label: o.label }))}
             testId="filter-period-grain"
           />
         )}
-        {!snapshot && (
+        {showPeriodFilters && comparison === "selected" && (
+          <Field
+            label="Period"
+            value={f.latest}
+            onChange={setSelectedPeriod}
+            options={periods}
+            testId="filter-period"
+          />
+        )}
+        {showPeriodFilters && comparison === "base_vs_latest" && (
           <>
             <Field
               label="Base period"

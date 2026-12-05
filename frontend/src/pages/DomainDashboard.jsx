@@ -21,6 +21,7 @@ const initial = (m) => ({
   range: [],
   category: "All",
   period_grain: m.default_period_grain || "monthly",
+  comparison: "base_vs_latest",
 });
 
 function filterParam(v) {
@@ -68,8 +69,10 @@ export default function DomainDashboard({ domain }) {
     Domain: meta?.labels.label,
     ...(domain === "conviction" ? { "Court Type": f.type } : { "Case type": f.type }),
     Unit: filterLabel(f.unit),
-    "Base period": f.base,
-    "Latest period": f.latest,
+    Comparison: f.comparison === "selected" ? "Selected period" : "Base vs Latest",
+    ...(f.comparison === "selected"
+      ? { Period: f.latest }
+      : { "Base period": f.base, "Latest period": f.latest }),
     Range: filterLabel(f.range),
     "Rank category": f.category,
     ...((domain === "emergency112" || domain === "hsp" || domain === "conviction" || domain === "timeliness")
@@ -91,7 +94,7 @@ export default function DomainDashboard({ domain }) {
 
   const labels = meta.labels;
   const included = data ? data.rows.filter((r) => r.included) : [];
-  const samePeriod = f.base === f.latest;
+  const samePeriod = f.base === f.latest && f.comparison !== "selected";
   const w = Math.round((data?.weight ?? 0.7) * 100);
   const notes = domain === "emergency112"
     ? [

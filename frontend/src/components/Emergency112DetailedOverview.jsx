@@ -66,6 +66,7 @@ const initialFilters = (m) => ({
   range: [],
   category: "All",
   period_grain: "monthly",
+  comparison: "base_vs_latest",
 });
 
 export default function Emergency112DetailedOverview() {
