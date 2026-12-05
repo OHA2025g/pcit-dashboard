@@ -5,7 +5,7 @@ import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend,
 } from "recharts";
-import { Panel, Kpi, Delta, CategoryBadge } from "@/components/Primitives";
+import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
@@ -269,7 +269,7 @@ export default function ConvictionDetailedOverview() {
               {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · {d.base} → {d.latest}
             </p>
 
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
               <Kpi
                 label="Trial cases"
                 value={fmtInt(k.latest_trials)}
@@ -323,21 +323,34 @@ export default function ConvictionDetailedOverview() {
                 }}
               />
               <Kpi
-                label="Statewide overall rank"
-                value={k.rank ?? "—"}
-                sub={
-                  <span className="inline-flex items-center gap-2">
-                    {k.category ? <CategoryBadge value={k.category} /> : null}
-                    <span>{isSingle ? `${fmt(k.overall_score)} / 100` : "N/A for multiple units"}</span>
-                  </span>
-                }
-                testId="ov-det-kpi-rank"
+                label="Maharashtra Overall Score"
+                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
+                sub="Avg unit overall score · statewide"
+                accent
+                testId="ov-det-kpi-mh-score"
                 formula={{
-                  description: isSingle
-                    ? "Rank of the unit’s overall score among all units for the selected case type and periods (1 = best)."
-                    : "Rank applies to a single unit. Select exactly one police unit to see overall score and rank.",
-                  expression: "Overall = (perf weight × performance) + (improvement weight × improvement score)",
-                  example: isSingle ? `Rank #${k.rank ?? "—"} · score ${fmt(k.overall_score)}` : "Select one unit to score",
+                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
+                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
+                  example: k.maharashtra_overall_score == null
+                    ? "No scored units"
+                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
+                }}
+              />
+              <Kpi
+                label="Unit Improved"
+                value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
+                sub={
+                  k.scored_unit_count == null
+                    ? "Units above Maharashtra score"
+                    : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
+                }
+                testId="ov-det-kpi-units-improved"
+                formula={{
+                  description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
+                  expression: "Count(unit overall score > Maharashtra Overall Score)",
+                  example: k.maharashtra_overall_score == null
+                    ? "No statewide score"
+                    : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
                 }}
               />
             </motion.div>

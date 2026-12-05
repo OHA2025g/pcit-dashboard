@@ -1292,6 +1292,14 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         base_convicted = focus_tot.get("base_num")
         rank = unit_category = overall = None
 
+    # Statewide mean of unit overall scores — benchmark for “Unit Improved”.
+    mh_overall = state.get("avg_overall_score")
+    scored_focus = [r for r in focus_rows if r.get("overall_score") is not None]
+    units_improved = (
+        sum(1 for r in scored_focus if r["overall_score"] > mh_overall)
+        if mh_overall is not None else None
+    )
+
     score_points = [
         {
             "component": "Relative conviction rate",
@@ -1335,6 +1343,9 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
             "overall_score": overall,
             "performance_score": perf,
             "improvement_score": imp_score,
+            "maharashtra_overall_score": mh_overall,
+            "units_improved": units_improved,
+            "scored_unit_count": len(scored_focus),
         },
         "unit_trend": unit_trend,
         "trend_series": trend_series,
