@@ -370,7 +370,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
           />
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+        <div className="grid grid-cols-1 gap-4 mt-4">
           <Panel
             title="Statewide Conviction Rate"
             subtitle={rateSubtitle}
@@ -386,8 +386,8 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             )}
             testId="ov-conv-chart-rate-trend"
           >
-            <div className="h-72">
-              <ResponsiveContainer>
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" {...trendAxis} />
@@ -426,8 +426,8 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
             )}
             testId="ov-conv-chart-volumes"
           >
-            <div className="h-72">
-              <ResponsiveContainer>
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" {...trendAxis} />
@@ -441,7 +441,9 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
               </ResponsiveContainer>
             </div>
           </Panel>
+        </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <Panel title="Conviction Rates By Range" subtitle="Ordered By Latest-Period Rate" testId="ov-conv-chart-ranges">
             <div className="h-72">
               <ResponsiveContainer>

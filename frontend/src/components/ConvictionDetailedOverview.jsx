@@ -370,7 +370,7 @@ export default function ConvictionDetailedOverview({
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+            <div className="grid grid-cols-1 gap-4 mt-4">
               <Panel
                 title={
                   <OverviewChartTitle
@@ -383,8 +383,8 @@ export default function ConvictionDetailedOverview({
                 right={trendGranControl}
                 testId="ov-det-chart-rates"
               >
-                <div className="h-72">
-                  <ResponsiveContainer>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
@@ -442,8 +442,8 @@ export default function ConvictionDetailedOverview({
                 )}
                 testId="ov-det-chart-volumes"
               >
-                <div className="h-72">
-                  <ResponsiveContainer>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
@@ -457,7 +457,9 @@ export default function ConvictionDetailedOverview({
                   </ResponsiveContainer>
                 </div>
               </Panel>
+            </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <Panel
                 title={
                   <OverviewChartTitle
