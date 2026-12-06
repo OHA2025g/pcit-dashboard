@@ -2094,10 +2094,16 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
         latest_mean = row.get("latest_total_sec")
         base_mean = row.get("base_total_sec")
         latest_response_rate = rate(row.get("latest_responded") or 0, row.get("latest_den") or 0)
+        base_response_rate = rate(row.get("base_responded") or 0, row.get("base_den") or 0)
         latest_closure = rate(row.get("latest_num") or 0, row.get("latest_den") or 0)
+        base_closure = rate(row.get("base_num") or 0, row.get("base_den") or 0)
         latest_closed = row.get("latest_num")
+        base_closed = row.get("base_num")
         latest_responded = row.get("latest_responded")
+        base_responded = row.get("base_responded")
         latest_actionable = row.get("latest_den")
+        base_actionable = row.get("base_den")
+        time_improvement_pct = row.get("time_improvement_pct")
         rank = row.get("rank")
         unit_category = row.get("category")
         overall = row.get("overall_score")
@@ -2109,12 +2115,30 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
         latest_mean = focus_tot.get("latest_total_sec")
         base_mean = focus_tot.get("base_total_sec")
         latest_response_rate = rate(focus_tot.get("latest_responded") or 0, focus_tot.get("latest_den") or 0)
+        base_response_rate = rate(focus_tot.get("base_responded") or 0, focus_tot.get("base_den") or 0)
         latest_closure = rate(focus_tot.get("latest_num") or 0, focus_tot.get("latest_den") or 0)
+        base_closure = rate(focus_tot.get("base_num") or 0, focus_tot.get("base_den") or 0)
         latest_closed = focus_tot.get("latest_num")
+        base_closed = focus_tot.get("base_num")
         latest_responded = focus_tot.get("latest_responded")
+        base_responded = focus_tot.get("base_responded")
         latest_actionable = focus_tot.get("latest_den")
+        base_actionable = focus_tot.get("base_den")
+        time_improvement_pct = focus_tot.get("time_improvement_pct")
         rank = unit_category = overall = None
         perf_time = perf_pct = time_imp = pct_imp = None
+
+    # Statewide mean overall score; Units faster = response time improved vs base.
+    mh_overall = state.get("avg_overall_score")
+    faster_focus = [
+        r for r in focus_rows
+        if r.get("time_improvement_pct") is not None
+        and r.get("base_total_sec") is not None
+        and r.get("latest_total_sec") is not None
+    ]
+    units_faster = sum(1 for r in faster_focus if r["time_improvement_pct"] > 0)
+    units_slower = sum(1 for r in faster_focus if r["time_improvement_pct"] < 0)
+    scored_unit_count = len(faster_focus)
 
     score_points = [
         {
@@ -2161,13 +2185,23 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
             "latest_mean_sec": latest_mean,
             "base_mean_sec": base_mean,
             "latest_response_rate": latest_response_rate,
+            "base_response_rate": base_response_rate,
             "latest_closure_rate": latest_closure,
+            "base_closure_rate": base_closure,
             "latest_closed_100m": latest_closed,
+            "base_closed_100m": base_closed,
             "latest_responded": latest_responded,
+            "base_responded": base_responded,
             "latest_actionable": latest_actionable,
+            "base_actionable": base_actionable,
+            "time_improvement_pct": time_improvement_pct,
             "rank": rank,
             "category": unit_category,
             "overall_score": overall,
+            "maharashtra_overall_score": mh_overall,
+            "units_faster": units_faster,
+            "units_slower": units_slower,
+            "scored_unit_count": scored_unit_count,
             "state_latest_sec": state_latest_sec,
             "state_base_sec": state_base_sec,
         },

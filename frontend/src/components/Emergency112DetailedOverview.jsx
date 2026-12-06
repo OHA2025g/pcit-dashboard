@@ -5,12 +5,12 @@ import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend,
 } from "recharts";
-import { Panel, Kpi, CategoryBadge } from "@/components/Primitives";
+import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt, fmtDate, fmtDuration } from "@/lib/format";
+import { fmt, fmtInt, fmtDuration } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -152,13 +152,6 @@ export default function Emergency112DetailedOverview() {
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="112-detailed">
-      <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">112 Unit Performance</h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
-        </p>
-      </div>
-
       <FilterBar
         meta={meta}
         f={f}
@@ -187,60 +180,88 @@ export default function Emergency112DetailedOverview() {
               {d.base} → {d.latest}
             </p>
 
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+              <Kpi
+                label="Actionable calls"
+                value={fmtInt(k.latest_actionable)}
+                sub={`Base period ${fmtInt(k.base_actionable)}`}
+                tone="latest"
+                testId="112-det-kpi-actionable"
+                formula={{
+                  description: "Latest-period actionable calls (large) vs base-period actionable calls (subtitle) for the current selection.",
+                  expression: "Latest Σ actionable · Base Σ actionable",
+                  example: `Latest ${fmtInt(k.latest_actionable)} · Base ${fmtInt(k.base_actionable)}`,
+                }}
+              />
               <Kpi
                 label="Average response time"
                 value={fmtDuration(k.latest_mean_sec)}
-                sub={`Base time ${fmtDuration(k.base_mean_sec)}`}
+                sub={`Base period ${fmtDuration(k.base_mean_sec)}`}
                 accent
                 tone="latest"
                 testId="112-det-kpi-time"
                 formula={{
                   description: isAll
-                    ? "Unweighted mean of unit response times for the latest month."
-                    : "Average response time for the current selection in the latest month.",
+                    ? "Unweighted mean of unit response times for the latest period vs base period."
+                    : "Average response time for the current selection: latest (large) vs base (subtitle).",
                   expression: "Avg(total response time)",
                   example: `Latest ${fmtDuration(k.latest_mean_sec)} · Base ${fmtDuration(k.base_mean_sec)}`,
                 }}
               />
               <Kpi
-                label="Call response rate"
-                value={`${fmt(k.latest_response_rate)}%`}
-                sub={`${fmtInt(k.latest_responded)} of ${fmtInt(k.latest_actionable)} calls`}
-                testId="112-det-kpi-response"
-                formula={{
-                  description: "Responded calls ÷ actionable calls × 100 for the latest month.",
-                  expression: "(Σ responded ÷ Σ actionable) × 100",
-                  example: `(${fmtInt(k.latest_responded)} ÷ ${fmtInt(k.latest_actionable)}) × 100`,
-                }}
-              />
-              <Kpi
-                label="Closures within 100m"
+                label="Closed within 100m"
                 value={`${fmt(k.latest_closure_rate)}%`}
-                sub={`${fmtInt(k.latest_closed_100m)} events closed within 100m`}
+                sub={`Base period ${fmt(k.base_closure_rate)}%`}
+                tone="latest"
                 testId="112-det-kpi-closure"
                 formula={{
-                  description: "Events closed within 100m ÷ actionable calls × 100.",
-                  expression: "(Σ closed ≤100m ÷ Σ actionable) × 100",
-                  example: `${fmt(k.latest_closure_rate)}% · ${fmtInt(k.latest_closed_100m)} events`,
+                  description: "Latest-period share of events closed within 100m (large) vs base period (subtitle). Rate = closed ≤100m ÷ actionable × 100.",
+                  expression: "Latest (Σ closed ≤100m ÷ Σ actionable) × 100 · Base (Σ closed ≤100m ÷ Σ actionable) × 100",
+                  example: `Latest ${fmt(k.latest_closure_rate)}% (${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) · Base ${fmt(k.base_closure_rate)}% (${fmtInt(k.base_closed_100m)} ÷ ${fmtInt(k.base_actionable)})`,
                 }}
               />
               <Kpi
-                label="Statewide overall rank"
-                value={k.rank ?? "—"}
-                sub={
-                  <span className="inline-flex items-center gap-2">
-                    {k.category ? <CategoryBadge value={k.category} /> : null}
-                    <span>{isSingle ? `${fmt(k.overall_score)} / 100` : "N/A for multiple units"}</span>
-                  </span>
-                }
-                testId="112-det-kpi-rank"
+                label="Time improvement"
+                value={<Delta value={k.time_improvement_pct} suffix="%" />}
+                sub="Faster vs base (response time)"
+                testId="112-det-kpi-time-imp"
                 formula={{
-                  description: isSingle
-                    ? "Rank of the unit’s overall 112 score (1 = best)."
-                    : "Rank applies to a single unit. Select exactly one police unit.",
-                  expression: "Overall = 70% period performance + 30% improvement",
-                  example: isSingle ? `Rank #${k.rank ?? "—"} · score ${fmt(k.overall_score)}` : "Select one unit",
+                  description: "Percent reduction in average response time from base to latest. Positive = faster.",
+                  expression: "(Base time − Latest time) ÷ Base time × 100",
+                  example: k.time_improvement_pct == null
+                    ? "No base/latest time"
+                    : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
+                }}
+              />
+              <Kpi
+                label="Maharashtra Score"
+                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
+                sub="Avg unit overall score · statewide"
+                accent
+                testId="112-det-kpi-mh-score"
+                formula={{
+                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
+                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement)",
+                  example: k.maharashtra_overall_score == null
+                    ? "No scored units"
+                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
+                }}
+              />
+              <Kpi
+                label="Unit Faster"
+                value={k.units_faster == null ? "—" : fmtInt(k.units_faster)}
+                sub={
+                  k.scored_unit_count == null
+                    ? "Response time down vs base"
+                    : `${fmtInt(k.units_faster)} of ${fmtInt(k.scored_unit_count)} units · slower ${fmtInt(k.units_slower ?? 0)}`
+                }
+                testId="112-det-kpi-units-faster"
+                formula={{
+                  description: "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base.",
+                  expression: "Count(time improvement % > 0)",
+                  example: k.scored_unit_count == null
+                    ? "No comparable units"
+                    : `${fmtInt(k.units_faster)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(k.scored_unit_count)}`,
                 }}
               />
             </motion.div>
