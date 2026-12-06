@@ -1499,6 +1499,26 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
     range_rows = [r for r in rows if r.get("range") == unit_range] if unit_range else []
     range_tot = totals("timeliness", range_rows) if range_rows else {}
 
+    trend_pairs = focus_pairs
+    if sel_ranges:
+        ranged = [(u, r) for u, r in trend_pairs if r in sel_ranges]
+        if ranged:
+            trend_pairs = ranged
+
+    # Multi unit → one chart line per unit; range-only picks → one line per range.
+    trend_series = []
+    if len(sel_units) > 1:
+        for i, u in enumerate(sel_units):
+            trend_series.append({"key": f"s{i}", "label": u, "kind": "unit", "id": u})
+    elif len(sel_ranges) >= 1 and not sel_units:
+        for i, r in enumerate(sel_ranges):
+            trend_series.append({
+                "key": f"s{i}",
+                "label": _display_range(r) or r,
+                "kind": "range",
+                "id": r,
+            })
+
     unit_trend = []
     for p in periods:
         sd, sn, sb = _sum_period_full(facts, units, p)
@@ -1507,9 +1527,9 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         if single_unit:
             ur, ubr, ud, un, ubeyond = _period_counts_for_unit(facts, sel_units[0], p)
         else:
-            ud, un, ubeyond = _sum_period_full(facts, focus_pairs, p)
+            ud, un, ubeyond = _sum_period_full(facts, trend_pairs, p)
             ur, ubr = rate(un, ud), rate(ubeyond, ud)
-        unit_trend.append({
+        point = {
             "period": p,
             "registered": ud,
             "within": un,
@@ -1518,7 +1538,21 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
             "beyond_rate": ubr,
             "state_rate": state_rate,
             "state_beyond_rate": state_beyond_rate,
-        })
+        }
+        for series in trend_series:
+            key = series["key"]
+            if series["kind"] == "unit":
+                sr, sbr, std, stn, stb = _period_counts_for_unit(facts, series["id"], p)
+            else:
+                pairs = [(u, r) for u, r in units if r == series["id"]]
+                std, stn, stb = _sum_period_full(facts, pairs, p)
+                sr, sbr = rate(stn, std), rate(stb, std)
+            point[key] = sr
+            point[f"{key}_beyond"] = sbr
+            point[f"{key}_registered"] = std
+            point[f"{key}_within"] = stn
+            point[f"{key}_beyond_count"] = stb
+        unit_trend.append(point)
 
     if single_unit:
         comparison = [
@@ -1760,6 +1794,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
             "units_above_maharashtra_base": units_above_mh_base,
         },
         "unit_trend": unit_trend,
+        "trend_series": trend_series,
         "comparison": comparison,
         "top_scores": top_scores,
         "deadline_rates": deadline_rates,

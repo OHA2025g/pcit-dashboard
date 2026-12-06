@@ -21,6 +21,20 @@ const RATE_VIEW_OPTS = [
   { id: "beyond", label: "Beyond-time" },
 ];
 
+/** Distinct strokes for selected unit / range rate lines (Maharashtra uses its own colour). */
+const TREND_SERIES_COLORS = [
+  "#0F3D5E",
+  "#1A6B6B",
+  "#9B2C2C",
+  "#B45309",
+  "#5B21B6",
+  "#0369A1",
+  "#15803D",
+  "#BE123C",
+  "#0F766E",
+  "#7C2D12",
+];
+
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
   return (
@@ -141,6 +155,13 @@ export default function TimelinessDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const trendSeries = d?.trend_series || [];
+  const multiTrend = trendSeries.length > 0;
+  const selectionLineName = isSingle
+    ? (d?.units_selected?.[0] || "Selected unit")
+    : multiTrend
+      ? null
+      : (isAll ? null : "Selection");
   const trend = (d?.unit_trend || []).map((p) => ({
     ...p,
     label: shortPeriod(p.period),
@@ -150,8 +171,19 @@ export default function TimelinessDetailedOverview() {
   }));
   const showBeyondRates = rateView === "beyond";
   const mhRateKey = showBeyondRates ? "mh_beyond_rate" : "mh_rate";
-  const mhRateStroke = showBeyondRates ? EXEC.lateLine : EXEC.line;
-  const trendRates = trend.map((p) => p[mhRateKey]).filter((v) => v != null && !Number.isNaN(v));
+  const mhRateStroke = showBeyondRates ? EXEC.lateLine : EXEC.stateLine;
+  const selectionRateKey = showBeyondRates ? "beyond_rate" : "rate";
+  const seriesRateKey = (key) => (showBeyondRates ? `${key}_beyond` : key);
+  const showSelectionLines = !isAll;
+  const trendRates = trend.flatMap((p) => {
+    const vals = [p[mhRateKey]];
+    if (showSelectionLines && multiTrend) {
+      for (const s of trendSeries) vals.push(p[seriesRateKey(s.key)]);
+    } else if (showSelectionLines) {
+      vals.push(p[selectionRateKey]);
+    }
+    return vals;
+  }).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = (() => {
     if (!trendRates.length) return [0, 100];
     const lo = Math.min(...trendRates);
@@ -163,6 +195,17 @@ export default function TimelinessDetailedOverview() {
   const comparison = d?.comparison || [];
   const topScores = d?.top_scores || [];
   const rangesSelected = Array.isArray(f.range) ? f.range : [];
+  const selectionKind = multiTrend && trendSeries[0]?.kind === "range" ? "Range" : "Unit";
+  const rateChartTitle = showBeyondRates
+    ? (showSelectionLines ? `${selectionKind} and Maharashtra beyond-time rates` : "Maharashtra beyond-time rates")
+    : (showSelectionLines ? `${selectionKind} and Maharashtra in-time rates` : "Maharashtra in-time rates");
+  const rateChartSubtitle = showBeyondRates
+    ? (showSelectionLines
+      ? "Selected unit/range vs statewide beyond-time ÷ registered · all periods"
+      : "Statewide beyond-time ÷ registered · all periods")
+    : (showSelectionLines
+      ? "Selected unit/range vs statewide within-time ÷ registered · all periods"
+      : "Statewide within-time ÷ registered · all periods");
   const rateViewControl = (
     <PillSwitch
       value={rateView}
@@ -182,7 +225,6 @@ export default function TimelinessDetailedOverview() {
         set={setF}
         onReset={() => setF(initialFilters(meta))}
         embedded
-        singleSelectUnitRange
         unitCategories={unitCategories}
         testId="timeliness-detailed-filters"
       />
@@ -299,16 +341,12 @@ export default function TimelinessDetailedOverview() {
                 className="lg:col-span-2"
                 title={
                   <OverviewChartTitle
-                    title={showBeyondRates ? "Maharashtra beyond-time rates" : "Maharashtra in-time rates"}
+                    title={rateChartTitle}
                     explainId={showBeyondRates ? "beyond" : "rates"}
                     testId="tim-det-chart-rates-info"
                   />
                 }
-                subtitle={
-                  showBeyondRates
-                    ? "Statewide beyond-time ÷ registered · all periods"
-                    : "Statewide within-time ÷ registered · all periods"
-                }
+                subtitle={rateChartSubtitle}
                 right={rateViewControl}
                 testId="tim-det-chart-rates"
               >
@@ -319,14 +357,45 @@ export default function TimelinessDetailedOverview() {
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
-                      <Legend />
+                      <Legend content={<OrderedLegend />} />
+                      {showSelectionLines && multiTrend && trendSeries.map((series, idx) => {
+                        const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                        return (
+                          <Line
+                            key={`${rateView}-${series.key}`}
+                            type="monotone"
+                            dataKey={seriesRateKey(series.key)}
+                            name={series.label || series.id || series.key}
+                            stroke={color}
+                            strokeWidth={2.25}
+                            dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                        );
+                      })}
+                      {showSelectionLines && !multiTrend && (
+                        <Line
+                          type="monotone"
+                          dataKey={selectionRateKey}
+                          name={selectionLineName || "Selection"}
+                          stroke={EXEC.line}
+                          strokeWidth={2.5}
+                          dot={{ r: 3.5, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                          connectNulls
+                          isAnimationActive
+                          animationDuration={CHART.animationDuration}
+                        />
+                      )}
                       <Line
                         type="monotone"
                         dataKey={mhRateKey}
                         name="Maharashtra"
                         stroke={mhRateStroke}
                         strokeWidth={2.5}
-                        dot={{ r: 4, fill: "#fff", stroke: mhRateStroke, strokeWidth: 2 }}
+                        strokeDasharray={showSelectionLines ? "5 4" : undefined}
+                        dot={{ r: showSelectionLines ? 3 : 4, fill: "#fff", stroke: mhRateStroke, strokeWidth: 2 }}
                         connectNulls
                         isAnimationActive
                         animationDuration={CHART.animationDuration}
