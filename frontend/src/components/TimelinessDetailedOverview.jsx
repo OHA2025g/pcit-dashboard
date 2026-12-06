@@ -288,10 +288,20 @@ export default function TimelinessDetailedOverview() {
   })();
   const comparison = d?.comparison || [];
   const topScores = d?.top_scores || [];
+  const topScoresScope = d?.top_scores_scope || "";
   const mhOverallTick = k.maharashtra_overall_score == null
     ? null
     : Math.max(0, Math.min(100, Number(k.maharashtra_overall_score)));
-  const rangesSelected = Array.isArray(f.range) ? f.range : [];
+  const topScoresSubtitle = (() => {
+    const scope = String(topScoresScope || "").trim();
+    if (!scope || scope === "statewide") {
+      return "Top 5 units statewide · orange line = Maharashtra";
+    }
+    if (scope === "selected units") {
+      return "Selected units · orange line = Maharashtra";
+    }
+    return `Top units in ${scope} · orange line = Maharashtra`;
+  })();
   const selectionKind = multiTrend && trendSeries[0]?.kind === "range" ? "Range" : "Unit";
   const rateChartTitle = showBeyondRates
     ? (showSelectionLines ? `${selectionKind} and Maharashtra beyond-time rates` : "Maharashtra beyond-time rates")
@@ -609,11 +619,7 @@ export default function TimelinessDetailedOverview() {
                     testId="tim-det-chart-topscores-info"
                   />
                 }
-                subtitle={
-                  !rangesSelected.length
-                    ? "Top 5 units statewide · orange line = Maharashtra"
-                    : `Top 5 units in ${rangeSummary} · orange line = Maharashtra`
-                }
+                subtitle={topScoresSubtitle}
                 testId="tim-det-chart-topscores"
               >
                 <div style={{ height: Math.max(224, Math.min(320, 28 + topScores.length * 40)) }}>

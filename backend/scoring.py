@@ -1220,13 +1220,34 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
                 "latest_rate": state_latest,
             })
 
-    scope_rows = rows if not sel_ranges else [r for r in rows if r.get("range") in sel_ranges]
+    # Top scores follow selected ranges; if only units are picked, use those units' ranges.
+    if sel_ranges:
+        scope_rows = [r for r in rows if r.get("range") in sel_ranges]
+        top_scores_scope = ",".join(_display_range(r) or r for r in sel_ranges)
+    elif sel_units:
+        unit_range_ids = {unit_ranges.get(u) for u in sel_units}
+        unit_range_ids.discard(None)
+        unit_range_ids.discard("")
+        if unit_range_ids:
+            scope_rows = [r for r in rows if r.get("range") in unit_range_ids]
+            top_scores_scope = ",".join(
+                _display_range(r) or r for r in sorted(unit_range_ids)
+            )
+        else:
+            scope_rows = [r for r in rows if r["unit"] in sel_units]
+            top_scores_scope = "selected units"
+    else:
+        scope_rows = list(rows)
+        top_scores_scope = "statewide"
     if category != "All":
         scope_rows = [r for r in scope_rows if r.get("category") == category]
-    top_scores = sorted(
-        [r for r in scope_rows if r.get("overall_score") is not None],
-        key=lambda r: -r["overall_score"],
-    )[:5]
+    scored_scope = [r for r in scope_rows if r.get("overall_score") is not None]
+    top_scores = sorted(scored_scope, key=lambda r: -r["overall_score"])[:5]
+    if sel_units:
+        have = {r["unit"] for r in top_scores}
+        extras = [r for r in scored_scope if r["unit"] in sel_units and r["unit"] not in have]
+        if extras:
+            top_scores = sorted(top_scores + extras, key=lambda r: -r["overall_score"])[:8]
     top_scores = [
         {"unit": r["unit"], "rank": r.get("rank"), "overall_score": r["overall_score"], "label": f"#{r.get('rank')}  {r['unit']}"}
         for r in top_scores
@@ -1351,6 +1372,7 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         "trend_series": trend_series,
         "comparison": comparison,
         "top_scores": top_scores,
+        "top_scores_scope": top_scores_scope,
         "court_rates": court_rates,
         "score_points": score_points,
         "state_rate": state_latest,
@@ -1621,13 +1643,35 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         if not all_units or category != "All":
             comparison.append(_comparison_row("Statewide", state_cmp))
 
-    scope_rows = rows if not sel_ranges else [r for r in rows if r.get("range") in sel_ranges]
+    # Top scores follow selected ranges; if only units are picked, use those units' ranges.
+    if sel_ranges:
+        scope_rows = [r for r in rows if r.get("range") in sel_ranges]
+        top_scores_scope = ",".join(_display_range(r) or r for r in sel_ranges)
+    elif sel_units:
+        unit_range_ids = {unit_ranges.get(u) for u in sel_units}
+        unit_range_ids.discard(None)
+        unit_range_ids.discard("")
+        if unit_range_ids:
+            scope_rows = [r for r in rows if r.get("range") in unit_range_ids]
+            top_scores_scope = ",".join(
+                _display_range(r) or r for r in sorted(unit_range_ids)
+            )
+        else:
+            scope_rows = [r for r in rows if r["unit"] in sel_units]
+            top_scores_scope = "selected units"
+    else:
+        scope_rows = list(rows)
+        top_scores_scope = "statewide"
     if category != "All":
         scope_rows = [r for r in scope_rows if r.get("category") == category]
-    top_scores = sorted(
-        [r for r in scope_rows if r.get("overall_score") is not None],
-        key=lambda r: -r["overall_score"],
-    )[:5]
+    scored_scope = [r for r in scope_rows if r.get("overall_score") is not None]
+    top_scores = sorted(scored_scope, key=lambda r: -r["overall_score"])[:5]
+    # Keep selected units visible even when they fall outside the top 5 peers.
+    if sel_units:
+        have = {r["unit"] for r in top_scores}
+        extras = [r for r in scored_scope if r["unit"] in sel_units and r["unit"] not in have]
+        if extras:
+            top_scores = sorted(top_scores + extras, key=lambda r: -r["overall_score"])[:8]
     top_scores = [
         {"unit": r["unit"], "rank": r.get("rank"), "overall_score": r["overall_score"],
          "label": f"#{r.get('rank')}  {r['unit']}"}
@@ -1820,6 +1864,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         "trend_series": trend_series,
         "comparison": comparison,
         "top_scores": top_scores,
+        "top_scores_scope": top_scores_scope,
         "deadline_rates": deadline_rates,
         "score_points": score_points,
         "state_rate": state_latest,
