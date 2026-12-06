@@ -315,6 +315,7 @@ export default function DomainDashboard({ domain }) {
                   rows={included}
                   onSelectUnit={setExplainUnit}
                   filterLabel={`${meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · ${f.base} → ${f.latest}`}
+                  maharashtraScore={data.state?.avg_overall_score}
                 />
               </div>
             )}

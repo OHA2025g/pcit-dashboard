@@ -422,7 +422,72 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <AnimatePresence initial={false}>
             {showSignals && (
               <motion.div key="signals-row" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-                <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" data-testid="kpi-extra-row">
+                <motion.div
+                  variants={staggerFast}
+                  initial="hidden"
+                  animate="show"
+                  className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${showSelection ? "lg:grid-cols-5" : "md:grid-cols-4"}`}
+                  data-testid="kpi-extra-row"
+                >
+                  {showSelection && singleSelectionEntity && rankSignalRow?.rank != null && (
+                    <Kpi
+                      testId="kpi-signal-rank"
+                      label="Rank"
+                      value={(
+                        <span>
+                          #{rankSignalRow.rank}
+                          <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                        </span>
+                      )}
+                      sub={(
+                        <span>
+                          {signalUnitRrank != null ? `#${signalUnitRrank} in ${rankSignalRow.range}` : (rankSignalRow.range || "—")}
+                          {signalUnitRateMove != null && (
+                            <>
+                              {" · rate rank "}
+                              <RankMoveMark value={signalUnitRateMove} />
+                            </>
+                          )}
+                        </span>
+                      )}
+                      formula={{
+                        description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in % ≤100m rate rank vs the base period.",
+                        expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
+                        example: `#${rankSignalRow.rank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
+                      }}
+                    />
+                  )}
+                  {showSelection && singleSelectionEntity && !rankSignalRow && rankSignalRange && (
+                    <Kpi
+                      testId="kpi-signal-rank"
+                      label="Rank"
+                      value={(
+                        <span>
+                          #{rankSignalRange.rank}
+                          <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(rangeRanks.length)}</span>
+                        </span>
+                      )}
+                      sub="Among ranges"
+                      formula={{
+                        description: "Rank of the selected range by mean unit overall score among all ranges (1 = best).",
+                        expression: "Rank ranges by Avg(unit overall score)",
+                        example: `#${rankSignalRange.rank} of ${fmtInt(rangeRanks.length)} ranges`,
+                      }}
+                    />
+                  )}
+                  {showSelection && !singleSelectionEntity && signalBestRank != null && signalWorstRank != null && (
+                    <Kpi
+                      testId="kpi-signal-best-worst-rank"
+                      label="Best / worst rank"
+                      value={`#${signalBestRank} — #${signalWorstRank}`}
+                      sub="Statewide positions in selection"
+                      formula={{
+                        description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
+                        expression: "min(rank), max(rank) over selected scored units",
+                        example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredIncluded.length)} scored units`,
+                      }}
+                    />
+                  )}
                   <Kpi testId="kpi-closed" label="Events closed ≤100m (latest)" value={fmtInt(s.latest_num)} sub={`of ${fmtInt(s.latest_responded || s.latest_den)} responded`} />
                   <Kpi testId="kpi-pct-imp" label="% ≤100m improvement" value={<Delta value={s.improvement} />} sub="statewide pp" />
                   <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {movedUp}</span> <span className="text-rose-700 ml-2">▼ {movedDown}</span></span>}

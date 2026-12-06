@@ -8,7 +8,10 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
-import { MAP_LEGEND, mapCategoryColor } from "@/lib/format";
+import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
+
+/** Statewide Maharashtra score reference on final-score range charts. */
+const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
 
 const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
   {
@@ -164,6 +167,8 @@ const CHARTS = {
       keys: [["overall_score", "Final score"]],
       sort: true,
       forceRange: true, // always by range; ignores Range | Unit switch
+      mhScoreLine: true,
+      yDomain: [0, 100],
     },
     ...COMMON("112", { omitWorkload: true }).filter((c) => c.id === "movement"),
     {
@@ -458,12 +463,18 @@ function niceCeil(value, step = 1) {
   return Math.ceil(value / step) * step;
 }
 
-function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
+function mhScoreTick(maharashtraScore) {
+  if (maharashtraScore == null || !Number.isFinite(Number(maharashtraScore))) return null;
+  return Math.max(0, Math.min(100, Number(maharashtraScore)));
+}
+
+function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) {
   const axis = categoryAxisProps(data.length);
   // flip180: reverse categories + Y so signed/favourable bars rise from the bottom.
   // barFromBottom: 180° flip of hanging rank bars — categories reversed, Y normal (0 at bottom).
   const plotData = (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
   const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
+  const mhTick = c.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
   return (
     <BarChart
       data={plotData}
@@ -483,7 +494,12 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
         tick={{ fontSize: axis.fontSize, fill: CHART.tick }}
         minTickGap={0}
       />
-      <YAxis tick={{ fontSize: 10, fill: CHART.tick }} reversed={yReversed} width={42} />
+      <YAxis
+        tick={{ fontSize: 10, fill: CHART.tick }}
+        reversed={yReversed}
+        width={42}
+        domain={c.yDomain || undefined}
+      />
       <Tooltip content={<TipBox extras={c.tooltipExtras || []} />} cursor={{ fill: CHART.cursor }} />
       {c.signed && <ReferenceLine y={0} stroke="#334155" />}
       {c.keys.map(([k, name], i) => (
@@ -502,6 +518,22 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
           ))}
         </Bar>
       ))}
+      {mhTick != null && (
+        <ReferenceLine
+          y={mhTick}
+          stroke={MH_SCORE_LINE.stroke}
+          strokeWidth={2}
+          strokeDasharray={MH_SCORE_LINE.dash}
+          ifOverflow="extendDomain"
+          label={{
+            value: "MH",
+            position: "insideTopRight",
+            fill: MH_SCORE_LINE.stroke,
+            fontSize: 10,
+            fontWeight: 700,
+          }}
+        />
+      )}
     </BarChart>
   );
 }
@@ -946,7 +978,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   return base;
 }
 
-function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSelectUnit, filterLabel, domain }) {
+function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSelectUnit, filterLabel, domain, maharashtraScore }) {
   const tabOptions = chartDef.tabs || null;
   const [tabId, setTabId] = useState(tabOptions?.[0]?.id || null);
   const activeDef = useMemo(() => {
@@ -968,6 +1000,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   const explain = useMemo(() => resolveChartExplain(domain, activeDef), [domain, activeDef]);
   const countLabel = cardByRange ? `${data.length} ranges` : `${data.length} units`;
   const height = chartBodyHeight(data.length, activeGeometry);
+  const mhTick = activeDef.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
 
   let chart;
   if (data.length === 0) {
@@ -985,7 +1018,15 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   } else if (activeGeometry === "dots") {
     chart = <DotPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else {
-    chart = <VerticalBarChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
+    chart = (
+      <VerticalBarChart
+        data={data}
+        c={activeDef}
+        byRange={cardByRange}
+        onSelectUnit={onSelectUnit}
+        maharashtraScore={maharashtraScore}
+      />
+    );
   }
 
   const tabSwitch = tabOptions ? (
@@ -1037,6 +1078,12 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
               areaColor={CHART.amber}
             />
           ) : null}
+          {activeDef.mhScoreLine ? (
+            <p className="pt-1 text-[11px] text-slate-500" data-testid="chart-mh-score-line-note">
+              Orange dashed line = Maharashtra score{" "}
+              <span className="font-bold text-slate-800">{mhTick == null ? "—" : fmt(mhTick, 1)}</span>
+            </p>
+          ) : null}
         </div>
       )}
     </Panel>
@@ -1055,7 +1102,7 @@ function renderChartGrid(chartDefs, props) {
   );
 }
 
-export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel }) {
+export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, maharashtraScore }) {
   const defs = CHARTS[domain] || [];
   const [groupBy, setGroupBy] = useState("unit");
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
@@ -1072,6 +1119,7 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel })
     byRange,
     onSelectUnit,
     filterLabel,
+    maharashtraScore,
   };
 
   return (
