@@ -8,12 +8,18 @@ import {
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
+import PillSwitch from "@/components/PillSwitch";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
+
+const RATE_VIEW_OPTS = [
+  { id: "intime", label: "In-time" },
+  { id: "beyond", label: "Beyond-time" },
+];
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -75,6 +81,7 @@ export default function TimelinessDetailedOverview() {
   const [dashRows, setDashRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [rateView, setRateView] = useState("intime");
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "timeliness" } })
@@ -134,8 +141,17 @@ export default function TimelinessDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
-  const trendRates = trend.flatMap((p) => [p.rate, p.state_rate, p.beyond_rate, p.state_beyond_rate]).filter((v) => v != null && !Number.isNaN(v));
+  const trend = (d?.unit_trend || []).map((p) => ({
+    ...p,
+    label: shortPeriod(p.period),
+    // Maharashtra-level rates: statewide aggregate for every period
+    mh_rate: isAll ? p.rate : p.state_rate,
+    mh_beyond_rate: isAll ? p.beyond_rate : p.state_beyond_rate,
+  }));
+  const showBeyondRates = rateView === "beyond";
+  const mhRateKey = showBeyondRates ? "mh_beyond_rate" : "mh_rate";
+  const mhRateStroke = showBeyondRates ? EXEC.lateLine : EXEC.line;
+  const trendRates = trend.map((p) => p[mhRateKey]).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = (() => {
     if (!trendRates.length) return [0, 100];
     const lo = Math.min(...trendRates);
@@ -146,8 +162,17 @@ export default function TimelinessDetailedOverview() {
   })();
   const comparison = d?.comparison || [];
   const topScores = d?.top_scores || [];
-  const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
   const rangesSelected = Array.isArray(f.range) ? f.range : [];
+  const rateViewControl = (
+    <PillSwitch
+      value={rateView}
+      onChange={setRateView}
+      options={RATE_VIEW_OPTS}
+      testId="tim-det-rate-view"
+      ariaLabel="Rate series"
+      cols={2}
+    />
+  );
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="timeliness-detailed">
@@ -271,28 +296,41 @@ export default function TimelinessDetailedOverview() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <Panel
+                className="lg:col-span-2"
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide in-time rates" : "Unit and statewide in-time rates"}
-                    explainId="rates"
+                    title={showBeyondRates ? "Maharashtra beyond-time rates" : "Maharashtra in-time rates"}
+                    explainId={showBeyondRates ? "beyond" : "rates"}
                     testId="tim-det-chart-rates-info"
                   />
                 }
-                subtitle={isAll ? "All half-years across all units" : "All half-years for the current selection"}
+                subtitle={
+                  showBeyondRates
+                    ? "Statewide beyond-time ÷ registered · all periods"
+                    : "Statewide within-time ÷ registered · all periods"
+                }
+                right={rateViewControl}
                 testId="tim-det-chart-rates"
               >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart key={rateView} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       <Legend />
-                      <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      {!isAll && (
-                        <Line type="monotone" dataKey="state_rate" name="Statewide" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      )}
+                      <Line
+                        type="monotone"
+                        dataKey={mhRateKey}
+                        name="Maharashtra"
+                        stroke={mhRateStroke}
+                        strokeWidth={2.5}
+                        dot={{ r: 4, fill: "#fff", stroke: mhRateStroke, strokeWidth: 2 }}
+                        connectNulls
+                        isAnimationActive
+                        animationDuration={CHART.animationDuration}
+                      />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -321,34 +359,6 @@ export default function TimelinessDetailedOverview() {
                       <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                     </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title={isAll ? "Statewide beyond-time rates" : "Unit and statewide beyond-time rates"}
-                    explainId="beyond"
-                    testId="tim-det-chart-beyond-info"
-                  />
-                }
-                subtitle="Late-Rate Charts Use Beyond-Time ÷ Registered"
-                testId="tim-det-chart-beyond"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
-                      <Tooltip content={<TipBox unit="%" />} />
-                      <Legend />
-                      <Line type="monotone" dataKey="beyond_rate" name={rateLineName} stroke={EXEC.lateLine} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.lateLine, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      {!isAll && (
-                        <Line type="monotone" dataKey="state_beyond_rate" name="Statewide" stroke={EXEC.lateState} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      )}
-                    </LineChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
