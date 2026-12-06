@@ -426,6 +426,28 @@ function ComboCategoryLegend({ areaName, areaColor }) {
   );
 }
 
+/** Multi-series legend below the plot (outside the chart SVG). */
+function SeriesKeysLegend({ keys }) {
+  if (!keys || keys.length < 2) return null;
+  return (
+    <div
+      className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-4 gap-y-1.5 w-full text-[11px] text-slate-600"
+      data-testid="chart-series-legend"
+    >
+      {keys.map(([key, name], i) => (
+        <span key={key} className="inline-flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 rounded-[2px] shrink-0"
+            style={{ background: CHART.dual[i % CHART.dual.length] }}
+            aria-hidden
+          />
+          {name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function niceCeil(value, step = 1) {
   if (!Number.isFinite(value) || value <= 0) return step;
   return Math.ceil(value / step) * step;
@@ -458,9 +480,6 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit }) {
       />
       <YAxis tick={{ fontSize: 10, fill: CHART.tick }} reversed={yReversed} width={42} />
       <Tooltip content={<TipBox extras={c.tooltipExtras || []} />} cursor={{ fill: CHART.cursor }} />
-      {c.keys.length > 1 && (
-        <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
-      )}
       {c.signed && <ReferenceLine y={0} stroke="#334155" />}
       {c.keys.map(([k, name], i) => (
         <Bar
@@ -1004,6 +1023,9 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
               {chart}
             </ResponsiveContainer>
           </div>
+          {activeGeometry === "bar" && (activeDef.keys?.length || 0) > 1 ? (
+            <SeriesKeysLegend keys={activeDef.keys} />
+          ) : null}
           {activeGeometry === "barArea" ? (
             <ComboCategoryLegend
               areaName={activeDef.areaKey?.[1] || "Overall score"}
