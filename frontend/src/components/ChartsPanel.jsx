@@ -669,9 +669,6 @@ function LinePlotChart({ data, c, byRange, onSelectUnit }) {
       />
       <YAxis tick={{ fontSize: 10, fill: CHART.tick }} width={42} reversed={!!c.rank} />
       <Tooltip content={<TipBox />} cursor={{ stroke: CHART.navySoft, strokeWidth: 1 }} />
-      {c.keys.length > 1 && (
-        <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
-      )}
       {c.signed && <ReferenceLine y={0} stroke="#334155" />}
       {c.keys.map(([k, name], i) => (
         <Line
@@ -1048,7 +1045,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
               {chart}
             </ResponsiveContainer>
           </div>
-          {activeGeometry === "bar" && (activeDef.keys?.length || 0) > 1 ? (
+          {(activeGeometry === "bar" || activeGeometry === "line") && (activeDef.keys?.length || 0) > 1 ? (
             <SeriesKeysLegend keys={activeDef.keys} />
           ) : null}
           {activeGeometry === "barArea" ? (
