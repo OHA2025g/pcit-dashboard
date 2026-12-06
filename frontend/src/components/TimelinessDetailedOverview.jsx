@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, Cell,
+  Tooltip, Legend, ReferenceLine,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -246,6 +246,12 @@ export default function TimelinessDetailedOverview() {
     ...p,
     label: shortPeriod(p.period || p.label),
   }));
+  const volumeAxisPeriods = volumeTrend.map((p) => p.period || p.label);
+  const volumeBaseShade = shadeBounds(volumeAxisPeriods, f.base || d?.base, { shorten: true });
+  const volumeLatestShade = shadeBounds(volumeAxisPeriods, f.latest || d?.latest, { shorten: true });
+  const volumePeriodBands = (
+    <PeriodShadeBands baseShade={volumeBaseShade} latestShade={volumeLatestShade} />
+  );
   const volumeGranControl = (
     <PillSwitch
       value={volumeGran}
@@ -281,19 +287,10 @@ export default function TimelinessDetailedOverview() {
     return [yMin, Math.min(100, yMax)];
   })();
   const comparison = d?.comparison || [];
-  const topScores = (() => {
-    const rows = [...(d?.top_scores || [])];
-    const mh = k.maharashtra_overall_score;
-    if (mh == null) return rows;
-    if (rows.some((r) => String(r.unit || r.label || "").toLowerCase() === "maharashtra")) return rows;
-    rows.push({
-      unit: "Maharashtra",
-      overall_score: mh,
-      label: "Maharashtra",
-      isMaharashtra: true,
-    });
-    return rows;
-  })();
+  const topScores = d?.top_scores || [];
+  const mhOverallTick = k.maharashtra_overall_score == null
+    ? null
+    : Math.max(0, Math.min(100, Number(k.maharashtra_overall_score)));
   const rangesSelected = Array.isArray(f.range) ? f.range : [];
   const selectionKind = multiTrend && trendSeries[0]?.kind === "range" ? "Range" : "Unit";
   const rateChartTitle = showBeyondRates
@@ -539,7 +536,7 @@ export default function TimelinessDetailedOverview() {
                     testId="tim-det-chart-volumes-info"
                   />
                 }
-                subtitle={`Registered, within-time, and beyond-time counts · ${isVolumeQuarterly ? "quarterly" : "monthly"}`}
+                subtitle={`Registered, within-time, and beyond-time counts · ${isVolumeQuarterly ? "quarterly" : "monthly"} · shaded = Base / Latest`}
                 right={volumeGranControl}
                 testId="tim-det-chart-volumes"
               >
@@ -548,7 +545,7 @@ export default function TimelinessDetailedOverview() {
                     <BarChart
                       key={volumeGran}
                       data={volumeTrend}
-                      margin={{ top: 8, right: 4, left: 0, bottom: isVolumeQuarterly ? 8 : 0 }}
+                      margin={{ top: 18, right: 4, left: 0, bottom: isVolumeQuarterly ? 8 : 0 }}
                       barCategoryGap={isVolumeQuarterly ? "18%" : "8%"}
                       barGap={2}
                     >
@@ -564,6 +561,7 @@ export default function TimelinessDetailedOverview() {
                       />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
                       <Tooltip content={<TipBox />} />
+                      {volumePeriodBands}
                       <Legend />
                       <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
@@ -613,8 +611,8 @@ export default function TimelinessDetailedOverview() {
                 }
                 subtitle={
                   !rangesSelected.length
-                    ? "Top 5 units statewide · Maharashtra overall score"
-                    : `Top 5 units in ${rangeSummary} · Maharashtra overall score`
+                    ? "Top 5 units statewide · orange line = Maharashtra"
+                    : `Top 5 units in ${rangeSummary} · orange line = Maharashtra`
                 }
                 testId="tim-det-chart-topscores"
               >
@@ -625,17 +623,38 @@ export default function TimelinessDetailedOverview() {
                       <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} domain={[0, 100]} />
                       <YAxis type="category" dataKey="label" width={140} tick={{ fill: EXEC.tick, fontSize: 10 }} />
                       <Tooltip content={<TipBox />} />
-                      <Bar dataKey="overall_score" name="Overall score" radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration}>
-                        {topScores.map((row) => (
-                          <Cell
-                            key={String(row.label || row.unit)}
-                            fill={row.isMaharashtra ? MH_TREND.stroke : EXEC.primary}
-                          />
-                        ))}
-                      </Bar>
+                      <Bar
+                        dataKey="overall_score"
+                        name="Overall score"
+                        fill={EXEC.primary}
+                        radius={[0, 2, 2, 0]}
+                        isAnimationActive
+                        animationDuration={CHART.animationDuration}
+                      />
+                      {mhOverallTick != null && (
+                        <ReferenceLine
+                          x={mhOverallTick}
+                          stroke="#EA580C"
+                          strokeWidth={2}
+                          ifOverflow="visible"
+                          label={{
+                            value: "MH",
+                            position: "top",
+                            fill: "#EA580C",
+                            fontSize: 10,
+                            fontWeight: 700,
+                          }}
+                        />
+                      )}
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
+                <p className="pt-1 text-[11px] text-slate-500">
+                  Maharashtra score{" "}
+                  <span className="font-bold text-slate-800">
+                    {mhOverallTick == null ? "—" : fmt(mhOverallTick, 1)}
+                  </span>
+                </p>
               </Panel>
             </div>
           </>
