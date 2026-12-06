@@ -559,6 +559,7 @@ export default function TimelinessDetailedOverview() {
                       barCategoryGap={isVolumeQuarterly ? "18%" : "8%"}
                       barGap={2}
                     >
+                      {volumePeriodBands}
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis
                         dataKey="label"
@@ -571,7 +572,6 @@ export default function TimelinessDetailedOverview() {
                       />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
                       <Tooltip content={<TipBox />} />
-                      {volumePeriodBands}
                       <Legend />
                       <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />

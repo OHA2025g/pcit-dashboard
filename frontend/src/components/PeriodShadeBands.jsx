@@ -1,20 +1,20 @@
-import { ReferenceArea, ReferenceLine } from "recharts";
+import { ReferenceArea } from "recharts";
 
 const BASE = {
   fill: "#E7D7B4",
-  fillOpacity: 0.55,
+  fillOpacity: 0.35,
   label: "Base",
   labelFill: "#8a6a28",
 };
 const LATEST = {
-  fill: "#E4EAF1",
-  fillOpacity: 0.9,
+  fill: "#C5D4E3",
+  fillOpacity: 0.4,
   label: "Latest",
   labelFill: "#0F3D5E",
 };
 
 /** Minimum pixel width so a single-category Base/Latest still shows a visible strip. */
-const MIN_BAND_PX = 20;
+const MIN_BAND_PX = 28;
 
 function expandBandShape(props) {
   const {
@@ -37,6 +37,7 @@ function expandBandShape(props) {
       height={height}
       fill={fill}
       fillOpacity={fillOpacity ?? opacity ?? 1}
+      style={{ pointerEvents: "none" }}
     />
   );
 }
@@ -52,20 +53,8 @@ function Shade({ shade, style }) {
     fontWeight: 700,
   };
 
-  // Categorical ReferenceArea with x1===x2 paints zero width; use a thick ReferenceLine strip.
-  if (single) {
-    return (
-      <ReferenceLine
-        x={shade.x1}
-        stroke={style.fill}
-        strokeWidth={MIN_BAND_PX}
-        strokeOpacity={Math.min(1, style.fillOpacity + 0.15)}
-        ifOverflow="visible"
-        label={label}
-      />
-    );
-  }
-
+  // Always use ReferenceArea (with expanded shape for single categories) behind the series
+  // so bars/lines stay visible. Avoid thick ReferenceLine overlays that cover chart marks.
   return (
     <ReferenceArea
       x1={shade.x1}
@@ -74,11 +63,13 @@ function Shade({ shade, style }) {
       fillOpacity={style.fillOpacity}
       label={label}
       shape={expandBandShape}
+      isFront={false}
+      ifOverflow="visible"
     />
   );
 }
 
-/** Base (beige) + Latest (blue-grey) period highlights for conviction trend charts. */
+/** Base (beige) + Latest (blue-grey) period highlights for conviction / timeliness charts. */
 export default function PeriodShadeBands({ baseShade, latestShade }) {
   return (
     <>
