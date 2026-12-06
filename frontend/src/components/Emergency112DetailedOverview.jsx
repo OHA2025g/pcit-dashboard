@@ -208,7 +208,13 @@ export default function Emergency112DetailedOverview() {
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const components = d?.component_periods || [];
   const topScores = d?.top_scores || [];
-  const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
+  const rateLineName = isAll
+    ? "All units"
+    : isSingle
+      ? "Selected unit"
+      : ((d?.units_selected || []).length > 1
+        ? "Selected units"
+        : ((d?.ranges_selected || []).length ? "Selected ranges" : "Selected units"));
   const timeAxisPeriods = timeTrend.map((p) => p.label || p.period);
   const baseShade = shadeBounds(timeAxisPeriods, f.base || d?.base, { shorten: false });
   const latestShade = shadeBounds(timeAxisPeriods, f.latest || d?.latest, { shorten: false });
@@ -267,7 +273,6 @@ export default function Emergency112DetailedOverview() {
         set={setF}
         onReset={() => setF(initialFilters(meta))}
         embedded
-        singleSelectUnitRange
         unitCategories={unitCategories}
         testId="112-detailed-filters"
       />

@@ -1979,18 +1979,25 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
     sel_units = _csv_filter(unit, unit_names)
     sel_ranges = _csv_filter(range_filter, ranges)
     single_unit = len(sel_units) == 1
-    all_units = not sel_units
+    # Unit picks win; otherwise range picks; otherwise statewide.
+    if sel_units:
+        focus_pairs = [(u, r) for u, r in units if u in sel_units]
+    elif sel_ranges:
+        focus_pairs = [(u, r) for u, r in units if r in sel_ranges]
+    else:
+        focus_pairs = list(units)
+    all_units = not sel_units and not sel_ranges
     unit_label = _selection_label(sel_units, "All")
-    focus_pairs = units if all_units else [(u, r) for u, r in units if u in sel_units]
     unit_range = unit_ranges.get(sel_units[0], "") if single_unit else ""
+    focus_names = {u for u, _ in focus_pairs}
 
     rows, _ = score_units("emergency112", facts, units, base, latest, policy)
     row = next((r for r in rows if r["unit"] == sel_units[0]), None) if single_unit else None
-    focus_rows = rows if all_units else [r for r in rows if r["unit"] in sel_units]
-    if all_units and category != "All":
+    focus_rows = rows if all_units else [r for r in rows if r["unit"] in focus_names]
+    if category != "All":
         focus_rows = [r for r in focus_rows if r.get("category") == category]
         focus_names = {r["unit"] for r in focus_rows}
-        focus_pairs = [(u, r) for u, r in units if u in focus_names]
+        focus_pairs = [(u, r) for u, r in focus_pairs if u in focus_names]
     focus_tot = totals("emergency112", focus_rows) if focus_rows else {}
     state = totals("emergency112", rows)
     state_latest_sec = state.get("latest_total_sec")
@@ -2168,7 +2175,10 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
     ]
 
     return {
-        "unit": unit_label if all_units else ",".join(sel_units),
+        "unit": (
+            "All" if all_units
+            else (",".join(sel_units) if sel_units else ",".join(sel_ranges))
+        ),
         "units_selected": sel_units,
         "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
         "range": unit_range,
