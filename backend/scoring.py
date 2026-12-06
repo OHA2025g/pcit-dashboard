@@ -1620,6 +1620,8 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         base_registered = (row or {}).get("base_den")
         base_within = (row or {}).get("base_num")
         base_beyond = (row or {}).get("base_beyond")
+        latest_beyond_rate = (row or {}).get("latest_beyond_rate")
+        base_beyond_rate = (row or {}).get("base_beyond_rate")
         rank = (row or {}).get("rank")
         unit_category = (row or {}).get("category")
         overall = (row or {}).get("overall_score")
@@ -1643,10 +1645,53 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         base_registered = focus_tot.get("base_den")
         base_within = focus_tot.get("base_num")
         base_beyond = focus_tot.get("base_beyond")
+        latest_beyond_rate = focus_tot.get("latest_beyond_rate")
+        base_beyond_rate = focus_tot.get("base_beyond_rate")
         rank = unit_category = overall = None
 
     # Late-rate reduction is positive when beyond rate falls
     late_reduction = None if beyond_change is None else -beyond_change
+
+    def _pending(reg, within, beyond):
+        if reg is None:
+            return None, None
+        pend = max((reg or 0) - (within or 0) - (beyond or 0), 0)
+        return pend, rate(pend, reg)
+
+    latest_pending, latest_pending_rate = _pending(latest_registered, latest_within, latest_beyond)
+    base_pending, base_pending_rate = _pending(base_registered, base_within, base_beyond)
+
+    # Statewide Maharashtra score (mean of unit overall / perf / improvement scores).
+    mh_overall = state.get("avg_overall_score")
+    scored_all = [r for r in rows if r.get("overall_score") is not None]
+    mh_perf = (
+        sum(r["performance_score"] for r in scored_all) / len(scored_all)
+        if scored_all else None
+    )
+    mh_imp = (
+        sum(r["improvement_score"] for r in scored_all if r.get("improvement_score") is not None)
+        / len([r for r in scored_all if r.get("improvement_score") is not None])
+        if any(r.get("improvement_score") is not None for r in scored_all) else None
+    )
+    # Base-period performance only: Maharashtra base in-time % on the unit base-rate scale.
+    base_rates = [r["base_rate"] for r in rows if r.get("base_rate") is not None]
+    if state_base is not None and base_rates:
+        bmn, bmx = min(base_rates), max(base_rates)
+        mh_base_perf = 0.0 if bmx <= bmn else (state_base - bmn) / (bmx - bmn) * 100.0
+    else:
+        mh_base_perf = None
+
+    # Units improved = in-time % up vs base (screenshot semantics for 60-90 Overview).
+    pool = focus_rows if focus_rows else rows
+    moved = [r for r in pool if r.get("improvement") is not None]
+    units_improved = sum(1 for r in moved if r["improvement"] > 0)
+    units_declined = sum(1 for r in moved if r["improvement"] < 0)
+    units_unchanged = sum(1 for r in moved if r["improvement"] == 0)
+    scored_unit_count = len(moved)
+    units_above_mh_base = (
+        sum(1 for r in moved if r.get("base_rate") is not None and state_base is not None and r["base_rate"] > state_base)
+        if state_base is not None else None
+    )
 
     score_points = [
         {
@@ -1682,18 +1727,34 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
             "base_rate": unit_base,
             "improvement": improvement,
             "late_reduction": late_reduction,
+            "beyond_change": beyond_change,
             "gap_to_state": gap_to_state,
             "latest_registered": latest_registered,
             "latest_within": latest_within,
             "latest_beyond": latest_beyond,
+            "latest_beyond_rate": latest_beyond_rate,
+            "latest_pending": latest_pending,
+            "latest_pending_rate": latest_pending_rate,
             "base_registered": base_registered,
             "base_within": base_within,
             "base_beyond": base_beyond,
+            "base_beyond_rate": base_beyond_rate,
+            "base_pending": base_pending,
+            "base_pending_rate": base_pending_rate,
             "rank": rank,
             "category": unit_category,
             "overall_score": overall,
             "performance_score": perf,
             "improvement_score": imp_score,
+            "maharashtra_overall_score": mh_overall,
+            "maharashtra_performance_score": mh_perf,
+            "maharashtra_improvement_score": mh_imp,
+            "maharashtra_base_performance": mh_base_perf,
+            "units_improved": units_improved,
+            "units_declined": units_declined,
+            "units_unchanged": units_unchanged,
+            "scored_unit_count": scored_unit_count,
+            "units_above_maharashtra_base": units_above_mh_base,
         },
         "unit_trend": unit_trend,
         "comparison": comparison,
