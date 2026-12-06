@@ -917,21 +917,26 @@ async def emergency112_detailed_view(
     latest: str = Query(None),
     range: str = Query("All"),
     category: str = Query("All"),
+    grain: str = Query("monthly"),
     member: dict = Depends(viewer),
 ):
     """Detailed Dashboard KPIs/charts for 112 → Overview tab."""
     ds = await active_dataset("emergency112")
     default_base, default_latest = default_periods(ds)
     type_ = ds["types"][-1]
-    b = base or default_base
-    l = latest or default_latest
+    grain_norm = normalize_grain(grain)
     data = await load_facts(ds)
     policy = await get_policy()
     entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
-    facts112, periods112 = aggregate_112_facts(entry["facts"], "monthly")
+    facts112, periods112 = aggregate_112_facts(entry["facts"], grain_norm)
+    b, l = _default_window_or(periods112, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
     if b not in periods112 or l not in periods112:
         raise HTTPException(status_code=400, detail="Unknown period")
-    data_monthly = {type_: {"facts": facts112, "units": entry["units"]}}
+    data_view = {type_: {"facts": facts112, "units": entry["units"]}}
     unit_names = sorted({u for u, _ in entry.get("units") or []})
     if not unit_names:
         raise HTTPException(status_code=404, detail="No units in 112 dataset")
@@ -939,7 +944,7 @@ async def emergency112_detailed_view(
     range_param = range if range not in (None, "") else "All"
     cat_param = category if category not in (None, "") else "All"
     detailed = emergency112_detailed(
-        data_monthly, periods112, policy, unit_param, type_, b, l, range_param, cat_param,
+        data_view, periods112, policy, unit_param, type_, b, l, range_param, cat_param,
     )
     rng = scope_range(member)
     return {
@@ -947,6 +952,9 @@ async def emergency112_detailed_view(
         "scope_range": rng,
         "types": ds["types"],
         "periods": periods112,
+        "period_grain": grain_norm,
+        "period_grains": grain_meta_payload(ds["periods"]),
+        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
         "detailed": detailed,
     }
 

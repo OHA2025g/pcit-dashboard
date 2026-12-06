@@ -58,16 +58,20 @@ function filterParam(v) {
   return v && v !== "All" ? v : "All";
 }
 
-const initialFilters = (m) => ({
-  type: m.types[m.types.length - 1],
-  unit: [],
-  base: m.default_base,
-  latest: m.default_latest,
-  range: [],
-  category: "All",
-  period_grain: "monthly",
-  comparison: "base_vs_latest",
-});
+const initialFilters = (m) => {
+  const grain = m.default_period_grain || "monthly";
+  const grainMeta = m.period_grains?.[grain];
+  return {
+    type: m.types[m.types.length - 1],
+    unit: [],
+    base: grainMeta?.default_base || m.default_base,
+    latest: grainMeta?.default_latest || m.default_latest,
+    range: [],
+    category: "All",
+    period_grain: grain,
+    comparison: "base_vs_latest",
+  };
+};
 
 export default function Emergency112DetailedOverview() {
   const api = useApi();
@@ -91,12 +95,14 @@ export default function Emergency112DetailedOverview() {
     if (!f) return;
     setLoading(true);
     setError(null);
+    const grain = f.period_grain || "monthly";
     const filterParams = {
       unit: filterParam(f.unit),
       base: f.base,
       latest: f.latest,
       range: filterParam(f.range),
       category: f.category || "All",
+      grain,
     };
     Promise.all([
       api("get", "/emergency112/detailed", { params: filterParams }),
@@ -104,7 +110,6 @@ export default function Emergency112DetailedOverview() {
         params: {
           domain: "emergency112",
           type: f.type || "All",
-          grain: f.period_grain || "monthly",
           ...filterParams,
         },
       }),
@@ -155,7 +160,7 @@ export default function Emergency112DetailedOverview() {
       </div>
 
       <FilterBar
-        meta={{ ...meta, period_grain_options: undefined, period_grains: undefined }}
+        meta={meta}
         f={f}
         set={setF}
         onReset={() => setF(initialFilters(meta))}
@@ -175,7 +180,11 @@ export default function Emergency112DetailedOverview() {
         {d && (
           <>
             <p className="text-xs text-slate-500 mb-3">
-              {unitSummary} · {rangeSummary} · {categorySummary} · {d.base} → {d.latest}
+              {unitSummary} · {rangeSummary} · {categorySummary}
+              {" · "}
+              {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"}
+              {" · "}
+              {d.base} → {d.latest}
             </p>
 
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
