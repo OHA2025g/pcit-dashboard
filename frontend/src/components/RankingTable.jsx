@@ -86,17 +86,10 @@ export const tableColumns = (domain, labels) => {
          { key: "latest_pending", label: "Latest Pending" }, { key: "latest_pending_rate", label: "Pending %" }]
       : [{ key: "latest_acquittal_rate", label: "Acquittal %" }]),
     { key: "rank_movement", label: "Rank Move" },
-    // Conviction Unit Level Table omits gap / volatility / workload; keep them for timeliness.
-    ...(domain === "timeliness"
-      ? [
-        { key: "volatility", label: "Volatility (pp)" },
-        { key: "workload_share", label: "Workload Share %" },
-      ]
-      : []),
     { key: "performance_score", label: "Performance Score" },
     { key: "improvement_marks", label: "Imp. Marks" },
     { key: "improvement_score", label: "Imp. Score" },
-    ...(domain === "conviction"
+    ...(domain === "conviction" || domain === "timeliness"
       ? [{ key: "maharashtra_score", label: "Maharashtra Score" }]
       : []),
     { key: "overall_score", label: "Overall Score" },
@@ -129,7 +122,11 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   const view = useMemo(() => {
     const list = scopedRows
       .filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()))
-      .map((r) => (domain === "conviction" ? { ...r, maharashtra_score: maharashtraScore } : r));
+      .map((r) => (
+        domain === "conviction" || domain === "timeliness"
+          ? { ...r, maharashtra_score: maharashtraScore }
+          : r
+      ));
     return [...list].sort((a, b) => {
       const x = a[sort.key], y = b[sort.key];
       if (x === null || x === undefined) return 1;
