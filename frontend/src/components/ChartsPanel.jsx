@@ -132,7 +132,18 @@ const CHARTS = {
       label: "Score / rank",
       tabs: [
         { id: "score", label: "Overall score", title: "Timeliness overall score", unit: "0–100", keys: [["overall_score", "Overall score"]], sortAlpha: true, forceGeometry: "line" },
-        { id: "rank", label: "Overall rank", title: "Timeliness overall rank", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true, sortAlpha: true, forceGeometry: "area" },
+        {
+          id: "rank",
+          label: "Overall rank",
+          title: "Timeliness overall rank",
+          unit: "rank (1 = best) · score 0–100",
+          keys: [["rank", "Overall rank"]],
+          areaKey: ["overall_score", "Overall score"],
+          rank: true,
+          sortAlpha: true,
+          forceGeometry: "barArea",
+          barFromBottom: true,
+        },
       ],
     },
     {
