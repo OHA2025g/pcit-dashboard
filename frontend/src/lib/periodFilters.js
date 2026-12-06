@@ -92,6 +92,36 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
   return order.map((key) => {
     const rows = groups.get(key) || [];
     const isTimeliness = rows.some((r) => r.registered != null || r.within != null || r.beyond != null);
+    const is112 = rows.some((r) => r.mean_minutes != null || r.mean_sec != null || r.actionable != null);
+
+    if (is112) {
+      const avgField = (field) => {
+        const vals = rows.map((r) => r[field]).filter((v) => v != null && !Number.isNaN(Number(v)));
+        if (!vals.length) return null;
+        return vals.reduce((s, v) => s + Number(v), 0) / vals.length;
+      };
+      const actionable = rows.reduce((s, r) => s + (Number(r.actionable) || 0), 0);
+      const responded = rows.reduce((s, r) => s + (Number(r.responded) || 0), 0);
+      const closed_100m = rows.reduce((s, r) => s + (Number(r.closed_100m) || 0), 0);
+      const mean_minutes = avgField("mean_minutes");
+      const mean_sec = avgField("mean_sec");
+      const state_minutes = avgField("state_minutes");
+      return {
+        period: key,
+        label: key,
+        actionable,
+        responded,
+        closed_100m,
+        mean_minutes: mean_minutes ?? (mean_sec == null ? null : mean_sec / 60.0),
+        mean_sec,
+        state_minutes,
+        closure_rate: actionable > 0 ? (100 * closed_100m) / actionable : avgField("closure_rate"),
+        state_closure_rate: avgField("state_closure_rate"),
+        co_minutes: avgField("co_minutes"),
+        do_minutes: avgField("do_minutes"),
+        mdt_minutes: avgField("mdt_minutes"),
+      };
+    }
 
     if (isTimeliness) {
       const registered = rows.reduce((s, r) => s + (Number(r.registered) || 0), 0);

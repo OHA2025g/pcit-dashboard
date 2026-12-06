@@ -8,12 +8,20 @@ import {
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
+import PillSwitch from "@/components/PillSwitch";
+import PeriodShadeBands from "@/components/PeriodShadeBands";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDuration } from "@/lib/format";
-import { CHART, TipBox } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
+
+const TREND_GRAN_OPTS = [
+  { id: "monthly", label: "Month" },
+  { id: "quarterly", label: "Quarter" },
+];
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -79,8 +87,10 @@ export default function Emergency112DetailedOverview() {
   const [f, setF] = useState(null);
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
+  const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [trendGran, setTrendGran] = useState("monthly");
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "emergency112" } })
@@ -92,7 +102,7 @@ export default function Emergency112DetailedOverview() {
   }, [api]);
 
   const load = useCallback(() => {
-    if (!f) return;
+    if (!f || !meta) return;
     setLoading(true);
     setError(null);
     const grain = f.period_grain || "monthly";
@@ -104,6 +114,15 @@ export default function Emergency112DetailedOverview() {
       category: f.category || "All",
       grain,
     };
+    // Response-time chart stays monthly/quarterly; filter grain still drives KPIs / Base–Latest.
+    const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
+    const monthlyWin = defaultPeriodWindow(monthlyPeriods, "monthly");
+    const trendParams = {
+      ...filterParams,
+      grain: "monthly",
+      base: monthlyWin.base || f.base,
+      latest: monthlyPeriods[monthlyPeriods.length - 1] || f.latest,
+    };
     Promise.all([
       api("get", "/emergency112/detailed", { params: filterParams }),
       api("get", "/dashboard", {
@@ -113,14 +132,16 @@ export default function Emergency112DetailedOverview() {
           ...filterParams,
         },
       }),
+      api("get", "/emergency112/detailed", { params: trendParams }),
     ])
-      .then(([res, dash]) => {
+      .then(([res, dash, monthlyRes]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
+        setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api, f]);
+  }, [api, f, meta]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -145,10 +166,57 @@ export default function Emergency112DetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
+  const isQuarterly = trendGran === "quarterly";
+  const timeTrend = isQuarterly
+    ? aggregateTrendByQuarter(monthlyTrend)
+    : monthlyTrend;
+  // Volumes / other charts still follow filter-grain detailed series.
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const components = d?.component_periods || [];
   const topScores = d?.top_scores || [];
   const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
+  const timeAxisPeriods = timeTrend.map((p) => p.label || p.period);
+  const baseShade = shadeBounds(timeAxisPeriods, f.base || d?.base, { shorten: false });
+  const latestShade = shadeBounds(timeAxisPeriods, f.latest || d?.latest, { shorten: false });
+  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const timeAxis = {
+    interval: 0,
+    angle: isQuarterly ? -25 : -45,
+    textAnchor: "end",
+    height: isQuarterly ? 48 : 58,
+    tick: { fill: EXEC.tick, fontSize: 10 },
+    minTickGap: 0,
+  };
+  const timeMinutes = timeTrend.flatMap((p) => [p.mean_minutes, p.state_minutes])
+    .filter((v) => v != null && !Number.isNaN(v));
+  const timeYDomain = (() => {
+    if (!timeMinutes.length) return [0, 12];
+    const hi = Math.max(...timeMinutes);
+    const yMax = Math.max(3, Math.ceil(hi / 3) * 3 + 3);
+    return [0, yMax];
+  })();
+  const timeChartTitle = isAll
+    ? "Statewide Response Time (minutes)"
+    : "Unit and statewide response time (minutes)";
+  const timeSubtitle = isQuarterly
+    ? (isAll
+      ? "Quarterly trend across all units · shaded = Base / Latest"
+      : "Quarterly trend for the current selection · shaded = Base / Latest")
+    : (isAll
+      ? "Every available month across all units · shaded = Base / Latest"
+      : "Every available month for the current selection · shaded = Base / Latest");
+  const trendGranControl = (
+    <PillSwitch
+      value={trendGran}
+      onChange={setTrendGran}
+      options={TREND_GRAN_OPTS}
+      testId="112-det-trend-gran"
+      ariaLabel="Trend grain"
+      cols={2}
+    />
+  );
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="112-detailed">
@@ -272,35 +340,60 @@ export default function Emergency112DetailedOverview() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+            <div className="grid grid-cols-1 gap-4 mt-4">
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide response time (minutes)" : "Unit and statewide response time (minutes)"}
+                    title={timeChartTitle}
                     explainId="rates"
                     testId="112-det-chart-time-info"
                   />
                 }
-                subtitle="Monthly Averages"
+                subtitle={timeSubtitle}
+                right={trendGranControl}
                 testId="112-det-chart-time"
               >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={timeTrend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={42} />
+                      <XAxis dataKey="label" {...timeAxis} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit=" min" width={48} domain={timeYDomain} />
                       <Tooltip content={<TipBox unit=" min" />} />
-                      <Legend />
-                      <Line type="monotone" dataKey="mean_minutes" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                      {periodBands}
+                      <Legend content={<OrderedLegend />} />
+                      <Line
+                        type="monotone"
+                        dataKey="mean_minutes"
+                        name={rateLineName}
+                        stroke={EXEC.line}
+                        strokeWidth={2.5}
+                        dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                        connectNulls
+                        isAnimationActive
+                        animationDuration={CHART.animationDuration}
+                      />
                       {!isAll && (
-                        <Line type="monotone" dataKey="state_minutes" name="Statewide" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                        <Line
+                          type="monotone"
+                          dataKey="state_minutes"
+                          name="Statewide"
+                          stroke={EXEC.stateLine}
+                          strokeWidth={2}
+                          strokeDasharray="5 4"
+                          dot={{ r: 3 }}
+                          connectNulls
+                          isAnimationActive
+                          animationDuration={CHART.animationDuration}
+                        />
                       )}
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
+            </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <Panel
                 title={
                   <OverviewChartTitle
