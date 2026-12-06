@@ -101,6 +101,10 @@ const EXPLAIN = {
     "Charge sheets still pending as a share of registered cases, base vs latest. Lower is better.",
     "pending_rate% = 100 × pending_count ÷ registered_count",
   ),
+  response: explain(
+    "Total response time in seconds for base and latest periods. Lower is better.",
+    "Shown as absolute base_total_sec and latest_total_sec from the 112 workbook.",
+  ),
   pct100: explain(
     "Share of 112 events closed within 100 minutes, base vs latest.",
     "rate% = 100 × events_≤100m ÷ events",
