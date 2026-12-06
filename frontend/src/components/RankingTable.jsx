@@ -12,6 +12,12 @@ export const tableColumns = (domain, labels) => {
       { key: "unit", label: "District" },
       { key: "base_total_sec", label: "Base Response Time" },
       { key: "latest_total_sec", label: "Latest Response Time" },
+      { key: "base_co_sec", label: "Base CO" },
+      { key: "latest_co_sec", label: "Latest CO" },
+      { key: "base_do_sec", label: "Base DO" },
+      { key: "latest_do_sec", label: "Latest DO" },
+      { key: "base_mdt_sec", label: "Base MDT" },
+      { key: "latest_mdt_sec", label: "Latest MDT" },
       { key: "base_rate", label: "Base % ≤100m" },
       { key: "latest_rate", label: "Latest % ≤100m" },
       { key: "time_improvement_pct", label: "Time Improvement %" },
@@ -151,7 +157,14 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
     }
     if (c.key === "overall_score") return <span className="font-num font-bold text-brand-navy">{fmt(v)}</span>;
     if (c.key === "marks") return <span className="font-num font-bold text-teal-800">{v ?? "—"}</span>;
-    if (c.key === "base_total_sec" || c.key === "latest_total_sec") return <span className="font-num">{fmtDuration(v)}</span>;
+    if (
+      c.key === "base_total_sec" || c.key === "latest_total_sec"
+      || c.key === "base_co_sec" || c.key === "latest_co_sec"
+      || c.key === "base_do_sec" || c.key === "latest_do_sec"
+      || c.key === "base_mdt_sec" || c.key === "latest_mdt_sec"
+    ) {
+      return <span className="font-num">{fmtDuration(v)}</span>;
+    }
     if (c.key === "time_improvement_pct" || c.key === "pct_improvement") return <Delta value={v} suffix="" />;
     return <span className="font-num">{NUM_INT.includes(c.key) ? fmtInt(v) : fmt(v)}</span>;
   };
