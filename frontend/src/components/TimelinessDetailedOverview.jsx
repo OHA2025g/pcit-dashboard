@@ -26,14 +26,46 @@ const TREND_SERIES_COLORS = [
   "#0F3D5E",
   "#1A6B6B",
   "#9B2C2C",
-  "#B45309",
   "#5B21B6",
   "#0369A1",
   "#15803D",
   "#BE123C",
   "#0F766E",
   "#7C2D12",
+  "#334155",
 ];
+
+/** Dotted Maharashtra benchmark — never reused for unit/range series. */
+const MH_TREND = { stroke: "#E07B12", dash: "6 4" };
+
+function RateCompareLegend({ payload }) {
+  const items = payload || [];
+  if (!items.length) return null;
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 pt-1 text-[11px] text-slate-600">
+      {items.map((entry) => {
+        const isMh = entry.value === "Maharashtra";
+        return (
+          <li key={String(entry.value)} className="inline-flex items-center gap-1.5">
+            {isMh ? (
+              <span
+                aria-hidden
+                className="inline-block w-4 shrink-0"
+                style={{ borderTop: `2.5px dashed ${entry.color || MH_TREND.stroke}` }}
+              />
+            ) : (
+              <span
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                style={{ background: entry.color || CHART.navy }}
+              />
+            )}
+            <span>{entry.value}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -157,24 +189,27 @@ export default function TimelinessDetailedOverview() {
   const k = d?.kpis || {};
   const trendSeries = d?.trend_series || [];
   const multiTrend = trendSeries.length > 0;
+  // Unit picks, multi unit, or range-only picks (backend may still report mode "all")
+  const showSelectionLines = !isAll || multiTrend;
   const selectionLineName = isSingle
     ? (d?.units_selected?.[0] || "Selected unit")
     : multiTrend
       ? null
-      : (isAll ? null : "Selection");
+      : (showSelectionLines ? "Selection" : null);
   const trend = (d?.unit_trend || []).map((p) => ({
     ...p,
     label: shortPeriod(p.period),
-    // Maharashtra-level rates: statewide aggregate for every period
-    mh_rate: isAll ? p.rate : p.state_rate,
-    mh_beyond_rate: isAll ? p.beyond_rate : p.state_beyond_rate,
+    // Always use statewide aggregates for the Maharashtra benchmark line
+    mh_rate: showSelectionLines ? (p.state_rate ?? p.rate) : p.rate,
+    mh_beyond_rate: showSelectionLines ? (p.state_beyond_rate ?? p.beyond_rate) : p.beyond_rate,
   }));
   const showBeyondRates = rateView === "beyond";
   const mhRateKey = showBeyondRates ? "mh_beyond_rate" : "mh_rate";
-  const mhRateStroke = showBeyondRates ? EXEC.lateLine : EXEC.stateLine;
+  // When comparing to a selection, Maharashtra is always the dotted orange benchmark
+  const mhRateStroke = showSelectionLines ? MH_TREND.stroke : (showBeyondRates ? EXEC.lateLine : EXEC.line);
+  const mhDasharray = showSelectionLines ? MH_TREND.dash : undefined;
   const selectionRateKey = showBeyondRates ? "beyond_rate" : "rate";
   const seriesRateKey = (key) => (showBeyondRates ? `${key}_beyond` : key);
-  const showSelectionLines = !isAll;
   const trendRates = trend.flatMap((p) => {
     const vals = [p[mhRateKey]];
     if (showSelectionLines && multiTrend) {
@@ -357,7 +392,7 @@ export default function TimelinessDetailedOverview() {
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
-                      <Legend content={<OrderedLegend />} />
+                      <Legend content={showSelectionLines ? <RateCompareLegend /> : <OrderedLegend />} />
                       {showSelectionLines && multiTrend && trendSeries.map((series, idx) => {
                         const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
                         return (
@@ -393,8 +428,8 @@ export default function TimelinessDetailedOverview() {
                         dataKey={mhRateKey}
                         name="Maharashtra"
                         stroke={mhRateStroke}
-                        strokeWidth={2.5}
-                        strokeDasharray={showSelectionLines ? "5 4" : undefined}
+                        strokeWidth={2.75}
+                        strokeDasharray={mhDasharray}
                         dot={{ r: showSelectionLines ? 3 : 4, fill: "#fff", stroke: mhRateStroke, strokeWidth: 2 }}
                         connectNulls
                         isAnimationActive
