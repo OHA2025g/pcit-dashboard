@@ -345,7 +345,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           variants={staggerFast}
           initial="hidden"
           animate="show"
-          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 ${domain === "conviction" ? "xl:grid-cols-8" : "xl:grid-cols-7"}`}
+          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 ${(domain === "conviction" || domain === "timeliness") ? "xl:grid-cols-8" : "xl:grid-cols-7"}`}
           data-testid="kpi-row"
         >
           <Kpi testId="kpi-base-den" label={`${scope} base ${labels.den.toLowerCase()}`} value={fmtInt(s.base_den)} sub={f.base}
@@ -362,7 +362,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             formula={{ description: `${labels.rate} for the latest period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.latest_num)} ÷ ${fmtInt(s.latest_den)}) × 100 = ${fmt(s.latest_rate)}%` }} />
           <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} />} sub="Latest − base rate"
             formula={{ description: "Change in the statewide rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Latest rate − Base rate", example: `${fmt(s.latest_rate)}% − ${fmt(s.base_rate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}` }} />
-          {domain === "conviction" && (
+          {(domain === "conviction" || domain === "timeliness") && (
             <Kpi
               testId="kpi-mh-overall-score"
               label="Maharashtra Overall Score"
@@ -370,7 +370,9 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               sub={`${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`}
               accent
               formula={{
-                description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
+                description: domain === "timeliness"
+                  ? "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected case type and Base→Latest window."
+                  : "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
                 expression: `Avg(unit overall score)\nOverall = ${w}% performance + ${iw}% improvement`,
                 example: s.avg_overall_score == null
                   ? "No scored units"
