@@ -207,7 +207,6 @@ export default function Emergency112DetailedOverview() {
   // Volumes / other charts still follow filter-grain detailed series.
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const components = d?.component_periods || [];
-  const topScores = d?.top_scores || [];
   const rateLineName = isAll
     ? "All units"
     : isSingle
@@ -529,30 +528,6 @@ export default function Emergency112DetailedOverview() {
                         <Line type="monotone" dataKey="state_closure_rate" name="Statewide" stroke={EXEC.closureState} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                       )}
                     </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title="Highest Scores In The Selected Category"
-                    explainId="topscores"
-                    testId="112-det-chart-topscores-info"
-                  />
-                }
-                subtitle={categorySummary === "All categories" ? "Top 5 units statewide" : `Top 5 in ${categorySummary}`}
-                testId="112-det-chart-topscores"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={topScores} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} domain={[0, 100]} />
-                      <YAxis type="category" dataKey="label" width={140} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox />} />
-                      <Bar dataKey="overall_score" name="Overall score" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
