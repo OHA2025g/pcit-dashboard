@@ -147,6 +147,7 @@ const CHARTS = {
       unit: "% of registered (lower is better)",
       keys: [["base_pending_rate", "Base pending %"], ["latest_pending_rate", "Latest pending %"]],
       sortAlpha: true,
+      wide: true,
     },
   ],
   emergency112: [
@@ -1019,7 +1020,7 @@ function renderChartGrid(chartDefs, props) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {chartDefs.map((chartDef) => (
-        <div key={chartDef.id} className={chartDef.tabs || chartDef.wide ? "xl:col-span-2" : undefined}>
+        <div key={chartDef.id} className={chartDef.tabs || chartDef.wide ? "lg:col-span-2" : undefined}>
           <ChartCard chartDef={chartDef} {...props} />
         </div>
       ))}
