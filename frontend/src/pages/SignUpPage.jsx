@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { REGISTER } from "@/constants/testIds/auth";
+import { safeNextPath, withNextParam } from "@/lib/authRedirect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,8 @@ import { Label } from "@/components/ui/label";
 export default function SignUpPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const nextPath = safeNextPath(params.get("next"), "/");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +35,7 @@ export default function SignUpPage() {
     try {
       const data = await register({ email, password, name });
       if (data.access_token) {
-        navigate("/", { replace: true });
+        navigate(nextPath, { replace: true });
         return;
       }
       setDone(data.message || "Registration received. Wait for administrator approval before signing in.");
@@ -51,7 +54,7 @@ export default function SignUpPage() {
           <p className="text-sm text-slate-600 mt-3 leading-relaxed">{done}</p>
         </div>
         <Button asChild className="w-full rounded-sm" data-testid="sign-up-go-sign-in">
-          <Link to="/sign-in">Go to sign in</Link>
+          <Link to={withNextParam("/sign-in", nextPath)}>Go to sign in</Link>
         </Button>
       </div>
     );
@@ -126,7 +129,7 @@ export default function SignUpPage() {
       </Button>
       <p className="text-sm text-slate-500 text-center">
         Already have an account?{" "}
-        <Link to="/sign-in" className="text-brand-navy hover:underline font-medium" data-testid={REGISTER.loginLink}>
+        <Link to={withNextParam("/sign-in", nextPath)} className="text-brand-navy hover:underline font-medium" data-testid={REGISTER.loginLink}>
           Sign In
         </Link>
       </p>

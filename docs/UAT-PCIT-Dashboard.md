@@ -5,7 +5,7 @@
 **Scope:** Overview · Conviction · 60-90 Charge Sheet · All 6 Forms  
 **Priority:** P0 = must pass for release · P1 = high · P2 = medium  
 
-Sign in, then open `/uat` directly. Results can be marked Pass / Fail / Blocked on the page (saved in the browser) or recorded here with evidence.
+Open https://pcit.agrayianailabs.com/uat — if you are logged out you will be asked to sign in with your portal account, then returned to `/uat`. Results can be marked Pass / Fail / Blocked on the page (saved in the browser) or recorded here with evidence.
 
 ---
 

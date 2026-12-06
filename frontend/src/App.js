@@ -1,8 +1,9 @@
 import "@/App.css";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import AuthProvider, { useAuth } from "@/components/auth/AuthProvider";
 import { MeProvider } from "@/lib/api";
+import { safeNextPath } from "@/lib/authRedirect";
 import { Toaster } from "@/components/ui/sonner";
 import AppShell from "@/components/AppShell";
 import AuthLayout from "@/pages/AuthLayout";
@@ -24,7 +25,14 @@ import UatPage from "@/pages/UatPage";
 
 const Protected = () => {
   const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/sign-in" replace />;
+  const location = useLocation();
+  if (!isAuthenticated) {
+    const next = `${location.pathname}${location.search}`;
+    const to = next && next !== "/"
+      ? `/sign-in?next=${encodeURIComponent(next)}`
+      : "/sign-in";
+    return <Navigate to={to} replace />;
+  }
   return (
     <MeProvider>
       <AppShell />
@@ -34,7 +42,10 @@ const Protected = () => {
 
 const AuthRoute = ({ children }) => {
   const { isAuthenticated } = useAuth();
-  if (isAuthenticated) return <Navigate to="/" replace />;
+  const [params] = useSearchParams();
+  if (isAuthenticated) {
+    return <Navigate to={safeNextPath(params.get("next"), "/")} replace />;
+  }
   return children;
 };
 
