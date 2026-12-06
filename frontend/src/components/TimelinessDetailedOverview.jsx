@@ -501,6 +501,8 @@ export default function TimelinessDetailedOverview() {
               </Panel>
 
               <Panel
+                className="lg:col-span-2"
+                bodyClassName="p-2 sm:p-3"
                 title={
                   <OverviewChartTitle
                     title={isAll ? "Statewide registered cases and chargesheets" : "Unit registered cases and chargesheets"}
@@ -511,12 +513,17 @@ export default function TimelinessDetailedOverview() {
                 subtitle="Registered, Within-Time, And Beyond-Time Counts"
                 testId="tim-det-chart-volumes"
               >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={volumeTrend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={volumeTrend}
+                      margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+                      barCategoryGap="8%"
+                      barGap={2}
+                    >
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
+                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} padding={{ left: 0, right: 0 }} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
                       <Tooltip content={<TipBox />} />
                       <Legend />
                       <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
