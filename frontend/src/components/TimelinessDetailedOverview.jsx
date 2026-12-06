@@ -9,12 +9,14 @@ import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import PillSwitch from "@/components/PillSwitch";
+import PeriodShadeBands from "@/components/PeriodShadeBands";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
+import { shadeBounds } from "@/lib/periodFilters";
 
 const RATE_VIEW_OPTS = [
   { id: "intime", label: "In-time" },
@@ -236,11 +238,15 @@ export default function TimelinessDetailedOverview() {
     : (showSelectionLines ? `${selectionKind} and Maharashtra in-time rates` : "Maharashtra in-time rates");
   const rateChartSubtitle = showBeyondRates
     ? (showSelectionLines
-      ? "Selected unit/range vs statewide beyond-time ÷ registered · all periods"
-      : "Statewide beyond-time ÷ registered · all periods")
+      ? "Selected unit/range vs statewide beyond-time ÷ registered · all periods · shaded = Base / Latest"
+      : "Statewide beyond-time ÷ registered · all periods · shaded = Base / Latest")
     : (showSelectionLines
-      ? "Selected unit/range vs statewide within-time ÷ registered · all periods"
-      : "Statewide within-time ÷ registered · all periods");
+      ? "Selected unit/range vs statewide within-time ÷ registered · all periods · shaded = Base / Latest"
+      : "Statewide within-time ÷ registered · all periods · shaded = Base / Latest");
+  const axisPeriods = trend.map((p) => p.period);
+  const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: true });
+  const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: true });
+  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const rateViewControl = (
     <PillSwitch
       value={rateView}
@@ -387,11 +393,12 @@ export default function TimelinessDetailedOverview() {
               >
                 <div className="h-72 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart key={rateView} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <LineChart key={rateView} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
+                      {periodBands}
                       <Legend content={showSelectionLines ? <RateCompareLegend /> : <OrderedLegend />} />
                       {showSelectionLines && multiTrend && trendSeries.map((series, idx) => {
                         const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
