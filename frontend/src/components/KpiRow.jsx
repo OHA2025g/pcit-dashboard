@@ -284,7 +284,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-den" label={`${scope} base actionable calls`} value={fmtInt(s.base_den)} sub={f.base} />
             <Kpi testId="kpi-base-time" label="Base avg response time" value={fmtDuration(s.base_total_sec)} sub={f.base} />
             <Kpi testId="kpi-base-rate" label="Base % ≤100m" value={`${fmt(s.base_rate)}%`} sub={f.base} />
@@ -292,21 +292,121 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-latest-time" label="Latest avg response time" value={fmtDuration(s.latest_total_sec)} sub={f.latest} accent />
             <Kpi testId="kpi-latest-rate" label="Latest % ≤100m" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
             <Kpi testId="kpi-improvement" label="Time improvement" value={<Delta value={s.time_improvement_pct} />} sub="% faster vs base" />
+            <Kpi
+              testId="kpi-mh-overall-score"
+              label="Maharashtra Overall Score"
+              value={s.avg_overall_score == null ? "—" : fmt(s.avg_overall_score)}
+              sub={`${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`}
+              accent
+              formula={{
+                description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
+                expression: `Avg(unit overall score)\nOverall = ${w}% performance + ${iw}% improvement`,
+                example: s.avg_overall_score == null
+                  ? "No scored units"
+                  : `${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units · average ${fmt(s.avg_overall_score)}`,
+              }}
+            />
           </motion.div>
         </div>
         {showSelection && (
           <div>
-            <RowLabel>Selection</RowLabel>
+            <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
-              <Kpi testId="kpi-unit-count" label="Districts" value={fmtInt(sel.unit_count)} sub={selName} />
-              <Kpi testId="kpi-unit-base-time" label="Base response time" value={fmtDuration(sel.base_total_sec)} sub={f.base} />
-              <Kpi testId="kpi-unit-base-rate" label="Base % ≤100m" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
-              <Kpi testId="kpi-unit-latest-time" label="Latest response time" value={fmtDuration(sel.latest_total_sec)} sub={f.latest} accent />
-              <Kpi testId="kpi-unit-latest-rate" label="Latest % ≤100m" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
-              <Kpi testId="kpi-unit-improvement" label="% ≤100m improvement" value={<Delta value={sel.improvement} />} sub="pp" />
-              <Kpi testId="kpi-time-imp" label="Time improvement" value={<Delta value={sel.time_improvement_pct} />} sub="%" />
-              <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(sel.avg_overall_score)}
-                sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+              <Kpi
+                testId="kpi-unit-base-den"
+                label="Base actionable calls"
+                value={fmtInt(sel.base_den)}
+                sub={f.base}
+                formula={{
+                  description: "Sum of actionable calls for the filtered selection in the base period.",
+                  expression: "Σ actionable calls over selected units (base)",
+                  example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}`,
+                }}
+              />
+              <Kpi
+                testId="kpi-unit-base-time"
+                label="Base avg response time"
+                value={fmtDuration(sel.base_total_sec)}
+                sub={f.base}
+                formula={{
+                  description: "Average response time for the filtered selection in the base period.",
+                  expression: "Avg(total response time) over selected units (base)",
+                  example: `${f.base}: ${fmtDuration(sel.base_total_sec)}`,
+                }}
+              />
+              <Kpi
+                testId="kpi-unit-base-rate"
+                label="Base % ≤100m"
+                value={`${fmt(sel.base_rate)}%`}
+                sub={f.base}
+                formula={{
+                  description: "Share of events closed within 100m for the filtered selection in the base period.",
+                  expression: "(Σ closed ≤100m ÷ Σ actionable) × 100",
+                  example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%`,
+                }}
+              />
+              <Kpi
+                testId="kpi-unit-latest-den"
+                label="Latest actionable calls"
+                value={fmtInt(sel.latest_den)}
+                sub={f.latest}
+                formula={{
+                  description: "Sum of actionable calls for the filtered selection in the latest period.",
+                  expression: "Σ actionable calls over selected units (latest)",
+                  example: `${f.latest}: ${fmtInt(sel.latest_den)}`,
+                }}
+              />
+              <Kpi
+                testId="kpi-unit-latest-time"
+                label="Latest avg response time"
+                value={fmtDuration(sel.latest_total_sec)}
+                sub={f.latest}
+                accent
+                formula={{
+                  description: "Average response time for the filtered selection in the latest period.",
+                  expression: "Avg(total response time) over selected units (latest)",
+                  example: `${f.latest}: ${fmtDuration(sel.latest_total_sec)}`,
+                }}
+              />
+              <Kpi
+                testId="kpi-unit-latest-rate"
+                label="Latest % ≤100m"
+                value={`${fmt(sel.latest_rate)}%`}
+                sub={f.latest}
+                accent
+                formula={{
+                  description: "Share of events closed within 100m for the filtered selection in the latest period.",
+                  expression: "(Σ closed ≤100m ÷ Σ actionable) × 100",
+                  example: `(${fmtInt(sel.latest_num)} ÷ ${fmtInt(sel.latest_den)}) × 100 = ${fmt(sel.latest_rate)}%`,
+                }}
+              />
+              <Kpi
+                testId="kpi-time-imp"
+                label="Time improvement"
+                value={<Delta value={sel.time_improvement_pct} />}
+                sub="% faster vs base"
+                formula={{
+                  description: "Percent reduction in average response time from base to latest for the filtered selection. Positive = faster.",
+                  expression: "(Base time − Latest time) ÷ Base time × 100",
+                  example: sel.time_improvement_pct == null
+                    ? "No base/latest time"
+                    : `(${fmtDuration(sel.base_total_sec)} − ${fmtDuration(sel.latest_total_sec)}) ÷ base = ${fmt(sel.time_improvement_pct)}%`,
+                }}
+              />
+              <Kpi
+                testId="kpi-avg-score"
+                label="Avg overall score"
+                value={sel.avg_overall_score == null ? "—" : fmt(sel.avg_overall_score)}
+                sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`}
+                accent
+                formula={{
+                  description: `Mean overall score of scored units in the current selection. Unit overall = ${w}% performance + ${iw}% improvement.`,
+                  expression: "AVERAGEIF(Include=1, Overall score)",
+                  example: sel.avg_overall_score == null
+                    ? "No scored units"
+                    : `${fmtInt(sel.scored_count)} of ${fmtInt(sel.unit_count)} units scored · average ${fmt(sel.avg_overall_score)}`,
+                }}
+              />
             </motion.div>
           </div>
         )}
