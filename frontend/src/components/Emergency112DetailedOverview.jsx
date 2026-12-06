@@ -207,6 +207,14 @@ export default function Emergency112DetailedOverview() {
     : (isAll
       ? "Every available month across all units · shaded = Base / Latest"
       : "Every available month for the current selection · shaded = Base / Latest");
+  const volumesTitle = isAll
+    ? "Statewide Call Volumes"
+    : isSingle
+      ? "Unit call volumes"
+      : "Selection call volumes";
+  const volumesSubtitle = isQuarterly
+    ? "Actionable and responded counts by quarter · shaded = Base / Latest"
+    : "Actionable and responded counts for every available month · shaded = Base / Latest";
   const trendGranControl = (
     <PillSwitch
       value={trendGran}
@@ -391,35 +399,46 @@ export default function Emergency112DetailedOverview() {
                   </ResponsiveContainer>
                 </div>
               </Panel>
-            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide call volumes by month" : "Unit call volumes by month"}
+                    title={volumesTitle}
                     explainId="volumes"
                     testId="112-det-chart-volumes-info"
                   />
                 }
-                subtitle="Actionable And Responded Counts"
+                subtitle={volumesSubtitle}
+                right={(
+                  <PillSwitch
+                    value={trendGran}
+                    onChange={setTrendGran}
+                    options={TREND_GRAN_OPTS}
+                    testId="112-det-volumes-trend-gran"
+                    ariaLabel="Trend grain"
+                    cols={2}
+                  />
+                )}
                 testId="112-det-chart-volumes"
               >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={timeTrend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
+                      <XAxis dataKey="label" {...timeAxis} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={56} />
                       <Tooltip content={<TipBox />} />
-                      <Legend />
+                      {periodBands}
+                      <Legend content={<OrderedLegend />} />
                       <Bar dataKey="actionable" name="Actionable" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       <Bar dataKey="responded" name="Responded" fill={EXEC.responded} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
+            </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <Panel
                 title={
                   <OverviewChartTitle
