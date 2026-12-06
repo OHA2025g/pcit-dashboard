@@ -191,17 +191,8 @@ const CHARTS = {
     },
     {
       id: "pct100_rank",
-      label: "% ≤100m / Rank",
+      label: "Rank / % ≤100m",
       tabs: [
-        {
-          id: "pct100",
-          label: "% ≤100m",
-          title: "Base vs latest % events closed within 100 minutes",
-          unit: "%",
-          keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],
-          forceGeometry: "line",
-          sortAlpha: true,
-        },
         {
           id: "rank",
           label: "Overall rank",
@@ -213,6 +204,15 @@ const CHARTS = {
           sortAlpha: true,
           forceGeometry: "barArea",
           barFromBottom: true,
+        },
+        {
+          id: "pct100",
+          label: "% ≤100m",
+          title: "Base vs latest % events closed within 100 minutes",
+          unit: "%",
+          keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],
+          forceGeometry: "line",
+          sortAlpha: true,
         },
       ],
     },
