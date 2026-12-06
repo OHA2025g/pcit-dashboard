@@ -70,7 +70,8 @@ export function monthToQuarterLabel(period) {
 
 /**
  * Roll monthly trend rows into calendar quarters.
- * Volumes sum; rates recomputed from summed trials/convicted.
+ * Conviction: volumes sum trials/convicted; rates recomputed.
+ * Timeliness: volumes sum registered/within/beyond; rates recomputed.
  * Optional `seriesKeys` (e.g. ["s0","s1"]) keep per-unit / per-range rates.
  * Non-month rows pass through unchanged.
  */
@@ -90,6 +91,54 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
   const keys = Array.isArray(seriesKeys) ? seriesKeys.filter(Boolean) : [];
   return order.map((key) => {
     const rows = groups.get(key) || [];
+    const isTimeliness = rows.some((r) => r.registered != null || r.within != null || r.beyond != null);
+
+    if (isTimeliness) {
+      const registered = rows.reduce((s, r) => s + (Number(r.registered) || 0), 0);
+      const within = rows.reduce((s, r) => s + (Number(r.within) || 0), 0);
+      const beyond = rows.reduce((s, r) => s + (Number(r.beyond) || 0), 0);
+      const rate = registered > 0 ? (100 * within) / registered : null;
+      const beyond_rate = registered > 0 ? (100 * beyond) / registered : null;
+      const weightedState = (field) => {
+        let weighted = 0;
+        let weight = 0;
+        for (const r of rows) {
+          if (r[field] == null || Number.isNaN(Number(r[field]))) continue;
+          const w = Number(r.registered) || 0;
+          if (w > 0) {
+            weighted += Number(r[field]) * w;
+            weight += w;
+          } else {
+            weighted += Number(r[field]);
+            weight += 1;
+          }
+        }
+        return weight > 0 ? weighted / weight : null;
+      };
+      const out = {
+        period: key,
+        label: key,
+        registered,
+        within,
+        beyond,
+        rate,
+        beyond_rate,
+        state_rate: weightedState("state_rate"),
+        state_beyond_rate: weightedState("state_beyond_rate"),
+      };
+      for (const sk of keys) {
+        const reg = rows.reduce((s, r) => s + (Number(r[`${sk}_registered`]) || 0), 0);
+        const win = rows.reduce((s, r) => s + (Number(r[`${sk}_within`]) || 0), 0);
+        const late = rows.reduce((s, r) => s + (Number(r[`${sk}_beyond_count`]) || 0), 0);
+        out[`${sk}_registered`] = reg;
+        out[`${sk}_within`] = win;
+        out[`${sk}_beyond_count`] = late;
+        out[sk] = reg > 0 ? (100 * win) / reg : null;
+        out[`${sk}_beyond`] = reg > 0 ? (100 * late) / reg : null;
+      }
+      return out;
+    }
+
     const trials = rows.reduce((s, r) => s + (Number(r.trials) || 0), 0);
     const convicted = rows.reduce((s, r) => s + (Number(r.convicted) || 0), 0);
     const rate = trials > 0 ? (100 * convicted) / trials : null;

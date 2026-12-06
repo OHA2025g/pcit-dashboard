@@ -16,11 +16,16 @@ import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { shadeBounds } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 
 const RATE_VIEW_OPTS = [
   { id: "intime", label: "In-time" },
   { id: "beyond", label: "Beyond-time" },
+];
+
+const TREND_GRAN_OPTS = [
+  { id: "monthly", label: "Month" },
+  { id: "quarterly", label: "Quarter" },
 ];
 
 /** Distinct strokes for selected unit / range rate lines (Maharashtra uses its own colour). */
@@ -127,9 +132,12 @@ export default function TimelinessDetailedOverview() {
   const [f, setF] = useState(null);
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
+  const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
+  const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [rateView, setRateView] = useState("intime");
+  const [trendGran, setTrendGran] = useState("monthly");
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "timeliness" } })
@@ -141,7 +149,7 @@ export default function TimelinessDetailedOverview() {
   }, [api]);
 
   const load = useCallback(() => {
-    if (!f) return;
+    if (!f || !meta) return;
     setLoading(true);
     setError(null);
     const grain = f.period_grain || meta?.default_period_grain || "monthly";
@@ -154,17 +162,30 @@ export default function TimelinessDetailedOverview() {
       category: f.category || "All",
       grain,
     };
+    // Rate chart stays monthly/quarterly only; filter grain still drives KPIs / Base–Latest.
+    const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
+    const monthlyBase = defaultPeriodWindow(monthlyPeriods, "monthly").base || f.base;
+    const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || f.latest;
+    const trendParams = {
+      ...filterParams,
+      grain: "monthly",
+      base: monthlyBase,
+      latest: monthlyLatest,
+    };
     Promise.all([
       api("get", "/timeliness/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: { domain: "timeliness", ...filterParams } }),
+      api("get", "/timeliness/detailed", { params: trendParams }),
     ])
-      .then(([res, dash]) => {
+      .then(([res, dash, monthlyRes]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
+        setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
+        setTrendSeriesMeta(monthlyRes?.detailed?.trend_series || res?.detailed?.trend_series || []);
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api, f, meta?.default_period_grain]);
+  }, [api, f, meta]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -189,8 +210,10 @@ export default function TimelinessDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const trendSeries = d?.trend_series || [];
+  const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
+    .filter((s) => s?.key);
   const multiTrend = trendSeries.length > 0;
+  const seriesKeys = trendSeries.map((s) => s.key);
   // Unit picks, multi unit, or range-only picks (backend may still report mode "all")
   const showSelectionLines = !isAll || multiTrend;
   const selectionLineName = isSingle
@@ -198,12 +221,23 @@ export default function TimelinessDetailedOverview() {
     : multiTrend
       ? null
       : (showSelectionLines ? "Selection" : null);
-  const trend = (d?.unit_trend || []).map((p) => ({
+  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
+  const isQuarterly = trendGran === "quarterly";
+  const grainTrend = isQuarterly
+    ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
+    : monthlyTrend;
+  const trend = grainTrend.map((p) => ({
     ...p,
-    label: shortPeriod(p.period),
+    label: shortPeriod(p.period || p.label),
     // Always use statewide aggregates for the Maharashtra benchmark line
     mh_rate: showSelectionLines ? (p.state_rate ?? p.rate) : p.rate,
     mh_beyond_rate: showSelectionLines ? (p.state_beyond_rate ?? p.beyond_rate) : p.beyond_rate,
+  }));
+  // Volumes chart stays on the filter-grain series from the main payload.
+  const volumeTrend = (d?.unit_trend || []).map((p) => ({
+    ...p,
+    label: shortPeriod(p.period),
   }));
   const showBeyondRates = rateView === "beyond";
   const mhRateKey = showBeyondRates ? "mh_beyond_rate" : "mh_rate";
@@ -236,26 +270,37 @@ export default function TimelinessDetailedOverview() {
   const rateChartTitle = showBeyondRates
     ? (showSelectionLines ? `${selectionKind} and Maharashtra beyond-time rates` : "Maharashtra beyond-time rates")
     : (showSelectionLines ? `${selectionKind} and Maharashtra in-time rates` : "Maharashtra in-time rates");
+  const grainLabel = isQuarterly ? "quarterly" : "monthly";
   const rateChartSubtitle = showBeyondRates
     ? (showSelectionLines
-      ? "Selected unit/range vs statewide beyond-time ÷ registered · all periods · shaded = Base / Latest"
-      : "Statewide beyond-time ÷ registered · all periods · shaded = Base / Latest")
+      ? `Selected unit/range vs statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
+      : `Statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`)
     : (showSelectionLines
-      ? "Selected unit/range vs statewide within-time ÷ registered · all periods · shaded = Base / Latest"
-      : "Statewide within-time ÷ registered · all periods · shaded = Base / Latest");
-  const axisPeriods = trend.map((p) => p.period);
+      ? `Selected unit/range vs statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
+      : `Statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`);
+  const axisPeriods = trend.map((p) => p.period || p.label);
   const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: true });
   const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: true });
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
-  const rateViewControl = (
-    <PillSwitch
-      value={rateView}
-      onChange={setRateView}
-      options={RATE_VIEW_OPTS}
-      testId="tim-det-rate-view"
-      ariaLabel="Rate series"
-      cols={2}
-    />
+  const rateChartControls = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <PillSwitch
+        value={trendGran}
+        onChange={setTrendGran}
+        options={TREND_GRAN_OPTS}
+        testId="tim-det-trend-gran"
+        ariaLabel="Trend grain"
+        cols={2}
+      />
+      <PillSwitch
+        value={rateView}
+        onChange={setRateView}
+        options={RATE_VIEW_OPTS}
+        testId="tim-det-rate-view"
+        ariaLabel="Rate series"
+        cols={2}
+      />
+    </div>
   );
 
   return (
@@ -388,14 +433,22 @@ export default function TimelinessDetailedOverview() {
                   />
                 }
                 subtitle={rateChartSubtitle}
-                right={rateViewControl}
+                right={rateChartControls}
                 testId="tim-det-chart-rates"
               >
                 <div className="h-72 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart key={rateView} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+                    <LineChart key={`${rateView}-${trendGran}`} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fill: EXEC.tick, fontSize: 10 }}
+                        interval={0}
+                        angle={isQuarterly ? -25 : -45}
+                        textAnchor="end"
+                        height={isQuarterly ? 48 : 58}
+                        minTickGap={0}
+                      />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       {periodBands}
@@ -460,7 +513,7 @@ export default function TimelinessDetailedOverview() {
               >
                 <div className="h-56">
                   <ResponsiveContainer>
-                    <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <BarChart data={volumeTrend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
