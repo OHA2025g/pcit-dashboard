@@ -23,6 +23,38 @@ const TREND_GRAN_OPTS = [
   { id: "quarterly", label: "Quarter" },
 ];
 
+/** Dotted Maharashtra benchmark — never reused for unit/range series. */
+const MH_TREND = { stroke: "#E07B12", dash: "6 4" };
+
+function MhCompareLegend({ payload }) {
+  const items = payload || [];
+  if (!items.length) return null;
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 pt-1 text-[11px] text-slate-600">
+      {items.map((entry) => {
+        const isMh = entry.value === "Maharashtra";
+        return (
+          <li key={String(entry.value)} className="inline-flex items-center gap-1.5">
+            {isMh ? (
+              <span
+                aria-hidden
+                className="inline-block w-4 shrink-0"
+                style={{ borderTop: `2.5px dashed ${entry.color || MH_TREND.stroke}` }}
+              />
+            ) : (
+              <span
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                style={{ background: entry.color || CHART.navy }}
+              />
+            )}
+            <span>{entry.value}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
   return (
@@ -197,16 +229,17 @@ export default function Emergency112DetailedOverview() {
     const yMax = Math.max(3, Math.ceil(hi / 3) * 3 + 3);
     return [0, yMax];
   })();
+  const showMhBenchmark = !isAll;
   const timeChartTitle = isAll
     ? "Statewide Response Time (minutes)"
-    : "Unit and statewide response time (minutes)";
+    : "Unit and Maharashtra response time (minutes)";
   const timeSubtitle = isQuarterly
     ? (isAll
       ? "Quarterly trend across all units · shaded = Base / Latest"
-      : "Quarterly trend for the current selection · shaded = Base / Latest")
+      : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
     : (isAll
       ? "Every available month across all units · shaded = Base / Latest"
-      : "Every available month for the current selection · shaded = Base / Latest");
+      : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
   const volumesTitle = isAll
     ? "Statewide Call Volumes"
     : isSingle
@@ -369,7 +402,7 @@ export default function Emergency112DetailedOverview() {
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit=" min" width={48} domain={timeYDomain} />
                       <Tooltip content={<TipBox unit=" min" />} />
                       {periodBands}
-                      <Legend content={<OrderedLegend />} />
+                      <Legend content={showMhBenchmark ? <MhCompareLegend /> : <OrderedLegend />} />
                       <Line
                         type="monotone"
                         dataKey="mean_minutes"
@@ -381,15 +414,15 @@ export default function Emergency112DetailedOverview() {
                         isAnimationActive
                         animationDuration={CHART.animationDuration}
                       />
-                      {!isAll && (
+                      {showMhBenchmark && (
                         <Line
                           type="monotone"
                           dataKey="state_minutes"
-                          name="Statewide"
-                          stroke={EXEC.stateLine}
-                          strokeWidth={2}
-                          strokeDasharray="5 4"
-                          dot={{ r: 3 }}
+                          name="Maharashtra"
+                          stroke={MH_TREND.stroke}
+                          strokeWidth={2.75}
+                          strokeDasharray={MH_TREND.dash}
+                          dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
                           connectNulls
                           isAnimationActive
                           animationDuration={CHART.animationDuration}
