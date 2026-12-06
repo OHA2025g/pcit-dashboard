@@ -10,7 +10,7 @@ import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt, fmtPP } from "@/lib/format";
+import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -181,148 +181,84 @@ export default function TimelinessDetailedOverview() {
               <Kpi
                 label="Registered cases"
                 value={fmtInt(k.latest_registered)}
-                sub={
-                  <>
-                    <span>{d.latest}</span>
-                    <span className="block mt-1">Base {d.base}: {fmtInt(k.base_registered)}</span>
-                  </>
-                }
+                sub={`Base period ${fmtInt(k.base_registered)}`}
                 tone="latest"
                 testId="tim-det-kpi-registered"
                 formula={{
-                  description: "Latest-period registered cases for the current selection, compared with the base period.",
+                  description: "Latest-period registered cases (large) vs base-period registered cases (subtitle) for the current selection.",
                   expression: "Latest Σ registered · Base Σ registered",
                   example: `Latest ${fmtInt(k.latest_registered)} · Base ${fmtInt(k.base_registered)}`,
                 }}
               />
               <Kpi
                 label="Charge-sheeted within time"
-                value={
-                  <span className="inline-flex items-baseline gap-1.5 min-w-0">
-                    <span>{fmtInt(k.latest_within)}</span>
-                    <span className="text-sm font-medium opacity-80">{fmt(k.latest_rate)}%</span>
-                  </span>
-                }
-                sub={
-                  <>
-                    <span>In-time % = within ÷ registered</span>
-                    <span className="block mt-1">Base {d.base}: {fmtInt(k.base_within)} · {fmt(k.base_rate)}%</span>
-                  </>
-                }
+                value={fmtInt(k.latest_within)}
+                sub={`Base period ${fmtInt(k.base_within)}`}
                 tone="latest"
                 testId="tim-det-kpi-within"
                 formula={{
-                  description: "Latest within-time chargesheets and in-time rate vs the same figures for the base period.",
-                  expression: "Within · (Within ÷ Registered) × 100",
-                  example: `Latest ${fmtInt(k.latest_within)} · ${fmt(k.latest_rate)}% · Base ${fmtInt(k.base_within)} · ${fmt(k.base_rate)}%`,
+                  description: "Latest-period within-time chargesheets (large) vs base-period within-time counts (subtitle) for the current selection.",
+                  expression: "Latest Σ within · Base Σ within",
+                  example: `Latest ${fmtInt(k.latest_within)} · Base ${fmtInt(k.base_within)}`,
                 }}
               />
               <Kpi
-                label="Charge-sheeted beyond time"
-                value={
-                  <span className="inline-flex items-baseline gap-1.5 min-w-0">
-                    <span>{fmtInt(k.latest_beyond)}</span>
-                    <span className="text-sm font-medium opacity-80">{fmt(k.latest_beyond_rate)}%</span>
-                  </span>
-                }
-                sub={
-                  <>
-                    <span>Pending {fmtInt(k.latest_pending)} · {fmt(k.latest_pending_rate)}%</span>
-                    <span className="block mt-1">Base {d.base}: {fmtInt(k.base_beyond)} · {fmt(k.base_beyond_rate)}%</span>
-                  </>
-                }
+                label={isAll ? "Statewide in-time rate" : isSingle ? "Unit in-time rate" : "Selection in-time rate"}
+                value={`${fmt(k.latest_rate)}%`}
+                sub={`Base period ${fmt(k.base_rate)}%`}
+                accent
                 tone="latest"
-                testId="tim-det-kpi-beyond"
+                testId="tim-det-kpi-rate"
                 formula={{
-                  description: "Latest beyond-time chargesheets and rate, with pending (registered − within − beyond). Base line shows beyond-time for the base period.",
-                  expression: "Beyond · (Beyond ÷ Registered) × 100 · Pending = Registered − Within − Beyond",
-                  example: `Latest ${fmtInt(k.latest_beyond)} · ${fmt(k.latest_beyond_rate)}% · Pending ${fmtInt(k.latest_pending)}`,
+                  description: "Latest-period in-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
+                  expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
+                  example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
                 }}
               />
               <Kpi
-                label="Change in in-time %"
+                label="Change in in-time rate"
                 value={<Delta value={k.improvement} />}
-                sub={
-                  <>
-                    <span>
-                      Latest in-time {fmt(k.latest_rate)}% · beyond-time {fmtPP(k.beyond_change)} pp
-                    </span>
-                    <span className="block mt-1">Base {d.base}: in-time {fmt(k.base_rate)}%</span>
-                  </>
-                }
-                tone="change"
+                sub={isAll
+                  ? "Statewide change vs base"
+                  : `Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
                 testId="tim-det-kpi-change"
                 formula={{
-                  description: "Latest in-time rate minus base in-time rate (pp). Subtitle also shows the beyond-time rate change (pp) and the base in-time rate.",
-                  expression: "In-time change = Latest − Base · Beyond change = Latest beyond % − Base beyond %",
+                  description: isAll
+                    ? "Statewide latest in-time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change)."
+                    : "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest.",
+                  expression: isAll ? "Latest − Base" : "Latest − Base · Gap = Selection − State",
                   example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
                 }}
               />
               <Kpi
-                label="Maharashtra score"
-                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score, 1)}
-                sub={
-                  <>
-                    <span>
-                      Perf {k.maharashtra_performance_score == null ? "—" : fmt(k.maharashtra_performance_score, 1)}
-                      {" · "}
-                      Improvement {k.maharashtra_improvement_score == null ? "—" : fmt(k.maharashtra_improvement_score, 1)}
-                    </span>
-                    <span className="block mt-1">
-                      Base {d.base}: performance {k.maharashtra_base_performance == null ? "—" : fmt(k.maharashtra_base_performance, 1)}
-                    </span>
-                  </>
-                }
+                label="Maharashtra Overall Score"
+                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
+                sub="Avg unit overall score · statewide"
                 accent
                 testId="tim-det-kpi-mh-score"
                 formula={{
-                  description: "Mean of unit overall scores statewide for the selected deadline and Base→Latest window. Perf / Improvement are mean unit component scores. Base performance is Maharashtra’s base-period in-time % scored on the unit base-rate scale (performance only).",
-                  expression: "Avg(unit overall)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
+                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected deadline and Base→Latest window.",
+                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
                   example: k.maharashtra_overall_score == null
                     ? "No scored units"
-                    : `Avg overall ${fmt(k.maharashtra_overall_score, 1)} · Perf ${fmt(k.maharashtra_performance_score, 1)} · Imp ${fmt(k.maharashtra_improvement_score, 1)}`,
+                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
                 }}
               />
               <Kpi
-                label="Units improved"
-                value={
-                  k.scored_unit_count == null
-                    ? "—"
-                    : (
-                      <span className="inline-flex items-baseline gap-1.5 min-w-0">
-                        <span>{fmtInt(k.units_improved)}</span>
-                        <span className="text-sm font-medium text-slate-500">
-                          / {fmtInt(k.scored_unit_count)}
-                          {" · "}
-                          {k.scored_unit_count
-                            ? fmt((100 * (k.units_improved || 0)) / k.scored_unit_count)
-                            : "—"}
-                          %
-                        </span>
-                      </span>
-                    )
-                }
+                label="Unit Improved"
+                value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
                 sub={
-                  <>
-                    <span>
-                      In-time % up vs base · declined {fmtInt(k.units_declined)}
-                      {k.units_unchanged ? ` · no change ${fmtInt(k.units_unchanged)}` : ""}
-                    </span>
-                    <span className="block mt-1">
-                      Base {d.base}:{" "}
-                      {k.units_above_maharashtra_base == null
-                        ? "—"
-                        : `${fmtInt(k.units_above_maharashtra_base)} of ${fmtInt(k.scored_unit_count)} units were above Maharashtra`}
-                    </span>
-                  </>
+                  k.scored_unit_count == null
+                    ? "Units above Maharashtra score"
+                    : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
                 }
                 testId="tim-det-kpi-units-improved"
                 formula={{
-                  description: "Count of units in the current selection whose in-time % rose vs base. Declined / unchanged fill out the rest. Base line counts units whose base in-time % was above Maharashtra’s base in-time %.",
-                  expression: "Improved = Count(latest − base > 0)\nAbove MH (base) = Count(unit base rate > Maharashtra base rate)",
-                  example: k.scored_unit_count == null
-                    ? "No scored units"
-                    : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} improved · declined ${fmtInt(k.units_declined)}`,
+                  description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
+                  expression: "Count(unit overall score > Maharashtra Overall Score)",
+                  example: k.maharashtra_overall_score == null
+                    ? "No statewide score"
+                    : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
                 }}
               />
             </motion.div>

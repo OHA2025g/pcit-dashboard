@@ -1681,13 +1681,16 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
     else:
         mh_base_perf = None
 
-    # Units improved = in-time % up vs base (screenshot semantics for 60-90 Overview).
-    pool = focus_rows if focus_rows else rows
-    moved = [r for r in pool if r.get("improvement") is not None]
-    units_improved = sum(1 for r in moved if r["improvement"] > 0)
+    # Unit Improved = units whose overall score is above Maharashtra average (Conviction Overview parity).
+    scored_focus = [r for r in focus_rows if r.get("overall_score") is not None]
+    units_improved = (
+        sum(1 for r in scored_focus if mh_overall is not None and r["overall_score"] > mh_overall)
+        if mh_overall is not None else None
+    )
+    scored_unit_count = len(scored_focus)
+    moved = [r for r in (focus_rows or rows) if r.get("improvement") is not None]
     units_declined = sum(1 for r in moved if r["improvement"] < 0)
     units_unchanged = sum(1 for r in moved if r["improvement"] == 0)
-    scored_unit_count = len(moved)
     units_above_mh_base = (
         sum(1 for r in moved if r.get("base_rate") is not None and state_base is not None and r["base_rate"] > state_base)
         if state_base is not None else None
