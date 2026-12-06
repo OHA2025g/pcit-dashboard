@@ -20,6 +20,7 @@ import ChargesheetFormPage from "@/pages/forms/ChargesheetFormPage";
 import AntiNarcoticsFormPage from "@/pages/forms/AntiNarcoticsFormPage";
 import TrainingFormPage from "@/pages/forms/TrainingFormPage";
 import DeradicalizationFormPage from "@/pages/forms/DeradicalizationFormPage";
+import UatPage from "@/pages/UatPage";
 
 const Protected = () => {
   const { isAuthenticated } = useAuth();
@@ -65,6 +66,8 @@ function App() {
                 <Route path="forms/anti-narcotics" element={<AntiNarcoticsFormPage />} />
                 <Route path="forms/training" element={<TrainingFormPage />} />
                 <Route path="forms/deradicalization" element={<DeradicalizationFormPage />} />
+                {/* Link-only UAT page — intentionally omitted from AppShell nav */}
+                <Route path="uat" element={<UatPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
