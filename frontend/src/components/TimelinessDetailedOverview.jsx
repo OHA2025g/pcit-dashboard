@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend,
+  Tooltip, Legend, Cell,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -138,6 +138,7 @@ export default function TimelinessDetailedOverview() {
   const [error, setError] = useState(null);
   const [rateView, setRateView] = useState("intime");
   const [trendGran, setTrendGran] = useState("monthly");
+  const [volumeGran, setVolumeGran] = useState("monthly");
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "timeliness" } })
@@ -234,11 +235,27 @@ export default function TimelinessDetailedOverview() {
     mh_rate: showSelectionLines ? (p.state_rate ?? p.rate) : p.rate,
     mh_beyond_rate: showSelectionLines ? (p.state_beyond_rate ?? p.beyond_rate) : p.beyond_rate,
   }));
-  // Volumes chart stays on the filter-grain series from the main payload.
-  const volumeTrend = (d?.unit_trend || []).map((p) => ({
+  // Volumes chart uses monthly source so Month/Quarter can aggregate independently of the filter grain.
+  const volumeMonthly = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
+  const isVolumeQuarterly = volumeGran === "quarterly";
+  const volumeGrainRows = isVolumeQuarterly
+    ? aggregateTrendByQuarter(volumeMonthly, [])
+    : volumeMonthly;
+  const volumeTrend = volumeGrainRows.map((p) => ({
     ...p,
-    label: shortPeriod(p.period),
+    label: shortPeriod(p.period || p.label),
   }));
+  const volumeGranControl = (
+    <PillSwitch
+      value={volumeGran}
+      onChange={setVolumeGran}
+      options={TREND_GRAN_OPTS}
+      testId="tim-det-volume-gran"
+      ariaLabel="Volume grain"
+      cols={2}
+    />
+  );
   const showBeyondRates = rateView === "beyond";
   const mhRateKey = showBeyondRates ? "mh_beyond_rate" : "mh_rate";
   // When comparing to a selection, Maharashtra is always the dotted orange benchmark
@@ -264,7 +281,19 @@ export default function TimelinessDetailedOverview() {
     return [yMin, Math.min(100, yMax)];
   })();
   const comparison = d?.comparison || [];
-  const topScores = d?.top_scores || [];
+  const topScores = (() => {
+    const rows = [...(d?.top_scores || [])];
+    const mh = k.maharashtra_overall_score;
+    if (mh == null) return rows;
+    if (rows.some((r) => String(r.unit || r.label || "").toLowerCase() === "maharashtra")) return rows;
+    rows.push({
+      unit: "Maharashtra",
+      overall_score: mh,
+      label: "Maharashtra",
+      isMaharashtra: true,
+    });
+    return rows;
+  })();
   const rangesSelected = Array.isArray(f.range) ? f.range : [];
   const selectionKind = multiTrend && trendSeries[0]?.kind === "range" ? "Range" : "Unit";
   const rateChartTitle = showBeyondRates
@@ -285,19 +314,19 @@ export default function TimelinessDetailedOverview() {
   const rateChartControls = (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <PillSwitch
-        value={trendGran}
-        onChange={setTrendGran}
-        options={TREND_GRAN_OPTS}
-        testId="tim-det-trend-gran"
-        ariaLabel="Trend grain"
-        cols={2}
-      />
-      <PillSwitch
         value={rateView}
         onChange={setRateView}
         options={RATE_VIEW_OPTS}
         testId="tim-det-rate-view"
         ariaLabel="Rate series"
+        cols={2}
+      />
+      <PillSwitch
+        value={trendGran}
+        onChange={setTrendGran}
+        options={TREND_GRAN_OPTS}
+        testId="tim-det-trend-gran"
+        ariaLabel="Trend grain"
         cols={2}
       />
     </div>
@@ -510,19 +539,29 @@ export default function TimelinessDetailedOverview() {
                     testId="tim-det-chart-volumes-info"
                   />
                 }
-                subtitle="Registered, Within-Time, And Beyond-Time Counts"
+                subtitle={`Registered, within-time, and beyond-time counts · ${isVolumeQuarterly ? "quarterly" : "monthly"}`}
+                right={volumeGranControl}
                 testId="tim-det-chart-volumes"
               >
                 <div className="h-72 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
+                      key={volumeGran}
                       data={volumeTrend}
-                      margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
-                      barCategoryGap="8%"
+                      margin={{ top: 8, right: 4, left: 0, bottom: isVolumeQuarterly ? 8 : 0 }}
+                      barCategoryGap={isVolumeQuarterly ? "18%" : "8%"}
                       barGap={2}
                     >
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} padding={{ left: 0, right: 0 }} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fill: EXEC.tick, fontSize: 11 }}
+                        padding={{ left: 0, right: 0 }}
+                        interval={isVolumeQuarterly ? 0 : "preserveStartEnd"}
+                        angle={isVolumeQuarterly ? 0 : -35}
+                        textAnchor={isVolumeQuarterly ? "middle" : "end"}
+                        height={isVolumeQuarterly ? 28 : 48}
+                      />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
                       <Tooltip content={<TipBox />} />
                       <Legend />
@@ -572,17 +611,28 @@ export default function TimelinessDetailedOverview() {
                     testId="tim-det-chart-topscores-info"
                   />
                 }
-                subtitle={!rangesSelected.length ? "Top 5 units statewide" : `Top 5 units in ${rangeSummary}`}
+                subtitle={
+                  !rangesSelected.length
+                    ? "Top 5 units statewide · Maharashtra overall score"
+                    : `Top 5 units in ${rangeSummary} · Maharashtra overall score`
+                }
                 testId="tim-det-chart-topscores"
               >
-                <div className="h-56">
-                  <ResponsiveContainer>
+                <div style={{ height: Math.max(224, Math.min(320, 28 + topScores.length * 40)) }}>
+                  <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={topScores} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                       <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} domain={[0, 100]} />
                       <YAxis type="category" dataKey="label" width={140} tick={{ fill: EXEC.tick, fontSize: 10 }} />
                       <Tooltip content={<TipBox />} />
-                      <Bar dataKey="overall_score" name="Overall score" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Bar dataKey="overall_score" name="Overall score" radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration}>
+                        {topScores.map((row) => (
+                          <Cell
+                            key={String(row.label || row.unit)}
+                            fill={row.isMaharashtra ? MH_TREND.stroke : EXEC.primary}
+                          />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
