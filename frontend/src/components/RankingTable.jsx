@@ -18,6 +18,7 @@ export const tableColumns = (domain, labels) => {
       { key: "pct_improvement", label: "100m Improvement (pp)" },
       { key: "performance_score", label: "Period Performance" },
       { key: "improvement_score", label: "Final Improvement" },
+      { key: "maharashtra_score", label: "Maharashtra Score" },
       { key: "overall_score", label: "Final Score" },
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
@@ -123,7 +124,7 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
     const list = scopedRows
       .filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()))
       .map((r) => (
-        domain === "conviction" || domain === "timeliness"
+        domain === "conviction" || domain === "timeliness" || domain === "emergency112"
           ? { ...r, maharashtra_score: maharashtraScore }
           : r
       ));
