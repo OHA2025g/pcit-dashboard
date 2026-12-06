@@ -470,24 +470,28 @@ export default function TimelinessDetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title="Unit, Range And Statewide In-Time Rates"
+                    title={
+                      multiTrend && trendSeries[0]?.kind === "range"
+                        ? "Range And Statewide Chargesheets Within Time"
+                        : "Unit And Statewide Chargesheets Within Time"
+                    }
                     explainId="comparison"
                     testId="tim-det-chart-comparison-info"
                   />
                 }
-                subtitle="Base Vs Latest For The Current Selection"
+                subtitle="Base vs Latest within-time counts · one bar group per selected unit/range"
                 testId="tim-det-chart-comparison"
               >
                 <div className="h-56">
                   <ResponsiveContainer>
                     <BarChart data={comparison} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" />
-                      <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox unit="%" />} />
+                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} allowDecimals={false} />
+                      <YAxis type="category" dataKey="label" width={130} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                      <Tooltip content={<TipBox />} />
                       <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="latest_rate" name="Latest" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Bar dataKey="base_within" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Bar dataKey="latest_within" name="Latest" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

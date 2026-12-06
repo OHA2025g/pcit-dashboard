@@ -1554,49 +1554,72 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
             point[f"{key}_beyond_count"] = stb
         unit_trend.append(point)
 
+    def _comparison_row(label, src):
+        """Base/Latest within-time chargesheet counts (+ rates) for one comparison bar group."""
+        return {
+            "label": label,
+            "base_within": src.get("base_num") if "base_num" in src else src.get("base_within"),
+            "latest_within": src.get("latest_num") if "latest_num" in src else src.get("latest_within"),
+            "base_registered": src.get("base_den") if "base_den" in src else src.get("base_registered"),
+            "latest_registered": src.get("latest_den") if "latest_den" in src else src.get("latest_registered"),
+            "base_rate": src.get("base_rate"),
+            "latest_rate": src.get("latest_rate"),
+        }
+
+    state_cmp = {
+        "base_num": state.get("base_num"),
+        "latest_num": state.get("latest_num"),
+        "base_den": state.get("base_den"),
+        "latest_den": state.get("latest_den"),
+        "base_rate": state_base,
+        "latest_rate": state_latest,
+    }
+
     if single_unit:
         comparison = [
-            {
-                "label": sel_units[0],
-                "base_rate": row.get("base_rate") if row else None,
-                "latest_rate": row.get("latest_rate") if row else None,
-            },
-            {
-                "label": _display_range(unit_range) or "Range",
+            _comparison_row(sel_units[0], row or {}),
+            _comparison_row(_display_range(unit_range) or "Range", {
+                "base_num": range_tot.get("base_num"),
+                "latest_num": range_tot.get("latest_num"),
+                "base_den": range_tot.get("base_den"),
+                "latest_den": range_tot.get("latest_den"),
                 "base_rate": range_tot.get("base_rate"),
                 "latest_rate": range_tot.get("latest_rate"),
-            },
-            {
-                "label": "Statewide",
-                "base_rate": state_base,
-                "latest_rate": state_latest,
-            },
+            }),
+            _comparison_row("Statewide", state_cmp),
         ]
+    elif len(sel_units) > 1:
+        # One Base/Latest bar group per selected unit (do not club into "Unit +N").
+        comparison = []
+        by_unit = {r["unit"]: r for r in rows}
+        for u in sel_units:
+            comparison.append(_comparison_row(u, by_unit.get(u) or {}))
+        comparison.append(_comparison_row("Statewide", state_cmp))
+    elif len(sel_ranges) > 1:
+        comparison = []
+        for rng in sel_ranges:
+            scoped = [r for r in rows if r.get("range") == rng]
+            if category != "All":
+                scoped = [r for r in scoped if r.get("category") == category]
+            scoped_tot = totals("timeliness", scoped) if scoped else {}
+            comparison.append(_comparison_row(_display_range(rng) or rng, scoped_tot))
+        comparison.append(_comparison_row("Statewide", state_cmp))
     else:
         comparison = [
-            {
-                "label": ("All units" if all_units and category == "All"
-                          else (category if all_units else unit_label)),
-                "base_rate": focus_tot.get("base_rate"),
-                "latest_rate": focus_tot.get("latest_rate"),
-            },
+            _comparison_row(
+                ("All units" if all_units and category == "All"
+                 else (category if all_units else unit_label)),
+                focus_tot,
+            ),
         ]
         if sel_ranges:
             scoped = [r for r in rows if r.get("range") in sel_ranges]
             if category != "All":
                 scoped = [r for r in scoped if r.get("category") == category]
             scoped_tot = totals("timeliness", scoped) if scoped else {}
-            comparison.append({
-                "label": _selection_label([_display_range(r) or r for r in sel_ranges], "Ranges"),
-                "base_rate": scoped_tot.get("base_rate"),
-                "latest_rate": scoped_tot.get("latest_rate"),
-            })
+            comparison.append(_comparison_row(_display_range(sel_ranges[0]) or sel_ranges[0], scoped_tot))
         if not all_units or category != "All":
-            comparison.append({
-                "label": "Statewide",
-                "base_rate": state_base,
-                "latest_rate": state_latest,
-            })
+            comparison.append(_comparison_row("Statewide", state_cmp))
 
     scope_rows = rows if not sel_ranges else [r for r in rows if r.get("range") in sel_ranges]
     if category != "All":
