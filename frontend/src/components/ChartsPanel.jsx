@@ -218,7 +218,7 @@ const CHARTS = {
   hsp: [
     {
       id: "perf_improvement",
-      label: "Performance / Improvement",
+      label: "Performance / Fatality Rate",
       tabs: [
         {
           id: "perf",
@@ -230,11 +230,11 @@ const CHARTS = {
           sortAlpha: true,
         },
         {
-          id: "improvement",
-          label: "Improvement",
-          title: "Final Improvement (Reduction Marks)",
-          unit: "0–100",
-          keys: [["improvement_score", "Final Improvement"]],
+          id: "fatality",
+          label: "Fatalities/100",
+          title: "Fatalities Per 100 Accidents",
+          unit: "fatalities / 100 accidents (lower is better)",
+          keys: [["latest_rate", "Fatalities / 100 Accidents"]],
           sortAlpha: true,
         },
       ],

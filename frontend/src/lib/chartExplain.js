@@ -168,13 +168,13 @@ const EXPLAIN = {
     "Total persons killed in base vs latest periods. Lower is better.",
     "Counts from the HSP workbook for each period.",
   ),
-  // HSP uses id "improvement" for reduction marks score — domain override applied in resolver
 };
 
 const DOMAIN_OVERRIDES = {
-  "hsp:improvement": explain(
-    "HSP final improvement score from accident/killed reduction marks (0–100).",
-    "improvement_score = weighted reduction marks scaled to 0–100",
+  "hsp:fatality": explain(
+    "Fatalities per 100 accidents in the latest period. Lower is better.",
+    "fatality_per_100 = 100 × latest_killed ÷ latest_accidents",
+    "10 killed and 200 accidents → 5.0 fatalities per 100 accidents.",
   ),
   "hsp:perf": explain(
     "HSP final performance: accidents 30% + killed 70%, scaled to 0–100.",
