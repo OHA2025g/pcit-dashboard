@@ -1078,21 +1078,26 @@ def _selection_label(selected, all_label="All"):
 def _trend_overlay_series(sel_units, sel_ranges, unit_ranges):
     """Build Overview trend overlays: selected units + selected/parent ranges.
 
-    Always emits one line per selected unit. Range lines come from the range
-    filter when set; otherwise each selected unit's parent range is included so
-    charts can show Unit → Range → Maharashtra together.
+    Always emits one line per selected unit. Range lines are the union of:
+    - ranges explicitly selected in the filter, and
+    - each selected unit's parent range (so Unit + Range + Maharashtra always
+      appear together when units are picked, even if the range filter is empty
+      or failed to match).
     """
     series = []
-    for i, u in enumerate(sel_units):
+    for i, u in enumerate(sel_units or []):
         series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
-    range_ids = list(sel_ranges or [])
-    if not range_ids and sel_units:
-        seen = set()
-        for u in sel_units:
-            r = (unit_ranges or {}).get(u) or ""
-            if r and r not in seen:
-                seen.add(r)
-                range_ids.append(r)
+    range_ids = []
+    seen = set()
+    for r in list(sel_ranges or []):
+        if r and r not in seen:
+            seen.add(r)
+            range_ids.append(r)
+    for u in sel_units or []:
+        r = (unit_ranges or {}).get(u) or ""
+        if r and r not in seen:
+            seen.add(r)
+            range_ids.append(r)
     for i, r in enumerate(range_ids):
         series.append({
             "key": f"r{i}",
