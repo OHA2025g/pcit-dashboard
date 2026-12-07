@@ -14,8 +14,9 @@ import {
   ymFromDate, defaultDateForMonth, dateLabel,
 } from "@/lib/convictionForm";
 import {
-  FORM_ID, FRAUD_TYPES, ROW_FIELDS, EMPTY_ROW, loadRecords, saveRecords, recordKey,
-  validateCybercrime, fmtPct, fmtInr, fmtNum, sumTotals, parseNum,
+  FORM_ID, FRAUD_TYPES, FIN_TYPE, NF_TYPE, ROW_FIELDS, EMPTY_ROW,
+  fieldsForType, loadRecords, saveRecords, recordKey,
+  validateCybercrime, fmtPct, fmtInr, fmtNum, sumTotals, parseNum, pct,
 } from "@/lib/cybercrimeForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
@@ -65,9 +66,8 @@ function fieldProgress(flags) {
   return Math.round((100 * done) / flags.length);
 }
 
-function mapDraftRows(rows) {
-  const src = rows?.length ? rows : [EMPTY_ROW()];
-  return src.map((row) => ({
+function mapRowFromStored(row) {
+  return {
     ...EMPTY_ROW(),
     type: row.type || "",
     reg: row.reg == null ? "" : String(row.reg),
@@ -75,7 +75,13 @@ function mapDraftRows(rows) {
     amt: row.amt == null ? "" : String(row.amt),
     frz: row.frz == null ? "" : String(row.frz),
     rec: row.rec == null ? "" : String(row.rec),
-  }));
+    arr: row.arr == null ? "" : String(row.arr),
+  };
+}
+
+function mapDraftRows(rows) {
+  const src = rows?.length ? rows : [EMPTY_ROW()];
+  return src.map((row) => mapRowFromStored(row));
 }
 
 function draftIsEmpty(d) {
@@ -86,6 +92,16 @@ function draftIsEmpty(d) {
     if (row.type) return false;
     return ROW_FIELDS.every((f) => !String(row[f.key] ?? "").trim());
   });
+}
+
+function rowSummaryLine(o) {
+  if (o.type === FIN_TYPE) {
+    return `${o.det} of ${o.reg} detected · ${fmtInr(o.amt)}`;
+  }
+  if (o.type === NF_TYPE) {
+    return `${o.det} of ${o.reg} detected · ${o.arr} arrested`;
+  }
+  return "—";
 }
 
 export default function CybercrimeFormPage() {
@@ -155,6 +171,8 @@ export default function CybercrimeFormPage() {
   const existing = recKey ? records[recKey] : null;
 
   const usedTypes = useMemo(() => rows.map((r) => r.type).filter(Boolean), [rows]);
+  const hasFin = useMemo(() => validation.rows.some((o) => o.type === FIN_TYPE), [validation.rows]);
+  const hasNf = useMemo(() => validation.rows.some((o) => o.type === NF_TYPE), [validation.rows]);
 
   const statusLabel = useMemo(() => {
     if (existing && locked) {
@@ -169,7 +187,7 @@ export default function CybercrimeFormPage() {
     const flags = [!!range, !!unit, !!month];
     rows.forEach((row) => {
       flags.push(!!row.type);
-      ROW_FIELDS.forEach((f) => { flags.push(parseNum(row[f.key]) != null); });
+      fieldsForType(row.type).forEach((f) => { flags.push(parseNum(row[f.key]) != null); });
     });
     return fieldProgress(flags);
   }, [range, unit, month, rows]);
@@ -193,15 +211,7 @@ export default function CybercrimeFormPage() {
     const k = recordKey(nextUnit, nextMonth);
     const r = k ? recs[k] : null;
     if (r?.rows?.length) {
-      setRows(r.rows.map((row) => ({
-        ...EMPTY_ROW(),
-        type: row.type || "",
-        reg: row.reg == null ? "" : String(row.reg),
-        det: row.det == null ? "" : String(row.det),
-        amt: row.amt == null ? "" : String(row.amt),
-        frz: row.frz == null ? "" : String(row.frz),
-        rec: row.rec == null ? "" : String(row.rec),
-      })));
+      setRows(r.rows.map((row) => mapRowFromStored(row)));
       setLocked(true);
       setEditingKey(null);
     } else {
@@ -281,6 +291,20 @@ export default function CybercrimeFormPage() {
 
   const updateRow = (id, patch) => {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  };
+
+  const onTypeChange = (id, type) => {
+    setRows((prev) => prev.map((r) => {
+      if (r.id !== id) return r;
+      // Keep shared counts; clear fields that do not apply to the new type.
+      if (type === FIN_TYPE) {
+        return { ...r, type, arr: "" };
+      }
+      if (type === NF_TYPE) {
+        return { ...r, type, amt: "", frz: "", rec: "" };
+      }
+      return { ...r, type };
+    }));
   };
 
   const addRow = () => {
@@ -373,7 +397,7 @@ export default function CybercrimeFormPage() {
     const cur = currentYm();
     let due = 0;
     let done = 0;
-    const S = { reg: 0, det: 0, amt: 0, frz: 0, rec: 0 };
+    const S = { reg: 0, det: 0, amt: 0, frz: 0, rec: 0, arr: 0 };
     logMonths.forEach((m) => {
       const r = records[`${unit}|${m}`];
       const notDue = m >= cur;
@@ -386,6 +410,31 @@ export default function CybercrimeFormPage() {
     });
     return { due, done, S };
   }, [logMonths, records, unit]);
+
+  const confirmLines = useMemo(() => {
+    const lines = [];
+    validation.rows.forEach((o) => {
+      lines.push([o.type, rowSummaryLine(o)]);
+    });
+    lines.push(
+      ["Total registered", fmtNum(validation.T.reg)],
+      ["Total detected", fmtNum(validation.T.det)],
+      ["Detection %", fmtPct(pct(validation.T.det, validation.T.reg))],
+    );
+    if (hasFin) {
+      lines.push(
+        ["Fraudulent amount", fmtInr(validation.T.amt)],
+        ["Freeze / Hold / Lien", `${fmtInr(validation.T.frz)} (${fmtPct(pct(validation.T.frz, validation.T.amt))})`],
+        ["Recovered", `${fmtInr(validation.T.rec)} (${fmtPct(pct(validation.T.rec, validation.T.amt))})`],
+      );
+    }
+    if (hasNf) {
+      lines.push(
+        ["Arrested", `${fmtNum(validation.T.arr)} (${fmtPct(pct(validation.T.arr, validation.T.nreg))})`],
+      );
+    }
+    return lines;
+  }, [validation.rows, validation.T, hasFin, hasNf]);
 
   if (metaLoading) {
     return (
@@ -501,11 +550,15 @@ export default function CybercrimeFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-fraud">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-sm font-semibold text-brand-navy">2. Cyber Fraud Cases</h2>
-          <span className="text-[11px] text-slate-500">Add one block for each type of fraud</span>
         </div>
         <div className="p-3 md:p-4 space-y-3">
           {rows.map((row, idx) => {
-            const result = validation.rowResults[idx] || { errors: [], warnings: [], bad: new Set(), detP: null, frzP: null, recP: null };
+            const result = validation.rowResults[idx] || {
+              errors: [], warnings: [], bad: new Set(), detP: null, frzP: null, recP: null, arrP: null,
+            };
+            const fields = fieldsForType(row.type);
+            const countFields = fields.filter((f) => f.kind === "n");
+            const amountFields = fields.filter((f) => f.kind === "a");
             return (
               <div
                 key={row.id}
@@ -516,7 +569,7 @@ export default function CybercrimeFormPage() {
                   <Field label="Type of fraud" id={`${row.id}-type`}>
                     <Select
                       value={row.type || undefined}
-                      onValueChange={(v) => updateRow(row.id, { type: v })}
+                      onValueChange={(v) => onTypeChange(row.id, v)}
                       disabled={locked}
                     >
                       <SelectTrigger className="h-9 rounded-sm min-w-[220px] bg-white" data-testid={`cybercrime-type-${idx}`}>
@@ -549,44 +602,63 @@ export default function CybercrimeFormPage() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {ROW_FIELDS.slice(0, 2).map((f) => (
-                    <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`}>
-                      <NumInput
-                        id={`${row.id}-${f.key}`}
-                        value={row[f.key]}
-                        onChange={(v) => updateRow(row.id, { [f.key]: v })}
-                        disabled={locked}
-                        error={result.bad.has(f.key)}
-                        testId={`cybercrime-${f.key}-${idx}`}
-                      />
-                    </Field>
-                  ))}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {ROW_FIELDS.slice(2).map((f) => {
-                    const n = Number(String(row[f.key]).trim());
-                    const showAmt = f.kind === "a" && Number.isFinite(n) && n > 0;
-                    return (
-                      <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`} hint={showAmt ? fmtInr(n) : undefined}>
-                        <NumInput
-                          id={`${row.id}-${f.key}`}
-                          value={row[f.key]}
-                          onChange={(v) => updateRow(row.id, { [f.key]: v })}
-                          disabled={locked}
-                          error={result.bad.has(f.key)}
-                          testId={`cybercrime-${f.key}-${idx}`}
-                        />
-                      </Field>
-                    );
-                  })}
-                </div>
+                {!row.type ? (
+                  <p className="text-[12px] text-slate-500 m-0">Select the type of fraud to see its questions.</p>
+                ) : (
+                  <>
+                    <div className={cn(
+                      "grid gap-3",
+                      countFields.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2",
+                    )}
+                    >
+                      {countFields.map((f) => (
+                        <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`}>
+                          <NumInput
+                            id={`${row.id}-${f.key}`}
+                            value={row[f.key]}
+                            onChange={(v) => updateRow(row.id, { [f.key]: v })}
+                            disabled={locked}
+                            error={result.bad.has(f.key)}
+                            testId={`cybercrime-${f.key}-${idx}`}
+                          />
+                        </Field>
+                      ))}
+                    </div>
+                    {amountFields.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {amountFields.map((f) => {
+                          const n = Number(String(row[f.key]).trim());
+                          const showAmt = Number.isFinite(n) && n > 0;
+                          return (
+                            <Field key={f.key} label={f.label} id={`${row.id}-${f.key}`} hint={showAmt ? fmtInr(n) : undefined}>
+                              <NumInput
+                                id={`${row.id}-${f.key}`}
+                                value={row[f.key]}
+                                onChange={(v) => updateRow(row.id, { [f.key]: v })}
+                                disabled={locked}
+                                error={result.bad.has(f.key)}
+                                testId={`cybercrime-${f.key}-${idx}`}
+                              />
+                            </Field>
+                          );
+                        })}
+                      </div>
+                    )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <StatBox label="Detection %" value={fmtPct(result.detP)} />
-                  <StatBox label="Freeze amount %" value={fmtPct(result.frzP)} />
-                  <StatBox label="Recovered amount %" value={fmtPct(result.recP)} />
-                </div>
+                    {row.type === FIN_TYPE ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <StatBox label="Detection %" value={fmtPct(result.detP)} />
+                        <StatBox label="Freeze amount %" value={fmtPct(result.frzP)} />
+                        <StatBox label="Recovered amount %" value={fmtPct(result.recP)} />
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <StatBox label="Detection %" value={fmtPct(result.detP)} />
+                        <StatBox label="Arrested %" value={fmtPct(result.arrP)} />
+                      </div>
+                    )}
+                  </>
+                )}
 
                 <div className="space-y-1">
                   {result.errors.map((m) => (
@@ -611,20 +683,9 @@ export default function CybercrimeFormPage() {
             <Plus className="h-4 w-4 mr-1.5" /> Add fraud type
           </Button>
 
-          <div>
-            <div className="text-[12px] font-bold text-slate-800 mb-2">All fraud types, current month</div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-              <StatBox label="Registered" value={fmtNum(validation.T.reg)} />
-              <StatBox label="Detected" value={fmtNum(validation.T.det)} />
-              <StatBox label="Detection %" value={fmtPct(validation.T.reg ? (100 * validation.T.det) / validation.T.reg : null)} />
-              <StatBox label="Fraudulent amount" value={fmtInr(validation.T.amt)} />
-              <StatBox label="Freeze amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)} />
-              <StatBox label="Recovered amount %" value={fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)} />
-            </div>
-            <p className="mt-2 text-[11px] text-slate-500 leading-snug">
-              Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien amount ÷ Fraudulent amount × 100. Recovered amount % = Recovered amount ÷ Fraudulent amount × 100. Amounts in whole rupees.
-            </p>
-          </div>
+          <p className="text-[11px] text-slate-500 leading-snug">
+            Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien amount ÷ Fraudulent amount × 100. Recovered amount % = Recovered amount ÷ Fraudulent amount × 100. Arrested % (Non financial fraud) = No. of arrested ÷ Registered cases × 100. Amounts in whole rupees.
+          </p>
 
           <div className="space-y-1" data-testid="cybercrime-form-cMsg">
             {rows.length === 0 && (
@@ -685,7 +746,7 @@ export default function CybercrimeFormPage() {
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[1280px]">
+            <table className="w-full text-xs min-w-[1360px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
@@ -695,6 +756,7 @@ export default function CybercrimeFormPage() {
                   <th className="text-right font-semibold px-3 py-2">Registered</th>
                   <th className="text-right font-semibold px-3 py-2">Detected</th>
                   <th className="text-right font-semibold px-3 py-2">Detection %</th>
+                  <th className="text-right font-semibold px-3 py-2">Arrested</th>
                   <th className="text-right font-semibold px-3 py-2">Fraudulent amt (₹)</th>
                   <th className="text-right font-semibold px-3 py-2">Freeze amt (₹)</th>
                   <th className="text-right font-semibold px-3 py-2">Recovered amt (₹)</th>
@@ -723,15 +785,16 @@ export default function CybercrimeFormPage() {
                           <td className="px-3 py-2 text-right font-num">{r.rows.length}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtNum(T.reg)}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtNum(T.det)}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(T.reg ? (100 * T.det) / T.reg : null)}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(T.det, T.reg))}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtNum(T.arr)}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtNum(T.amt)}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtNum(T.frz)}</td>
                           <td className="px-3 py-2 text-right font-num">{fmtNum(T.rec)}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(T.amt ? (100 * T.frz) / T.amt : null)}</td>
-                          <td className="px-3 py-2 text-right font-num">{fmtPct(T.amt ? (100 * T.rec) / T.amt : null)}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(T.frz, T.amt))}</td>
+                          <td className="px-3 py-2 text-right font-num">{fmtPct(pct(T.rec, T.amt))}</td>
                         </>
                       ) : (
-                        <td colSpan={9} className="px-3 py-2 text-center text-slate-400">—</td>
+                        <td colSpan={10} className="px-3 py-2 text-center text-slate-400">—</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -774,12 +837,13 @@ export default function CybercrimeFormPage() {
                     <td className="px-3 py-2 text-right font-num">—</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.reg)}</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.det)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.reg ? (100 * logStats.S.det) / logStats.S.reg : null)}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.det, logStats.S.reg))}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.arr)}</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.amt)}</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.frz)}</td>
                     <td className="px-3 py-2 text-right font-num">{fmtNum(logStats.S.rec)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.amt ? (100 * logStats.S.frz) / logStats.S.amt : null)}</td>
-                    <td className="px-3 py-2 text-right font-num">{fmtPct(logStats.S.amt ? (100 * logStats.S.rec) / logStats.S.amt : null)}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.frz, logStats.S.amt))}</td>
+                    <td className="px-3 py-2 text-right font-num">{fmtPct(pct(logStats.S.rec, logStats.S.amt))}</td>
                     <td />
                   </tr>
                 </tfoot>
@@ -835,22 +899,7 @@ export default function CybercrimeFormPage() {
             </DialogDescription>
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-72 overflow-y-auto">
-            {validation.rows.map((o) => (
-              <div key={o.type} className="contents">
-                <dt className="text-slate-500">{o.type}</dt>
-                <dd className="font-num font-semibold text-slate-900 text-right">
-                  {o.det} of {o.reg} detected · {fmtInr(o.amt)}
-                </dd>
-              </div>
-            ))}
-            {[
-              ["Total registered", fmtNum(validation.T.reg)],
-              ["Total detected", fmtNum(validation.T.det)],
-              ["Detection %", fmtPct(validation.T.reg ? (100 * validation.T.det) / validation.T.reg : null)],
-              ["Fraudulent amount", fmtInr(validation.T.amt)],
-              ["Freeze / Hold / Lien", `${fmtInr(validation.T.frz)} (${fmtPct(validation.T.amt ? (100 * validation.T.frz) / validation.T.amt : null)})`],
-              ["Recovered", `${fmtInr(validation.T.rec)} (${fmtPct(validation.T.amt ? (100 * validation.T.rec) / validation.T.amt : null)})`],
-            ].map(([k, v]) => (
+            {confirmLines.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>
                 <dd className="font-num font-semibold text-slate-900 text-right">{v}</dd>
