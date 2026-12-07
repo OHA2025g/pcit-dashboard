@@ -263,7 +263,6 @@ const CHARTS = {
         },
       ],
     },
-    ...COMMON("HSP").filter((c) => c.id !== "movement"),
   ],
 };
 
