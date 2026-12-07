@@ -332,7 +332,7 @@ export default function CybercrimeDetailedOverview() {
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="cybercrime-detailed">
       <FilterBar
-        meta={{ ...meta, period_grain_options: undefined, period_grains: undefined }}
+        meta={meta}
         f={f}
         set={setF}
         onReset={() => setF(initialFilters(meta))}
@@ -351,7 +351,11 @@ export default function CybercrimeDetailedOverview() {
         {d && (
           <>
             <p className="text-xs text-slate-500 mb-3">
-              {unitSummary} · {rangeSummary} · {categorySummary} · {d.base} → {d.latest}
+              {unitSummary} · {rangeSummary} · {categorySummary}
+              {" · "}
+              {meta.period_grains?.[f.period_grain || meta.default_period_grain || "ytd"]?.label || "YTD"}
+              {" · "}
+              {d.base} → {d.latest}
             </p>
 
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
