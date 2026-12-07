@@ -217,16 +217,6 @@ const CHARTS = {
   ],
   hsp: [
     {
-      id: "score",
-      label: "Final Score",
-      title: "HSP Final Score",
-      unit: "0–100",
-      keys: [["overall_score", "Final Score"]],
-      sort: true,
-      forceRange: true, // always by range; ignores Range | Unit switch
-    },
-    ...COMMON("HSP").filter((c) => c.id === "movement"),
-    {
       id: "perf_improvement",
       label: "Performance / Improvement",
       tabs: [
