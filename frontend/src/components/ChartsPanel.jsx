@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, Legend, LabelList,
   ReferenceLine, ScatterChart, Scatter, ZAxis, LineChart, Line, AreaChart, Area, ComposedChart,
@@ -8,10 +8,16 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
-import { MAP_LEGEND, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
+import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
 const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
+
+const UNIT_SORT_OPTS = [
+  { id: "rank", label: "Ranking" },
+  { id: "alpha", label: "Alphabetical" },
+  { id: "current", label: "As is" },
+];
 
 /** 112 response-component stack (matches Overview CO / DO / MDT). */
 const COMP_STACK_COLORS = ["#0F3D5E", "#5B7C99", "#1A6B6B"];
@@ -80,16 +86,6 @@ const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
 
 const CHARTS = {
   conviction: [
-    {
-      id: "acquittal",
-      label: "Acquittal rate",
-      title: "Base and latest acquittal (non-conviction) rate",
-      unit: "% (lower is better)",
-      keys: [["base_acquittal_rate", "Base acquittal %"], ["latest_acquittal_rate", "Latest acquittal %"]],
-      forceRange: true, // always by range; ignores Range | Unit switch
-    },
-    // Rank movement directly under acquittal (both always-by-range), above improvement
-    ...COMMON("Conviction").filter((c) => c.id === "movement"),
     {
       id: "improvement_rates",
       label: "Improvement / rates",
@@ -399,22 +395,32 @@ function chartBodyHeight(count, geometry) {
 }
 
 /** Category + overall-score area legend for the dual-axis rank/score combo (under the plot). */
-function ComboCategoryLegend({ areaName, areaColor }) {
+function ComboCategoryLegend({ areaName, areaColor, hidden, onToggle }) {
   return (
     <div
       className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5 w-full text-[10px] text-slate-600"
       data-testid="chart-combo-legend"
     >
-      {MAP_LEGEND.map((item) => (
-        <span key={item.label} className="inline-flex items-center gap-1.5">
-          <span
-            className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
-            style={{ background: item.color }}
-            aria-hidden
-          />
-          {item.label}
-        </span>
-      ))}
+      {MAP_LEGEND.map((item) => {
+        const off = hidden.includes(item.label);
+        return (
+          <button
+            key={item.label}
+            type="button"
+            aria-pressed={!off}
+            onClick={() => onToggle(item.label)}
+            data-testid={`chart-combo-legend-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 hover:bg-slate-100 ${off ? "opacity-40 line-through" : ""}`}
+          >
+            <span
+              className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
+              style={{ background: item.color }}
+              aria-hidden
+            />
+            {item.label}
+          </button>
+        );
+      })}
       <span className="inline-flex items-center gap-1.5" data-testid="chart-score-legend">
         <span
           className="h-2.5 w-2.5 rounded-sm shrink-0"
@@ -577,9 +583,10 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
 }
 
 /** Dual-axis combo: bars on left axis + area on right axis (e.g. rank + overall score). */
-function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
+function ComboBarAreaChart({ data, c, byRange, onSelectUnit, sortMode }) {
   const axis = categoryAxisProps(data.length);
-  const plotData = (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
+  const keepCurrentOrder = !sortMode || sortMode === "current";
+  const plotData = keepCurrentOrder && (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
   const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
   const [barKey, barName] = c.keys[0] || ["rank", "Overall rank"];
   const [areaKey, areaName] = c.areaKey || ["overall_score", "Overall score"];
@@ -1029,12 +1036,35 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
 
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
   const cardByRange = lockedToRange || byRange;
-  const data = useMemo(
+  const [hiddenCategories, setHiddenCategories] = useState([]);
+  const [unitSort, setUnitSort] = useState("current");
+  useEffect(() => {
+    setHiddenCategories([]);
+  }, [chartDef.id, tabId]);
+  const sourceData = useMemo(
     () => buildChartData(rows, groupBy, hasRanges, activeDef),
     [rows, groupBy, hasRanges, activeDef],
   );
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
+  const data = useMemo(() => {
+    let next = sourceData;
+    if (activeGeometry === "barArea" && hiddenCategories.length > 0) {
+      const hidden = new Set(hiddenCategories);
+      next = next.filter((row) => !hidden.has(legendCategoryLabel(row.category)));
+    }
+    if (activeGeometry !== "barArea" || unitSort === "current") return next;
+    const sorted = [...next];
+    if (unitSort === "alpha") {
+      sorted.sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
+    } else if (unitSort === "rank") {
+      sorted.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || String(a.unit || "").localeCompare(String(b.unit || "")));
+    }
+    return sorted;
+  }, [sourceData, activeGeometry, hiddenCategories, unitSort]);
+  const toggleCategory = (label) => {
+    setHiddenCategories((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]));
+  };
   const title = isQuadrant
     ? `${activeDef.title} (${cardByRange ? "range" : "unit"})`
     : `${activeDef.title} by ${cardByRange ? "range" : "unit"}`;
@@ -1055,7 +1085,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   } else if (activeGeometry === "area") {
     chart = <AreaPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else if (activeGeometry === "barArea") {
-    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
+    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} sortMode={unitSort} />;
   } else if (activeGeometry === "dots") {
     chart = <DotPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else {
@@ -1080,6 +1110,22 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       cols={tabOptions.length}
     />
   ) : null;
+  const sortSwitch = activeGeometry === "barArea" ? (
+    <PillSwitch
+      value={unitSort}
+      onChange={setUnitSort}
+      options={UNIT_SORT_OPTS}
+      testId={`chart-sort-${chartDef.id}`}
+      ariaLabel="Unit sort"
+      cols={3}
+    />
+  ) : null;
+  const headerRight = sortSwitch || tabSwitch ? (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {sortSwitch}
+      {tabSwitch}
+    </div>
+  ) : null;
 
   const titleNode = (
     <span className="inline-flex items-center gap-2 min-w-0">
@@ -1093,23 +1139,29 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       testId={`chart-card-${chartDef.id}`}
       title={titleNode}
       subtitle={`${activeDef.unit} · ${filterLabel} · ${countLabel}${lockedToRange ? " · always by range" : ""}${isQuadrant ? " · green = high share & high rate · red = high share & low rate" : ""}`}
-      right={tabSwitch}
+      right={headerRight}
     >
-      {data.length === 0 || !chart ? (
+      {sourceData.length === 0 || (data.length === 0 && activeGeometry !== "barArea") || (!chart && activeGeometry !== "barArea") ? (
         <div className="h-[280px] flex items-center justify-center text-sm text-slate-500" data-testid={`chart-empty-${chartDef.id}`}>
           No score-eligible units match the current filters.
         </div>
       ) : (
         <div className="w-full min-w-0">
-          <div
-            className={`w-full min-w-0 ${isQuadrant ? "overflow-visible" : "overflow-hidden"}`}
-            style={{ height, width: "100%" }}
-            data-testid={`chart-geometry-${chartDef.id}-${activeGeometry}`}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              {chart}
-            </ResponsiveContainer>
-          </div>
+          {data.length === 0 || !chart ? (
+            <div className="h-[280px] flex items-center justify-center text-sm text-slate-500" data-testid={`chart-empty-${chartDef.id}`}>
+              No units in the selected categories. Click a category to show it.
+            </div>
+          ) : (
+            <div
+              className={`w-full min-w-0 ${isQuadrant ? "overflow-visible" : "overflow-hidden"}`}
+              style={{ height, width: "100%" }}
+              data-testid={`chart-geometry-${chartDef.id}-${activeGeometry}`}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                {chart}
+              </ResponsiveContainer>
+            </div>
+          )}
           {(activeGeometry === "bar" || activeGeometry === "line") && (activeDef.keys?.length || 0) > 1 ? (
             <SeriesKeysLegend keys={activeDef.keys} colors={activeDef.keyColors} />
           ) : null}
@@ -1117,6 +1169,8 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
             <ComboCategoryLegend
               areaName={activeDef.areaKey?.[1] || "Overall score"}
               areaColor={CHART.amber}
+              hidden={hiddenCategories}
+              onToggle={toggleCategory}
             />
           ) : null}
           {activeDef.mhScoreLine ? (

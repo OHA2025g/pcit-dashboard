@@ -20,19 +20,26 @@ export const MAP_LEGEND = [
   { label: "Needs Improvement", color: MAP_CATEGORY_COLORS["Needs Improvement"] },
 ];
 
+const MAP_CATEGORY_ALIASES = {
+  "Excellent Performer": "Top Performer",
+  Excellent: "Top Performer",
+  "Very Good": "Good Performer",
+  Good: "Moderate Performer",
+  Poor: "Low Performer",
+};
+
+/** Shared legend label for a unit category, including domain aliases. */
+export function legendCategoryLabel(category) {
+  if (!category || category === "Not scored") return null;
+  if (MAP_CATEGORY_COLORS[category]) return category;
+  return MAP_CATEGORY_ALIASES[category] || null;
+}
+
 /** Map domain-specific category labels onto the shared five-band palette. */
 export function mapCategoryColor(category) {
   if (!category || category === "Not scored") return "#E2E8F0";
-  if (MAP_CATEGORY_COLORS[category]) return MAP_CATEGORY_COLORS[category];
-  const aliases = {
-    "Excellent Performer": "Top Performer",
-    Excellent: "Top Performer",
-    "Very Good": "Good Performer",
-    Good: "Moderate Performer",
-    Poor: "Low Performer",
-  };
-  const mapped = aliases[category];
-  return (mapped && MAP_CATEGORY_COLORS[mapped]) || "#94A3B8";
+  const label = legendCategoryLabel(category);
+  return (label && MAP_CATEGORY_COLORS[label]) || "#94A3B8";
 }
 
 export const CATEGORY_STYLES = {
