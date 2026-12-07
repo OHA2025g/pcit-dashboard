@@ -277,8 +277,12 @@ export default function KpiRow({ domain, data, f, labels, included }) {
 
   if (domain === "cybercrime") {
     const fmtPctOrDash = (v) => (v == null ? "—" : `${fmt(v)}%`);
-    const freezeRecovery = (freezePct, recoveryPct) =>
-      `${fmtPctOrDash(freezePct)} / ${fmtPctOrDash(recoveryPct)}`;
+    const freezeRecovery = (freezePct, recoveryPct) => (
+      <span className="flex flex-col items-start gap-1 leading-none text-lg sm:text-xl">
+        <span className="whitespace-nowrap">{fmtPctOrDash(freezePct)}</span>
+        <span className="whitespace-nowrap">/ {fmtPctOrDash(recoveryPct)}</span>
+      </span>
+    );
     const baseDetection = s.base_detection_pct ?? s.base_rate;
     const latestDetection = s.latest_detection_pct ?? s.latest_rate;
     const selBaseDetection = sel?.base_detection_pct ?? sel?.base_rate;

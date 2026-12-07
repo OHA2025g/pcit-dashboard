@@ -354,6 +354,7 @@ const CHARTS = {
       unit: "0–100",
       keys: [["improvement_score", "Improvement Score"]],
       forceGeometry: "bar",
+      wide: true,
     },
   ],
 };

@@ -91,8 +91,8 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula }) => {
         </PopoverContent>
       </Popover>
     )}
-    <div className="kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.12em] font-semibold text-slate-500 leading-snug min-h-[2rem] sm:h-[2.75rem] overflow-hidden pr-7">{label}</div>
-    <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-none min-h-[1.75rem] sm:h-8 flex items-end min-w-0">{value}</div>
+    <div className="kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.12em] font-semibold text-slate-500 leading-snug min-h-[2rem] sm:min-h-[2.75rem] pr-7">{label}</div>
+    <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-tight min-h-[1.75rem] sm:min-h-8 flex items-end min-w-0">{value}</div>
     <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug">{sub || "\u00A0"}</div>
   </motion.div>
   );
