@@ -8,6 +8,7 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, slug, MAP_LEGEND, mapCategoryColor } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
+import OverviewStateTrend from "@/components/OverviewStateTrend";
 import geo from "@/data/maharashtra-districts.json";
 import tahasils from "@/data/maharashtra-tahasils.json";
 
@@ -1125,6 +1126,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
       {error && <div className="text-sm text-rose-700" data-testid="map-error">{error}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4">
+        <div className="min-w-0 space-y-4">
         <Panel
           title="District-Wise Details"
           subtitle={`${markers.covered} districts coloured · ${markers.placed} unit labels${unplaced ? ` · ${unplaced} unmatched` : ""}`}
@@ -1282,6 +1284,13 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
             </div>
           )}
         </Panel>
+        <OverviewStateTrend
+          overview={overview}
+          selectedKey={domain}
+          base={trendBase}
+          latest={trendLatest}
+        />
+        </div>
 
         <Panel
           title={detailMode === "unit" ? "Unit detail" : "State detail"}

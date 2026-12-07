@@ -10,7 +10,6 @@ import MaharashtraMap from "@/components/MaharashtraMap";
 import OverviewDishaScoreCards from "@/components/OverviewDishaScoreCards";
 import OverviewNonSubmissionDefaulters from "@/components/OverviewNonSubmissionDefaulters";
 import OverviewPeriodFilters from "@/components/OverviewPeriodFilters";
-import OverviewStateTrend from "@/components/OverviewStateTrend";
 import CategoryDistributionChart from "@/components/CategoryDistributionChart";
 import ConvictionExecutiveOverview from "@/components/ConvictionExecutiveOverview";
 import TimelinessExecutiveOverview from "@/components/TimelinessExecutiveOverview";
@@ -401,12 +400,6 @@ export default function Overview() {
               trendLatest={latest}
             />
           )}
-          <OverviewStateTrend
-            overview={domainPayload}
-            selectedKey={selectedScoreKey}
-            base={base}
-            latest={latest}
-          />
           <OverviewNonSubmissionDefaulters />
         </div>
       </motion.div>
