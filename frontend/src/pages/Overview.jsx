@@ -66,7 +66,7 @@ const DomainBlock = ({ domain, d }) => (
           <Kpi label="Latest accidents" value={fmtInt(d.totals.total_accidents)} sub={d.latest} accent testId={`ov-${domain}-accidents`} />
           <Kpi label="Latest fatalities" value={fmtInt(d.totals.total_killed)} sub={d.latest} accent testId={`ov-${domain}-killed`} />
           <Kpi label="Latest injured" value={fmtInt(d.totals.total_injured)} sub={d.latest} testId={`ov-${domain}-injured`} />
-          <Kpi label="Avg final score" value={fmt(d.totals.avg_overall_score)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} />
+          <Kpi label="Maharashtra Overall Score" value={fmt(d.totals.avg_overall_score)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} />
         </>
       ) : (
         <>

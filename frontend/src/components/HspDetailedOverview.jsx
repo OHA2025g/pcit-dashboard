@@ -405,7 +405,7 @@ export default function HspDetailedOverview() {
                 }}
               />
               <Kpi
-                label="Maharashtra score"
+                label="Maharashtra Overall Score"
                 value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
                 sub="Avg unit overall score · statewide"
                 accent

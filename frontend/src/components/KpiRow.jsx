@@ -204,7 +204,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-latest-accidents" label={`${scope} latest accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent tone="latest" />
             <Kpi testId="kpi-latest-killed" label={`${scope} latest fatalities`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent tone="latest" />
             <Kpi testId="kpi-latest-injured" label={`${scope} latest injured`} value={fmtInt(s.total_injured)} sub={f.latest} accent tone="latest" />
-            <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
+            <Kpi testId="kpi-avg-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
             <Kpi testId="kpi-units" label="Units" value={fmtInt(s.unit_count)} sub={top ? `#1 ${top.unit}` : scope} />
           </motion.div>
         </div>
@@ -230,12 +230,17 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-registered" label={`${scope} base registered`} value={fmtInt(s.base_registered ?? s.base_den)} sub={f.base} />
             <Kpi testId="kpi-latest-registered" label={`${scope} latest registered`} value={fmtInt(s.total_registered ?? s.latest_den)} sub={f.latest} accent />
             <Kpi testId="kpi-detection" label="Latest detection %" value={s.latest_detection_pct == null && s.latest_rate == null ? "—" : `${fmt(s.latest_detection_pct ?? s.latest_rate)}%`} sub={f.latest} accent />
-            <Kpi testId="kpi-freeze" label="Latest freeze %" value={s.latest_freeze_pct == null ? "—" : `${fmt(s.latest_freeze_pct)}%`} sub={f.latest} />
-            <Kpi testId="kpi-recovery" label="Latest recovery %" value={s.latest_recovery_pct == null ? "—" : `${fmt(s.latest_recovery_pct)}%`} sub={f.latest} />
+            <Kpi
+              testId="kpi-freeze-recovery"
+              label="Latest freeze / recovery %"
+              value={`${s.latest_freeze_pct == null ? "—" : `${fmt(s.latest_freeze_pct)}%`} / ${s.latest_recovery_pct == null ? "—" : `${fmt(s.latest_recovery_pct)}%`}`}
+              sub={f.latest}
+              tone="latest"
+            />
             <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
           </motion.div>
         </div>
