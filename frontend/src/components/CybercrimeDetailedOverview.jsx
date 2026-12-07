@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ReferenceLine,
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend,
 } from "recharts";
 import { Panel, Kpi } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -252,8 +252,6 @@ export default function CybercrimeDetailedOverview() {
     ...p,
     label: shortPeriod(p.period || p.label),
   }));
-  const outcomes = d?.outcomes || [];
-  const reductions = d?.reductions || [];
   const lineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const grainLabel = isQuarterly ? "Quarterly" : "Monthly";
   const outcomeMetric = outcomeView === "freeze"
@@ -533,52 +531,6 @@ export default function CybercrimeDetailedOverview() {
                         />
                       )}
                     </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-              <Panel
-                title={<OverviewChartTitle title="Unit Outcomes In The Selected Periods" explainId="comparison" testId="cyber-det-chart-compare-info" />}
-                subtitle="Base Vs Latest Counts"
-                testId="cyber-det-chart-compare"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={outcomes} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="outcome" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                      <Tooltip content={<TipBox />} />
-                      <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="base" name="Base" fill={EXEC.secondary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="latest" name="Latest" fill={EXEC.primary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">Counts compare the selected base and latest quarters.</p>
-              </Panel>
-
-              <Panel
-                title={<OverviewChartTitle title="Rate Change From Base Period (pp)" explainId="beyond" testId="cyber-det-chart-reductions-info" />}
-                subtitle="Positive Values Indicate Higher Latest Rates"
-                testId="cyber-det-chart-reductions"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={reductions} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="outcome" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} />
-                      <Tooltip content={<TipBox unit="%" />} />
-                      <Legend />
-                      <ReferenceLine y={0} stroke={EXEC.tick} />
-                      <Bar dataKey="unit" name={isAll ? "Statewide" : lineName} fill={EXEC.unit} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      {!isAll && (
-                        <Bar dataKey="statewide" name="Statewide" fill={EXEC.state} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      )}
-                    </BarChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
