@@ -57,7 +57,7 @@ export default function TrendsPage() {
     { key: "conviction", label: "Conviction rate %" }, { key: "conviction_benchmark", label: `Conviction ${bench} %` },
     { key: "timeliness", label: "Within-time rate %" }, { key: "timeliness_benchmark", label: `Within-time ${bench} %` },
     { key: "emergency112", label: "112 % ≤100m" }, { key: "emergency112_benchmark", label: `112 ${bench} %` },
-    { key: "hsp", label: "HSP killed / accidents %" }, { key: "hsp_benchmark", label: `HSP ${bench} %` },
+    { key: "hsp", label: "HSP fatalities / accidents %" }, { key: "hsp_benchmark", label: `HSP ${bench} %` },
     { key: "training", label: "% people trained" }, { key: "training_benchmark", label: `Training ${bench} %` },
     { key: "antf", label: "ANTF MoM / meetings %" }, { key: "antf_benchmark", label: `ANTF ${bench} %` },
   ];
@@ -98,7 +98,7 @@ export default function TrendsPage() {
                   <Line type="linear" dataKey="timeliness_benchmark" name={`Within-time · ${bench}`} stroke={CHART.amber} strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="emergency112" name="112 % ≤100m" stroke="#0F766E" strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="emergency112_benchmark" name={`112 · ${bench}`} stroke="#0F766E" strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                  <Line type="linear" dataKey="hsp" name="HSP killed / accidents %" stroke="#C2410C" strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Line type="linear" dataKey="hsp" name="HSP fatalities / accidents %" stroke="#C2410C" strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="hsp_benchmark" name={`HSP · ${bench}`} stroke="#C2410C" strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="training" name="% people trained" stroke="#7C3AED" strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="training_benchmark" name={`Training · ${bench}`} stroke="#7C3AED" strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />

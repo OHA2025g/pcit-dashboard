@@ -165,15 +165,15 @@ const EXPLAIN = {
     "Counts from the HSP workbook for each period.",
   ),
   killed: explain(
-    "Total persons killed in base vs latest periods. Lower is better.",
+    "Total fatalities in base vs latest periods. Lower is better.",
     "Counts from the HSP workbook for each period.",
   ),
 };
 
 const DOMAIN_OVERRIDES = {
   "hsp:perf_fatality": explain(
-    "Bars show fatalities per 100 accidents (lower is better), coloured by Category Distribution from fatality ranking. The area overlay is Final Performance (accidents 30% + killed 70%).",
-    "fatality_per_100 = 100 × latest_killed ÷ latest_accidents\nperformance_score = 0.3 × accident_perf + 0.7 × killed_perf\nCategory by fatality rank (Conviction bands): 1–10 Top · 11–20 Good · 21–30 Moderate · 31–40 Needs Improvement · else Low",
+    "Bars show fatalities per 100 accidents (lower is better), coloured by Category Distribution from fatality ranking. The area overlay is Final Performance (accidents 30% + fatalities 70%).",
+    "fatality_per_100 = 100 × latest_fatalities ÷ latest_accidents\nperformance_score = 0.3 × accident_perf + 0.7 × fatalities_perf\nCategory by fatality rank (Conviction bands): 1–10 Top · 11–20 Good · 21–30 Moderate · 31–40 Needs Improvement · else Low",
     "Lowest fatality rate = rank 1 = Top Performer (dark green bar).",
     [
       "Bars = fatalities / 100 accidents (left axis); area = Final Performance 0–100 (right axis).",
@@ -224,7 +224,7 @@ const DOMAIN_OVERRIDES = {
   ),
   "hsp:score": explain(
     "Average HSP final score by range (0–100). Always aggregated by range.",
-    "range_final_score = average(unit overall_score) for eligible units in the range\noverall_score blends accident/killed performance with improvement under policy weights",
+    "range_final_score = average(unit overall_score) for eligible units in the range\noverall_score blends accident/fatalities performance with improvement under policy weights",
     "If three units in a range score 90, 80, and 70 → range score = 80.",
     [
       "Always grouped by range (ignores the Range | Unit switch).",

@@ -260,7 +260,7 @@ export default function HspExecutiveOverview({ d: initial }) {
             sub={pctVsBase(k.killed_pct_change)}
             testId="ov-hsp-exec-killed"
             formula={{
-              description: "Statewide sum of fatalities (killed) in the latest quarter.",
+              description: "Statewide sum of fatalities in the latest quarter.",
               expression: "Σ fatalities",
               example: `Latest ${fmtInt(k.latest_killed)} · Base ${fmtInt(k.base_killed)}`,
             }}

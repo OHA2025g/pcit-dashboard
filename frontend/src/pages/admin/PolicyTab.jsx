@@ -113,7 +113,7 @@ const AntfPolicyEditor = ({ dp, onChange }) => {
 const HspPolicyEditor = ({ dp, onChange }) => {
   const setClub = (i, k, v) => onChange({ ...dp, rank_bands: dp.rank_bands.map((b, j) => (j === i ? { ...b, [k]: v } : b)) });
   return (
-    <Panel title="HSP Performance" subtitle="Accidents + killed performance and reduction improvement" testId="policy-hsp">
+    <Panel title="HSP Performance" subtitle="Accidents + fatalities performance and reduction improvement" testId="policy-hsp">
       <div className="text-xs font-semibold text-slate-600 mb-2">
         Final blend: <span className="font-num text-brand-navy">{Math.round((dp.perf_weight ?? 0.7) * 100)}% performance</span>
         {" / "}
@@ -126,7 +126,7 @@ const HspPolicyEditor = ({ dp, onChange }) => {
           <Input type="number" value={Math.round((dp.accident_perf_weight ?? 0.3) * 100)} onChange={(e) => onChange({ ...dp, accident_perf_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-acc-perf" />
         </div>
         <div>
-          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Killed perf %</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Fatalities perf %</div>
           <Input type="number" value={Math.round((dp.killed_perf_weight ?? 0.7) * 100)} onChange={(e) => onChange({ ...dp, killed_perf_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-kill-perf" />
         </div>
         <div>
@@ -134,7 +134,7 @@ const HspPolicyEditor = ({ dp, onChange }) => {
           <Input type="number" value={Math.round((dp.accident_imp_weight ?? 0.2) * 100)} onChange={(e) => onChange({ ...dp, accident_imp_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-acc-imp" />
         </div>
         <div>
-          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Killed imp %</div>
+          <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Fatalities imp %</div>
           <Input type="number" value={Math.round((dp.killed_imp_weight ?? 0.7) * 100)} onChange={(e) => onChange({ ...dp, killed_imp_weight: num(e.target.value) / 100 })} className="h-8 rounded-sm font-num" data-testid="hsp-kill-imp" />
         </div>
       </div>

@@ -46,8 +46,8 @@ const Diff = ({ current, proposed }) => (
         <Row
           key="hsp-weights"
           label="HSP score weights"
-          before={`perf ${Math.round((current.hsp.perf_weight ?? 0.7) * 100)}% · acc/kill ${Math.round((current.hsp.accident_perf_weight ?? 0.3) * 100)}/${Math.round((current.hsp.killed_perf_weight ?? 0.7) * 100)}`}
-          after={`perf ${Math.round((proposed.hsp.perf_weight ?? 0.7) * 100)}% · acc/kill ${Math.round((proposed.hsp.accident_perf_weight ?? 0.3) * 100)}/${Math.round((proposed.hsp.killed_perf_weight ?? 0.7) * 100)}`}
+          before={`perf ${Math.round((current.hsp.perf_weight ?? 0.7) * 100)}% · acc/fatalities ${Math.round((current.hsp.accident_perf_weight ?? 0.3) * 100)}/${Math.round((current.hsp.killed_perf_weight ?? 0.7) * 100)}`}
+          after={`perf ${Math.round((proposed.hsp.perf_weight ?? 0.7) * 100)}% · acc/fatalities ${Math.round((proposed.hsp.accident_perf_weight ?? 0.3) * 100)}/${Math.round((proposed.hsp.killed_perf_weight ?? 0.7) * 100)}`}
         />
       )}
       {current.antf && proposed.antf && (

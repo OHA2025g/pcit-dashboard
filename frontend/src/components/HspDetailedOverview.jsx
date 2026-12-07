@@ -375,7 +375,7 @@ export default function HspDetailedOverview() {
                 testId="hsp-det-kpi-killed"
                 formula={{
                   description: "Latest-period fatalities (large) vs base-period fatalities (subtitle) for the current selection.",
-                  expression: "Latest Σ killed · Base Σ killed",
+                  expression: "Latest Σ fatalities · Base Σ fatalities",
                   example: `Latest ${fmtInt(k.latest_killed)} · Base ${fmtInt(k.base_killed)}`,
                 }}
               />
@@ -400,7 +400,7 @@ export default function HspDetailedOverview() {
                 testId="hsp-det-kpi-severity"
                 formula={{
                   description: "Latest-period fatalities per 100 accidents (large) vs base-period rate (subtitle). Rate = fatalities ÷ accidents × 100.",
-                  expression: "Latest (Killed ÷ Accidents) × 100 · Base (Killed ÷ Accidents) × 100",
+                  expression: "Latest (Fatalities ÷ Accidents) × 100 · Base (Fatalities ÷ Accidents) × 100",
                   example: `Latest ${fmt(k.fatality_per_100, 1)} (${fmtInt(k.latest_killed)} ÷ ${fmtInt(k.latest_accidents)}) · Base ${fmt(k.base_fatality_per_100, 1)} (${fmtInt(k.base_killed)} ÷ ${fmtInt(k.base_accidents)})`,
                 }}
               />
@@ -429,7 +429,7 @@ export default function HspDetailedOverview() {
                 testId="hsp-det-kpi-fewer-fatalities"
                 formula={{
                   description: "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities.",
-                  expression: "Count(latest killed < base killed)",
+                  expression: "Count(latest fatalities < base fatalities)",
                   example: k.units_compared == null
                     ? "No comparable units"
                     : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} units`,

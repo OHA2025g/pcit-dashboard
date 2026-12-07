@@ -280,7 +280,7 @@ const CHARTS = {
     },
     {
       id: "accidents_killed",
-      label: "Accidents / Killed",
+      label: "Accidents / Fatalities",
       tabs: [
         {
           id: "accidents",
@@ -293,10 +293,10 @@ const CHARTS = {
         },
         {
           id: "killed",
-          label: "Killed",
-          title: "Base Vs Latest Total Killed",
+          label: "Fatalities",
+          title: "Base Vs Latest Total Fatalities",
           unit: "persons (lower is better)",
-          keys: [["base_killed", "Base Killed"], ["latest_killed", "Latest Killed"]],
+          keys: [["base_killed", "Base Fatalities"], ["latest_killed", "Latest Fatalities"]],
           forceGeometry: "bar",
           sortAlpha: true,
         },

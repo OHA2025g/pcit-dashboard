@@ -20,7 +20,7 @@ DOMAINS = {
     },
     "hsp": {
         "label": "HSP Performance",
-        "den": "Total accidents", "num": "Total killed", "rate": "Fatality rate",
+        "den": "Total accidents", "num": "Total fatalities", "rate": "Fatality rate",
         "beyond": "Total injured",
         "types": ["All"],
     },
@@ -3342,10 +3342,10 @@ def explain_hsp(row, cohort, policy, base, latest):
     return [
         {"step": 1, "title": "Selection", "lines": [["Unit", row["unit"]], ["Base period", base], ["Latest period", latest]]},
         {"step": 2, "title": f"Base period · {base}",
-         "lines": [["Total accidents", n0(row.get("base_accidents"))], ["Total killed", n0(row.get("base_killed"))],
+         "lines": [["Total accidents", n0(row.get("base_accidents"))], ["Total fatalities", n0(row.get("base_killed"))],
                    ["Total injured", n0(row.get("base_injured"))]]},
         {"step": 3, "title": f"Latest period · {latest}",
-         "lines": [["Total accidents", n0(row.get("latest_accidents"))], ["Total killed", n0(row.get("latest_killed"))],
+         "lines": [["Total accidents", n0(row.get("latest_accidents"))], ["Total fatalities", n0(row.get("latest_killed"))],
                    ["Total injured", n0(row.get("latest_injured"))]]},
         {"step": 4, "title": "Performance score of accidents (latest)",
          "lines": [["Minimum latest accidents", n0(cohort.get("min_rate"))],
@@ -3354,9 +3354,9 @@ def explain_hsp(row, cohort, policy, base, latest):
              f"(Max − Unit) ÷ (Max − Min) × 100 = ({n0(cohort.get('max_rate'))} − {n0(row.get('latest_accidents'))}) ÷ "
              f"({n0(cohort.get('max_rate'))} − {n0(cohort.get('min_rate'))}) × 100 = {f2(row.get('accident_perf_score'))}"
          )},
-        {"step": 5, "title": "Performance score of killed (latest)",
-         "lines": [["Minimum latest killed", n0(cohort.get("min_killed"))],
-                   ["Maximum latest killed", n0(cohort.get("max_killed"))]],
+        {"step": 5, "title": "Performance score of fatalities (latest)",
+         "lines": [["Minimum latest fatalities", n0(cohort.get("min_killed"))],
+                   ["Maximum latest fatalities", n0(cohort.get("max_killed"))]],
          "formula": (
              f"(Max − Unit) ÷ (Max − Min) × 100 = ({n0(cohort.get('max_killed'))} − {n0(row.get('latest_killed'))}) ÷ "
              f"({n0(cohort.get('max_killed'))} − {n0(cohort.get('min_killed'))}) × 100 = {f2(row.get('killed_perf_score'))}"
@@ -3372,7 +3372,7 @@ def explain_hsp(row, cohort, policy, base, latest):
              f"{n0(row.get('base_accidents'))} = {f2(row.get('accident_reduction_pct'))}% → "
              f"{row.get('accident_improvement_marks')} marks"
          )},
-        {"step": 8, "title": "Killed reduction marks",
+        {"step": 8, "title": "Fatalities reduction marks",
          "formula": (
              f"(Base − Latest) ÷ Base × 100 = ({n0(row.get('base_killed'))} − {n0(row.get('latest_killed'))}) ÷ "
              f"{n0(row.get('base_killed'))} = {f2(row.get('killed_reduction_pct'))}% → "

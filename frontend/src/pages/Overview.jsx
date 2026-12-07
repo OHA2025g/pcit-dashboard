@@ -64,7 +64,7 @@ const DomainBlock = ({ domain, d }) => (
       ) : domain === "hsp" ? (
         <>
           <Kpi label="Latest accidents" value={fmtInt(d.totals.total_accidents)} sub={d.latest} accent testId={`ov-${domain}-accidents`} />
-          <Kpi label="Latest killed" value={fmtInt(d.totals.total_killed)} sub={d.latest} accent testId={`ov-${domain}-killed`} />
+          <Kpi label="Latest fatalities" value={fmtInt(d.totals.total_killed)} sub={d.latest} accent testId={`ov-${domain}-killed`} />
           <Kpi label="Latest injured" value={fmtInt(d.totals.total_injured)} sub={d.latest} testId={`ov-${domain}-injured`} />
           <Kpi label="Avg final score" value={fmt(d.totals.avg_overall_score)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} />
         </>
@@ -122,7 +122,7 @@ const DomainBlock = ({ domain, d }) => (
               {domain === "antf" && <div className="flex justify-between py-1"><span>Total meetings</span><span className="font-num font-semibold">{fmtInt(d.totals.total_meetings)}</span></div>}
               {domain === "antf" && <div className="flex justify-between py-1"><span>Avg marks</span><span className="font-num font-semibold">{fmt(d.totals.avg_marks, 1)}</span></div>}
               {domain === "hsp" && <div className="flex justify-between py-1"><span>Latest accidents</span><span className="font-num font-semibold">{fmtInt(d.totals.total_accidents)}</span></div>}
-              {domain === "hsp" && <div className="flex justify-between py-1"><span>Latest killed</span><span className="font-num font-semibold">{fmtInt(d.totals.total_killed)}</span></div>}
+              {domain === "hsp" && <div className="flex justify-between py-1"><span>Latest fatalities</span><span className="font-num font-semibold">{fmtInt(d.totals.total_killed)}</span></div>}
             </div>
           ) : d.ranges.map((r, i) => (
             <div key={r.range} className="text-xs" style={{ animationDelay: `${i * 40}ms` }}>

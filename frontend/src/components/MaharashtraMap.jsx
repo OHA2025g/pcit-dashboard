@@ -233,7 +233,7 @@ const DOMAIN_CARD_META = {
   conviction: { label: "Conviction", rateLabel: "Conviction rate" },
   timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-time rate" },
   emergency112: { label: "112", rateLabel: "% closed ≤100m" },
-  hsp: { label: "HSP", rateLabel: "Killed / accidents" },
+  hsp: { label: "HSP", rateLabel: "Fatalities / accidents" },
 };
 
 /** Explicit unit → geo district when auto-match is ambiguous. */
