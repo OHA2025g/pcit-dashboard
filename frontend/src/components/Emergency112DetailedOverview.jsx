@@ -261,7 +261,8 @@ export default function Emergency112DetailedOverview() {
       : ((d?.units_selected || []).length > 1
         ? "Selected units"
         : ((d?.ranges_selected || []).length ? "Selected ranges" : "Selected units"));
-  const timeAxisPeriods = timeTrend.map((p) => p.label || p.period);
+  // Use full period labels for span matching; shadeBounds shortens x1/x2 to match axis ticks.
+  const timeAxisPeriods = timeTrend.map((p) => p.period || p.label);
   const baseShade = shadeBounds(timeAxisPeriods, f.base || d?.base, { shorten: true });
   const latestShade = shadeBounds(timeAxisPeriods, f.latest || d?.latest, { shorten: true });
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
