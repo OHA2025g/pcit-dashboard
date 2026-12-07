@@ -42,7 +42,8 @@ const EXEC = {
   gain: "#2D6A4F",
   decline: "#9B2C2C",
   line: "#0F3D5E",
-  stateLine: "#1A6B6B",
+  stateLine: "#E07B12", // Maharashtra — orange dotted
+  stateDash: "3 4",
   grid: "#E8EEF2",
   tick: "#475569",
 };
@@ -449,9 +450,10 @@ export default function ConvictionDetailedOverview({
                             dataKey="state_rate"
                             name="Maharashtra"
                             stroke={EXEC.stateLine}
-                            strokeWidth={2.5}
-                            strokeDasharray="5 4"
+                            strokeWidth={2.25}
+                            strokeDasharray={EXEC.stateDash}
                             dot={{ r: 3, fill: "#fff", stroke: EXEC.stateLine, strokeWidth: 2 }}
+                            activeDot={{ r: 5, fill: EXEC.stateLine }}
                             connectNulls
                             isAnimationActive
                             animationDuration={CHART.animationDuration}
@@ -478,7 +480,19 @@ export default function ConvictionDetailedOverview({
                         <>
                           <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                           {!isAll && (
-                            <Line type="monotone" dataKey="state_rate" name="Maharashtra" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                            <Line
+                              type="monotone"
+                              dataKey="state_rate"
+                              name="Maharashtra"
+                              stroke={EXEC.stateLine}
+                              strokeWidth={2.25}
+                              strokeDasharray={EXEC.stateDash}
+                              dot={{ r: 3, fill: "#fff", stroke: EXEC.stateLine, strokeWidth: 2 }}
+                              activeDot={{ r: 5, fill: EXEC.stateLine }}
+                              connectNulls
+                              isAnimationActive
+                              animationDuration={CHART.animationDuration}
+                            />
                           )}
                         </>
                       )}
