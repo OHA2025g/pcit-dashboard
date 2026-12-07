@@ -9,17 +9,11 @@ import { Panel, Kpi } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
-import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
-
-const TREND_VIEW_OPTS = [
-  { id: "accidents", label: "Accidents" },
-  { id: "outcomes", label: "Fatalities & injured" },
-];
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -80,7 +74,6 @@ export default function HspDetailedOverview() {
   const [dashRows, setDashRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [trendView, setTrendView] = useState("accidents");
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "hsp" } })
@@ -267,51 +260,39 @@ export default function HspDetailedOverview() {
 
             <div className="grid grid-cols-1 gap-4 mt-4">
               <Panel
-                title={
-                  <OverviewChartTitle
-                    title={
-                      trendView === "accidents"
-                        ? (isAll ? "Statewide accidents by period" : "Unit accidents by period")
-                        : (isAll ? "Statewide fatalities and injured" : "Unit fatalities and people injured")
-                    }
-                    explainId={trendView === "accidents" ? "volumes" : "rates"}
-                    testId={trendView === "accidents" ? "hsp-det-chart-accidents-info" : "hsp-det-chart-outcomes-info"}
-                  />
-                }
-                subtitle={trendView === "accidents" ? "Quarterly Accident Counts" : "Quarterly Counts"}
-                right={
-                  <PillSwitch
-                    value={trendView}
-                    onChange={setTrendView}
-                    options={TREND_VIEW_OPTS}
-                    testId="hsp-det-trend-view"
-                    ariaLabel="Trend series"
-                    cols={2}
-                  />
-                }
-                testId="hsp-det-chart-trend"
+                title={<OverviewChartTitle title={isAll ? "Statewide accidents by period" : "Unit accidents by period"} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
+                subtitle="Quarterly Accident Counts"
+                testId="hsp-det-chart-accidents"
               >
                 <div className="h-56">
                   <ResponsiveContainer>
-                    {trendView === "accidents" ? (
-                      <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                        <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                        <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                        <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                        <Tooltip content={<TipBox />} />
-                        <Line type="monotone" dataKey="accidents" name={lineName} stroke={EXEC.accidents} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.accidents, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      </LineChart>
-                    ) : (
-                      <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                        <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                        <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                        <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                        <Tooltip content={<TipBox />} />
-                        <Legend />
-                        <Line type="monotone" dataKey="killed" name="Fatalities" stroke={EXEC.killed} strokeWidth={2.5} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                        <Line type="monotone" dataKey="injured" name="People injured" stroke={EXEC.injured} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      </LineChart>
-                    )}
+                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
+                      <Tooltip content={<TipBox />} />
+                      <Line type="monotone" dataKey="accidents" name={lineName} stroke={EXEC.accidents} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.accidents, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </Panel>
+
+              <Panel
+                title={<OverviewChartTitle title={isAll ? "Statewide fatalities and injured" : "Unit fatalities and people injured"} explainId="rates" testId="hsp-det-chart-outcomes-info" />}
+                subtitle="Quarterly Counts"
+                testId="hsp-det-chart-outcomes"
+              >
+                <div className="h-56">
+                  <ResponsiveContainer>
+                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
+                      <Tooltip content={<TipBox />} />
+                      <Legend />
+                      <Line type="monotone" dataKey="killed" name="Fatalities" stroke={EXEC.killed} strokeWidth={2.5} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Line type="monotone" dataKey="injured" name="People injured" stroke={EXEC.injured} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                    </LineChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
