@@ -26,7 +26,13 @@ export default function UsersTab() {
           <tbody>
             {data.users.map((u) => (
               <tr key={u.user_id} className="border-t border-slate-100" data-testid={`user-row-${u.user_id}`}>
-                <td className="px-4 py-2.5"><div className="font-medium">{u.email || u.user_id}</div><div className="text-xs text-slate-500">{u.name}{u.user_id === me.user_id ? " (you)" : ""}</div></td>
+                <td className="px-4 py-2.5">
+                  <div className="font-medium">{u.email || u.user_id}</div>
+                  <div className="text-xs text-slate-500">{u.name}{u.user_id === me.user_id ? " (you)" : ""}</div>
+                  {(u.org_unit || u.org_range || u.mobile) ? (
+                    <div className="text-xs text-slate-500">{[u.org_unit, u.org_range, u.mobile].filter(Boolean).join(" · ")}</div>
+                  ) : null}
+                </td>
                 <td className="px-4 py-2.5 w-52">
                   <Select value={u.role} onValueChange={(r) => update(u, r, u.range)}>
                     <SelectTrigger className="h-8 rounded-sm" data-testid={`user-role-select-${u.user_id}`}><SelectValue /></SelectTrigger>

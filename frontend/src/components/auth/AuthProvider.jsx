@@ -43,8 +43,8 @@ export default function AuthProvider({ children }) {
     return data;
   }, [persist]);
 
-  const register = useCallback(async ({ email, password, name }) => {
-    const { data } = await axios.post(`${AUTH_API}/register`, { email, password, name });
+  const register = useCallback(async ({ email, password, name, range, unit, mobile }) => {
+    const { data } = await axios.post(`${AUTH_API}/register`, { email, password, name, range, unit, mobile });
     // Only auto-sign-in when the account is already approved (e.g. ADMIN_EMAIL).
     if (data.access_token) persist(data.access_token);
     else persist(null);

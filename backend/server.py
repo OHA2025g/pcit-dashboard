@@ -486,6 +486,30 @@ async def root():
     return {"message": "Police Performance Dashboard API"}
 
 
+async def conviction_signup_directory() -> dict:
+    """Public range/unit pairs from the active conviction dataset."""
+    ds = await active_dataset("conviction")
+    data = await load_facts(ds)
+    pairs = (data.get(ds["types"][0]) or {}).get("units") or []
+    seen = set()
+    units = []
+    for unit, rng in pairs:
+        if not unit or not rng or (unit, rng) in seen:
+            continue
+        seen.add((unit, rng))
+        units.append({"unit": unit, "range": rng})
+    units.sort(key=lambda item: (item["range"], item["unit"]))
+    return {"ranges": sorted({item["range"] for item in units}), "units": units}
+
+
+@api_router.get("/signup/options")
+async def signup_options():
+    try:
+        return await conviction_signup_directory()
+    except HTTPException:
+        return {"ranges": [], "units": []}
+
+
 @api_router.get("/me")
 async def me(member: dict = Depends(current_member)):
     return {k: member.get(k) for k in ("user_id", "email", "name", "role", "range")}
@@ -2055,7 +2079,14 @@ async def cron_monthly_report(request: Request, background: BackgroundTasks):
     return {"accepted": True, "duplicate": run_id is None}
 
 
-bind_auth(db=db, env=ENV, default_role=DEFAULT_ROLE, now_iso=now_iso, audit=audit)
+bind_auth(
+    db=db,
+    env=ENV,
+    default_role=DEFAULT_ROLE,
+    now_iso=now_iso,
+    audit=audit,
+    signup_directory=conviction_signup_directory,
+)
 app.include_router(api_router)
 app.include_router(auth_router)
 

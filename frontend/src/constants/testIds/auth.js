@@ -22,6 +22,9 @@ export const LOGIN = {
 export const REGISTER = {
 	nameInput: 'register-name-input',
 	emailInput: 'register-email-input',
+	rangeSelect: 'register-range-select',
+	unitSelect: 'register-unit-select',
+	mobileInput: 'register-mobile-input',
 	passwordInput: 'register-password-input',
 	passwordConfirmInput: 'register-password-confirm-input',
 	submitButton: 'register-submit-button',

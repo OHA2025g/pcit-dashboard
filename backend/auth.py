@@ -24,16 +24,18 @@ _env: str = "live"
 _default_role: str = "pending"
 _now_iso = None
 _audit = None
+_signup_directory = None
 
 
-def bind_auth(*, db, env: str, default_role: str, now_iso, audit) -> None:
+def bind_auth(*, db, env: str, default_role: str, now_iso, audit, signup_directory=None) -> None:
     """Wire Mongo + helpers from server startup (avoids circular imports)."""
-    global _db, _env, _default_role, _now_iso, _audit
+    global _db, _env, _default_role, _now_iso, _audit, _signup_directory
     _db = db
     _env = env
     _default_role = default_role
     _now_iso = now_iso
     _audit = audit
+    _signup_directory = signup_directory
 
 
 def _jwt_secret() -> str:
@@ -112,10 +114,36 @@ def _validate_email(email: str) -> str:
     return email
 
 
+_MOBILE_RE = re.compile(r"^[6-9]\d{9}$")
+
+
+def _validate_mobile(raw: str) -> str:
+    text = (raw or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Mobile number is required")
+    if not re.fullmatch(r"[+\d][\d\s-]*", text):
+        raise HTTPException(status_code=400, detail="Mobile number can contain only digits, spaces, and +91")
+    digits = re.sub(r"\D", "", text)
+    if digits.startswith("91") and len(digits) == 12:
+        digits = digits[2:]
+    if digits.startswith("0") and len(digits) == 11:
+        digits = digits[1:]
+    if len(digits) != 10:
+        raise HTTPException(status_code=400, detail="Enter a 10-digit mobile number")
+    if not _MOBILE_RE.match(digits):
+        raise HTTPException(status_code=400, detail="Mobile number must start with 6, 7, 8, or 9")
+    if len(set(digits)) == 1:
+        raise HTTPException(status_code=400, detail="Enter a real mobile number")
+    return digits
+
+
 class RegisterIn(BaseModel):
     email: str
     password: str
     name: str = ""
+    range: str
+    unit: str
+    mobile: str
 
 
 class LoginIn(BaseModel):
@@ -162,8 +190,21 @@ async def register(body: RegisterIn):
     email = _validate_email(body.email)
     _validate_password(body.password)
     name = (body.name or "").strip() or email.split("@")[0]
+    mobile = _validate_mobile(body.mobile)
+    org_range = (body.range or "").strip()
+    org_unit = (body.unit or "").strip()
+    if not org_range or not org_unit:
+        raise HTTPException(status_code=400, detail="Range and unit are required")
+    if _signup_directory is None:
+        raise HTTPException(status_code=503, detail="Unit list is unavailable")
+    directory = await _signup_directory()
+    allowed = {(item.get("unit"), item.get("range")) for item in (directory.get("units") or [])}
+    if (org_unit, org_range) not in allowed:
+        raise HTTPException(status_code=400, detail="Select a unit that belongs to the chosen range")
     if await _db.users.find_one({"email": email}):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
+    if await _db.users.find_one({"mobile": mobile}):
+        raise HTTPException(status_code=409, detail="An account with this mobile number already exists")
     user_id = str(uuid.uuid4())
     role = _role_for_email(email)
     doc = {
@@ -173,12 +214,19 @@ async def register(body: RegisterIn):
         "password_hash": hash_password(body.password),
         "role": role,
         "range": None,
+        "org_range": org_range,
+        "org_unit": org_unit,
+        "mobile": mobile,
         "created_at": _now_iso(),
         "env": _env,
     }
     await _db.users.insert_one(doc)
     if _audit:
-        await _audit("register", {"user_id": user_id, "email": email, "role": role}, {"role": role})
+        await _audit(
+            "register",
+            {"user_id": user_id, "email": email, "role": role},
+            {"role": role, "range": org_range, "unit": org_unit, "mobile": mobile},
+        )
     # Pending accounts must wait for admin approval before they can sign in.
     if not _is_approved(role):
         return {
