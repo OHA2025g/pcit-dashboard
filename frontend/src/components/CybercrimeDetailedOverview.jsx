@@ -161,6 +161,10 @@ export default function CybercrimeDetailedOverview() {
     if (!f || !meta) return;
     setLoading(true);
     setError(null);
+    // Drop stale KPI/panels while the new period grain window loads.
+    setPayload(null);
+    setDashRows([]);
+    setRangeDashRows([]);
     const filterParams = {
       unit: filterParam(f.unit),
       base: f.base,
@@ -415,7 +419,7 @@ export default function CybercrimeDetailedOverview() {
                 accent
                 testId="cyber-det-kpi-mh-score"
                 formula={{
-                  description: "Mean of unit overall scores across score-eligible units (registered ≥ 10 in the selected period view, excluding Nodal). Default period view is YTD so most units clear the threshold.",
+                  description: "Mean of unit overall scores across score-eligible units (registered threshold scales by period type; Nodal excluded). Default period view is YTD.",
                   expression: "Avg(unit overall score)\nOverall = 70% performance + 30% improvement\nPerformance = Detection 40% + Freeze 40% + Recovery 20%",
                   example: k.maharashtra_overall_score == null
                     ? "No scored units"

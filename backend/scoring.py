@@ -686,6 +686,47 @@ def _cyber_wavg(pairs):
     return sum(s * w for s, w in usable) / total_w
 
 
+def _cyber_period_grain(label: str) -> str:
+    """Infer period grain from a cybercrime period label."""
+    text = str(label or "").strip()
+    if text.upper().startswith("YTD "):
+        return "ytd"
+    if "Jan-Mar" in text or "Apr-Jun" in text or "Jul-Sep" in text or "Oct-Dec" in text:
+        return "quarterly"
+    if "Jan-Jun" in text or "Jul-Dec" in text:
+        return "half_yearly"
+    if text.isdigit() and len(text) == 4:
+        return "yearly"
+    return "monthly"
+
+
+def _cyber_effective_min_cases(base, latest, dp) -> float:
+    """
+    HTML uses ≥10 registered on the selected window. For Monthly/Quarterly/Half-yearly
+    that window is much shorter than YTD, so scale the threshold down so the dashboard
+    still ranks a usable cohort instead of collapsing to a handful of city units.
+    """
+    base_min = float(dp.get("min_cases", 10))
+    grain = _cyber_period_grain(latest) or _cyber_period_grain(base)
+    scale = {
+        "monthly": 0.1,       # 10 → 1
+        "quarterly": 0.3,     # 10 → 3
+        "half_yearly": 0.5,   # 10 → 5
+        "yearly": 1.0,
+        "ytd": 1.0,
+    }.get(grain, 1.0)
+    return max(1.0, round(base_min * scale))
+
+
+def _cyber_rank_category(rank: int, pool_size: int) -> str:
+    """HTML v5-style quintiles over the ranked pool (Conviction category labels)."""
+    if rank is None or pool_size <= 0:
+        return "Not scored"
+    # 0-based index → bucket 0..4
+    idx = min(4, int((rank - 1) * 5 / pool_size))
+    return CATEGORIES[idx]
+
+
 def score_cybercrime(facts, units, base, latest, policy):
     """Financial fraud scoring: Detection/Freeze/Recovery 40/40/20 · overall 70/30."""
     dp = policy.get("cybercrime") or DEFAULT_POLICY["cybercrime"]
@@ -693,7 +734,7 @@ def score_cybercrime(facts, units, base, latest, policy):
     wd = float(dp.get("detection_weight", 0.4))
     wf = float(dp.get("freeze_weight", 0.4))
     wr = float(dp.get("recovery_weight", 0.2))
-    min_cases = float(dp.get("min_cases", 10))
+    min_cases = _cyber_effective_min_cases(base, latest, dp)
     rows = []
     for unit, rng in units:
         bf, lf = facts.get((unit, base)), facts.get((unit, latest))
@@ -777,9 +818,10 @@ def score_cybercrime(facts, units, base, latest, policy):
         [r for r in pool if r.get("overall_score") is not None],
         key=lambda x: (-(x["overall_score"] or 0), x["unit"]),
     )
+    pool_size = len(ordered)
     for i, r in enumerate(ordered, 1):
         r["rank"] = i
-        r["category"] = hsp_rank_category(i, dp)
+        r["category"] = _cyber_rank_category(i, pool_size)
     for r in rows:
         if r.get("rank") is None:
             r.setdefault("category", "Not scored")
@@ -798,6 +840,7 @@ def score_cybercrime(facts, units, base, latest, policy):
         "freeze_weight": wf,
         "recovery_weight": wr,
         "min_cases": min_cases,
+        "period_grain": _cyber_period_grain(latest),
     }
     return rows, cohort
 

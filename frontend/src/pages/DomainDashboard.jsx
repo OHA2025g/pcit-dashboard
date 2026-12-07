@@ -119,7 +119,7 @@ export default function DomainDashboard({ domain }) {
         : domain === "cybercrime"
           ? [
             "Financial fraud: Detection % = detected ÷ registered; Freeze % / Recovery % = amount ÷ fraud ₹ (capped at 100).",
-            "Performance = cohort min–max of Detection 40% + Freeze 40% + Recovery 20%. Improvement uses the same weights on percentage-point change. Overall = 70% performance + 30% improvement. Units with latest registered < 10 and Nodal Cyber PS are not ranked.",
+            "Performance = cohort min–max of Detection 40% + Freeze 40% + Recovery 20%. Improvement uses the same weights on percentage-point change. Overall = 70% performance + 30% improvement. Rank eligibility scales the ≥10 registered rule by period type (Monthly ≥1 · Quarterly ≥3 · Half-yearly ≥5 · YTD/Yearly ≥10); Nodal Cyber PS is excluded. Categories are quintiles of the ranked pool.",
             `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
           ]
         : domain === "hsp"

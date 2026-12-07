@@ -107,8 +107,12 @@ function orderedDistribution(rows, { scoredOnly = true } = {}) {
 
 function buildPanels(rows) {
   const scored = [...rows].filter((r) => r.rank != null).sort((a, b) => a.rank - b.rank);
-  const top = scored.slice(0, 5);
-  const bottom = scored.slice(-5).reverse();
+  // Avoid Top/Bottom overlap when the scored cohort is small (common on Monthly cybercrime).
+  const take = Math.min(5, Math.max(1, Math.floor(scored.length / 2)));
+  const top = scored.slice(0, Math.min(5, scored.length));
+  const bottom = scored.length <= 5
+    ? []
+    : scored.slice(Math.max(take, scored.length - 5)).reverse();
   // Match Conviction Category Distribution: ranked units only, Conviction label order.
   const dist = orderedDistribution(rows, { scoredOnly: true });
   const byRange = new Map();
@@ -151,21 +155,23 @@ export default function ConvictionDashboardPanels({
       <Panel title="Top & Bottom Units" subtitle="By Overall Score (Current Filters)">
         <div className="space-y-5">
           <UnitList
-            title="Top 5"
+            title={top.length >= 5 ? "Top 5" : `Top ${top.length}`}
             icon={TrendingUp}
             rows={top}
             tone="text-emerald-700"
             stroke="#047857"
             testId="conviction-dash-top"
           />
-          <UnitList
-            title="Bottom 5"
-            icon={TrendingDown}
-            rows={bottom}
-            tone="text-rose-700"
-            stroke="#be123c"
-            testId="conviction-dash-bottom"
-          />
+          {bottom.length > 0 && (
+            <UnitList
+              title={bottom.length >= 5 ? "Bottom 5" : `Bottom ${bottom.length}`}
+              icon={TrendingDown}
+              rows={bottom}
+              tone="text-rose-700"
+              stroke="#be123c"
+              testId="conviction-dash-bottom"
+            />
+          )}
         </div>
       </Panel>
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
