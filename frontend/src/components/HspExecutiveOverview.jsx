@@ -296,7 +296,7 @@ export default function HspExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title={`Fatalities And People Injured By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-outcomes">
+          <Panel title={`Statewide Fatalities By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-fatalities">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -304,9 +304,21 @@ export default function HspExecutiveOverview({ d: initial }) {
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
-                  <Legend />
-                  <Line type="monotone" dataKey="killed" name="Fatalities" stroke={EXEC.killed} strokeWidth={2.5} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                  <Line type="monotone" dataKey="injured" name="People injured" stroke={EXEC.injured} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Line type="monotone" dataKey="killed" name="Fatalities" stroke={EXEC.killed} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.killed, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Panel>
+
+          <Panel title={`Statewide Injured By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-injured">
+            <div className="h-56">
+              <ResponsiveContainer>
+                <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
+                  <Tooltip content={<TipBox />} />
+                  <Line type="monotone" dataKey="injured" name="Injured" stroke={EXEC.injured} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.injured, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
