@@ -1236,12 +1236,9 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   );
                 })}
               </svg>
-              <div className="absolute bottom-2 right-2 z-10 flex max-w-[min(100%,420px)] items-end gap-1.5">
-                {(rankLists.top.length > 0 || rankLists.bottom.length > 0) && (
-                  <div
-                    className="pointer-events-auto min-w-0 flex-1 rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
-                    data-testid="map-rank-extremes"
-                  >
+              <div className="absolute bottom-2 right-2 z-10 flex max-w-[min(100%,560px)] items-end gap-1.5" data-testid="map-rank-extremes">
+                {rankLists.top.length > 0 && (
+                  <div className="pointer-events-auto min-w-0 flex-1 rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm">
                     <MapRankList
                       title="Top 5"
                       rows={rankLists.top}
@@ -1250,16 +1247,18 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                       selectedUnit={selected?.unit}
                       onPick={pickRanked}
                     />
-                    <div className="mt-2">
-                      <MapRankList
-                        title="Bottom 5"
-                        rows={rankLists.bottom}
-                        tone="text-rose-700"
-                        testId="map-bottom-5"
-                        selectedUnit={selected?.unit}
-                        onPick={pickRanked}
-                      />
-                    </div>
+                  </div>
+                )}
+                {rankLists.bottom.length > 0 && (
+                  <div className="pointer-events-auto min-w-0 flex-1 rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm">
+                    <MapRankList
+                      title="Bottom 5"
+                      rows={rankLists.bottom}
+                      tone="text-rose-700"
+                      testId="map-bottom-5"
+                      selectedUnit={selected?.unit}
+                      onPick={pickRanked}
+                    />
                   </div>
                 )}
                 <div
