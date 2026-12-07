@@ -18,6 +18,7 @@ import {
   loadRecords, saveRecords, recordKey, validateDeradicalization, fmtMeetingDate, meetingDateBounds,
 } from "@/lib/deradicalizationForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
+import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
@@ -395,7 +396,7 @@ export default function DeradicalizationFormPage() {
     setConfirmOpen(true);
   };
 
-  const onConfirmSubmit = () => {
+  const onConfirmSubmit = async () => {
     const {
       values, mtg: m, off: o, mDate: md, mCount: mc, oName: on, oDesig: od,
     } = validation;
@@ -430,9 +431,11 @@ export default function DeradicalizationFormPage() {
     setEditingKey(null);
     setLocked(true);
     toast.success(was ? "Month updated." : "Month submitted.");
+    const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month });
+    if (!synced) toast.error("Saved locally, but server sync failed.");
   };
 
-  const onDeleteEntry = (m) => {
+  const onDeleteEntry = async (m) => {
     if (!isAdmin) return;
     const k = recordKey(unit, m);
     if (!k || !records[k]) return;
@@ -443,6 +446,7 @@ export default function DeradicalizationFormPage() {
     saveRecords(next, userId);
     if (month === m) loadMonth(unit, m, next);
     toast.success(`Deleted ${monthLabel(m)}.`);
+    await deleteFormSubmission(api, { formId: FORM_ID, unit, month: m });
   };
 
   const logMonths = useMemo(() => {

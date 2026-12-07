@@ -81,6 +81,14 @@ INDEXES: dict[str, list[IndexModel]] = {
     "cron_runs": [IndexModel([("run_id", ASCENDING)], name="run_id", unique=True)],
     "reports": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc")],
     "policy_proposals": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "form_submissions": [
+        IndexModel(
+            [("env", ASCENDING), ("form_id", ASCENDING), ("unit", ASCENDING), ("month", ASCENDING)],
+            name="env_form_unit_month",
+            unique=True,
+        ),
+        IndexModel([("env", ASCENDING), ("month", ASCENDING)], name="env_month"),
+    ],
 }
 
 
@@ -508,6 +516,158 @@ async def signup_options():
         return await conviction_signup_directory()
     except HTTPException:
         return {"ranges": [], "units": []}
+
+
+FORM_IDS = (
+    "conviction",
+    "chargesheet",
+    "cybercrime",
+    "antinarcotics",
+    "training",
+    "deradicalization",
+)
+EXPECTED_FORM_COUNT = len(FORM_IDS)
+_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def _current_form_month() -> str:
+    now = datetime.now(timezone.utc)
+    return f"{now.year:04d}-{now.month:02d}"
+
+
+def _validate_form_month(month: str) -> str:
+    m = (month or "").strip()
+    if not _MONTH_RE.match(m):
+        raise HTTPException(status_code=400, detail="month must be YYYY-MM")
+    return m
+
+
+def _form_unit_kind(unit: str) -> str:
+    key = _norm_unit(unit or "")
+    if key.endswith(" CITY") or key.endswith(" (C)") or " (C)" in key:
+        return "City"
+    if key.endswith(" RURAL") or key.endswith(" (R)") or " (R)" in key:
+        return "Rural"
+    if key.endswith(" RLY") or "RAILWAY" in key:
+        return "Railway"
+    return "District"
+
+
+class FormSubmissionIn(BaseModel):
+    form_id: str
+    unit: str
+    range: str
+    month: str
+
+
+@api_router.post("/forms/submissions")
+async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(viewer)):
+    form_id = (body.form_id or "").strip()
+    if form_id not in FORM_IDS:
+        raise HTTPException(status_code=400, detail="Unknown form_id")
+    unit = (body.unit or "").strip()
+    rng = (body.range or "").strip()
+    month = _validate_form_month(body.month)
+    if not unit or not rng:
+        raise HTTPException(status_code=400, detail="unit and range are required")
+    scoped = scope_range(member)
+    if scoped and _normalize_range(rng) != scoped:
+        raise HTTPException(status_code=403, detail="Unit is outside your assigned range")
+    doc = {
+        "env": ENV,
+        "form_id": form_id,
+        "unit": unit,
+        "range": rng,
+        "month": month,
+        "submitted_by": member.get("user_id"),
+        "submitted_at": now_iso(),
+    }
+    await db.form_submissions.update_one(
+        {"env": ENV, "form_id": form_id, "unit": unit, "month": month},
+        {"$set": doc, "$setOnInsert": {"id": str(uuid.uuid4())}},
+        upsert=True,
+    )
+    await audit("form_submit", member, {"form_id": form_id, "unit": unit, "range": rng, "month": month})
+    return {"ok": True, "form_id": form_id, "unit": unit, "month": month}
+
+
+@api_router.delete("/forms/submissions")
+async def delete_form_submission(
+    form_id: str = Query(...),
+    unit: str = Query(...),
+    month: str = Query(...),
+    member: dict = Depends(admin_only),
+):
+    form_id = (form_id or "").strip()
+    if form_id not in FORM_IDS:
+        raise HTTPException(status_code=400, detail="Unknown form_id")
+    unit = (unit or "").strip()
+    month = _validate_form_month(month)
+    if not unit:
+        raise HTTPException(status_code=400, detail="unit is required")
+    result = await db.form_submissions.delete_one(
+        {"env": ENV, "form_id": form_id, "unit": unit, "month": month},
+    )
+    await audit("form_delete", member, {"form_id": form_id, "unit": unit, "month": month, "deleted": result.deleted_count})
+    return {"ok": True, "deleted": result.deleted_count}
+
+
+@api_router.get("/forms/compliance")
+async def form_compliance(
+    month: Optional[str] = Query(None),
+    member: dict = Depends(viewer),
+):
+    month = _validate_form_month(month or _current_form_month())
+    try:
+        directory = await conviction_signup_directory()
+    except HTTPException:
+        directory = {"units": []}
+    scoped = scope_range(member)
+    units = directory.get("units") or []
+    if scoped:
+        units = [u for u in units if _normalize_range(u.get("range") or "") == scoped]
+
+    submitted_docs = await db.form_submissions.find(
+        {"env": ENV, "month": month, "form_id": {"$in": list(FORM_IDS)}},
+        {"_id": 0, "form_id": 1, "unit": 1},
+    ).to_list(10000)
+    by_unit: dict[str, set] = {}
+    for doc in submitted_docs:
+        u = doc.get("unit")
+        fid = doc.get("form_id")
+        if not u or fid not in FORM_IDS:
+            continue
+        by_unit.setdefault(u, set()).add(fid)
+
+    rows = []
+    for item in units:
+        unit = item.get("unit")
+        rng = item.get("range") or ""
+        if not unit:
+            continue
+        submitted = len(by_unit.get(unit) or ())
+        missing = EXPECTED_FORM_COUNT - submitted
+        if missing <= 0:
+            continue
+        badge = "No return" if submitted == 0 else f"{missing} of {EXPECTED_FORM_COUNT} missing"
+        rows.append({
+            "unit": unit,
+            "range": rng,
+            "unit_kind": _form_unit_kind(unit),
+            "submitted": submitted,
+            "expected": EXPECTED_FORM_COUNT,
+            "missing": missing,
+            "badge": badge,
+        })
+    rows.sort(key=lambda r: (-r["missing"], r["unit"]))
+    return {
+        "month": month,
+        "expected": EXPECTED_FORM_COUNT,
+        "form_ids": list(FORM_IDS),
+        "defaulters": rows,
+        "unit_count": len(units),
+        "defaulter_count": len(rows),
+    }
 
 
 @api_router.get("/me")

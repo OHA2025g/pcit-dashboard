@@ -15,6 +15,7 @@ import {
   ymFromDate, dateLabel,
 } from "@/lib/convictionForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
+import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
@@ -316,7 +317,7 @@ export default function ConvictionFormPage() {
     setConfirmOpen(true);
   };
 
-  const onConfirmSubmit = () => {
+  const onConfirmSubmit = async () => {
     const { values, jp, sp, jFin, jFinConv } = validation;
     const k = recordKey(unit, month);
     const was = !!records[k];
@@ -347,9 +348,11 @@ export default function ConvictionFormPage() {
     setEditingKey(null);
     setLocked(true);
     toast.success(was ? "Month updated." : "Month submitted.");
+    const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month });
+    if (!synced) toast.error("Saved locally, but server sync failed.");
   };
 
-  const onDeleteEntry = (m) => {
+  const onDeleteEntry = async (m) => {
     if (!isAdmin) return;
     const k = recordKey(unit, m);
     if (!k || !records[k]) return;
@@ -360,6 +363,7 @@ export default function ConvictionFormPage() {
     saveRecords(next, userId);
     if (month === m) loadMonth(unit, m, next);
     toast.success(`Deleted ${monthLabel(m)}.`);
+    await deleteFormSubmission(api, { formId: FORM_ID, unit, month: m });
   };
 
   const openMonth = (m) => {
