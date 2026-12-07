@@ -43,7 +43,7 @@ Open https://pcit.agrayianailabs.com/uat — if you are logged out you will be a
 | TM-01 | P0 | Tabs | Timeliness tabs | Overview / Unit level details / Unit Level Table. | All load; Overview has own filters. |
 | TM-02 | P0 | Filters | 60 / 90 / Both type | Switch Case type across tabs. | Data recomputes; subtitles show type. |
 | TM-03 | P0 | Overview KPIs | Six Latest-vs-Base KPIs | Registered, Within, rate, Change, MH Score, Units Improved. | Coherent with filters; formulas open. |
-| TM-04 | P0 | Rate chart | In-time/Beyond + Month/Quarter | Toggle both switches; select units/ranges. | Series update; Month/Quarter on right; MH dotted orange with selection; bands behind lines. |
+| TM-04 | P0 | Rate chart | Within-Time/Beyond + Month/Quarter | Toggle both switches; select units/ranges. | Series update; Month/Quarter on right; MH dotted orange with selection; bands behind lines. |
 | TM-05 | P0 | Volumes chart | Full-width volumes + bands | Month/Quarter toggle; inspect Base/Latest bands. | Full row width; bars visible through bands; quarterly aggregates correct. |
 | TM-06 | P0 | Comparison & top scores | Within counts + MH line | Select units/ranges; check comparison + top scores MH line. | Unclubbed within counts; top scores follow range/unit range; MH line at statewide score. |
 | TM-07 | P0 | Unit charts | Rank / Pending switch | Switch Overall rank ↔ Pending on clubbed card. | Full-width card; rank = bars+area; pending = base/latest %; legend under pending. |

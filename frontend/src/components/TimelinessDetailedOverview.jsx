@@ -21,7 +21,7 @@ import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 
 const RATE_VIEW_OPTS = [
-  { id: "intime", label: "In-Time" },
+  { id: "intime", label: "Within-Time" },
   { id: "beyond", label: "Beyond-Time" },
 ];
 
@@ -325,7 +325,7 @@ export default function TimelinessDetailedOverview() {
       : "Unit";
   const rateChartTitle = showBeyondRates
     ? (showSelectionLines ? `${selectionKind} And Maharashtra Beyond-Time Rates` : "Maharashtra Beyond-Time Rates")
-    : (showSelectionLines ? `${selectionKind} And Maharashtra In-Time Rates` : "Maharashtra In-Time Rates");
+    : (showSelectionLines ? `${selectionKind} And Maharashtra Within-Time Rates` : "Maharashtra Within-Time Rates");
   const grainLabel = isQuarterly ? "quarterly" : "monthly";
   const rateChartSubtitle = showBeyondRates
     ? (showSelectionLines
@@ -412,20 +412,20 @@ export default function TimelinessDetailedOverview() {
                 }}
               />
               <Kpi
-                label={isAll ? "Statewide in-time rate" : isSingle ? "Unit in-time rate" : "Selection in-time rate"}
+                label={isAll ? "Statewide within-time rate" : isSingle ? "Unit within-time rate" : "Selection within-time rate"}
                 value={`${fmt(k.latest_rate)}%`}
                 sub={`Base period ${fmt(k.base_rate)}%`}
                 accent
                 tone="latest"
                 testId="tim-det-kpi-rate"
                 formula={{
-                  description: "Latest-period in-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
+                  description: "Latest-period within-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
                   expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
                   example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
                 }}
               />
               <Kpi
-                label="Change in in-time rate"
+                label="Change in within-time rate"
                 value={<Delta value={k.improvement} />}
                 sub={isAll
                   ? "Statewide change vs base"
@@ -433,7 +433,7 @@ export default function TimelinessDetailedOverview() {
                 testId="tim-det-kpi-change"
                 formula={{
                   description: isAll
-                    ? "Statewide latest in-time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change)."
+                    ? "Statewide latest within-time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change)."
                     : "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest.",
                   expression: isAll ? "Latest − Base" : "Latest − Base · Gap = Selection − State",
                   example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
@@ -493,8 +493,8 @@ export default function TimelinessDetailedOverview() {
                 maharashtraChange={isAll ? k.improvement : null}
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
-                rateMetricLabel="In-Time Rate"
-                rateAxisLabel="In-Time Rate (%)"
+                rateMetricLabel="Within-Time Rate"
+                rateAxisLabel="Within-Time Rate (%)"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
               />

@@ -1799,7 +1799,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         / len([r for r in scored_all if r.get("improvement_score") is not None])
         if any(r.get("improvement_score") is not None for r in scored_all) else None
     )
-    # Base-period performance only: Maharashtra base in-time % on the unit base-rate scale.
+    # Base-period performance only: Maharashtra base within-time % on the unit base-rate scale.
     base_rates = [r["base_rate"] for r in rows if r.get("base_rate") is not None]
     if state_base is not None and base_rates:
         bmn, bmx = min(base_rates), max(base_rates)
@@ -1824,7 +1824,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
 
     score_points = [
         {
-            "component": "Relative in-time rate",
+            "component": "Relative within-time rate",
             "earned": perf_points,
             "remaining": None if perf_points is None else max(0.0, 100.0 * w - perf_points),
             "maximum": 100.0 * w,

@@ -258,7 +258,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             }}
           />
           <Kpi
-            label="Change in in-time rate"
+            label="Change in within-time rate"
             value={<Delta value={k.improvement} />}
             sub={`${ex.units_improved} of ${ex.unit_count} units improved`}
             testId="ov-timeliness-exec-change"
@@ -326,7 +326,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title="In-Time Rate By Range" subtitle="Ordered By Latest-Period Rate" testId="ov-tim-chart-ranges">
+          <Panel title="Within-Time Rate By Range" subtitle="Ordered By Latest-Period Rate" testId="ov-tim-chart-ranges">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={rangeRates} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -340,10 +340,10 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2">Reporting groups are ordered by their latest-period in-time rate.</p>
+            <p className="text-[11px] text-slate-500 mt-2">Reporting groups are ordered by their latest-period within-time rate.</p>
           </Panel>
 
-          <Panel title="Largest Changes In The In-Time Rate" subtitle="Up To Three Gains And Three Declines (Pp)" testId="ov-tim-chart-movers">
+          <Panel title="Largest Changes In The Within-Time Rate" subtitle="Up To Three Gains And Three Declines (Pp)" testId="ov-tim-chart-movers">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
@@ -363,7 +363,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Up to three unit gains and three declines, in percentage points.</p>
           </Panel>
 
-          <Panel title="In-Time Rates By Case Deadline" subtitle="60 Day and 90 Day for selected periods" testId="ov-tim-chart-deadlines">
+          <Panel title="Within-Time Rates By Case Deadline" subtitle="60 Day and 90 Day for selected periods" testId="ov-tim-chart-deadlines">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={typeRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>

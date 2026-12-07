@@ -183,7 +183,7 @@ export const UAT_CASES = [
     id: "TM-04",
     section: "60-90 Charge Sheet",
     area: "Rate chart",
-    title: "In-time/Beyond + Month/Quarter",
+    title: "Within-Time/Beyond + Month/Quarter",
     steps: "Toggle both switches; select units/ranges.",
     expected: "Series update; Month/Quarter on right; MH dotted orange with selection; bands behind lines.",
     priority: "P0",
