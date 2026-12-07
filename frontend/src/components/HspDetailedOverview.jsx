@@ -8,6 +8,7 @@ import {
 import { Panel, Kpi } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
+import PillSwitch from "@/components/PillSwitch";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
@@ -16,6 +17,12 @@ import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+
+const OUTCOME_VIEW_OPTS = [
+  { id: "accidents", label: "Accidents" },
+  { id: "fatalities", label: "Fatalities" },
+  { id: "injured", label: "Injured" },
+];
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -121,6 +128,7 @@ export default function HspDetailedOverview() {
   const [rangeDashRows, setRangeDashRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [outcomeView, setOutcomeView] = useState("accidents");
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -210,16 +218,67 @@ export default function HspDetailedOverview() {
   const reductions = d?.reductions || [];
   const topScores = d?.top_scores || [];
   const lineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
-  const accidentsTitle = hasOverlaySeries
+  const outcomeMetric = outcomeView === "fatalities"
+    ? {
+      id: "fatalities",
+      label: "Fatalities",
+      dataKey: "killed",
+      stateKey: "state_killed",
+      seriesSuffix: "_killed",
+      stroke: EXEC.killed,
+      explainId: "rates",
+      testId: "hsp-det-chart-outcomes",
+      infoTestId: "hsp-det-chart-outcomes-info",
+      plainTitle: isAll ? "Statewide Fatalities" : "Unit Fatalities",
+    }
+    : outcomeView === "injured"
+      ? {
+        id: "injured",
+        label: "Injured",
+        dataKey: "injured",
+        stateKey: "state_injured",
+        seriesSuffix: "_injured",
+        stroke: EXEC.injured,
+        explainId: "rates",
+        testId: "hsp-det-chart-outcomes",
+        infoTestId: "hsp-det-chart-outcomes-info",
+        plainTitle: isAll ? "Statewide Injured" : "Unit Injured",
+      }
+      : {
+        id: "accidents",
+        label: "Accidents",
+        dataKey: "accidents",
+        stateKey: "state_accidents",
+        seriesSuffix: "",
+        stroke: EXEC.accidents,
+        explainId: "volumes",
+        testId: "hsp-det-chart-outcomes",
+        infoTestId: "hsp-det-chart-outcomes-info",
+        plainTitle: isAll ? "Maharashtra Accidents By Period" : "Unit Accidents By Period",
+      };
+  const outcomeOverlayTitle = hasOverlaySeries
     ? (hasRangeSeries && hasUnitSeries
-      ? "Unit, Range And Maharashtra Accidents"
+      ? `Unit, Range And Maharashtra ${outcomeMetric.label}`
       : hasRangeSeries
-        ? "Range And Maharashtra Accidents"
-        : "Unit And Maharashtra Accidents")
-    : (isAll ? "Maharashtra Accidents By Period" : "Unit Accidents By Period");
-  const accidentsSubtitle = hasOverlaySeries
+        ? `Range And Maharashtra ${outcomeMetric.label}`
+        : `Unit And Maharashtra ${outcomeMetric.label}`)
+    : outcomeMetric.plainTitle;
+  const outcomeSubtitle = hasOverlaySeries
     ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · quarterly`
-    : "Quarterly Accident Counts";
+    : "Quarterly Counts";
+  const outcomeSeriesKey = (seriesKey) => (
+    outcomeMetric.seriesSuffix ? `${seriesKey}${outcomeMetric.seriesSuffix}` : seriesKey
+  );
+  const outcomeViewControl = (
+    <PillSwitch
+      value={outcomeView}
+      onChange={setOutcomeView}
+      options={OUTCOME_VIEW_OPTS}
+      testId="hsp-det-outcome-view"
+      ariaLabel="Outcome series"
+      cols={3}
+    />
+  );
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="hsp-detailed">
@@ -357,13 +416,14 @@ export default function HspDetailedOverview() {
               />
 
               <Panel
-                title={<OverviewChartTitle title={accidentsTitle} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
-                subtitle={accidentsSubtitle}
-                testId="hsp-det-chart-accidents"
+                title={<OverviewChartTitle title={outcomeOverlayTitle} explainId={outcomeMetric.explainId} testId={outcomeMetric.infoTestId} />}
+                subtitle={outcomeSubtitle}
+                right={outcomeViewControl}
+                testId={outcomeMetric.testId}
               >
                 <div className="h-56">
                   <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <LineChart key={outcomeView} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
@@ -373,7 +433,7 @@ export default function HspDetailedOverview() {
                         <>
                           <Line
                             type="monotone"
-                            dataKey="state_accidents"
+                            dataKey={outcomeMetric.stateKey}
                             name="Maharashtra"
                             stroke={MH_TREND.stroke}
                             strokeWidth={2.75}
@@ -387,9 +447,9 @@ export default function HspDetailedOverview() {
                             const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
                             return (
                               <Line
-                                key={series.key}
+                                key={`${outcomeView}-${series.key}`}
                                 type="monotone"
-                                dataKey={series.key}
+                                dataKey={outcomeSeriesKey(series.key)}
                                 name={series.label || series.id || series.key}
                                 stroke={color}
                                 strokeWidth={2.25}
@@ -404,52 +464,16 @@ export default function HspDetailedOverview() {
                       ) : (
                         <Line
                           type="monotone"
-                          dataKey="accidents"
-                          name={lineName}
-                          stroke={EXEC.accidents}
+                          dataKey={outcomeMetric.dataKey}
+                          name={outcomeView === "accidents" ? lineName : outcomeMetric.label}
+                          stroke={outcomeMetric.stroke}
                           strokeWidth={2.5}
-                          dot={{ r: 4, fill: "#fff", stroke: EXEC.accidents, strokeWidth: 2 }}
+                          dot={{ r: 4, fill: "#fff", stroke: outcomeMetric.stroke, strokeWidth: 2 }}
                           connectNulls
                           isAnimationActive
                           animationDuration={CHART.animationDuration}
                         />
                       )}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={<OverviewChartTitle title={isAll ? "Statewide Fatalities" : "Unit Fatalities"} explainId="rates" testId="hsp-det-chart-fatalities-info" />}
-                subtitle="Quarterly Counts"
-                testId="hsp-det-chart-fatalities"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                      <Tooltip content={<TipBox />} />
-                      <Line type="monotone" dataKey="killed" name="Fatalities" stroke={EXEC.killed} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.killed, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={<OverviewChartTitle title={isAll ? "Statewide Injured" : "Unit Injured"} explainId="rates" testId="hsp-det-chart-injured-info" />}
-                subtitle="Quarterly Counts"
-                testId="hsp-det-chart-injured"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                      <Tooltip content={<TipBox />} />
-                      <Line type="monotone" dataKey="injured" name="Injured" stroke={EXEC.injured} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.injured, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

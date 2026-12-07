@@ -7,12 +7,19 @@ import {
   Tooltip, Legend, ReferenceLine, Cell,
 } from "recharts";
 import { Panel, Kpi } from "@/components/Primitives";
+import PillSwitch from "@/components/PillSwitch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
+
+const OUTCOME_VIEW_OPTS = [
+  { id: "accidents", label: "Accidents" },
+  { id: "fatalities", label: "Fatalities" },
+  { id: "injured", label: "Injured" },
+];
 
 const EXEC = {
   primary: "#0F3D5E",
@@ -86,6 +93,7 @@ export default function HspExecutiveOverview({ d: initial }) {
   } : null);
   const [loading, setLoading] = useState(!initial?.executive);
   const [error, setError] = useState(null);
+  const [outcomeView, setOutcomeView] = useState("accidents");
 
   const load = useCallback(() => {
     if (!base || !latest) return;
@@ -282,43 +290,51 @@ export default function HspExecutiveOverview({ d: initial }) {
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <Panel title={`Accidents By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-accidents">
+          <Panel
+            title={
+              outcomeView === "fatalities"
+                ? `Statewide Fatalities By ${grainNoun}`
+                : outcomeView === "injured"
+                  ? `Statewide Injured By ${grainNoun}`
+                  : `Accidents By ${grainNoun}`
+            }
+            subtitle={`Statewide Totals · ${grainLabel}`}
+            right={(
+              <PillSwitch
+                value={outcomeView}
+                onChange={setOutcomeView}
+                options={OUTCOME_VIEW_OPTS}
+                testId="ov-hsp-outcome-view"
+                ariaLabel="Outcome series"
+                cols={3}
+              />
+            )}
+            testId="ov-hsp-chart-outcomes"
+            className="lg:col-span-2"
+          >
             <div className="h-56">
               <ResponsiveContainer>
-                <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <LineChart key={outcomeView} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
-                  <Line type="monotone" dataKey="accidents" name="Accidents" stroke={EXEC.accidents} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.accidents, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </Panel>
-
-          <Panel title={`Statewide Fatalities By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-fatalities">
-            <div className="h-56">
-              <ResponsiveContainer>
-                <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                  <Tooltip content={<TipBox />} />
-                  <Line type="monotone" dataKey="killed" name="Fatalities" stroke={EXEC.killed} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.killed, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </Panel>
-
-          <Panel title={`Statewide Injured By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-injured">
-            <div className="h-56">
-              <ResponsiveContainer>
-                <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                  <Tooltip content={<TipBox />} />
-                  <Line type="monotone" dataKey="injured" name="Injured" stroke={EXEC.injured} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.injured, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Line
+                    type="monotone"
+                    dataKey={outcomeView === "fatalities" ? "killed" : outcomeView === "injured" ? "injured" : "accidents"}
+                    name={outcomeView === "fatalities" ? "Fatalities" : outcomeView === "injured" ? "Injured" : "Accidents"}
+                    stroke={outcomeView === "fatalities" ? EXEC.killed : outcomeView === "injured" ? EXEC.injured : EXEC.accidents}
+                    strokeWidth={2.5}
+                    dot={{
+                      r: 4,
+                      fill: "#fff",
+                      stroke: outcomeView === "fatalities" ? EXEC.killed : outcomeView === "injured" ? EXEC.injured : EXEC.accidents,
+                      strokeWidth: 2,
+                    }}
+                    connectNulls
+                    isAnimationActive
+                    animationDuration={CHART.animationDuration}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
