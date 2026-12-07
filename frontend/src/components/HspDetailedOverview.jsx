@@ -420,7 +420,7 @@ export default function HspDetailedOverview() {
               </Panel>
 
               <Panel
-                title={<OverviewChartTitle title={isAll ? "Statewide fatalities and injured" : "Unit fatalities and people injured"} explainId="rates" testId="hsp-det-chart-outcomes-info" />}
+                title={<OverviewChartTitle title={isAll ? "Statewide Fatalities And Injured" : "Unit Fatalities And People Injured"} explainId="rates" testId="hsp-det-chart-outcomes-info" />}
                 subtitle="Quarterly Counts"
                 testId="hsp-det-chart-outcomes"
               >

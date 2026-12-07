@@ -363,7 +363,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Up to three unit gains and three declines, in percentage points.</p>
           </Panel>
 
-          <Panel title="Within-Time Rates By Case Deadline" subtitle="60 Day and 90 Day for selected periods" testId="ov-tim-chart-deadlines">
+          <Panel title="Within-Time Rates By Case Deadline" subtitle="60 Day And 90 Day For Selected Periods" testId="ov-tim-chart-deadlines">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={typeRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -380,7 +380,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
             <p className="text-[11px] text-slate-500 mt-2">Both deadline categories are shown for the selected periods.</p>
           </Panel>
 
-          <Panel title="Units With Most Late Chargesheets" subtitle="Beyond-time counts in the latest period" testId="ov-tim-chart-late">
+          <Panel title="Units With Most Late Chargesheets" subtitle="Beyond-Time Counts In The Latest Period" testId="ov-tim-chart-late">
             <div className="h-56">
               <ResponsiveContainer>
                 <BarChart data={lateUnits} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>

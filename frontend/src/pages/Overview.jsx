@@ -98,20 +98,20 @@ const DomainBlock = ({ domain, d }) => (
       )}
     </motion.div>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <Panel title="Top & Bottom Units" subtitle="By overall score">
+      <Panel title="Top & Bottom Units" subtitle="By Overall Score">
         <div className="space-y-5">
           <UnitList title="Top 5" icon={TrendingUp} rows={d.top} tone="text-emerald-700" testId={`ov-${domain}-top`} />
           <UnitList title="Bottom 5" icon={TrendingDown} rows={d.bottom} tone="text-rose-700" testId={`ov-${domain}-bottom`} />
         </div>
       </Panel>
-      <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
+      <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart
           dist={d.distribution}
           unitsByCategory={d.units_by_category || {}}
           testId={`ov-${domain}-categories`}
         />
       </Panel>
-      <Panel title={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Unit Snapshot" : "Range Comparison"} subtitle={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Average score" : "Average overall score per range"}>
+      <Panel title={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Unit Snapshot" : "Range Comparison"} subtitle={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Average Score" : "Average Overall Score Per Range"}>
         <div className="space-y-2.5" data-testid={`ov-${domain}-ranges`}>
           {(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? (
             <div className="text-sm text-slate-600">

@@ -199,7 +199,7 @@ export default function ConvictionHierarchyCompareChart({
       ? "Change (pp)"
       : "Overall Score (0–100)";
 
-  const title = mode === "unit" ? "Unit vs its Range vs Maharashtra" : "Range vs Maharashtra";
+  const title = mode === "unit" ? "Unit Vs Its Range Vs Maharashtra" : "Range Vs Maharashtra";
   const subtitle = [
     metricLabel,
     periodLabel || null,

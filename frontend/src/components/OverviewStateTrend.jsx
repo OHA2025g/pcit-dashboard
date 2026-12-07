@@ -13,11 +13,11 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp"];
 
 const TITLE_BY_KEY = {
-  disha: "State composite",
-  conviction: "Conviction score",
-  timeliness: "60-90 Charge Sheet score",
-  emergency112: "112 score",
-  hsp: "HSP score",
+  disha: "State Composite",
+  conviction: "Conviction Score",
+  timeliness: "60-90 Charge Sheet Score",
+  emergency112: "112 Score",
+  hsp: "HSP Score",
 };
 
 function periodValue(domainKey, point) {
@@ -157,8 +157,8 @@ export default function OverviewStateTrend({
   const titleStem = TITLE_BY_KEY[selectedKey] || TITLE_BY_KEY.disha;
   const monthCount = rows.length;
   const title = monthCount
-    ? `${titleStem} — ${monthCount}-month trend`
-    : `${titleStem} — trend`;
+    ? `${titleStem} — ${monthCount}-Month Trend`
+    : `${titleStem} — Trend`;
 
   const yDomain = useMemo(() => {
     const vals = rows.map((r) => r.score).filter((v) => v != null);

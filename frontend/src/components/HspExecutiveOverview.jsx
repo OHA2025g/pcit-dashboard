@@ -135,13 +135,13 @@ export default function HspExecutiveOverview({ d: initial }) {
   }, [grain, grainOptions, payload]);
   const grainNoun = useMemo(() => {
     const map = {
-      monthly: "month",
-      quarterly: "quarter",
-      half_yearly: "half-year",
-      yearly: "year",
-      ytd: "YTD period",
+      monthly: "Month",
+      quarterly: "Quarter",
+      half_yearly: "Half-Year",
+      yearly: "Year",
+      ytd: "YTD Period",
     };
-    return map[grain] || "period";
+    return map[grain] || "Period";
   }, [grain]);
   const latestDisabled = useMemo(() => periodsAtOrBefore(periods, base), [periods, base]);
   const onBaseChange = (v) => {
@@ -282,7 +282,7 @@ export default function HspExecutiveOverview({ d: initial }) {
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-          <Panel title={`Accidents by ${grainNoun}`} subtitle={`Statewide totals · ${grainLabel}`} testId="ov-hsp-chart-accidents">
+          <Panel title={`Accidents By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-accidents">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -296,7 +296,7 @@ export default function HspExecutiveOverview({ d: initial }) {
             </div>
           </Panel>
 
-          <Panel title={`Fatalities and people injured by ${grainNoun}`} subtitle={`Statewide totals · ${grainLabel}`} testId="ov-hsp-chart-outcomes">
+          <Panel title={`Fatalities And People Injured By ${grainNoun}`} subtitle={`Statewide Totals · ${grainLabel}`} testId="ov-hsp-chart-outcomes">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -324,7 +324,7 @@ export default function HspExecutiveOverview({ d: initial }) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2">Units are ordered by the latest-{grainNoun} fatality count.</p>
+            <p className="text-[11px] text-slate-500 mt-2">Units are ordered by the latest {String(grainNoun).toLowerCase()} fatality count.</p>
           </Panel>
 
           <Panel title="Largest Fatality Reductions And Increases" subtitle="Positive = Fewer Fatalities Than Base" testId="ov-hsp-chart-movers">
@@ -344,10 +344,10 @@ export default function HspExecutiveOverview({ d: initial }) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2">Positive values indicate fewer fatalities than in the base {grainNoun}.</p>
+            <p className="text-[11px] text-slate-500 mt-2">Positive values indicate fewer fatalities than in the base {String(grainNoun).toLowerCase()}.</p>
           </Panel>
 
-          <Panel title={`Fatalities per 100 accidents by ${grainNoun}`} subtitle={`Severity ratio · ${grainLabel}`} testId="ov-hsp-chart-severity">
+          <Panel title={`Fatalities Per 100 Accidents By ${grainNoun}`} subtitle={`Severity Ratio · ${grainLabel}`} testId="ov-hsp-chart-severity">
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>

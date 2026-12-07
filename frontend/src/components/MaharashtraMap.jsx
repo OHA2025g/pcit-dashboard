@@ -1289,8 +1289,8 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
         </div>
 
         <Panel
-          title={detailMode === "unit" ? "Unit detail" : "State detail"}
-          subtitle={detailMode === "unit" ? selectedInfo.unit : "Maharashtra · statewide averages"}
+          title={detailMode === "unit" ? "Unit Detail" : "State Detail"}
+          subtitle={detailMode === "unit" ? selectedInfo.unit : "Maharashtra · Statewide Averages"}
           testId="map-detail"
           className="h-auto self-start"
           right={detailMode === "unit" ? (

@@ -35,13 +35,13 @@ export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "La
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" data-testid={`${testIdPrefix}-cohort`}>
-      <Panel title="Top & Bottom Units" subtitle="By overall score">
+      <Panel title="Top & Bottom Units" subtitle="By Overall Score">
         <div className="space-y-5">
           <UnitList title="Top 5" icon={TrendingUp} rows={snapshot.top} tone="text-emerald-700" testId={`${testIdPrefix}-top`} />
           <UnitList title="Bottom 5" icon={TrendingDown} rows={snapshot.bottom} tone="text-rose-700" testId={`${testIdPrefix}-bottom`} />
         </div>
       </Panel>
-      <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
+      <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart
           dist={snapshot.distribution}
           unitsByCategory={snapshot.units_by_category || {}}
@@ -50,7 +50,7 @@ export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "La
       </Panel>
       <Panel
         title={useRangeComparison ? "Range Comparison" : "Unit Snapshot"}
-        subtitle={useRangeComparison ? "Average overall score per range" : "Average score"}
+        subtitle={useRangeComparison ? "Average Overall Score Per Range" : "Average Score"}
       >
         <div className="space-y-2.5" data-testid={`${testIdPrefix}-ranges`}>
           {useRangeComparison ? (

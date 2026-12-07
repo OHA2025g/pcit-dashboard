@@ -74,7 +74,7 @@ export default function TrendsPage() {
         <Pick label="Conviction case type" value={sel.conv_type} onChange={upd("conv_type")} options={meta.c.types} testId="trend-conv-type-select" />
         <Pick label="Timeliness case type" value={sel.tim_type} onChange={upd("tim_type")} options={meta.t.types} testId="trend-tim-type-select" />
       </div>
-      <Panel testId="trend-chart-panel" title={`${sel.unit} · conviction, timeliness, 112, HSP, training, ANTF`}
+      <Panel testId="trend-chart-panel" title={`${sel.unit} · Conviction, Timeliness, 112, HSP, Training, ANTF`}
         subtitle={`Half-year, monthly, quarter, and YTD periods · dashed lines = ${bench.toLowerCase()}`}
         right={data && <ExportMenu title={`Trend - ${sel.unit}`} view="trend" columns={cols} rows={data.points} context={{ Unit: sel.unit, "Conviction type": sel.conv_type, "Timeliness type": sel.tim_type }} testId="trend-export" />}>
         {!data ? <div className="h-[380px] flex items-center justify-center text-slate-500"><Loader2 className="h-5 w-5 animate-spin" /></div> : (

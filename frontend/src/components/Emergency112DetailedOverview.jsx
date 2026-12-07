@@ -294,7 +294,7 @@ export default function Emergency112DetailedOverview() {
         ? "Range And Maharashtra Response Time"
         : "Unit And Maharashtra Response Time")
     : isAll
-      ? "Maharashtra Response Time (minutes)"
+      ? "Maharashtra Response Time (Minutes)"
       : "Unit And Maharashtra Response Time";
   const timeSubtitle = hasOverlaySeries
     ? (isQuarterly
@@ -310,8 +310,8 @@ export default function Emergency112DetailedOverview() {
   const volumesTitle = isAll
     ? "Statewide Call Volumes"
     : isSingle
-      ? "Unit call volumes"
-      : "Selection call volumes";
+      ? "Unit Call Volumes"
+      : "Selection Call Volumes";
   const volumesSubtitle = isQuarterly
     ? "Actionable and responded counts by quarter · shaded = Base / Latest"
     : "Actionable and responded counts for every available month · shaded = Base / Latest";
@@ -625,7 +625,7 @@ export default function Emergency112DetailedOverview() {
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide closures within 100m by month" : "Closures Within 100m By Month"}
+                    title={isAll ? "Statewide Closures Within 100m By Month" : "Closures Within 100m By Month"}
                     explainId="beyond"
                     testId="112-det-chart-closure-info"
                   />

@@ -583,7 +583,7 @@ export default function TimelinessDetailedOverview() {
                 bodyClassName="p-2 sm:p-3"
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide registered cases and chargesheets" : "Unit registered cases and chargesheets"}
+                    title={isAll ? "Statewide Registered Cases And Chargesheets" : "Unit Registered Cases And Chargesheets"}
                     explainId="volumes"
                     testId="tim-det-chart-volumes-info"
                   />

@@ -114,7 +114,7 @@ export default function ConvictionDashboardPanels({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
-      <Panel title="Top & Bottom Units" subtitle="By overall score (current filters)">
+      <Panel title="Top & Bottom Units" subtitle="By Overall Score (Current Filters)">
         <div className="space-y-5">
           <UnitList
             title="Top 5"
@@ -134,15 +134,15 @@ export default function ConvictionDashboardPanels({
           />
         </div>
       </Panel>
-      <Panel title="Category Distribution" subtitle="Units per category" bodyClassName="flex items-center justify-center">
+      <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart dist={dist} unitsByCategory={unitsByCategory} testId="conviction-dash-categories" />
       </Panel>
       <Panel
         title="Range Comparison"
         subtitle={
           filterable
-            ? "Average overall score per range · orange tick = Maharashtra · click a range to filter"
-            : "Average overall score per range · orange tick = Maharashtra"
+            ? "Average Overall Score Per Range · Orange Tick = Maharashtra · Click A Range To Filter"
+            : "Average Overall Score Per Range · Orange Tick = Maharashtra"
         }
       >
         <div className="space-y-2.5" data-testid="conviction-dash-ranges">
