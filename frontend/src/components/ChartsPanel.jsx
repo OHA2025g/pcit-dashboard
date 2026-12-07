@@ -15,8 +15,7 @@ const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
 
 const UNIT_SORT_OPTS = [
   { id: "rank", label: "Ranking" },
-  { id: "alpha", label: "Alphabetical" },
-  { id: "current", label: "As is" },
+  { id: "alpha", label: "A to Z" },
 ];
 
 /** 112 response-component stack (matches Overview CO / DO / MDT). */
@@ -583,10 +582,10 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
 }
 
 /** Dual-axis combo: bars on left axis + area on right axis (e.g. rank + overall score). */
-function ComboBarAreaChart({ data, c, byRange, onSelectUnit, sortMode }) {
+function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
   const axis = categoryAxisProps(data.length);
-  const keepCurrentOrder = !sortMode || sortMode === "current";
-  const plotData = keepCurrentOrder && (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
+  // Sort switch already orders left→right; skip barFromBottom reverse so Ranking / A–Z stay readable.
+  const plotData = data;
   const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
   const [barKey, barName] = c.keys[0] || ["rank", "Overall rank"];
   const [areaKey, areaName] = c.areaKey || ["overall_score", "Overall score"];
@@ -1037,7 +1036,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
   const cardByRange = lockedToRange || byRange;
   const [hiddenCategories, setHiddenCategories] = useState([]);
-  const [unitSort, setUnitSort] = useState("current");
+  const [unitSort, setUnitSort] = useState("rank");
   useEffect(() => {
     setHiddenCategories([]);
   }, [chartDef.id, tabId]);
@@ -1053,11 +1052,11 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       const hidden = new Set(hiddenCategories);
       next = next.filter((row) => !hidden.has(legendCategoryLabel(row.category)));
     }
-    if (activeGeometry !== "barArea" || unitSort === "current") return next;
+    if (activeGeometry !== "barArea") return next;
     const sorted = [...next];
     if (unitSort === "alpha") {
       sorted.sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
-    } else if (unitSort === "rank") {
+    } else {
       sorted.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || String(a.unit || "").localeCompare(String(b.unit || "")));
     }
     return sorted;
@@ -1085,7 +1084,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   } else if (activeGeometry === "area") {
     chart = <AreaPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else if (activeGeometry === "barArea") {
-    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} sortMode={unitSort} />;
+    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else if (activeGeometry === "dots") {
     chart = <DotPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else {
@@ -1117,7 +1116,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       options={UNIT_SORT_OPTS}
       testId={`chart-sort-${chartDef.id}`}
       ariaLabel="Unit sort"
-      cols={3}
+      cols={2}
     />
   ) : null;
   const headerRight = sortSwitch || tabSwitch ? (
