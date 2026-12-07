@@ -18,21 +18,15 @@ const UNIT_SORT_OPTS = [
   { id: "alpha", label: "A to Z" },
 ];
 
-/** HSP Category Distribution by rank (Excel / policy table). */
+/** HSP Category Distribution by rank — same bands/labels as Conviction. */
 const HSP_CATEGORY_BANDS = [
-  { maxRank: 5, label: "Excellent" },
-  { maxRank: 12, label: "Very Good" },
-  { maxRank: 22, label: "Good" },
-  { maxRank: 34, label: "Needs Improvement" },
+  { maxRank: 10, label: "Top Performer" },
+  { maxRank: 20, label: "Good Performer" },
+  { maxRank: 30, label: "Moderate Performer" },
+  { maxRank: 40, label: "Needs Improvement" },
 ];
-const HSP_CATEGORY_DEFAULT = "Poor";
-const HSP_CATEGORY_LEGEND = [
-  { label: "Excellent", color: mapCategoryColor("Excellent") },
-  { label: "Very Good", color: mapCategoryColor("Very Good") },
-  { label: "Good", color: mapCategoryColor("Good") },
-  { label: "Needs Improvement", color: mapCategoryColor("Needs Improvement") },
-  { label: "Poor", color: mapCategoryColor("Poor") },
-];
+const HSP_CATEGORY_DEFAULT = "Low Performer";
+const HSP_CATEGORY_LEGEND = MAP_LEGEND;
 
 function categoryFromRank(rank, bands = HSP_CATEGORY_BANDS, defaultLabel = HSP_CATEGORY_DEFAULT) {
   if (rank == null || !Number.isFinite(Number(rank))) return defaultLabel;

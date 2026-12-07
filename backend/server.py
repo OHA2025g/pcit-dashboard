@@ -200,6 +200,24 @@ def _migrate_conviction_improvement_bands(policy: dict) -> bool:
     return True
 
 
+_LEGACY_HSP_CATEGORY_LABELS = {"Excellent", "Very Good", "Good", "Poor"}
+
+
+def _migrate_hsp_rank_categories(policy: dict) -> bool:
+    """Align HSP Category Distribution labels/bands with Conviction (Top/Good/Moderate/…)."""
+    hsp = policy.get("hsp")
+    if not isinstance(hsp, dict):
+        return False
+    bands = hsp.get("rank_bands") or []
+    labels = {str(b.get("label") or "") for b in bands if isinstance(b, dict)}
+    default = str(hsp.get("rank_default") or "")
+    if not (labels & _LEGACY_HSP_CATEGORY_LABELS) and default != "Poor":
+        return False
+    hsp["rank_bands"] = copy.deepcopy(DEFAULT_POLICY["hsp"]["rank_bands"])
+    hsp["rank_default"] = DEFAULT_POLICY["hsp"]["rank_default"]
+    return True
+
+
 def _merge_policy(stored: dict | None) -> dict:
     policy = copy.deepcopy(DEFAULT_POLICY)
     if not stored:
@@ -212,6 +230,7 @@ def _merge_policy(stored: dict | None) -> dict:
         else:
             policy[key] = val
     _migrate_conviction_improvement_bands(policy)
+    _migrate_hsp_rank_categories(policy)
     if "combined_weights" not in policy:
         policy["combined_weights"] = combined_weights(policy)
     return policy
@@ -228,10 +247,12 @@ async def ensure_conviction_improvement_bands_migrated():
     if not doc or not isinstance(doc.get("policy"), dict):
         return
     stored = copy.deepcopy(doc["policy"])
-    if not _migrate_conviction_improvement_bands(stored):
+    changed = _migrate_conviction_improvement_bands(stored)
+    changed = _migrate_hsp_rank_categories(stored) or changed
+    if not changed:
         return
     await db.policy.update_one({"key": "current"}, {"$set": {"policy": stored}})
-    logger.info("Migrated conviction improvement bands from < to ≤ thresholds")
+    logger.info("Migrated stored policy defaults (conviction bands / HSP categories)")
 
 
 async def active_dataset(domain: str) -> dict:
@@ -1808,7 +1829,7 @@ class HspPolicy(BaseModel):
     accident_imp_weight: float = Field(default=0.2, ge=0, le=1)
     killed_imp_weight: float = Field(default=0.7, ge=0, le=1)
     rank_bands: List[RankBand]
-    rank_default: str = "Poor"
+    rank_default: str = "Low Performer"
 
 
 class CybercrimePolicy(BaseModel):

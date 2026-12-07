@@ -149,7 +149,7 @@ const HspPolicyEditor = ({ dp, onChange }) => {
         ))}
         <div className="grid grid-cols-[auto_1fr] gap-2 items-center">
           <span className="text-xs text-slate-500">Otherwise</span>
-          <Input value={dp.rank_default || "Poor"} onChange={(e) => onChange({ ...dp, rank_default: e.target.value })} className="h-8 rounded-sm" data-testid="hsp-rank-default" />
+          <Input value={dp.rank_default || "Low Performer"} onChange={(e) => onChange({ ...dp, rank_default: e.target.value })} className="h-8 rounded-sm" data-testid="hsp-rank-default" />
         </div>
       </div>
     </Panel>

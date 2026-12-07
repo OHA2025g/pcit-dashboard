@@ -173,8 +173,8 @@ const EXPLAIN = {
 const DOMAIN_OVERRIDES = {
   "hsp:perf_fatality": explain(
     "Bars show fatalities per 100 accidents (lower is better), coloured by Category Distribution from fatality ranking. The area overlay is Final Performance (accidents 30% + killed 70%).",
-    "fatality_per_100 = 100 × latest_killed ÷ latest_accidents\nperformance_score = 0.3 × accident_perf + 0.7 × killed_perf\nCategory by fatality rank: 1–5 Excellent · 6–12 Very Good · 13–22 Good · 23–34 Needs Improvement · 35–45 Poor",
-    "Lowest fatality rate = rank 1 = Excellent (dark green bar).",
+    "fatality_per_100 = 100 × latest_killed ÷ latest_accidents\nperformance_score = 0.3 × accident_perf + 0.7 × killed_perf\nCategory by fatality rank (Conviction bands): 1–10 Top · 11–20 Good · 21–30 Moderate · 31–40 Needs Improvement · else Low",
+    "Lowest fatality rate = rank 1 = Top Performer (dark green bar).",
     [
       "Bars = fatalities / 100 accidents (left axis); area = Final Performance 0–100 (right axis).",
       "Category Distribution follows the HSP rank table on Fatalities/100 ranking, not overall score rank.",

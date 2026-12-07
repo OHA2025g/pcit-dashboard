@@ -125,7 +125,7 @@ export default function DomainDashboard({ domain }) {
         : domain === "hsp"
           ? [
             "Lower accident and killed counts score better. Performance = inverted min–max on latest accidents (30%) and killed (70%).",
-            `Improvement from reduction % bands (Excel Chart). Final score = ${w}% performance + ${100 - w}% improvement (accidents 20% / killed 70%). Category by rank: Excellent ≤5 … Poor.`,
+            `Improvement from reduction % bands (Excel Chart). Final score = ${w}% performance + ${100 - w}% improvement (accidents 20% / killed 70%). Category by rank (Conviction bands): Top ≤10 · Good ≤20 · Moderate ≤30 · Needs ≤40 · else Low.`,
             `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
           ]
         : domain === "conviction"

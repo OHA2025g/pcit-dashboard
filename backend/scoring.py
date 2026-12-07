@@ -104,18 +104,19 @@ DEFAULT_POLICY = {
     },
     "hsp": {
         # Excel Chart / Explanation: Accidents + Killed (lower counts = better)
+        # Category labels/bands match Conviction (portal-wide Category Distribution).
         "perf_weight": 0.70,
         "accident_perf_weight": 0.30,
         "killed_perf_weight": 0.70,
         "accident_imp_weight": 0.20,
         "killed_imp_weight": 0.70,
         "rank_bands": [
-            {"max_rank": 5, "label": "Excellent"},
-            {"max_rank": 12, "label": "Very Good"},
-            {"max_rank": 22, "label": "Good"},
-            {"max_rank": 34, "label": "Needs Improvement"},
+            {"max_rank": 10, "label": "Top Performer"},
+            {"max_rank": 20, "label": "Good Performer"},
+            {"max_rank": 30, "label": "Moderate Performer"},
+            {"max_rank": 40, "label": "Needs Improvement"},
         ],
-        "rank_default": "Poor",
+        "rank_default": "Low Performer",
     },
     "cybercrime": {
         # HTML v5: Detection / Freeze / Recovery 40/40/20 · overall 70/30 · exclude <10 registered
@@ -180,10 +181,9 @@ EMERGENCY112_CATEGORIES = [
 ]
 TRAINING_CATEGORIES = ["Top Performer", "Good Performer", "Needs Improvement", "Low Performer"]
 ANTF_CATEGORIES = ["Top Performer", "Good Performer", "Needs Improvement", "Low Performer"]
-HSP_CATEGORIES = ["Excellent", "Very Good", "Good", "Needs Improvement", "Poor"]
-CYBERCRIME_CATEGORIES = [
-    "Top Performer", "Good Performer", "Moderate Performer", "Needs Improvement", "Low Performer",
-]
+# HSP / Cyber Crime share Conviction category labels for Category Distribution.
+HSP_CATEGORIES = list(CATEGORIES)
+CYBERCRIME_CATEGORIES = list(CATEGORIES)
 
 
 def categories_for(domain: str):
@@ -321,7 +321,7 @@ def hsp_rank_category(rank, dp):
     for b in dp.get("rank_bands", []):
         if rank <= b["max_rank"]:
             return b["label"]
-    return dp.get("rank_default", "Poor")
+    return dp.get("rank_default", "Low Performer")
 
 
 def score_units(domain, facts, units, base, latest, policy):
@@ -3330,6 +3330,6 @@ def explain_hsp(row, cohort, policy, base, latest):
          "formula": f"Rank {row.get('rank')} of {cohort['eligible']} units by final score (1 = highest)"},
         {"step": 12, "title": "Category (by rank)",
          "table": [[f"Rank ≤ {b['max_rank']}", b["label"]] for b in dp.get("rank_bands", [])]
-         + [["Otherwise", dp.get("rank_default", "Poor")]],
+         + [["Otherwise", dp.get("rank_default", "Low Performer")]],
          "formula": f"Rank {row.get('rank')} → {row.get('category')}"},
     ]

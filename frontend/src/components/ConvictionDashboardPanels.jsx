@@ -70,15 +70,47 @@ function statewideOverallScore(rows) {
   return scores.reduce((a, b) => a + Number(b), 0) / scores.length;
 }
 
+const CATEGORY_ORDER = [
+  "Top Performer",
+  "Good Performer",
+  "Moderate Performer",
+  "Needs Improvement",
+  "Low Performer",
+  "Excellent Performer",
+  "Excellent",
+  "Very Good",
+  "Good",
+  "Poor",
+  "Not scored",
+];
+
+function orderedDistribution(rows, { scoredOnly = true } = {}) {
+  const source = scoredOnly
+    ? (rows || []).filter((r) => r.rank != null && r.category && r.category !== "Not scored")
+    : (rows || []);
+  const counts = {};
+  for (const r of source) {
+    const c = r.category || "Not scored";
+    counts[c] = (counts[c] || 0) + 1;
+  }
+  const keys = Object.keys(counts).sort((a, b) => {
+    const ai = CATEGORY_ORDER.indexOf(a);
+    const bi = CATEGORY_ORDER.indexOf(b);
+    const ao = ai === -1 ? CATEGORY_ORDER.length : ai;
+    const bo = bi === -1 ? CATEGORY_ORDER.length : bi;
+    return ao - bo || a.localeCompare(b);
+  });
+  const dist = {};
+  for (const k of keys) dist[k] = counts[k];
+  return dist;
+}
+
 function buildPanels(rows) {
   const scored = [...rows].filter((r) => r.rank != null).sort((a, b) => a.rank - b.rank);
   const top = scored.slice(0, 5);
   const bottom = scored.slice(-5).reverse();
-  const dist = {};
-  for (const r of rows) {
-    const c = r.category || "Not scored";
-    dist[c] = (dist[c] || 0) + 1;
-  }
+  // Match Conviction Category Distribution: ranked units only, Conviction label order.
+  const dist = orderedDistribution(rows, { scoredOnly: true });
   const byRange = new Map();
   for (const r of rows) {
     const key = r.range || "Unassigned";
@@ -106,7 +138,9 @@ export default function ConvictionDashboardPanels({
   const { top, bottom, dist } = buildPanels(included);
   const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
   const { ranges } = buildPanels(rangeSource);
-  const unitsByCategory = unitsByCategoryFromRows(included);
+  const unitsByCategory = unitsByCategoryFromRows(
+    included.filter((r) => r.rank != null && r.category && r.category !== "Not scored"),
+  );
   // Statewide benchmark (full cohort), same idea as New Dashboard “Maharashtra score”.
   const mahScore = statewideOverallScore(rangeRows || rows);
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
