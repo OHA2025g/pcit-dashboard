@@ -1036,7 +1036,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
   const cardByRange = lockedToRange || byRange;
   const [hiddenCategories, setHiddenCategories] = useState([]);
-  const [unitSort, setUnitSort] = useState("rank");
+  const [unitSort, setUnitSort] = useState("alpha");
   useEffect(() => {
     setHiddenCategories([]);
   }, [chartDef.id, tabId]);
