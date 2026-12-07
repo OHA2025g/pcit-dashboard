@@ -2404,6 +2404,7 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
         base_killed = row.get("base_killed")
         base_injured = row.get("base_injured")
         fatality_per_100 = rate(latest_killed or 0, latest_accidents or 0)
+        base_fatality_per_100 = rate(base_killed or 0, base_accidents or 0)
         rank = row.get("rank")
         unit_category = row.get("category")
         overall = row.get("overall_score")
@@ -2437,6 +2438,7 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
         latest_accidents, latest_killed, latest_injured = la, lk, li
         base_accidents, base_killed, base_injured = ba, bk, bi
         fatality_per_100 = rate(lk, la)
+        base_fatality_per_100 = rate(bk, ba)
         rank = unit_category = overall = None
         acc_perf = kill_perf = acc_imp_marks = kill_imp_marks = None
         accidents_pct_change = _pct_change(la, ba)
@@ -2472,6 +2474,22 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
          "label": f"#{r.get('rank')}  {r['unit']}"}
         for r in top_scores
     ]
+
+    count_rows = focus_rows
+    if sel_ranges:
+        count_rows = [r for r in count_rows if r.get("range") in sel_ranges]
+    if category != "All":
+        count_rows = [r for r in count_rows if r.get("category") == category]
+    comparable_fatality_rows = [
+        r for r in count_rows
+        if r.get("base_killed") is not None and r.get("latest_killed") is not None
+    ]
+    units_fewer_fatalities = sum(
+        1 for r in comparable_fatality_rows
+        if (r.get("latest_killed") or 0) < (r.get("base_killed") or 0)
+    )
+    units_compared = len(comparable_fatality_rows)
+    mh_overall = state.get("avg_overall_score")
 
     dp = policy.get("hsp") or DEFAULT_POLICY["hsp"]
     w = float(dp.get("perf_weight", 0.7))
@@ -2532,9 +2550,14 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
             "base_injured": base_injured,
             "injured_pct_change": injured_pct_change,
             "fatality_per_100": fatality_per_100,
+            "base_fatality_per_100": base_fatality_per_100,
             "rank": rank,
             "category": unit_category,
             "overall_score": overall,
+            "maharashtra_overall_score": mh_overall,
+            "units_fewer_fatalities": units_fewer_fatalities,
+            "units_compared": units_compared,
+            "scored_unit_count": sum(1 for r in count_rows if r.get("rank") is not None),
         },
         "unit_trend": unit_trend,
         "outcomes": outcomes,

@@ -5,7 +5,7 @@ import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ReferenceLine,
 } from "recharts";
-import { Panel, Kpi, CategoryBadge } from "@/components/Primitives";
+import { Panel, Kpi } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
@@ -53,14 +53,6 @@ function summarizeList(selected, allLabel) {
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
   return v && v !== "All" ? v : "All";
-}
-
-function pctVsBase(change) {
-  if (change == null || Number.isNaN(change)) return "—";
-  const abs = Math.abs(change);
-  if (change < 0) return `${fmt(abs, 1)}% lower than base`;
-  if (change > 0) return `${fmt(abs, 1)}% higher than base`;
-  return "Same as base";
 }
 
 const initialFilters = (m) => ({
@@ -177,43 +169,86 @@ export default function HspDetailedOverview() {
               {unitSummary} · {rangeSummary} · {categorySummary} · {d.base} → {d.latest}
             </p>
 
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
               <Kpi
                 label="Total accidents"
                 value={fmtInt(k.latest_accidents)}
-                sub={pctVsBase(k.accidents_pct_change)}
-                accent
+                sub={`Base period ${fmtInt(k.base_accidents)}`}
                 tone="latest"
                 testId="hsp-det-kpi-accidents"
+                formula={{
+                  description: "Latest-period accident count (large) vs base-period accident count (subtitle) for the current selection.",
+                  expression: "Latest Σ accidents · Base Σ accidents",
+                  example: `Latest ${fmtInt(k.latest_accidents)} · Base ${fmtInt(k.base_accidents)}`,
+                }}
               />
               <Kpi
                 label="Fatalities"
                 value={fmtInt(k.latest_killed)}
-                sub={pctVsBase(k.killed_pct_change)}
+                sub={`Base period ${fmtInt(k.base_killed)}`}
+                tone="latest"
                 testId="hsp-det-kpi-killed"
+                formula={{
+                  description: "Latest-period fatalities (large) vs base-period fatalities (subtitle) for the current selection.",
+                  expression: "Latest Σ killed · Base Σ killed",
+                  example: `Latest ${fmtInt(k.latest_killed)} · Base ${fmtInt(k.base_killed)}`,
+                }}
               />
               <Kpi
                 label="People injured"
                 value={fmtInt(k.latest_injured)}
-                sub={pctVsBase(k.injured_pct_change)}
+                sub={`Base period ${fmtInt(k.base_injured)}`}
+                tone="latest"
                 testId="hsp-det-kpi-injured"
+                formula={{
+                  description: "Latest-period people injured (large) vs base-period people injured (subtitle) for the current selection.",
+                  expression: "Latest Σ injured · Base Σ injured",
+                  example: `Latest ${fmtInt(k.latest_injured)} · Base ${fmtInt(k.base_injured)}`,
+                }}
               />
               <Kpi
                 label="Fatalities per 100 accidents"
                 value={fmt(k.fatality_per_100, 1)}
-                sub="Fatalities / accidents × 100"
+                sub={`Base period ${fmt(k.base_fatality_per_100, 1)}`}
+                accent
+                tone="latest"
                 testId="hsp-det-kpi-severity"
+                formula={{
+                  description: "Latest-period fatalities per 100 accidents (large) vs base-period rate (subtitle). Rate = fatalities ÷ accidents × 100.",
+                  expression: "Latest (Killed ÷ Accidents) × 100 · Base (Killed ÷ Accidents) × 100",
+                  example: `Latest ${fmt(k.fatality_per_100, 1)} (${fmtInt(k.latest_killed)} ÷ ${fmtInt(k.latest_accidents)}) · Base ${fmt(k.base_fatality_per_100, 1)} (${fmtInt(k.base_killed)} ÷ ${fmtInt(k.base_accidents)})`,
+                }}
               />
               <Kpi
-                label="Statewide overall rank"
-                value={k.rank ?? "—"}
+                label="Maharashtra score"
+                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
+                sub="Avg unit overall score · statewide"
+                accent
+                testId="hsp-det-kpi-mh-score"
+                formula={{
+                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
+                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
+                  example: k.maharashtra_overall_score == null
+                    ? "No scored units"
+                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
+                }}
+              />
+              <Kpi
+                label="Units with fewer fatalities"
+                value={k.units_fewer_fatalities == null ? "—" : fmtInt(k.units_fewer_fatalities)}
                 sub={
-                  <span className="inline-flex items-center gap-2">
-                    {k.category ? <CategoryBadge value={k.category} /> : null}
-                    <span>{isSingle ? `${fmt(k.overall_score)} / 100` : "N/A for multiple units"}</span>
-                  </span>
+                  k.units_compared == null
+                    ? "Latest fatalities < base"
+                    : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} compared units`
                 }
-                testId="hsp-det-kpi-rank"
+                testId="hsp-det-kpi-fewer-fatalities"
+                formula={{
+                  description: "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities.",
+                  expression: "Count(latest killed < base killed)",
+                  example: k.units_compared == null
+                    ? "No comparable units"
+                    : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} units`,
+                }}
               />
             </motion.div>
 
