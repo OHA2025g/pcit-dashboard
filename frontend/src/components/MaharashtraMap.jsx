@@ -1236,10 +1236,10 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   );
                 })}
               </svg>
-              <div className="absolute bottom-2 right-2 z-10 flex w-[min(100%,240px)] flex-col gap-1.5">
+              <div className="absolute bottom-2 right-2 z-10 flex max-w-[min(100%,420px)] items-end gap-1.5">
                 {(rankLists.top.length > 0 || rankLists.bottom.length > 0) && (
                   <div
-                    className="pointer-events-auto rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
+                    className="pointer-events-auto min-w-0 flex-1 rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
                     data-testid="map-rank-extremes"
                   >
                     <MapRankList
@@ -1263,7 +1263,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 )}
                 <div
-                  className="pointer-events-none rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
+                  className="pointer-events-none shrink-0 rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
                   data-testid="map-category-legend"
                 >
                   <div className="flex flex-col gap-1.5 text-[10px] leading-tight text-slate-600">
