@@ -1129,6 +1129,7 @@ def totals(domain, rows):
         t["total_injured"] = sum(r.get("latest_injured") or 0 for r in rows)
         t["base_accidents"] = sum(r.get("base_accidents") or r.get("base_den") or 0 for r in rows)
         t["base_killed"] = sum(r.get("base_killed") or r.get("base_num") or 0 for r in rows)
+        t["base_injured"] = sum(r.get("base_injured") or 0 for r in rows)
     elif domain == "cybercrime":
         t["total_registered"] = sum(r.get("latest_registered") or r.get("latest_den") or 0 for r in rows)
         t["total_detected"] = sum(r.get("latest_detected") or r.get("latest_num") or 0 for r in rows)

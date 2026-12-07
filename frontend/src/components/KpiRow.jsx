@@ -197,11 +197,13 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-row">
-            <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} />
-            <Kpi testId="kpi-base-killed" label={`${scope} base killed`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} />
-            <Kpi testId="kpi-latest-accidents" label={`${scope} latest accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent />
-            <Kpi testId="kpi-latest-killed" label={`${scope} latest killed`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent />
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
+            <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} tone="base" />
+            <Kpi testId="kpi-base-killed" label={`${scope} base killed`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} tone="base" />
+            <Kpi testId="kpi-base-injured" label={`${scope} base injured`} value={fmtInt(s.base_injured)} sub={f.base} tone="base" />
+            <Kpi testId="kpi-latest-accidents" label={`${scope} latest accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent tone="latest" />
+            <Kpi testId="kpi-latest-killed" label={`${scope} latest killed`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent tone="latest" />
+            <Kpi testId="kpi-latest-injured" label={`${scope} latest injured`} value={fmtInt(s.total_injured)} sub={f.latest} accent tone="latest" />
             <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
             <Kpi testId="kpi-units" label="Units" value={fmtInt(s.unit_count)} sub={top ? `#1 ${top.unit}` : scope} />
           </motion.div>
