@@ -122,7 +122,7 @@ const initialFilters = (m) => ({
   latest: m.default_latest,
   range: [],
   category: "All",
-  period_grain: m.default_period_grain || "monthly",
+  period_grain: m.default_period_grain || "ytd",
   comparison: "base_vs_latest",
 });
 
@@ -167,7 +167,7 @@ export default function CybercrimeDetailedOverview() {
       latest: f.latest,
       range: filterParam(f.range),
       category: f.category || "All",
-      grain: f.period_grain || meta?.default_period_grain || "monthly",
+      grain: f.period_grain || meta?.default_period_grain || "ytd",
     };
     // Outcome chart Month/Quarter switch always aggregates from monthly source.
     const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
@@ -411,7 +411,7 @@ export default function CybercrimeDetailedOverview() {
                 accent
                 testId="cyber-det-kpi-mh-score"
                 formula={{
-                  description: "Mean of unit overall scores across score-eligible units (registered ≥ 10, excluding Nodal) for the selected Base→Latest window.",
+                  description: "Mean of unit overall scores across score-eligible units (registered ≥ 10 in the selected period view, excluding Nodal). Default period view is YTD so most units clear the threshold.",
                   expression: "Avg(unit overall score)\nOverall = 70% performance + 30% improvement\nPerformance = Detection 40% + Freeze 40% + Recovery 20%",
                   example: k.maharashtra_overall_score == null
                     ? "No scored units"

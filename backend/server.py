@@ -40,7 +40,8 @@ try:
     from backend.period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
-        resolve_cybercrime_facts,
+        resolve_cybercrime_facts, cybercrime_default_grain, cybercrime_grain_meta,
+        default_cybercrime_window,
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
         default_grain_window,
     )
@@ -58,7 +59,8 @@ except ModuleNotFoundError:
     from period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
-        resolve_cybercrime_facts,
+        resolve_cybercrime_facts, cybercrime_default_grain, cybercrime_grain_meta,
+        default_cybercrime_window,
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
         default_grain_window,
     )
@@ -364,7 +366,8 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
     elif domain == "cybercrime":
         entry = data[type_]
         monthly_facts = entry["facts"]
-        agg_facts, periods, grain_norm = resolve_cybercrime_facts(entry["facts"], periods, grain)
+        grain_req = grain or cybercrime_default_grain()
+        agg_facts, periods, grain_norm = resolve_cybercrime_facts(entry["facts"], periods, grain_req)
         data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
 
     if base not in periods or latest not in periods:
@@ -740,15 +743,13 @@ async def meta(domain: str, member: dict = Depends(viewer)):
             payload["default_base"] = grain_block.get("default_base") or b
             payload["default_latest"] = grain_block.get("default_latest") or l
     elif domain == "cybercrime" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
-        grains = grain_meta_payload(ds["periods"])
-        payload["period_grains"] = grains
-        payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
-        payload["default_period_grain"] = "monthly"
-        monthly = grains.get("monthly") or {}
-        if monthly.get("periods"):
-            payload["periods"] = monthly["periods"]
-            payload["default_base"] = monthly.get("default_base") or b
-            payload["default_latest"] = monthly.get("default_latest") or l
+        # Match HTML v5: open on YTD so min_cases≥10 uses cumulative registered, not one month.
+        cc_meta = cybercrime_grain_meta(ds["periods"])
+        payload.update(cc_meta)
+        if cc_meta.get("periods"):
+            payload["periods"] = cc_meta["periods"]
+            payload["default_base"] = cc_meta.get("default_base") or b
+            payload["default_latest"] = cc_meta.get("default_latest") or l
     return payload
 
 
@@ -1260,7 +1261,7 @@ async def hsp_detailed_view(
 async def cybercrime_executive_view(
     base: str = Query(None),
     latest: str = Query(None),
-    grain: str = Query("monthly"),
+    grain: str = Query(None),
     member: dict = Depends(viewer),
 ):
     """Executive KPIs for Cyber Crime financial fraud."""
@@ -1269,27 +1270,31 @@ async def cybercrime_executive_view(
     type_ = ds["types"][-1]
     data = await load_facts(ds)
     entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
-    facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain)
+    grain_req = grain or cybercrime_default_grain()
+    facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain_req)
     data_view = {type_: {"facts": facts_cc, "units": entry["units"]}}
-    b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+    db, dl = default_cybercrime_window(periods_cc, grain_norm)
+    b, l = db or default_base, dl or default_latest
     if base:
         b = base
     if latest:
         l = latest
     if b not in periods_cc or l not in periods_cc:
-        b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+        b, l = default_cybercrime_window(periods_cc, grain_norm)
+        b, l = b or default_base, l or default_latest
     if b not in periods_cc or l not in periods_cc:
         raise HTTPException(status_code=400, detail="Unknown period")
     _, _, rows, _, rng = await compute("cybercrime", type_, b, l, member, grain=grain_norm)
+    cc_meta = cybercrime_grain_meta(ds["periods"])
     return {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
         "periods": periods_cc,
         "period_grain": grain_norm,
-        "period_grains": grain_meta_payload(ds["periods"]),
-        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
-        "default_period_grain": "monthly",
+        "period_grains": cc_meta["period_grains"],
+        "period_grain_options": cc_meta["period_grain_options"],
+        "default_period_grain": cc_meta["default_period_grain"],
         "executive": cybercrime_executive(data_view, rows, periods_cc, b, l, type_),
     }
 
@@ -1301,7 +1306,7 @@ async def cybercrime_detailed_view(
     latest: str = Query(None),
     range: str = Query("All"),
     category: str = Query("All"),
-    grain: str = Query("monthly"),
+    grain: str = Query(None),
     member: dict = Depends(viewer),
 ):
     """Detailed Dashboard KPIs/charts for Cyber Crime → Overview tab."""
@@ -1311,15 +1316,18 @@ async def cybercrime_detailed_view(
     data = await load_facts(ds)
     policy = await get_policy()
     entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
-    facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain)
+    grain_req = grain or cybercrime_default_grain()
+    facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain_req)
     data_view = {type_: {"facts": facts_cc, "units": entry["units"]}}
-    b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+    db, dl = default_cybercrime_window(periods_cc, grain_norm)
+    b, l = db or default_base, dl or default_latest
     if base:
         b = base
     if latest:
         l = latest
     if b not in periods_cc or l not in periods_cc:
-        b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+        b, l = default_cybercrime_window(periods_cc, grain_norm)
+        b, l = b or default_base, l or default_latest
     if b not in periods_cc or l not in periods_cc:
         raise HTTPException(status_code=400, detail="Unknown period")
     unit_names = sorted({u for u, _ in entry.get("units") or []})
@@ -1332,15 +1340,16 @@ async def cybercrime_detailed_view(
         data_view, periods_cc, policy, unit_param, type_, b, l, range_param, cat_param,
     )
     rng = scope_range(member)
+    cc_meta = cybercrime_grain_meta(ds["periods"])
     return {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
         "periods": periods_cc,
         "period_grain": grain_norm,
-        "period_grains": grain_meta_payload(ds["periods"]),
-        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
-        "default_period_grain": "monthly",
+        "period_grains": cc_meta["period_grains"],
+        "period_grain_options": cc_meta["period_grain_options"],
+        "default_period_grain": cc_meta["default_period_grain"],
         "detailed": detailed,
     }
 
@@ -1409,7 +1418,10 @@ async def overview(
         elif domain == "timeliness":
             type_ = resolve_timeliness_type(timeliness_type, ds["types"])
         grain_for_domain = None
-        if domain in ("emergency112", "hsp", "cybercrime"):
+        if domain == "cybercrime":
+            # Cyber Crime HTML defaults to YTD; keep that unless the client sends an explicit grain.
+            grain_for_domain = normalize_grain(grain) if grain else cybercrime_default_grain()
+        elif domain in ("emergency112", "hsp"):
             grain_for_domain = req_grain
         elif domain in ("conviction", "timeliness") and conviction_is_monthly(ds.get("periods") or []):
             grain_for_domain = req_grain
@@ -1417,7 +1429,10 @@ async def overview(
         try:
             if grain_for_domain:
                 periods_view = await _overview_domain_periods(domain, ds, type_, grain_for_domain)
-                b0, l0 = default_grain_window(periods_view, grain_for_domain)
+                if domain == "cybercrime":
+                    b0, l0 = default_cybercrime_window(periods_view, grain_for_domain)
+                else:
+                    b0, l0 = default_grain_window(periods_view, grain_for_domain)
                 # 60-90 workbook can include a trailing month with registered cases but no
                 # within-time filings yet — Overview KPIs must use the last populated month.
                 if domain == "timeliness":
@@ -1580,7 +1595,7 @@ async def overview(
         elif domain == "cybercrime":
             data = await load_facts(ds)
             entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
-            grain_norm = cohort.get("period_grain") or grain_for_domain or "monthly"
+            grain_norm = cohort.get("period_grain") or grain_for_domain or cybercrime_default_grain()
             facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(
                 entry["facts"], ds.get("periods") or [], grain_norm,
             )
@@ -1589,9 +1604,22 @@ async def overview(
             payload["types"] = ds["types"]
             payload["periods"] = periods_cc
             payload["period_grain"] = grain_norm
-            payload["period_grains"] = grain_meta_payload(ds["periods"])
-            payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
-            payload["default_period_grain"] = grain_norm
+            cc_meta = cybercrime_grain_meta(ds["periods"])
+            payload["period_grains"] = cc_meta["period_grains"]
+            payload["period_grain_options"] = cc_meta["period_grain_options"]
+            payload["default_period_grain"] = cc_meta["default_period_grain"]
+            if filter_meta is None:
+                g_block = (payload["period_grains"] or {}).get(cc_meta["default_period_grain"]) or {}
+                periods_f = g_block.get("periods") or periods_cc
+                db, dl = default_cybercrime_window(periods_f, cc_meta["default_period_grain"])
+                filter_meta = {
+                    "period_grain_options": payload["period_grain_options"],
+                    "period_grains": payload["period_grains"],
+                    "default_period_grain": cc_meta["default_period_grain"],
+                    "periods": periods_f,
+                    "default_base": g_block.get("default_base") or db,
+                    "default_latest": g_block.get("default_latest") or dl,
+                }
         out[domain] = payload
 
     if filter_meta is None:

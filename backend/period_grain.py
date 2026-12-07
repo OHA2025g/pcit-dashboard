@@ -186,6 +186,76 @@ def default_grain_window(periods: list, grain: str | None = None):
     return periods[base_idx], latest
 
 
+def prior_year_period(label: str):
+    """Map a period label to the same bucket one calendar year earlier, or None."""
+    text = str(label or "").strip()
+    if text.startswith("YTD "):
+        rest = text[4:]
+        ym = parse_month_period(rest)
+        if ym:
+            y, m = ym
+            return f"YTD {MONTH_ABBR[m]} {y - 1}"
+        return None
+    ym = parse_month_period(text)
+    if ym:
+        y, m = ym
+        return f"{MONTH_ABBR[m]} {y - 1}"
+    q = parse_quarter_period(text)
+    if q:
+        y, _qo, ql = q
+        return f"{ql} {y - 1}"
+    if "Jan-Jun" in text or "Jul-Dec" in text:
+        parts = text.split()
+        if len(parts) == 2 and parts[1].isdigit():
+            return f"{parts[0]} {int(parts[1]) - 1}"
+    if text.isdigit() and len(text) == 4:
+        return str(int(text) - 1)
+    return None
+
+
+def cybercrime_default_grain() -> str:
+    """HTML v5 opens on YTD so min_cases≥10 applies to cumulative registered, not one month."""
+    return "ytd"
+
+
+def default_cybercrime_window(periods: list, grain: str | None = None):
+    """
+    Cyber Crime default window: prefer YoY same bucket (HTML v5), else portal 6-month lag.
+    """
+    g = normalize_grain(grain) if grain else cybercrime_default_grain()
+    if not periods:
+        return None, None
+    latest = periods[-1]
+    prior = prior_year_period(latest)
+    if prior and prior in periods:
+        return prior, latest
+    return default_grain_window(periods, g)
+
+
+def cybercrime_grain_meta(monthly_periods: list) -> dict:
+    """Period-grain block for cybercrime: default YTD + YoY base/latest where available."""
+    grains = {}
+    for g in GRAINS:
+        periods = list_grain_periods(monthly_periods, g)
+        b, l = default_cybercrime_window(periods, g)
+        grains[g] = {
+            "label": GRAIN_LABELS[g],
+            "periods": periods,
+            "default_base": b,
+            "default_latest": l,
+        }
+    default_g = cybercrime_default_grain()
+    block = grains.get(default_g) or {}
+    return {
+        "period_grains": grains,
+        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
+        "default_period_grain": default_g,
+        "periods": block.get("periods") or list_grain_periods(monthly_periods, default_g),
+        "default_base": block.get("default_base"),
+        "default_latest": block.get("default_latest"),
+    }
+
+
 def _weighted_avg(pairs):
     """pairs: list of (value, weight)."""
     total_w = 0.0
