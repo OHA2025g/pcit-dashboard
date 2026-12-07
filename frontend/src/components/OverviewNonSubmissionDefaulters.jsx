@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
+import { monthLabel } from "@/lib/convictionForm";
 import { slug } from "@/lib/format";
 
 function DefaulterBadge({ badge, noReturn }) {
@@ -51,7 +52,7 @@ export default function OverviewNonSubmissionDefaulters() {
         <span>
           Form Non-submission defaulters
           <span className="text-slate-500 font-normal">
-            {" "}— units that have not filed{month ? ` · ${month}` : ""}
+            {" "}— units that have not filed{month ? ` · ${monthLabel(month) || month}` : ""}
           </span>
         </span>
       )}
