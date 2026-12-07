@@ -1,0 +1,330 @@
+import { useMemo, useState } from "react";
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, Cell,
+} from "recharts";
+import { Panel } from "@/components/Primitives";
+import PillSwitch from "@/components/PillSwitch";
+import { aggregateByRange, pp } from "@/lib/convictionNewDashboard";
+import { CHART, OrderedLegend } from "@/lib/chartTheme";
+import { cn } from "@/lib/utils";
+
+const METRIC_OPTS = [
+  { id: "score", label: "Overall score" },
+  { id: "rate", label: "Conviction rate" },
+  { id: "change", label: "Change (pp)" },
+];
+
+const COLORS = {
+  unit: "#0F3D5E",
+  range: "#5B7C99",
+  maharashtra: "#EA580C",
+};
+
+function metricOf(row, metric) {
+  if (!row) return null;
+  if (metric === "rate") return row.latest_rate;
+  if (metric === "change") return row.improvement;
+  return row.overall_score;
+}
+
+function formatMetric(v, metric) {
+  if (v == null || Number.isNaN(Number(v))) return "—";
+  if (metric === "rate") return `${Number(v).toFixed(1)}%`;
+  if (metric === "change") return pp(v);
+  return Number(v).toFixed(1);
+}
+
+function yDomain(metric, rows, keys) {
+  const vals = [];
+  for (const row of rows) {
+    for (const key of keys) {
+      const v = row[key];
+      if (v != null && Number.isFinite(Number(v))) vals.push(Number(v));
+    }
+  }
+  if (!vals.length) {
+    if (metric === "change") return [-10, 10];
+    return [0, 100];
+  }
+  if (metric === "change") {
+    const lo = Math.min(...vals, 0);
+    const hi = Math.max(...vals, 0);
+    const pad = Math.max(2, (hi - lo) * 0.15);
+    return [Math.floor(lo - pad), Math.ceil(hi + pad)];
+  }
+  return [0, 100];
+}
+
+function ValueLabel(props) {
+  const { x, y, width, value, metric } = props;
+  if (value == null || Number.isNaN(Number(value))) return null;
+  const cx = Number(x) + Number(width) / 2;
+  return (
+    <text
+      x={cx}
+      y={y}
+      dy={-6}
+      textAnchor="middle"
+      className="fill-slate-700 font-num"
+      style={{ fontSize: 10, fontWeight: 700 }}
+    >
+      {formatMetric(value, metric)}
+    </text>
+  );
+}
+
+function Tip({ active, payload, label, metric }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-sm border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-sm">
+      <div className="font-semibold text-slate-800 mb-0.5">{label}</div>
+      {payload.map((p) => (
+        <div key={p.dataKey} className="flex items-center gap-1.5 text-slate-600">
+          <span className="h-2 w-2 rounded-[2px] shrink-0" style={{ background: p.color }} />
+          <span>{p.name}:</span>
+          <span className="font-num font-semibold text-slate-900">{formatMetric(p.value, metric)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Grouped bars: all ranges vs Maharashtra, or selected units vs their range vs Maharashtra.
+ * Click a group to toggle that range/unit in the shared filters.
+ */
+export default function ConvictionHierarchyCompareChart({
+  rows = [],
+  selectedUnits = [],
+  selectedRanges = [],
+  maharashtraScore = null,
+  maharashtraRate = null,
+  maharashtraChange = null,
+  compareMode = true,
+  periodLabel = "",
+  onToggleUnit = null,
+  onToggleRange = null,
+}) {
+  const [metric, setMetric] = useState("score");
+  const safeMetric = !compareMode && metric === "change" ? "score" : metric;
+  const metricOpts = compareMode ? METRIC_OPTS : METRIC_OPTS.filter((o) => o.id !== "change");
+
+  const included = useMemo(
+    () => (rows || []).filter((r) => r.included !== false),
+    [rows],
+  );
+  const rangeAgg = useMemo(() => aggregateByRange(included), [included]);
+  const rangeByName = useMemo(() => {
+    const map = new Map();
+    rangeAgg.forEach((r) => map.set(r.range, r));
+    return map;
+  }, [rangeAgg]);
+
+  const derivedState = useMemo(() => {
+    let baseDen = 0;
+    let baseNum = 0;
+    let latestDen = 0;
+    let latestNum = 0;
+    const scores = [];
+    included.forEach((r) => {
+      baseDen += r.base_den || 0;
+      baseNum += r.base_num || 0;
+      latestDen += r.latest_den || 0;
+      latestNum += r.latest_num || 0;
+      if (r.overall_score != null && Number.isFinite(Number(r.overall_score))) scores.push(Number(r.overall_score));
+    });
+    const baseRate = baseDen ? (100 * baseNum) / baseDen : null;
+    const latestRate = latestDen ? (100 * latestNum) / latestDen : null;
+    return {
+      score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
+      rate: latestRate,
+      change: latestRate != null && baseRate != null ? latestRate - baseRate : null,
+    };
+  }, [included]);
+
+  const mahValue = useMemo(() => {
+    if (safeMetric === "rate") return maharashtraRate ?? derivedState.rate;
+    if (safeMetric === "change") return maharashtraChange ?? derivedState.change;
+    return maharashtraScore ?? derivedState.score;
+  }, [safeMetric, maharashtraRate, maharashtraChange, maharashtraScore, derivedState]);
+
+  const unitsSelected = (selectedUnits || []).length > 0;
+  const mode = unitsSelected ? "unit" : "range";
+
+  const chartRows = useMemo(() => {
+    if (mode === "unit") {
+      return (selectedUnits || [])
+        .map((unitName) => {
+          const unit = included.find((r) => r.unit === unitName);
+          if (!unit) return null;
+          const rangeRow = rangeByName.get(unit.range);
+          return {
+            key: unit.unit,
+            name: unit.unit,
+            unit: metricOf(unit, safeMetric),
+            its_range: metricOf(rangeRow, safeMetric),
+            maharashtra: mahValue,
+            unitId: unit.unit,
+            rangeId: unit.range,
+          };
+        })
+        .filter(Boolean);
+    }
+
+    // Keep the full range list so clicks can change the filter without collapsing the chart.
+    return [...rangeAgg]
+      .map((r) => ({
+        key: r.range,
+        name: String(r.range || "").replace(/\s+Range$/i, "") || r.range,
+        range: metricOf(r, safeMetric),
+        maharashtra: mahValue,
+        rangeId: r.range,
+      }))
+      .filter((r) => r.range != null)
+      .sort((a, b) => (Number(b.range) || -Infinity) - (Number(a.range) || -Infinity));
+  }, [mode, selectedUnits, included, rangeAgg, rangeByName, safeMetric, mahValue]);
+
+  const keys = mode === "unit" ? ["unit", "its_range", "maharashtra"] : ["range", "maharashtra"];
+  const domain = yDomain(safeMetric, chartRows, keys);
+
+  const metricLabel = safeMetric === "rate"
+    ? "Conviction rate (%)"
+    : safeMetric === "change"
+      ? "Change (pp)"
+      : "Overall score (0–100)";
+
+  const title = mode === "unit" ? "Unit vs its Range vs Maharashtra" : "Range vs Maharashtra";
+  const subtitle = [
+    metricLabel,
+    periodLabel || null,
+    mode === "unit"
+      ? "selected units · click a group to remove it"
+      : "pick units in the filter (or click bars below) to see Unit → Range → Maharashtra",
+  ].filter(Boolean).join(" · ");
+
+  const handleClick = (entry) => {
+    if (!entry) return;
+    if (mode === "unit" && entry.unitId) onToggleUnit?.(entry.unitId);
+    else if (mode === "range" && entry.rangeId) onToggleRange?.(entry.rangeId);
+  };
+
+  return (
+    <Panel
+      title={title}
+      subtitle={subtitle}
+      right={(
+        <PillSwitch
+          value={safeMetric}
+          onChange={setMetric}
+          options={metricOpts}
+          testId="ov-det-hierarchy-metric"
+          ariaLabel="Comparison metric"
+          cols={metricOpts.length}
+        />
+      )}
+      testId="ov-det-hierarchy-compare"
+    >
+      {chartRows.length === 0 ? (
+        <div className="h-64 flex items-center justify-center text-sm text-slate-500">
+          No scored ranges or units to compare for the current filters.
+        </div>
+      ) : (
+        <div className={cn("w-full min-w-0", chartRows.length > 6 ? "h-80" : "h-72")}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartRows}
+              margin={{ top: 22, right: 12, left: 0, bottom: 8 }}
+              barCategoryGap="18%"
+              barGap={3}
+            >
+              <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey="name"
+                tick={{ fill: CHART.tick, fontSize: 10 }}
+                interval={0}
+                angle={chartRows.length > 5 ? -35 : 0}
+                textAnchor={chartRows.length > 5 ? "end" : "middle"}
+                height={chartRows.length > 5 ? 56 : 28}
+              />
+              <YAxis
+                domain={domain}
+                tick={{ fill: CHART.tick, fontSize: 11 }}
+                width={42}
+                tickFormatter={(v) => (safeMetric === "rate" ? `${v}` : String(v))}
+              />
+              <Tooltip content={<Tip metric={safeMetric} />} />
+              <Legend content={<OrderedLegend />} />
+              {mode === "unit" ? (
+                <>
+                  <Bar
+                    dataKey="unit"
+                    name="Unit"
+                    fill={COLORS.unit}
+                    radius={[2, 2, 0, 0]}
+                    cursor="pointer"
+                    onClick={(d) => handleClick(d?.payload)}
+                  >
+                    <LabelList dataKey="unit" content={(p) => <ValueLabel {...p} metric={safeMetric} />} />
+                  </Bar>
+                  <Bar
+                    dataKey="its_range"
+                    name="Its range"
+                    fill={COLORS.range}
+                    radius={[2, 2, 0, 0]}
+                    cursor="pointer"
+                    onClick={(d) => handleClick(d?.payload)}
+                  >
+                    <LabelList dataKey="its_range" content={(p) => <ValueLabel {...p} metric={safeMetric} />} />
+                  </Bar>
+                  <Bar
+                    dataKey="maharashtra"
+                    name="Maharashtra"
+                    fill={COLORS.maharashtra}
+                    radius={[2, 2, 0, 0]}
+                    cursor="pointer"
+                    onClick={(d) => handleClick(d?.payload)}
+                  >
+                    <LabelList dataKey="maharashtra" content={(p) => <ValueLabel {...p} metric={safeMetric} />} />
+                  </Bar>
+                </>
+              ) : (
+                <>
+                  <Bar
+                    dataKey="range"
+                    name="Range"
+                    fill={COLORS.unit}
+                    radius={[2, 2, 0, 0]}
+                    cursor="pointer"
+                    onClick={(d) => handleClick(d?.payload)}
+                  >
+                    {chartRows.map((row) => {
+                      const active = !selectedRanges?.length || selectedRanges.includes(row.rangeId);
+                      return (
+                        <Cell
+                          key={row.key}
+                          fill={COLORS.unit}
+                          fillOpacity={active ? 1 : 0.35}
+                        />
+                      );
+                    })}
+                    <LabelList dataKey="range" content={(p) => <ValueLabel {...p} metric={safeMetric} />} />
+                  </Bar>
+                  <Bar
+                    dataKey="maharashtra"
+                    name="Maharashtra"
+                    fill={COLORS.maharashtra}
+                    radius={[2, 2, 0, 0]}
+                    cursor="pointer"
+                    onClick={(d) => handleClick(d?.payload)}
+                  >
+                    <LabelList dataKey="maharashtra" content={(p) => <ValueLabel {...p} metric={safeMetric} />} />
+                  </Bar>
+                </>
+              )}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </Panel>
+  );
+}

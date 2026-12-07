@@ -1,7 +1,7 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
-import { fmt } from "@/lib/format";
+import { fmt, slug } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Tiny SVG sparkline for monthly counts across the selected period span. */
@@ -95,13 +95,22 @@ function buildPanels(rows) {
   return { top, bottom, dist, ranges };
 }
 
-export default function ConvictionDashboardPanels({ rows }) {
+export default function ConvictionDashboardPanels({
+  rows,
+  rangeRows = null,
+  selectedRanges = [],
+  onToggleRange = null,
+}) {
   const included = rows.filter((r) => r.included !== false);
-  const { top, bottom, dist, ranges } = buildPanels(included);
+  const { top, bottom, dist } = buildPanels(included);
+  const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
+  const { ranges } = buildPanels(rangeSource);
   const unitsByCategory = unitsByCategoryFromRows(included);
   // Statewide benchmark (full cohort), same idea as New Dashboard “Maharashtra score”.
-  const mahScore = statewideOverallScore(rows);
+  const mahScore = statewideOverallScore(rangeRows || rows);
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
+  const selected = Array.isArray(selectedRanges) ? selectedRanges : [];
+  const filterable = typeof onToggleRange === "function";
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
@@ -130,16 +139,26 @@ export default function ConvictionDashboardPanels({ rows }) {
       </Panel>
       <Panel
         title="Range Comparison"
-        subtitle="Average overall score per range · orange tick = Maharashtra"
+        subtitle={
+          filterable
+            ? "Average overall score per range · orange tick = Maharashtra · click a range to filter"
+            : "Average overall score per range · orange tick = Maharashtra"
+        }
       >
         <div className="space-y-2.5" data-testid="conviction-dash-ranges">
           {ranges.map((r, i) => {
             const width = Math.max(0, Math.min(100, Number(r.avg_overall_score) || 0));
-            return (
-              <div key={r.range} className="text-xs">
+            const isSelected = selected.includes(r.range);
+            const rowClass = cn(
+              "w-full text-left text-xs rounded-sm px-1 -mx-1 py-0.5 transition-colors",
+              filterable && "hover:bg-sky-50/80 cursor-pointer",
+              isSelected && "bg-sky-50",
+            );
+            const body = (
+              <>
                 <div className="flex justify-between mb-1 gap-2">
-                  <span className="text-slate-700 truncate">
-                    {r.range} <span className="text-slate-400">({r.unit_count})</span>
+                  <span className={cn("truncate", isSelected ? "font-semibold text-brand-navy" : "text-slate-700")}>
+                    {r.range} <span className="text-slate-400 font-normal">({r.unit_count})</span>
                   </span>
                   <span className="font-num font-semibold shrink-0">{fmt(r.avg_overall_score, 1)}</span>
                 </div>
@@ -156,12 +175,29 @@ export default function ConvictionDashboardPanels({ rows }) {
                     />
                   ) : null}
                 </div>
+              </>
+            );
+            return filterable ? (
+              <button
+                key={r.range}
+                type="button"
+                className={rowClass}
+                onClick={() => onToggleRange(r.range)}
+                aria-pressed={isSelected}
+                data-testid={`conviction-dash-range-${slug(r.range)}`}
+              >
+                {body}
+              </button>
+            ) : (
+              <div key={r.range} className={rowClass}>
+                {body}
               </div>
             );
           })}
           <p className="pt-1 text-[11px] text-slate-500">
             Maharashtra score{" "}
             <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>
+            {filterable ? " · click a range to filter" : ""}
           </p>
         </div>
       </Panel>

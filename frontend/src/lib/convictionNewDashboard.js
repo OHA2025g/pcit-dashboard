@@ -1,0 +1,150 @@
+/** Helpers for Conviction → New Dashboard (HTML concept → live APIs). */
+
+export const GRAIN_FROM_PTYPE = {
+  month: "monthly",
+  quarter: "quarterly",
+  half: "half_yearly",
+  ytd: "ytd",
+  year: "yearly",
+};
+
+export const PTYPE_FROM_GRAIN = {
+  monthly: "month",
+  quarterly: "quarter",
+  half_yearly: "half",
+  ytd: "ytd",
+  yearly: "year",
+};
+
+export const PTYPE_OPTIONS = [
+  { value: "month", label: "Month" },
+  { value: "quarter", label: "Quarter" },
+  { value: "half", label: "Half-year" },
+  { value: "ytd", label: "Year to date" },
+  { value: "year", label: "Calendar year" },
+];
+
+export function filterParam(v) {
+  if (Array.isArray(v)) return v.length ? v.join(",") : "All";
+  return v && v !== "All" ? v : "All";
+}
+
+export {
+  shortPeriod,
+  periodSpan,
+  spansOverlap,
+  shadeBounds,
+} from "@/lib/periodFilters";
+
+export function shiftPeriodYear(label, deltaYears = -1) {
+  if (!label) return null;
+  const m = String(label).match(/(20\d{2})/);
+  if (!m) return null;
+  const y = Number(m[1]) + deltaYears;
+  if (y < 2000 || y > 2100) return null;
+  return String(label).replace(m[1], String(y));
+}
+
+export function precedingPeriod(periods, latest) {
+  const list = periods || [];
+  const i = list.indexOf(latest);
+  if (i <= 0) return null;
+  return list[i - 1];
+}
+
+export function resolveBasePeriod({ baseMode, latest, periods, customBase }) {
+  const list = periods || [];
+  if (!latest || !list.length) return { base: null, missing: true };
+  if (baseMode === "custom") {
+    const b = customBase && list.includes(customBase) ? customBase : null;
+    return { base: b, missing: !b };
+  }
+  if (baseMode === "yoy") {
+    const candidate = shiftPeriodYear(latest, -1);
+    if (candidate && list.includes(candidate)) return { base: candidate, missing: false };
+    return { base: null, missing: true };
+  }
+  const prev = precedingPeriod(list, latest);
+  return { base: prev, missing: !prev };
+}
+
+export function buildPresets(meta) {
+  const grains = meta?.period_grains || {};
+  const monthly = grains.monthly?.periods || meta?.periods || [];
+  const quarterly = grains.quarterly?.periods || [];
+  const ytd = grains.ytd?.periods || [];
+  const yearly = grains.yearly?.periods || [];
+  const out = [];
+  if (monthly.length) {
+    const last = monthly[monthly.length - 1];
+    out.push({ label: `Current month (${shortPeriod(last)})`, ptype: "month", latest: last });
+  }
+  if (quarterly.length) {
+    const last = quarterly[quarterly.length - 1];
+    out.push({ label: `Current quarter (${last})`, ptype: "quarter", latest: last });
+  }
+  if (quarterly.length >= 2) {
+    const prev = quarterly[quarterly.length - 2];
+    out.push({ label: `Last full quarter (${prev})`, ptype: "quarter", latest: prev });
+  }
+  const ytdByYear = {};
+  for (const p of ytd) {
+    const ym = String(p).match(/(20\d{2})/);
+    if (ym) ytdByYear[ym[1]] = p;
+  }
+  for (const y of Object.keys(ytdByYear).sort().slice(-2).reverse()) {
+    out.push({ label: `YTD ${y}`, ptype: "ytd", latest: ytdByYear[y] });
+  }
+  for (const p of yearly.slice(-2).reverse()) {
+    out.push({ label: `Entire ${p}`, ptype: "year", latest: p });
+  }
+  return out;
+}
+
+export function rate(num, den) {
+  if (den == null || den === 0) return null;
+  return (100 * (num || 0)) / den;
+}
+
+export function aggregateByRange(rows) {
+  const map = {};
+  for (const r of rows || []) {
+    const key = r.range || "—";
+    if (!map[key]) {
+      map[key] = {
+        range: key,
+        unit_count: 0,
+        base_den: 0,
+        base_num: 0,
+        latest_den: 0,
+        latest_num: 0,
+        scores: [],
+      };
+    }
+    const b = map[key];
+    b.unit_count += 1;
+    b.base_den += r.base_den || 0;
+    b.base_num += r.base_num || 0;
+    b.latest_den += r.latest_den || 0;
+    b.latest_num += r.latest_num || 0;
+    if (r.overall_score != null) b.scores.push(r.overall_score);
+  }
+  return Object.values(map).map((b) => ({
+    range: b.range,
+    unit_count: b.unit_count,
+    base_rate: rate(b.base_num, b.base_den),
+    latest_rate: rate(b.latest_num, b.latest_den),
+    improvement:
+      rate(b.latest_num, b.latest_den) != null && rate(b.base_num, b.base_den) != null
+        ? rate(b.latest_num, b.latest_den) - rate(b.base_num, b.base_den)
+        : null,
+    overall_score: b.scores.length ? b.scores.reduce((a, x) => a + x, 0) / b.scores.length : null,
+  }));
+}
+
+export function pp(v) {
+  if (v == null || Number.isNaN(Number(v))) return "—";
+  const n = Number(v);
+  const sign = n > 0 ? "+" : "";
+  return `${sign}${n.toFixed(2)} pp`;
+}

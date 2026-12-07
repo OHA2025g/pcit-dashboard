@@ -9,6 +9,7 @@ import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
+import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
@@ -100,11 +101,35 @@ export default function ConvictionDetailedOverview({
   const setF = controlled ? sharedSetF : setLocalF;
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
+  const [rangeDashRows, setRangeDashRows] = useState([]);
   const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
   const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
+
+  const onToggleRange = useCallback((rangeName) => {
+    if (!setF) return;
+    setF((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
+      const next = cur.includes(rangeName) ? cur.filter((r) => r !== rangeName) : [...cur, rangeName];
+      const unitRanges = meta?.unit_ranges || {};
+      const curUnits = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
+      const unit = next.length ? curUnits.filter((u) => next.includes(unitRanges[u])) : curUnits;
+      return { ...prev, range: next, unit };
+    });
+  }, [meta?.unit_ranges, setF]);
+
+  const onToggleUnit = useCallback((unitName) => {
+    if (!setF) return;
+    setF((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
+      const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
+      return { ...prev, unit: next };
+    });
+  }, [setF]);
 
   useEffect(() => {
     if (controlled) return undefined;
@@ -141,14 +166,17 @@ export default function ConvictionDetailedOverview({
       base: monthlyBase,
       latest: monthlyLatest,
     };
+    const rangeListParams = { ...filterParams, range: "All" };
     Promise.all([
       api("get", "/conviction/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: { domain: "conviction", ...filterParams } }),
+      api("get", "/dashboard", { params: { domain: "conviction", ...rangeListParams } }),
       api("get", "/conviction/detailed", { params: trendParams }),
     ])
-      .then(([res, dash, monthlyRes]) => {
+      .then(([res, dash, rangeDash, monthlyRes]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
+        setRangeDashRows(rangeDash?.rows || []);
         setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
         setTrendSeriesMeta(
           monthlyRes?.detailed?.trend_series
@@ -364,13 +392,31 @@ export default function ConvictionDetailedOverview({
               />
             </motion.div>
 
-            {dashRows.length > 0 && (
+            {(dashRows.length > 0 || rangeDashRows.length > 0) && (
               <div className="mt-4">
-                <ConvictionDashboardPanels rows={dashRows} />
+                <ConvictionDashboardPanels
+                  rows={dashRows}
+                  rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
+                  selectedRanges={Array.isArray(f.range) ? f.range : []}
+                  onToggleRange={onToggleRange}
+                />
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 mt-4">
+              <ConvictionHierarchyCompareChart
+                rows={rangeDashRows.length ? rangeDashRows : dashRows}
+                selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                selectedRanges={Array.isArray(f.range) ? f.range : []}
+                maharashtraScore={k.maharashtra_overall_score}
+                maharashtraRate={isAll ? k.latest_rate : (d.state_rate ?? null)}
+                maharashtraChange={isAll ? k.improvement : null}
+                compareMode={f.base !== f.latest}
+                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                onToggleUnit={onToggleUnit}
+                onToggleRange={onToggleRange}
+              />
+
               <Panel
                 title={
                   <OverviewChartTitle
