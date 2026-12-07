@@ -40,6 +40,50 @@ const EXEC = {
   tick: "#475569",
 };
 
+const TREND_SERIES_COLORS = [
+  "#0F3D5E",
+  "#1A6B6B",
+  "#9B2C2C",
+  "#5B21B6",
+  "#0369A1",
+  "#15803D",
+  "#BE123C",
+  "#0F766E",
+  "#7C2D12",
+  "#334155",
+];
+
+const MH_TREND = { stroke: "#E07B12", dash: "6 4" };
+
+function AccidentsCompareLegend({ payload }) {
+  const items = payload || [];
+  if (!items.length) return null;
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 pt-1 text-[11px] text-slate-600">
+      {items.map((entry) => {
+        const isMh = entry.value === "Maharashtra";
+        return (
+          <li key={String(entry.value)} className="inline-flex items-center gap-1.5">
+            {isMh ? (
+              <span
+                aria-hidden
+                className="inline-block w-4 shrink-0"
+                style={{ borderTop: `2.5px dashed ${entry.color || MH_TREND.stroke}` }}
+              />
+            ) : (
+              <span
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                style={{ background: entry.color || CHART.navy }}
+              />
+            )}
+            <span>{entry.value}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function shortPeriod(p) {
   if (!p) return "";
   return String(p).replace(/20(\d{2})/, "$1");
@@ -157,11 +201,25 @@ export default function HspDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const trendSeries = (d?.trend_series || []).filter((s) => s?.key);
+  const hasOverlaySeries = trendSeries.length > 0;
+  const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
+  const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const outcomes = d?.outcomes || [];
   const reductions = d?.reductions || [];
   const topScores = d?.top_scores || [];
-  const lineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
+  const lineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
+  const accidentsTitle = hasOverlaySeries
+    ? (hasRangeSeries && hasUnitSeries
+      ? "Unit, Range And Maharashtra Accidents"
+      : hasRangeSeries
+        ? "Range And Maharashtra Accidents"
+        : "Unit And Maharashtra Accidents")
+    : (isAll ? "Maharashtra Accidents By Period" : "Unit Accidents By Period");
+  const accidentsSubtitle = hasOverlaySeries
+    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · quarterly`
+    : "Quarterly Accident Counts";
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="hsp-detailed">
@@ -299,8 +357,8 @@ export default function HspDetailedOverview() {
               />
 
               <Panel
-                title={<OverviewChartTitle title={isAll ? "Statewide accidents by period" : "Unit accidents by period"} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
-                subtitle="Quarterly Accident Counts"
+                title={<OverviewChartTitle title={accidentsTitle} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
+                subtitle={accidentsSubtitle}
                 testId="hsp-det-chart-accidents"
               >
                 <div className="h-56">
@@ -310,7 +368,52 @@ export default function HspDetailedOverview() {
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                       <Tooltip content={<TipBox />} />
-                      <Line type="monotone" dataKey="accidents" name={lineName} stroke={EXEC.accidents} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.accidents, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                      <Legend content={hasOverlaySeries ? <AccidentsCompareLegend /> : <OrderedLegend />} />
+                      {hasOverlaySeries ? (
+                        <>
+                          <Line
+                            type="monotone"
+                            dataKey="state_accidents"
+                            name="Maharashtra"
+                            stroke={MH_TREND.stroke}
+                            strokeWidth={2.75}
+                            strokeDasharray={MH_TREND.dash}
+                            dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                          {trendSeries.map((series, idx) => {
+                            const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                            return (
+                              <Line
+                                key={series.key}
+                                type="monotone"
+                                dataKey={series.key}
+                                name={series.label || series.id || series.key}
+                                stroke={color}
+                                strokeWidth={2.25}
+                                dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                                connectNulls
+                                isAnimationActive
+                                animationDuration={CHART.animationDuration}
+                              />
+                            );
+                          })}
+                        </>
+                      ) : (
+                        <Line
+                          type="monotone"
+                          dataKey="accidents"
+                          name={lineName}
+                          stroke={EXEC.accidents}
+                          strokeWidth={2.5}
+                          dot={{ r: 4, fill: "#fff", stroke: EXEC.accidents, strokeWidth: 2 }}
+                          connectNulls
+                          isAnimationActive
+                          animationDuration={CHART.animationDuration}
+                        />
+                      )}
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

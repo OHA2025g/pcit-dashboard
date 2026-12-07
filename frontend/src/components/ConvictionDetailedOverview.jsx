@@ -237,14 +237,14 @@ export default function ConvictionDetailedOverview({
   })();
   const comparison = d?.comparison || [];
   const courtRates = d?.court_rates || [];
-  const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
+  const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const rateChartTitle = !hasOverlaySeries && isAll
-    ? "Statewide Conviction Rate"
+    ? "Maharashtra Conviction Rate"
     : hasRangeSeries && hasUnitSeries
-      ? "Unit, range and Maharashtra conviction rates"
+      ? "Unit, Range And Maharashtra Conviction Rates"
       : hasRangeSeries
-        ? "Range and Maharashtra conviction rates"
-        : "Unit and Maharashtra conviction rates";
+        ? "Range And Maharashtra Conviction Rates"
+        : "Unit And Maharashtra Conviction Rates";
   const rateSubtitleMulti = hasOverlaySeries
     ? (isQuarterly
       ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
@@ -261,8 +261,8 @@ export default function ConvictionDetailedOverview({
     />
   );
   const rateSubtitle = rateSubtitleMulti || (isQuarterly
-    ? (isAll ? "Quarterly trend across all units · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
-    : (isAll ? "Every available month across all units · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest"));
+    ? (isAll ? "Quarterly statewide trend · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
+    : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest"));
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">

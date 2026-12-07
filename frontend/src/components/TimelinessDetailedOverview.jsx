@@ -316,10 +316,16 @@ export default function TimelinessDetailedOverview() {
     }
     return `Top units in ${scope} · orange line = Maharashtra`;
   })();
-  const selectionKind = multiTrend && trendSeries[0]?.kind === "range" ? "Range" : "Unit";
+  const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
+  const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
+  const selectionKind = hasRangeSeries && hasUnitSeries
+    ? "Unit, Range"
+    : hasRangeSeries
+      ? "Range"
+      : "Unit";
   const rateChartTitle = showBeyondRates
-    ? (showSelectionLines ? `${selectionKind} and Maharashtra beyond-time rates` : "Maharashtra beyond-time rates")
-    : (showSelectionLines ? `${selectionKind} and Maharashtra in-time rates` : "Maharashtra in-time rates");
+    ? (showSelectionLines ? `${selectionKind} And Maharashtra Beyond-Time Rates` : "Maharashtra Beyond-Time Rates")
+    : (showSelectionLines ? `${selectionKind} And Maharashtra In-Time Rates` : "Maharashtra In-Time Rates");
   const grainLabel = isQuarterly ? "quarterly" : "monthly";
   const rateChartSubtitle = showBeyondRates
     ? (showSelectionLines

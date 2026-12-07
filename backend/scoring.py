@@ -1036,6 +1036,10 @@ def _period_rate_for_unit(facts, unit, period):
     return rate(num, den), den, num
 
 
+def _norm_filter_key(name):
+    return " ".join(str(name or "").strip().rstrip(".").lower().split())
+
+
 def _csv_filter(raw, allowed):
     """Parse All / comma-separated filter into a list of allowed values (empty = All)."""
     if raw is None:
@@ -1048,7 +1052,17 @@ def _csv_filter(raw, allowed):
             return []
         parts = [p.strip() for p in s.split(",") if p.strip()]
     allowed_set = set(allowed)
-    return [p for p in parts if p in allowed_set and p != "All"]
+    by_norm = {_norm_filter_key(a): a for a in allowed}
+    out = []
+    seen = set()
+    for p in parts:
+        if p == "All":
+            continue
+        hit = p if p in allowed_set else by_norm.get(_norm_filter_key(p))
+        if hit and hit not in seen:
+            seen.add(hit)
+            out.append(hit)
+    return out
 
 
 def _selection_label(selected, all_label="All"):
@@ -1059,6 +1073,34 @@ def _selection_label(selected, all_label="All"):
     if len(selected) == 2:
         return f"{selected[0]}, {selected[1]}"
     return f"{selected[0]} +{len(selected) - 1}"
+
+
+def _trend_overlay_series(sel_units, sel_ranges, unit_ranges):
+    """Build Overview trend overlays: selected units + selected/parent ranges.
+
+    Always emits one line per selected unit. Range lines come from the range
+    filter when set; otherwise each selected unit's parent range is included so
+    charts can show Unit → Range → Maharashtra together.
+    """
+    series = []
+    for i, u in enumerate(sel_units):
+        series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
+    range_ids = list(sel_ranges or [])
+    if not range_ids and sel_units:
+        seen = set()
+        for u in sel_units:
+            r = (unit_ranges or {}).get(u) or ""
+            if r and r not in seen:
+                seen.add(r)
+                range_ids.append(r)
+    for i, r in enumerate(range_ids):
+        series.append({
+            "key": f"r{i}",
+            "label": _display_range(r) or r,
+            "kind": "range",
+            "id": r,
+        })
+    return series
 
 
 def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_filter="All", category="All"):
@@ -1105,23 +1147,8 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         if ranged:
             trend_pairs = ranged
 
-    # Trend overlays for the conviction-rate chart:
-    # - 1+ ranges → one line per selected range (+ Maharashtra on the client)
-    # - multi units → one line per unit (+ Maharashtra on the client)
-    # - ranges + units → unit lines + range lines + Maharashtra
-    # Single unit with no range pick keeps the legacy rate + state_rate pair (no series list).
-    trend_series = []
-    if len(sel_units) > 1 or (sel_units and sel_ranges):
-        for i, u in enumerate(sel_units):
-            trend_series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
-    if sel_ranges:
-        for i, r in enumerate(sel_ranges):
-            trend_series.append({
-                "key": f"r{i}",
-                "label": _display_range(r) or r,
-                "kind": "range",
-                "id": r,
-            })
+    # Trend overlays: selected units + selected/parent ranges (+ Maharashtra on client).
+    trend_series = _trend_overlay_series(sel_units, sel_ranges, unit_ranges)
 
     unit_trend = []
     for p in periods:
@@ -1531,22 +1558,8 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         if ranged:
             trend_pairs = ranged
 
-    # Trend overlays (parity with conviction):
-    # - 1+ ranges → one line per selected range (+ Maharashtra on the client)
-    # - multi units → one line per unit (+ Maharashtra on the client)
-    # - ranges + units → unit lines + range lines + Maharashtra
-    trend_series = []
-    if len(sel_units) > 1 or (sel_units and sel_ranges):
-        for i, u in enumerate(sel_units):
-            trend_series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
-    if sel_ranges:
-        for i, r in enumerate(sel_ranges):
-            trend_series.append({
-                "key": f"r{i}",
-                "label": _display_range(r) or r,
-                "kind": "range",
-                "id": r,
-            })
+    # Trend overlays: selected units + selected/parent ranges (+ Maharashtra on client).
+    trend_series = _trend_overlay_series(sel_units, sel_ranges, unit_ranges)
 
     unit_trend = []
     for p in periods:
@@ -2010,22 +2023,8 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
     state_latest_sec = state.get("latest_total_sec")
     state_base_sec = state.get("base_total_sec")
 
-    # Trend overlays (parity with conviction / timeliness):
-    # - 1+ ranges → one line per selected range (+ Maharashtra on the client)
-    # - multi units → one line per unit (+ Maharashtra on the client)
-    # - ranges + units → unit lines + range lines + Maharashtra
-    trend_series = []
-    if len(sel_units) > 1 or (sel_units and sel_ranges):
-        for i, u in enumerate(sel_units):
-            trend_series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
-    if sel_ranges:
-        for i, r in enumerate(sel_ranges):
-            trend_series.append({
-                "key": f"r{i}",
-                "label": _display_range(r) or r,
-                "kind": "range",
-                "id": r,
-            })
+    # Trend overlays: selected units + selected/parent ranges (+ Maharashtra on client).
+    trend_series = _trend_overlay_series(sel_units, sel_ranges, unit_ranges)
 
     unit_trend = []
     for p in periods:
@@ -2387,30 +2386,38 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
     sel_units = _csv_filter(unit, unit_names)
     sel_ranges = _csv_filter(range_filter, ranges)
     single_unit = len(sel_units) == 1
-    all_units = not sel_units
+    if sel_units:
+        focus_pairs = [(u, r) for u, r in units if u in sel_units]
+    elif sel_ranges:
+        focus_pairs = [(u, r) for u, r in units if r in sel_ranges]
+    else:
+        focus_pairs = list(units)
+    all_units = not sel_units and not sel_ranges
     unit_label = _selection_label(sel_units, "All")
-    focus_pairs = units if all_units else [(u, r) for u, r in units if u in sel_units]
     unit_range = unit_ranges.get(sel_units[0], "") if single_unit else ""
+    focus_names = {u for u, _ in focus_pairs}
 
     rows, _ = score_units("hsp", facts, units, base, latest, policy)
     row = next((r for r in rows if r["unit"] == sel_units[0]), None) if single_unit else None
-    focus_rows = rows if all_units else [r for r in rows if r["unit"] in sel_units]
-    if all_units and category != "All":
+    focus_rows = rows if all_units else [r for r in rows if r["unit"] in focus_names]
+    if category != "All":
         focus_rows = [r for r in focus_rows if r.get("category") == category]
         focus_names = {r["unit"] for r in focus_rows}
-        focus_pairs = [(u, r) for u, r in units if u in focus_names]
+        focus_pairs = [(u, r) for u, r in focus_pairs if u in focus_names]
     focus_tot = totals("hsp", focus_rows) if focus_rows else {}
     state = totals("hsp", rows)
+
+    trend_series = _trend_overlay_series(sel_units, sel_ranges, unit_ranges)
 
     unit_trend = []
     for p in periods:
         state_stats = _hsp_period_stats(facts, units, p)
-        if single_unit:
+        if single_unit and not sel_ranges:
             a, k, i = _hsp_counts(facts.get((sel_units[0], p)))
         else:
             sel_stats = _hsp_period_stats(facts, focus_pairs, p)
             a, k, i = sel_stats["accidents"], sel_stats["killed"], sel_stats["injured"]
-        unit_trend.append({
+        point = {
             "period": p,
             "accidents": a,
             "killed": k,
@@ -2419,7 +2426,21 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
             "state_accidents": state_stats["accidents"],
             "state_killed": state_stats["killed"],
             "state_injured": state_stats["injured"],
-        })
+            "state_fatality_per_100": state_stats.get("fatality_per_100"),
+        }
+        for series in trend_series:
+            key = series["key"]
+            if series["kind"] == "unit":
+                sa, sk, si = _hsp_counts(facts.get((series["id"], p)))
+            else:
+                pairs = [(u, r) for u, r in units if r == series["id"]]
+                stats = _hsp_period_stats(facts, pairs, p)
+                sa, sk, si = stats["accidents"], stats["killed"], stats["injured"]
+            point[key] = sa
+            point[f"{key}_killed"] = sk
+            point[f"{key}_injured"] = si
+            point[f"{key}_fatality"] = (100.0 * sk / sa) if sa else None
+        unit_trend.append(point)
 
     if single_unit and row:
         outcomes = [
@@ -2598,6 +2619,7 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
             "scored_unit_count": sum(1 for r in count_rows if r.get("rank") is not None),
         },
         "unit_trend": unit_trend,
+        "trend_series": trend_series,
         "outcomes": outcomes,
         "reductions": reductions,
         "top_scores": top_scores,

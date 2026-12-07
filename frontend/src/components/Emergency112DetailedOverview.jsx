@@ -255,7 +255,7 @@ export default function Emergency112DetailedOverview() {
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const components = d?.component_periods || [];
   const rateLineName = isAll
-    ? "All units"
+    ? "Maharashtra"
     : isSingle
       ? "Selected unit"
       : ((d?.units_selected || []).length > 1
@@ -288,20 +288,24 @@ export default function Emergency112DetailedOverview() {
   })();
   const showMhBenchmark = !isAll || hasOverlaySeries;
   const timeChartTitle = hasOverlaySeries
-    ? "Response time by selection (minutes)"
+    ? (hasRangeSeries && hasUnitSeries
+      ? "Unit, Range And Maharashtra Response Time"
+      : hasRangeSeries
+        ? "Range And Maharashtra Response Time"
+        : "Unit And Maharashtra Response Time")
     : isAll
-      ? "Statewide Response Time (minutes)"
-      : "Unit and Maharashtra response time (minutes)";
+      ? "Maharashtra Response Time (minutes)"
+      : "Unit And Maharashtra Response Time";
   const timeSubtitle = hasOverlaySeries
     ? (isQuarterly
       ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
       : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
     : isQuarterly
       ? (isAll
-        ? "Quarterly trend across all units · shaded = Base / Latest"
+        ? "Quarterly statewide trend · shaded = Base / Latest"
         : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
       : (isAll
-        ? "Every available month across all units · shaded = Base / Latest"
+        ? "Every available month statewide · shaded = Base / Latest"
         : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
   const volumesTitle = isAll
     ? "Statewide Call Volumes"
