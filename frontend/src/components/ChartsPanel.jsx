@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, Legend,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, Legend, LabelList,
   ReferenceLine, ScatterChart, Scatter, ZAxis, LineChart, Line, AreaChart, Area, ComposedChart,
 } from "recharts";
 import { Panel } from "@/components/Primitives";
@@ -8,10 +8,13 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
-import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
+import { MAP_LEGEND, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
 const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
+
+/** 112 response-component stack (matches Overview CO / DO / MDT). */
+const COMP_STACK_COLORS = ["#0F3D5E", "#5B7C99", "#1A6B6B"];
 
 const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
   {
@@ -190,8 +193,8 @@ const CHARTS = {
       ],
     },
     {
-      id: "pct100_rank",
-      label: "Rank / % ≤100m",
+      id: "rank_components",
+      label: "Rank / Time components",
       tabs: [
         {
           id: "rank",
@@ -206,13 +209,22 @@ const CHARTS = {
           barFromBottom: true,
         },
         {
-          id: "pct100",
-          label: "% ≤100m",
-          title: "Base vs latest % events closed within 100 minutes",
-          unit: "%",
-          keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],
-          forceGeometry: "line",
-          sortAlpha: true,
+          id: "components",
+          label: "Time components",
+          title: "Response time components",
+          unit: "mm:ss (lower is better) · latest · avg per responded call · fastest first",
+          keys: [
+            ["latest_co_sec", "CO (call handling)"],
+            ["latest_do_sec", "DO (dispatch)"],
+            ["latest_mdt_sec", "MDT (travel to scene)"],
+          ],
+          keyColors: COMP_STACK_COLORS,
+          stack: true,
+          stackLabels: true,
+          durationAxis: true,
+          forceGeometry: "bar",
+          sortTotalAsc: true,
+          forceRange: true,
         },
       ],
     },
@@ -310,6 +322,7 @@ const AVG_KEYS = new Set([
   "time_improvement_pct", "pct_improvement", "beyond_change",
   "accident_perf_score", "killed_perf_score",
   "accident_improvement_marks", "killed_improvement_marks",
+  "base_co_sec", "latest_co_sec", "base_do_sec", "latest_do_sec", "base_mdt_sec", "latest_mdt_sec",
 ]);
 
 function avg(vals) {
@@ -416,7 +429,7 @@ function ComboCategoryLegend({ areaName, areaColor }) {
 }
 
 /** Multi-series legend below the plot (outside the chart SVG). */
-function SeriesKeysLegend({ keys }) {
+function SeriesKeysLegend({ keys, colors }) {
   if (!keys || keys.length < 2) return null;
   return (
     <div
@@ -427,7 +440,7 @@ function SeriesKeysLegend({ keys }) {
         <span key={key} className="inline-flex items-center gap-1.5">
           <span
             className="h-2.5 w-2.5 rounded-[2px] shrink-0"
-            style={{ background: CHART.dual[i % CHART.dual.length] }}
+            style={{ background: (colors && colors[i]) || CHART.dual[i % CHART.dual.length] }}
             aria-hidden
           />
           {name}
@@ -435,6 +448,31 @@ function SeriesKeysLegend({ keys }) {
       ))}
     </div>
   );
+}
+
+function DurationTipBox({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const total = payload.reduce((s, p) => s + (Number(p.value) || 0), 0);
+  return (
+    <div className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800">
+      <div className="font-semibold mb-1 text-slate-200">{label}</div>
+      {payload.map((p) => (
+        <div key={p.dataKey} className="font-num flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full shrink-0" style={{ background: p.color || CHART.navy }} />
+          <span className="text-slate-400">{p.name}:</span>
+          <span className="font-semibold">{fmtDuration(p.value)}</span>
+        </div>
+      ))}
+      <div className="font-num flex items-center gap-2 mt-1 pt-1 border-t border-slate-700">
+        <span className="text-slate-400">Total:</span>
+        <span className="font-semibold">{fmtDuration(total)}</span>
+      </div>
+    </div>
+  );
+}
+
+function stackTotalSec(row, keys) {
+  return (keys || []).reduce((s, [k]) => s + (Number(row?.[k]) || 0), 0);
 }
 
 function niceCeil(value, step = 1) {
@@ -451,13 +489,22 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
   const axis = categoryAxisProps(data.length);
   // flip180: reverse categories + Y so signed/favourable bars rise from the bottom.
   // barFromBottom: 180° flip of hanging rank bars — categories reversed, Y normal (0 at bottom).
-  const plotData = (c.flip180 || c.barFromBottom) ? [...data].reverse() : data;
+  const plotData = useMemo(() => {
+    const rows = (c.flip180 || c.barFromBottom) ? [...data].reverse() : [...data];
+    if (!c.stack) return rows;
+    return rows.map((r) => ({
+      ...r,
+      _stack_total: stackTotalSec(r, c.keys),
+    }));
+  }, [data, c.flip180, c.barFromBottom, c.stack, c.keys]);
   const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
   const mhTick = c.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
+  const stackId = c.stack ? "components" : undefined;
+  const lastKeyIdx = (c.keys?.length || 0) - 1;
   return (
     <BarChart
       data={plotData}
-      margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
+      margin={{ top: c.stackLabels ? 18 : 10, right: 12, left: 0, bottom: 4 }}
       onClick={(e) => {
         if (!e?.activeLabel || byRange) return;
         onSelectUnit(e.activeLabel);
@@ -475,19 +522,24 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
       />
       <YAxis
         tick={{ fontSize: 10, fill: CHART.tick }}
+        tickFormatter={c.durationAxis ? ((v) => fmtDuration(v)) : undefined}
         reversed={yReversed}
-        width={42}
-        domain={c.yDomain || undefined}
+        width={c.durationAxis ? 48 : 42}
+        domain={c.yDomain || (c.durationAxis ? [0, "auto"] : undefined)}
       />
-      <Tooltip content={<TipBox extras={c.tooltipExtras || []} />} cursor={{ fill: CHART.cursor }} />
+      <Tooltip
+        content={c.durationAxis ? <DurationTipBox /> : <TipBox extras={c.tooltipExtras || []} />}
+        cursor={{ fill: CHART.cursor }}
+      />
       {c.signed && <ReferenceLine y={0} stroke="#334155" />}
       {c.keys.map(([k, name], i) => (
         <Bar
           key={k}
           dataKey={k}
           name={name}
-          fill={c.keys.length > 1 ? CHART.dual[i] : CHART.navy}
-          radius={[2, 2, 0, 0]}
+          stackId={stackId}
+          fill={(c.keyColors && c.keyColors[i]) || (c.keys.length > 1 ? CHART.dual[i] : CHART.navy)}
+          radius={c.stack ? (i === lastKeyIdx ? [2, 2, 0, 0] : [0, 0, 0, 0]) : [2, 2, 0, 0]}
           className={byRange ? undefined : "cursor-pointer"}
           isAnimationActive
           animationDuration={CHART.animationDuration}
@@ -495,6 +547,14 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
           {c.signed && plotData.map((r) => (
             <Cell key={r.unit} fill={signedFill(r[k], c.invert)} />
           ))}
+          {c.stackLabels && i === lastKeyIdx ? (
+            <LabelList
+              dataKey="_stack_total"
+              position="top"
+              formatter={(v) => fmtDuration(v)}
+              style={{ fill: CHART.tick, fontSize: 9, fontWeight: 600 }}
+            />
+          ) : null}
         </Bar>
       ))}
       {mhTick != null && (
@@ -945,6 +1005,12 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   if (useRange) base = aggregateByRange(base);
   if (chartDef.sortAlpha) {
     base = [...base].sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
+  } else if (chartDef.sortTotalAsc) {
+    base = [...base].sort((a, b) => {
+      const ta = stackTotalSec(a, chartDef.keys);
+      const tb = stackTotalSec(b, chartDef.keys);
+      return ta - tb || String(a.unit || "").localeCompare(String(b.unit || ""));
+    });
   } else if (chartDef.sort || chartDef.rank) {
     base = [...base].sort((a, b) => {
       if (chartDef.rank) return (a.rank ?? 999) - (b.rank ?? 999);
@@ -1046,7 +1112,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
             </ResponsiveContainer>
           </div>
           {(activeGeometry === "bar" || activeGeometry === "line") && (activeDef.keys?.length || 0) > 1 ? (
-            <SeriesKeysLegend keys={activeDef.keys} />
+            <SeriesKeysLegend keys={activeDef.keys} colors={activeDef.keyColors} />
           ) : null}
           {activeGeometry === "barArea" ? (
             <ComboCategoryLegend

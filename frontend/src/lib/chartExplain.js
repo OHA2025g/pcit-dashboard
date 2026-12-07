@@ -105,6 +105,15 @@ const EXPLAIN = {
     "Share of 112 events closed within 100 minutes, base vs latest.",
     "rate% = 100 × events_≤100m ÷ events",
   ),
+  components: explain(
+    "Latest-period 112 response time split into CO (call handling), DO (dispatch), and MDT (travel to scene). Lower total is better; bars are sorted fastest first.",
+    "total_sec ≈ CO + DO + MDT\nrange view = unweighted mean of unit component times",
+    "CO 1:20 + DO 0:45 + MDT 4:10 → total 6:15.",
+    [
+      "Navy = CO, grey-blue = DO, teal = MDT.",
+      "Always shown by range when ranges exist.",
+    ],
+  ),
   time_imp: explain(
     "Percent reduction in response time (faster is positive).",
     "time_improvement_% = 100 × (base_sec − latest_sec) ÷ base_sec",
