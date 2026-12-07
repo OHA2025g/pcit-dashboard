@@ -159,6 +159,76 @@ function buildDishaRows(domainRows) {
   });
 }
 
+/** Best and worst five units by overall score (API rank when every row has one). */
+function rankExtremes(rows) {
+  const seen = new Set();
+  const scored = [];
+  (rows || []).forEach((r) => {
+    if (!r?.unit) return;
+    if (r.overall_score == null || Number.isNaN(Number(r.overall_score))) return;
+    if (seen.has(r.unit)) return;
+    seen.add(r.unit);
+    scored.push(r);
+  });
+  const useApiRank = scored.length > 0 && scored.every((r) => r.rank != null && !Number.isNaN(Number(r.rank)));
+  const ordered = [...scored].sort((a, b) => {
+    if (useApiRank) {
+      const byRank = Number(a.rank) - Number(b.rank);
+      if (byRank) return byRank;
+    } else {
+      const byScore = Number(b.overall_score) - Number(a.overall_score);
+      if (byScore) return byScore;
+    }
+    return String(a.unit).localeCompare(String(b.unit));
+  });
+  const ranked = ordered.map((r, i) => ({
+    unit: r.unit,
+    overall_score: Number(r.overall_score),
+    category: r.category,
+    rank: useApiRank ? Number(r.rank) : i + 1,
+  }));
+  const top = ranked.slice(0, 5);
+  const topUnits = new Set(top.map((r) => r.unit));
+  const bottom = ranked.slice(-5).reverse().filter((r) => !topUnits.has(r.unit));
+  return { top, bottom };
+}
+
+function MapRankList({ title, rows, tone, testId, onPick, selectedUnit }) {
+  if (!rows.length) return null;
+  return (
+    <div data-testid={testId}>
+      <div className={`text-[10px] font-bold tracking-[0.02em] ${tone}`}>{title}</div>
+      <div className="mt-1 flex flex-col gap-0.5">
+        {rows.map((r) => {
+          const active = selectedUnit === r.unit;
+          return (
+            <button
+              key={r.unit}
+              type="button"
+              onClick={() => onPick(r)}
+              className={`flex w-full items-center justify-between gap-2 rounded-sm px-0.5 text-left text-[10px] leading-tight text-slate-700 hover:bg-slate-50 ${active ? "bg-slate-100 font-semibold" : ""}`}
+              data-testid={`${testId}-${slug(r.unit)}`}
+            >
+              <span className="truncate">
+                <span className="font-num mr-1 text-slate-400">#{r.rank}</span>
+                {r.unit}
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1">
+                <span
+                  className="h-1.5 w-1.5 rounded-full border border-black/10"
+                  style={{ background: mapCategoryColor(r.category) }}
+                  aria-hidden
+                />
+                <span className="font-num">{fmt(r.overall_score, 1)}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const DOMAIN_CARD_META = {
   conviction: { label: "Conviction", rateLabel: "Conviction rate" },
   timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-time rate" },
@@ -974,6 +1044,8 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
     };
   }, [rows, centroids, districtNames, project, size.w, size.h]);
 
+  const rankLists = useMemo(() => rankExtremes(rows), [rows]);
+
   const selectedInfo = selected
     ? {
         ...selected,
@@ -1022,6 +1094,15 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
   const unplaced = markers.total - markers.placed;
 
   const domainLabel = MAP_DOMAIN_OPTIONS.find((o) => o.key === domain)?.label || domain;
+
+  const pickRanked = (r) => {
+    const placed = markers.points.find((p) => p.unit === r.unit);
+    const next = placed || {
+      ...r,
+      district: resolveDistrict(r.unit, districtNames),
+    };
+    setSelected((prev) => (prev?.unit === next.unit ? null : next));
+  };
 
   return (
     <div className="space-y-4" data-testid="overview-map">
@@ -1155,21 +1236,48 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   );
                 })}
               </svg>
-              <div
-                className="absolute bottom-2 right-2 z-10 pointer-events-none max-w-[min(100%,220px)] rounded-sm border border-slate-200/90 bg-white/92 backdrop-blur-sm px-2.5 py-2 shadow-sm shadow-slate-900/10"
-                data-testid="map-category-legend"
-              >
-                <div className="flex flex-col gap-1.5 text-[10px] text-slate-600 leading-tight">
-                  {MAP_LEGEND.map((item) => (
-                    <div key={item.label} className="inline-flex items-center gap-1.5">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0 border border-black/10"
-                        style={{ background: item.color }}
-                        aria-hidden
+              <div className="absolute bottom-2 right-2 z-10 flex w-[min(100%,240px)] flex-col gap-1.5">
+                {(rankLists.top.length > 0 || rankLists.bottom.length > 0) && (
+                  <div
+                    className="pointer-events-auto rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
+                    data-testid="map-rank-extremes"
+                  >
+                    <MapRankList
+                      title="Top 5"
+                      rows={rankLists.top}
+                      tone="text-emerald-700"
+                      testId="map-top-5"
+                      selectedUnit={selected?.unit}
+                      onPick={pickRanked}
+                    />
+                    <div className="mt-2">
+                      <MapRankList
+                        title="Bottom 5"
+                        rows={rankLists.bottom}
+                        tone="text-rose-700"
+                        testId="map-bottom-5"
+                        selectedUnit={selected?.unit}
+                        onPick={pickRanked}
                       />
-                      <span>{item.label}</span>
                     </div>
-                  ))}
+                  </div>
+                )}
+                <div
+                  className="pointer-events-none rounded-sm border border-slate-200/90 bg-white/92 px-2.5 py-2 shadow-sm shadow-slate-900/10 backdrop-blur-sm"
+                  data-testid="map-category-legend"
+                >
+                  <div className="flex flex-col gap-1.5 text-[10px] leading-tight text-slate-600">
+                    {MAP_LEGEND.map((item) => (
+                      <div key={item.label} className="inline-flex items-center gap-1.5">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                          style={{ background: item.color }}
+                          aria-hidden
+                        />
+                        <span>{item.label}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1230,7 +1338,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
 
             <div className="space-y-2" data-testid="map-domain-cards">
               <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
-                {detailMode === "unit" ? "Domain scores" : "Statewide domain scores"}
+                {detailMode === "unit" ? "Domain scores" : "Statewide Project Performance Score"}
               </div>
               {domainSnapshots?.map((d) => (
                 <DomainSnapshotCard
