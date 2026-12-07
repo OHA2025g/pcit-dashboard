@@ -249,7 +249,6 @@ export default function HspDetailedOverview() {
   }));
   const outcomes = d?.outcomes || [];
   const reductions = d?.reductions || [];
-  const topScores = d?.top_scores || [];
   const lineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const grainLabel = isQuarterly ? "Quarterly" : "Monthly";
   const outcomeMetric = outcomeView === "fatalities"
@@ -564,24 +563,6 @@ export default function HspDetailedOverview() {
                       {!isAll && (
                         <Bar dataKey="statewide" name="Statewide" fill={EXEC.state} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       )}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={<OverviewChartTitle title="Highest Scores In The Selected Category" explainId="topscores" testId="hsp-det-chart-topscores-info" />}
-                subtitle={categorySummary === "All categories" ? "Top 5 units statewide" : `Top 5 in ${categorySummary}`}
-                testId="hsp-det-chart-topscores"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={topScores} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} domain={[0, 100]} />
-                      <YAxis type="category" dataKey="label" width={140} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox />} />
-                      <Bar dataKey="overall_score" name="Overall score" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
