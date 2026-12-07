@@ -1259,8 +1259,8 @@ function renderChartGrid(chartDefs, props) {
 }
 
 export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, maharashtraScore }) {
-  const defs = CHARTS[domain] || [];
   const [groupBy, setGroupBy] = useState("unit");
+  const defs = useMemo(() => CHARTS[domain] || [], [domain]);
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar

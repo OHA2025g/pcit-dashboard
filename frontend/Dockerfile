@@ -1,11 +1,15 @@
 FROM node:20-bookworm-slim AS build
 WORKDIR /app
 COPY package.json yarn.lock ./
-RUN yarn install --network-timeout 600000
+RUN yarn install --frozen-lockfile --network-timeout 600000
 COPY . .
 # Empty = same origin; nginx below forwards /api to the backend container.
 ENV REACT_APP_BACKEND_URL=""
 ENV DISABLE_EMERGENT_OVERLAY=true
+# Dokploy/CI often sets CI=true, which makes CRA fail the build on ESLint warnings
+# and aborts the live deploy while the webhook still returns "Deploying...".
+ENV CI=false
+ENV GENERATE_SOURCEMAP=false
 RUN rm -f .env && yarn build
 
 FROM alpine:latest
