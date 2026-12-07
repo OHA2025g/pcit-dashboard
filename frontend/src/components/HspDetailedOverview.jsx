@@ -472,7 +472,7 @@ export default function HspDetailedOverview() {
               >
                 <div className="h-56">
                   <ResponsiveContainer>
-                    <LineChart key={`${outcomeView}-${outcomeGran}`} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <LineChart key={`${outcomeView}-${outcomeGran}`} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
