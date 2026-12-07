@@ -171,14 +171,15 @@ const EXPLAIN = {
 };
 
 const DOMAIN_OVERRIDES = {
-  "hsp:fatality": explain(
-    "Fatalities per 100 accidents in the latest period. Lower is better.",
-    "fatality_per_100 = 100 × latest_killed ÷ latest_accidents",
-    "10 killed and 200 accidents → 5.0 fatalities per 100 accidents.",
-  ),
-  "hsp:perf": explain(
-    "HSP final performance: accidents 30% + killed 70%, scaled to 0–100.",
-    "performance_score = 0.3 × accident_perf + 0.7 × killed_perf",
+  "hsp:perf_fatality": explain(
+    "Bars show fatalities per 100 accidents (lower is better), coloured by Category Distribution. The area overlay is Final Performance (accidents 30% + killed 70%).",
+    "fatality_per_100 = 100 × latest_killed ÷ latest_accidents\nperformance_score = 0.3 × accident_perf + 0.7 × killed_perf",
+    "A unit with 5.0 fatalities/100 and performance 80 appears as a short green/amber bar with a high area point.",
+    [
+      "Bars = fatalities / 100 accidents (left axis); area = Final Performance 0–100 (right axis).",
+      "Use Ranking to order best→worst fatality rate, or A to Z for unit name.",
+      "Click a category chip to hide/show that band.",
+    ],
   ),
   "training:score": explain(
     "Training score is Ranking marks scaled to 0–100.",

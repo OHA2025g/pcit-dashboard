@@ -217,27 +217,16 @@ const CHARTS = {
   ],
   hsp: [
     {
-      id: "perf_improvement",
-      label: "Performance / Fatality Rate",
-      tabs: [
-        {
-          id: "perf",
-          label: "Performance",
-          title: "Final Performance (Accidents 30% + Killed 70%)",
-          unit: "0–100",
-          keys: [["performance_score", "Final Performance"]],
-          forceGeometry: "dots",
-          sortAlpha: true,
-        },
-        {
-          id: "fatality",
-          label: "Fatalities/100",
-          title: "Fatalities Per 100 Accidents",
-          unit: "fatalities / 100 accidents (lower is better)",
-          keys: [["latest_rate", "Fatalities / 100 Accidents"]],
-          sortAlpha: true,
-        },
-      ],
+      id: "perf_fatality",
+      label: "Fatalities / Performance",
+      title: "Fatalities Per 100 Accidents And Final Performance",
+      unit: "fatalities / 100 accidents (bars · lower is better) · performance 0–100 (area)",
+      keys: [["latest_rate", "Fatalities / 100 Accidents"]],
+      areaKey: ["performance_score", "Final Performance"],
+      forceGeometry: "barArea",
+      sortAsc: true,
+      wide: true,
+      tooltipExtras: [["category", "Category"], ["performance_score", "Final Performance"]],
     },
     {
       id: "accidents_killed",
@@ -358,12 +347,12 @@ function chartBodyHeight(count, geometry) {
   return 220 + axis;
 }
 
-/** Category + overall-score area legend for the dual-axis rank/score combo (under the plot). */
-function ComboCategoryLegend({ areaName, areaColor, hidden, onToggle }) {
+/** Category distribution legend (optional area series for rank/score combo charts). */
+function ComboCategoryLegend({ areaName, areaColor, hidden, onToggle, showArea = true, testId = "chart-combo-legend" }) {
   return (
     <div
       className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5 w-full text-[10px] text-slate-600"
-      data-testid="chart-combo-legend"
+      data-testid={testId}
     >
       {MAP_LEGEND.map((item) => {
         const off = hidden.includes(item.label);
@@ -373,7 +362,7 @@ function ComboCategoryLegend({ areaName, areaColor, hidden, onToggle }) {
             type="button"
             aria-pressed={!off}
             onClick={() => onToggle(item.label)}
-            data-testid={`chart-combo-legend-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
+            data-testid={`${testId}-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
             className={`inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 hover:bg-slate-100 ${off ? "opacity-40 line-through" : ""}`}
           >
             <span
@@ -385,14 +374,16 @@ function ComboCategoryLegend({ areaName, areaColor, hidden, onToggle }) {
           </button>
         );
       })}
-      <span className="inline-flex items-center gap-1.5" data-testid="chart-score-legend">
-        <span
-          className="h-2.5 w-2.5 rounded-sm shrink-0"
-          style={{ background: areaColor || CHART.amber }}
-          aria-hidden
-        />
-        {areaName || "Overall score"} (area map)
-      </span>
+      {showArea ? (
+        <span className="inline-flex items-center gap-1.5" data-testid="chart-score-legend">
+          <span
+            className="h-2.5 w-2.5 rounded-sm shrink-0"
+            style={{ background: areaColor || CHART.amber }}
+            aria-hidden
+          />
+          {areaName || "Overall score"} (area map)
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -557,7 +548,10 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
           isAnimationActive
           animationDuration={CHART.animationDuration}
         >
-          {c.signed && plotData.map((r) => (
+          {c.colorByCategory && plotData.map((r) => (
+            <Cell key={r.unit} fill={mapCategoryColor(r.category)} />
+          ))}
+          {c.signed && !c.colorByCategory && plotData.map((r) => (
             <Cell key={r.unit} fill={signedFill(r[k], c.invert)} />
           ))}
           {c.stackLabels && i === lastKeyIdx ? (
@@ -647,8 +641,8 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
             {...tipProps}
             payload={(tipProps.payload || []).filter((p) => p.dataKey !== "_rank_bar")}
             extras={c.rank
-              ? [[barKey, "Overall rank"], ["category", "Category"]]
-              : [["category", "Category"]]}
+              ? [[barKey, "Overall rank"], ...(c.tooltipExtras || []), ["category", "Category"]]
+              : (c.tooltipExtras || [["category", "Category"]])}
           />
         )}
         cursor={{ fill: CHART.cursor }}
@@ -1037,6 +1031,17 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   if (useRange) base = aggregateByRange(base);
   if (chartDef.sortAlpha) {
     base = [...base].sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
+  } else if (chartDef.sortAsc || chartDef.sortDesc) {
+    const key = chartDef.keys?.[0]?.[0];
+    const dir = chartDef.sortAsc ? 1 : -1;
+    base = [...base].sort((a, b) => {
+      const av = key == null ? null : a[key];
+      const bv = key == null ? null : b[key];
+      if (av == null && bv == null) return String(a.unit || "").localeCompare(String(b.unit || ""));
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      return dir * (Number(av) - Number(bv)) || String(a.unit || "").localeCompare(String(b.unit || ""));
+    });
   } else if (chartDef.sortTotalAsc) {
     base = [...base].sort((a, b) => {
       const ta = stackTotalSec(a, chartDef.keys);
@@ -1063,19 +1068,28 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
   const cardByRange = lockedToRange || byRange;
   const [hiddenCategories, setHiddenCategories] = useState([]);
-  const [unitSort, setUnitSort] = useState("alpha");
+  const [unitSort, setUnitSort] = useState(() => (
+    (chartDef.sortAsc || chartDef.sortDesc || chartDef.rank) ? "rank" : "alpha"
+  ));
   useEffect(() => {
     setHiddenCategories([]);
   }, [chartDef.id, tabId]);
+  useEffect(() => {
+    // Ranking-oriented combo charts default to Ranking; others stay A–Z until the user switches.
+    if (activeDef.forceGeometry === "barArea") {
+      setUnitSort((activeDef.sortAsc || activeDef.sortDesc || activeDef.rank) ? "rank" : "alpha");
+    }
+  }, [chartDef.id, tabId, activeDef.forceGeometry, activeDef.sortAsc, activeDef.sortDesc, activeDef.rank]);
   const sourceData = useMemo(
     () => buildChartData(rows, groupBy, hasRanges, activeDef),
     [rows, groupBy, hasRanges, activeDef],
   );
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
+  const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory;
   const data = useMemo(() => {
     let next = sourceData;
-    if (activeGeometry === "barArea" && hiddenCategories.length > 0) {
+    if (usesCategoryLegend && hiddenCategories.length > 0) {
       const hidden = new Set(hiddenCategories);
       next = next.filter((row) => !hidden.has(legendCategoryLabel(row.category)));
     }
@@ -1083,11 +1097,22 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
     const sorted = [...next];
     if (unitSort === "alpha") {
       sorted.sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
+    } else if (activeDef.sortAsc || activeDef.sortDesc) {
+      const key = activeDef.keys?.[0]?.[0];
+      const dir = activeDef.sortAsc ? 1 : -1;
+      sorted.sort((a, b) => {
+        const av = key == null ? null : a[key];
+        const bv = key == null ? null : b[key];
+        if (av == null && bv == null) return String(a.unit || "").localeCompare(String(b.unit || ""));
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        return dir * (Number(av) - Number(bv)) || String(a.unit || "").localeCompare(String(b.unit || ""));
+      });
     } else {
       sorted.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || String(a.unit || "").localeCompare(String(b.unit || "")));
     }
     return sorted;
-  }, [sourceData, activeGeometry, hiddenCategories, unitSort]);
+  }, [sourceData, activeGeometry, hiddenCategories, unitSort, usesCategoryLegend, activeDef]);
   const toggleCategory = (label) => {
     setHiddenCategories((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]));
   };
@@ -1167,7 +1192,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       subtitle={`${activeDef.unit} · ${filterLabel} · ${countLabel}${lockedToRange ? " · always by range" : ""}${isQuadrant ? " · green = high share & high rate · red = high share & low rate" : ""}`}
       right={headerRight}
     >
-      {sourceData.length === 0 || (data.length === 0 && activeGeometry !== "barArea") || (!chart && activeGeometry !== "barArea") ? (
+      {sourceData.length === 0 || (data.length === 0 && !usesCategoryLegend) || (!chart && !usesCategoryLegend) ? (
         <div className="h-[280px] flex items-center justify-center text-sm text-slate-500" data-testid={`chart-empty-${chartDef.id}`}>
           No score-eligible units match the current filters.
         </div>
@@ -1188,7 +1213,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
               </ResponsiveContainer>
             </div>
           )}
-          {(activeGeometry === "bar" || activeGeometry === "line") && (activeDef.keys?.length || 0) > 1 ? (
+          {(activeGeometry === "bar" || activeGeometry === "line") && (activeDef.keys?.length || 0) > 1 && !activeDef.colorByCategory ? (
             <SeriesKeysLegend keys={activeDef.keys} colors={activeDef.keyColors} />
           ) : null}
           {activeGeometry === "barArea" ? (
@@ -1197,6 +1222,14 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
               areaColor={CHART.amber}
               hidden={hiddenCategories}
               onToggle={toggleCategory}
+            />
+          ) : null}
+          {activeDef.colorByCategory && activeGeometry !== "barArea" ? (
+            <ComboCategoryLegend
+              showArea={false}
+              hidden={hiddenCategories}
+              onToggle={toggleCategory}
+              testId={`chart-category-legend-${chartDef.id}`}
             />
           ) : null}
           {activeDef.mhScoreLine ? (
