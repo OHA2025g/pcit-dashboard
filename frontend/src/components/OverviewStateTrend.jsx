@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt } from "@/lib/format";
+import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
 import { shortPeriod } from "@/lib/periodFilters";
 import { CHART, TipBox } from "@/lib/chartTheme";
 
@@ -137,6 +138,7 @@ export default function OverviewStateTrend({
   base,
   latest,
 }) {
+  const visible = isOverviewDeferredPanelsVisible();
   const api = useApi();
   const [standings, setStandings] = useState({
     districts: null,
@@ -171,6 +173,7 @@ export default function OverviewStateTrend({
   }, [rows]);
 
   useEffect(() => {
+    if (!visible) return undefined;
     let cancelled = false;
     setStandingsLoading(true);
     api("get", "/meta", { params: { domain: "conviction" } })
@@ -203,7 +206,9 @@ export default function OverviewStateTrend({
         if (!cancelled) setStandingsLoading(false);
       });
     return () => { cancelled = true; };
-  }, [api]);
+  }, [api, visible]);
+
+  if (!visible) return null;
 
   const pills = [
     { key: "districts", label: "Districts", value: standings.districts },

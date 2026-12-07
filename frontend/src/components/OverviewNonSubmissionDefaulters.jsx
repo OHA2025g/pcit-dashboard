@@ -4,6 +4,7 @@ import { Panel } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
 import { monthLabel } from "@/lib/convictionForm";
 import { slug } from "@/lib/format";
+import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
 
 function DefaulterBadge({ badge, noReturn }) {
   if (noReturn) {
@@ -21,6 +22,7 @@ function DefaulterBadge({ badge, noReturn }) {
 }
 
 export default function OverviewNonSubmissionDefaulters() {
+  const visible = isOverviewDeferredPanelsVisible();
   const api = useApi();
   const [rows, setRows] = useState([]);
   const [month, setMonth] = useState(null);
@@ -28,6 +30,7 @@ export default function OverviewNonSubmissionDefaulters() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!visible) return undefined;
     let cancelled = false;
     setLoading(true);
     api("get", "/forms/compliance")
@@ -44,7 +47,9 @@ export default function OverviewNonSubmissionDefaulters() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [api]);
+  }, [api, visible]);
+
+  if (!visible) return null;
 
   return (
     <Panel
