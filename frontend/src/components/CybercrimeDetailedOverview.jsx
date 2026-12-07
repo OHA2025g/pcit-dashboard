@@ -13,7 +13,7 @@ import PillSwitch from "@/components/PillSwitch";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt } from "@/lib/format";
+import { fmt, fmtInt, fmtInr } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -387,27 +387,45 @@ export default function CybercrimeDetailedOverview() {
               />
               <Kpi
                 label="Freeze %"
-                value={k.latest_freeze_pct == null ? "—" : `${fmt(k.latest_freeze_pct)}%`}
-                sub={`Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}`}
+                value={
+                  k.latest_freeze_pct == null ? "—" : (
+                    <span className="inline-flex items-baseline gap-x-2 min-w-0 max-w-full">
+                      <span className="shrink-0">{fmt(k.latest_freeze_pct)}%</span>
+                      <span className="text-sm font-medium text-slate-500 truncate">{fmtInr(k.latest_freeze_amt)}</span>
+                    </span>
+                  )
+                }
+                sub={`Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}${k.base_freeze_amt == null ? "" : ` · ${fmtInr(k.base_freeze_amt)}`}`}
                 tone="latest"
                 testId="cyber-det-kpi-freeze"
                 formula={{
                   description: "Freeze / hold / lien amount ÷ fraudulent amount × 100 for the latest period.",
                   expression: "Freeze ₹ ÷ Fraud ₹ × 100",
-                  example: k.latest_freeze_pct == null ? "—" : `Latest ${fmt(k.latest_freeze_pct)}%`,
+                  example: k.latest_freeze_pct == null
+                    ? "—"
+                    : `Latest ${fmt(k.latest_freeze_pct)}% (${fmtInr(k.latest_freeze_amt)} ÷ ${fmtInr(k.latest_fraud_amt)})`,
                 }}
               />
               <Kpi
                 label="Recovery %"
-                value={k.latest_recovery_pct == null ? "—" : `${fmt(k.latest_recovery_pct)}%`}
-                sub={`Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}`}
+                value={
+                  k.latest_recovery_pct == null ? "—" : (
+                    <span className="inline-flex items-baseline gap-x-2 min-w-0 max-w-full">
+                      <span className="shrink-0">{fmt(k.latest_recovery_pct)}%</span>
+                      <span className="text-sm font-medium text-slate-500 truncate">{fmtInr(k.latest_recover_amt)}</span>
+                    </span>
+                  )
+                }
+                sub={`Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}${k.base_recover_amt == null ? "" : ` · ${fmtInr(k.base_recover_amt)}`}`}
                 accent
                 tone="latest"
                 testId="cyber-det-kpi-recovery"
                 formula={{
                   description: "Recovered amount ÷ fraudulent amount × 100 for the latest period.",
                   expression: "Recovered ₹ ÷ Fraud ₹ × 100",
-                  example: k.latest_recovery_pct == null ? "—" : `Latest ${fmt(k.latest_recovery_pct)}%`,
+                  example: k.latest_recovery_pct == null
+                    ? "—"
+                    : `Latest ${fmt(k.latest_recovery_pct)}% (${fmtInr(k.latest_recover_amt)} ÷ ${fmtInr(k.latest_fraud_amt)})`,
                 }}
               />
               <Kpi

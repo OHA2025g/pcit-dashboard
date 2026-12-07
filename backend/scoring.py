@@ -3025,13 +3025,19 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
         base_freeze_pct = row.get("base_freeze_pct")
         latest_recovery_pct = row.get("latest_recovery_pct")
         base_recovery_pct = row.get("base_recovery_pct")
+        latest_fraud_amt = row.get("latest_fraud_amt")
+        base_fraud_amt = row.get("base_fraud_amt")
+        latest_freeze_amt = row.get("latest_freeze_amt")
+        base_freeze_amt = row.get("base_freeze_amt")
+        latest_recover_amt = row.get("latest_recover_amt")
+        base_recover_amt = row.get("base_recover_amt")
         rank = row.get("rank")
         unit_category = row.get("category")
         overall = row.get("overall_score")
         outcomes = [
             {"outcome": "Registered", "base": base_registered, "latest": latest_registered},
             {"outcome": "Detected", "base": base_detected, "latest": latest_detected},
-            {"outcome": "Fraud ₹", "base": row.get("base_fraud_amt"), "latest": row.get("latest_fraud_amt")},
+            {"outcome": "Fraud ₹", "base": base_fraud_amt, "latest": latest_fraud_amt},
         ]
     else:
         latest_registered = focus_tot.get("total_registered") or focus_tot.get("latest_den")
@@ -3044,11 +3050,17 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
         base_freeze_pct = focus_tot.get("base_freeze_pct")
         latest_recovery_pct = focus_tot.get("latest_recovery_pct")
         base_recovery_pct = focus_tot.get("base_recovery_pct")
+        latest_fraud_amt = focus_tot.get("total_fraud_amt")
+        base_fraud_amt = focus_tot.get("base_fraud_amt")
+        latest_freeze_amt = focus_tot.get("total_freeze_amt")
+        base_freeze_amt = focus_tot.get("base_freeze_amt")
+        latest_recover_amt = focus_tot.get("total_recover_amt")
+        base_recover_amt = focus_tot.get("base_recover_amt")
         rank = unit_category = overall = None
         outcomes = [
             {"outcome": "Registered", "base": base_registered, "latest": latest_registered},
             {"outcome": "Detected", "base": base_detected, "latest": latest_detected},
-            {"outcome": "Fraud ₹", "base": focus_tot.get("base_fraud_amt"), "latest": focus_tot.get("total_fraud_amt")},
+            {"outcome": "Fraud ₹", "base": base_fraud_amt, "latest": latest_fraud_amt},
         ]
 
     count_rows = focus_rows
@@ -3115,6 +3127,12 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
             "base_freeze_pct": base_freeze_pct,
             "latest_recovery_pct": latest_recovery_pct,
             "base_recovery_pct": base_recovery_pct,
+            "latest_fraud_amt": latest_fraud_amt,
+            "base_fraud_amt": base_fraud_amt,
+            "latest_freeze_amt": latest_freeze_amt,
+            "base_freeze_amt": base_freeze_amt,
+            "latest_recover_amt": latest_recover_amt,
+            "base_recover_amt": base_recover_amt,
             "rank": rank,
             "category": unit_category,
             "overall_score": overall,
