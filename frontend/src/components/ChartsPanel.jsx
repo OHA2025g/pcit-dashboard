@@ -18,6 +18,56 @@ const UNIT_SORT_OPTS = [
   { id: "alpha", label: "A to Z" },
 ];
 
+/** HSP Category Distribution by rank (Excel / policy table). */
+const HSP_CATEGORY_BANDS = [
+  { maxRank: 5, label: "Excellent" },
+  { maxRank: 12, label: "Very Good" },
+  { maxRank: 22, label: "Good" },
+  { maxRank: 34, label: "Needs Improvement" },
+];
+const HSP_CATEGORY_DEFAULT = "Poor";
+const HSP_CATEGORY_LEGEND = [
+  { label: "Excellent", color: mapCategoryColor("Excellent") },
+  { label: "Very Good", color: mapCategoryColor("Very Good") },
+  { label: "Good", color: mapCategoryColor("Good") },
+  { label: "Needs Improvement", color: mapCategoryColor("Needs Improvement") },
+  { label: "Poor", color: mapCategoryColor("Poor") },
+];
+
+function categoryFromRank(rank, bands = HSP_CATEGORY_BANDS, defaultLabel = HSP_CATEGORY_DEFAULT) {
+  if (rank == null || !Number.isFinite(Number(rank))) return defaultLabel;
+  const n = Number(rank);
+  for (const band of bands) {
+    if (n <= band.maxRank) return band.label;
+  }
+  return defaultLabel;
+}
+
+/** Assign Category Distribution from metric ranking (e.g. Fatalities/100, lower better). */
+function withMetricRankCategories(rows, key, { ascending = true } = {}) {
+  const ranked = [...(rows || [])].sort((a, b) => {
+    const av = a?.[key];
+    const bv = b?.[key];
+    if (av == null && bv == null) return String(a?.unit || "").localeCompare(String(b?.unit || ""));
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    return (ascending ? 1 : -1) * (Number(av) - Number(bv))
+      || String(a?.unit || "").localeCompare(String(b?.unit || ""));
+  });
+  const rankByUnit = new Map();
+  ranked.forEach((row, idx) => {
+    rankByUnit.set(row.unit, idx + 1);
+  });
+  return (rows || []).map((row) => {
+    const metricRank = rankByUnit.get(row.unit);
+    return {
+      ...row,
+      _metric_rank: metricRank,
+      category: categoryFromRank(metricRank),
+    };
+  });
+}
+
 /** 112 response-component stack (matches Overview CO / DO / MDT). */
 const COMP_STACK_COLORS = ["#0F3D5E", "#5B7C99", "#1A6B6B"];
 
@@ -226,7 +276,13 @@ const CHARTS = {
       forceGeometry: "barArea",
       sortAsc: true,
       wide: true,
-      tooltipExtras: [["category", "Category"], ["performance_score", "Final Performance"]],
+      categoryFromMetricRank: true,
+      categoryLegend: HSP_CATEGORY_LEGEND,
+      tooltipExtras: [
+        ["_metric_rank", "Category rank"],
+        ["category", "Category"],
+        ["performance_score", "Final Performance"],
+      ],
     },
     {
       id: "accidents_killed",
@@ -348,13 +404,21 @@ function chartBodyHeight(count, geometry) {
 }
 
 /** Category distribution legend (optional area series for rank/score combo charts). */
-function ComboCategoryLegend({ areaName, areaColor, hidden, onToggle, showArea = true, testId = "chart-combo-legend" }) {
+function ComboCategoryLegend({
+  areaName,
+  areaColor,
+  hidden,
+  onToggle,
+  showArea = true,
+  items = MAP_LEGEND,
+  testId = "chart-combo-legend",
+}) {
   return (
     <div
       className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5 w-full text-[10px] text-slate-600"
       data-testid={testId}
     >
-      {MAP_LEGEND.map((item) => {
+      {(items || MAP_LEGEND).map((item) => {
         const off = hidden.includes(item.label);
         return (
           <button
@@ -1080,18 +1144,31 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       setUnitSort((activeDef.sortAsc || activeDef.sortDesc || activeDef.rank) ? "rank" : "alpha");
     }
   }, [chartDef.id, tabId, activeDef.forceGeometry, activeDef.sortAsc, activeDef.sortDesc, activeDef.rank]);
-  const sourceData = useMemo(
-    () => buildChartData(rows, groupBy, hasRanges, activeDef),
-    [rows, groupBy, hasRanges, activeDef],
-  );
+  const sourceData = useMemo(() => {
+    let next = buildChartData(rows, groupBy, hasRanges, activeDef);
+    if (activeDef.categoryFromMetricRank) {
+      const key = activeDef.keys?.[0]?.[0];
+      if (key) {
+        next = withMetricRankCategories(next, key, {
+          ascending: !!activeDef.sortAsc || !activeDef.sortDesc,
+        });
+      }
+    }
+    return next;
+  }, [rows, groupBy, hasRanges, activeDef]);
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
-  const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory;
+  const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory || !!activeDef.categoryFromMetricRank;
+  const categoryLegendItems = activeDef.categoryLegend || MAP_LEGEND;
   const data = useMemo(() => {
     let next = sourceData;
     if (usesCategoryLegend && hiddenCategories.length > 0) {
       const hidden = new Set(hiddenCategories);
-      next = next.filter((row) => !hidden.has(legendCategoryLabel(row.category)));
+      next = next.filter((row) => {
+        const raw = row.category;
+        const mapped = legendCategoryLabel(raw);
+        return !hidden.has(raw) && !hidden.has(mapped);
+      });
     }
     if (activeGeometry !== "barArea") return next;
     const sorted = [...next];
@@ -1220,6 +1297,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
             <ComboCategoryLegend
               areaName={activeDef.areaKey?.[1] || "Overall score"}
               areaColor={CHART.amber}
+              items={categoryLegendItems}
               hidden={hiddenCategories}
               onToggle={toggleCategory}
             />
@@ -1227,6 +1305,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
           {activeDef.colorByCategory && activeGeometry !== "barArea" ? (
             <ComboCategoryLegend
               showArea={false}
+              items={categoryLegendItems}
               hidden={hiddenCategories}
               onToggle={toggleCategory}
               testId={`chart-category-legend-${chartDef.id}`}
