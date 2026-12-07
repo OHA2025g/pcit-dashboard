@@ -1109,15 +1109,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
       <div className="min-w-0">
         <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">Maharashtra Map</h2>
         <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-          {domainLabel} · All units plotted on district boundaries · tahasils from{" "}
-          <a
-            className="text-teal-700 hover:underline"
-            href="https://gist.github.com/maheshwarLigade/f0ae609cf7e68480622c2acc20b06a7f"
-            target="_blank"
-            rel="noreferrer"
-          >
-            gist
-          </a>
+          {domainLabel} · All units plotted on district boundaries
           {snap ? ` · ${snap.base} → ${snap.latest}` : ""}.
         </p>
       </div>

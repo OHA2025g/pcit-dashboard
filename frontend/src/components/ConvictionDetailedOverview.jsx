@@ -37,10 +37,6 @@ const TREND_GRAN_OPTS = [
 const EXEC = {
   primary: "#0F3D5E",
   secondary: "#5B7C99",
-  tertiary: "#3D5A80",
-  convicted: "#1A6B6B",
-  gain: "#2D6A4F",
-  decline: "#9B2C2C",
   line: "#0F3D5E",
   stateLine: "#E07B12", // Maharashtra — orange dotted
   stateDash: "3 4",
@@ -285,9 +281,6 @@ export default function ConvictionDetailedOverview({
   const rateSubtitle = rateSubtitleMulti || (isQuarterly
     ? (isAll ? "Quarterly trend across all units · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
     : (isAll ? "Every available month across all units · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest"));
-  const volumesSubtitle = isQuarterly
-    ? "Trial and convicted counts by quarter · shaded = Base / Latest"
-    : "Trial and convicted counts for every available month · shaded = Base / Latest";
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
@@ -503,43 +496,6 @@ export default function ConvictionDetailedOverview({
                         </>
                       )}
                     </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title={isAll ? "Statewide Case Volumes" : isSingle ? "Unit case volumes" : "Selection case volumes"}
-                    explainId="volumes"
-                    testId="ov-det-chart-volumes-info"
-                  />
-                }
-                subtitle={volumesSubtitle}
-                right={(
-                  <PillSwitch
-                    value={trendGran}
-                    onChange={setTrendGran}
-                    options={TREND_GRAN_OPTS}
-                    testId="ov-det-volumes-trend-gran"
-                    ariaLabel="Trend grain"
-                    cols={2}
-                  />
-                )}
-                testId="ov-det-chart-volumes"
-              >
-                <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" {...trendAxis} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
-                      <Tooltip content={<TipBox />} />
-                      {periodBands}
-                      <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="trials" name="Trial cases" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="convicted" name="Convicted cases" fill={EXEC.convicted} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
                   </ResponsiveContainer>
                 </div>
               </Panel>
