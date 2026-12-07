@@ -179,7 +179,7 @@ export default function CybercrimeFormPage() {
       const at = existing.at ? new Date(existing.at).toLocaleDateString("en-IN") : "";
       return at ? `Submitted ${at}` : "Submitted";
     }
-    if (existing && !locked) return "Editing submitted month";
+    if (existing && !locked) return "Editing Submitted Month";
     return "Draft";
   }, [existing, locked]);
 
@@ -417,13 +417,13 @@ export default function CybercrimeFormPage() {
       lines.push([o.type, rowSummaryLine(o)]);
     });
     lines.push(
-      ["Total registered", fmtNum(validation.T.reg)],
-      ["Total detected", fmtNum(validation.T.det)],
+      ["Total Registered", fmtNum(validation.T.reg)],
+      ["Total Detected", fmtNum(validation.T.det)],
       ["Detection %", fmtPct(pct(validation.T.det, validation.T.reg))],
     );
     if (hasFin) {
       lines.push(
-        ["Fraudulent amount", fmtInr(validation.T.amt)],
+        ["Fraudulent Amount", fmtInr(validation.T.amt)],
         ["Freeze / Hold / Lien", `${fmtInr(validation.T.frz)} (${fmtPct(pct(validation.T.frz, validation.T.amt))})`],
         ["Recovered", `${fmtInr(validation.T.rec)} (${fmtPct(pct(validation.T.rec, validation.T.amt))})`],
       );
@@ -483,7 +483,7 @@ export default function CybercrimeFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
+          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit And Month</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
@@ -506,7 +506,7 @@ export default function CybercrimeFormPage() {
             <Field label="Range" id="cyber-range">
               <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="cybercrime-form-range">
-                  <SelectValue placeholder="Select range" />
+                  <SelectValue placeholder="Select Range" />
                 </SelectTrigger>
                 <SelectContent className="rounded-sm max-h-72">
                   {rangeOptions.map((r) => (
@@ -518,7 +518,7 @@ export default function CybercrimeFormPage() {
             <Field label="Unit" id="cyber-unit">
               <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
                 <SelectTrigger className="h-9 rounded-sm" data-testid="cybercrime-form-unit">
-                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
+                  <SelectValue placeholder={range ? "Select Unit" : "Select Range First"} />
                 </SelectTrigger>
                 <SelectContent className="rounded-sm max-h-72">
                   {unitOptions.map((u) => (
@@ -566,14 +566,14 @@ export default function CybercrimeFormPage() {
                 data-testid={`cybercrime-fraud-row-${idx}`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-end gap-2 justify-between">
-                  <Field label="Type of fraud" id={`${row.id}-type`}>
+                  <Field label="Type Of Fraud" id={`${row.id}-type`}>
                     <Select
                       value={row.type || undefined}
                       onValueChange={(v) => onTypeChange(row.id, v)}
                       disabled={locked}
                     >
                       <SelectTrigger className="h-9 rounded-sm min-w-[220px] bg-white" data-testid={`cybercrime-type-${idx}`}>
-                        <SelectValue placeholder="Select type of fraud" />
+                        <SelectValue placeholder="Select Type Of Fraud" />
                       </SelectTrigger>
                       <SelectContent className="rounded-sm">
                         {FRAUD_TYPES.map((t) => (
@@ -648,8 +648,8 @@ export default function CybercrimeFormPage() {
                     {row.type === FIN_TYPE ? (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <StatBox label="Detection %" value={fmtPct(result.detP)} />
-                        <StatBox label="Freeze amount %" value={fmtPct(result.frzP)} />
-                        <StatBox label="Recovered amount %" value={fmtPct(result.recP)} />
+                        <StatBox label="Freeze Amount %" value={fmtPct(result.frzP)} />
+                        <StatBox label="Recovered Amount %" value={fmtPct(result.recP)} />
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -680,7 +680,7 @@ export default function CybercrimeFormPage() {
             onClick={addRow}
             data-testid="cybercrime-add-row"
           >
-            <Plus className="h-4 w-4 mr-1.5" /> Add fraud type
+            <Plus className="h-4 w-4 mr-1.5" /> Add Fraud Type
           </Button>
 
           <p className="text-[11px] text-slate-500 leading-snug">
@@ -712,14 +712,14 @@ export default function CybercrimeFormPage() {
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
-                Financial year
+                Financial Year
               </button>
               <button
                 type="button"
                 className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
-                Calendar year
+                Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -752,14 +752,14 @@ export default function CybercrimeFormPage() {
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
-                  <th className="text-right font-semibold px-3 py-2">Fraud types</th>
+                  <th className="text-right font-semibold px-3 py-2">Fraud Types</th>
                   <th className="text-right font-semibold px-3 py-2">Registered</th>
                   <th className="text-right font-semibold px-3 py-2">Detected</th>
                   <th className="text-right font-semibold px-3 py-2">Detection %</th>
                   <th className="text-right font-semibold px-3 py-2">Arrested</th>
-                  <th className="text-right font-semibold px-3 py-2">Fraudulent amt (₹)</th>
-                  <th className="text-right font-semibold px-3 py-2">Freeze amt (₹)</th>
-                  <th className="text-right font-semibold px-3 py-2">Recovered amt (₹)</th>
+                  <th className="text-right font-semibold px-3 py-2">Fraudulent Amt (₹)</th>
+                  <th className="text-right font-semibold px-3 py-2">Freeze Amt (₹)</th>
+                  <th className="text-right font-semibold px-3 py-2">Recovered Amt (₹)</th>
                   <th className="text-right font-semibold px-3 py-2">Freeze %</th>
                   <th className="text-right font-semibold px-3 py-2">Recovered %</th>
                   <th className="px-3 py-2" />
@@ -772,7 +772,7 @@ export default function CybercrimeFormPage() {
                   const notDue = m >= maxMonth;
                   let status;
                   if (r) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium">Submitted</span>;
-                  else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not due</span>;
+                  else if (notDue) status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-slate-50 text-slate-500 border border-slate-100">Not Due</span>;
                   else status = <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-900 border border-amber-100 font-medium">Pending</span>;
                   const T = r?.rows ? sumTotals(r.rows) : null;
                   return (
@@ -893,7 +893,7 @@ export default function CybercrimeFormPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="cybercrime-form-confirm">
           <DialogHeader>
-            <DialogTitle>Confirm submission</DialogTitle>
+            <DialogTitle>Confirm Submission</DialogTitle>
             <DialogDescription>
               {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
@@ -908,10 +908,10 @@ export default function CybercrimeFormPage() {
           </dl>
           <DialogFooter>
             <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
-              Go back
+              Go Back
             </Button>
             <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="cybercrime-form-confirm-yes">
-              Confirm &amp; submit
+              Confirm &amp; Submit
             </Button>
           </DialogFooter>
         </DialogContent>

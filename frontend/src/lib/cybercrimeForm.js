@@ -12,23 +12,23 @@ export const FRAUD_TYPES = [FIN_TYPE, NF_TYPE];
 
 /** Field defs: key, label, kind n=count a=amount */
 export const FIN_FIELDS = [
-  { key: "reg", label: "No. of registered cases", kind: "n" },
-  { key: "det", label: "No. of detected cases", kind: "n" },
-  { key: "amt", label: "Fraudulent amount in Rs.", kind: "a" },
-  { key: "frz", label: "Freeze / Hold / Lien amount", kind: "a" },
-  { key: "rec", label: "Recovered fraudulent amount", kind: "a" },
+  { key: "reg", label: "No. Of Registered Cases", kind: "n" },
+  { key: "det", label: "No. Of Detected Cases", kind: "n" },
+  { key: "amt", label: "Fraudulent Amount In Rs.", kind: "a" },
+  { key: "frz", label: "Freeze / Hold / Lien Amount", kind: "a" },
+  { key: "rec", label: "Recovered Fraudulent Amount", kind: "a" },
 ];
 
 export const NF_FIELDS = [
-  { key: "reg", label: "No. of registered cases", kind: "n" },
-  { key: "det", label: "No. of detected cases", kind: "n" },
-  { key: "arr", label: "No. of arrested", kind: "n" },
+  { key: "reg", label: "No. Of Registered Cases", kind: "n" },
+  { key: "det", label: "No. Of Detected Cases", kind: "n" },
+  { key: "arr", label: "No. Of Arrested", kind: "n" },
 ];
 
 /** @deprecated Prefer fieldsForType; kept for callers that expect a flat list of all keys. */
 export const ROW_FIELDS = [
   ...FIN_FIELDS,
-  { key: "arr", label: "No. of arrested", kind: "n" },
+  { key: "arr", label: "No. Of Arrested", kind: "n" },
 ];
 
 export function fieldsForType(type) {

@@ -109,18 +109,6 @@ const CHARTS = {
   ],
   timeliness: [
     {
-      id: "beyond_change",
-      label: "Beyond-Time Change",
-      title: "Beyond-Time Rate Change",
-      unit: "pp (lower is better)",
-      keys: [["beyond_change", "Change (pp)"]],
-      signed: true,
-      invert: true,
-      forceRange: true, // always by range; ignores Range | Unit switch
-      flip180: true, // Y flipped + categories right→left so bars rise from the bottom
-    },
-    ...COMMON("Timeliness", { omitWorkload: true }).filter((c) => c.id === "movement"),
-    {
       id: "improvement_rates",
       label: "Improvement / Rates",
       tabs: [
@@ -157,18 +145,6 @@ const CHARTS = {
     },
   ],
   emergency112: [
-    {
-      id: "score",
-      label: "Final Score",
-      title: "112 Final Score",
-      unit: "0–100",
-      keys: [["overall_score", "Final Score"]],
-      sort: true,
-      forceRange: true, // always by range; ignores Range | Unit switch
-      mhScoreLine: true,
-      yDomain: [0, 100],
-    },
-    ...COMMON("112", { omitWorkload: true }).filter((c) => c.id === "movement"),
     {
       id: "improvement_tabs",
       label: "Improvements",
