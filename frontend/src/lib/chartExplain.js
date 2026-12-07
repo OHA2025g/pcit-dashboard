@@ -111,7 +111,7 @@ const EXPLAIN = {
     "CO 1:20 + DO 0:45 + MDT 4:10 → total 6:15.",
     [
       "Navy = CO, grey-blue = DO, teal = MDT.",
-      "Always shown by range when ranges exist.",
+      "Follows the Range | Unit switch above the unit charts.",
     ],
   ),
   time_imp: explain(

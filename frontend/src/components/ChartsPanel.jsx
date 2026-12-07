@@ -224,7 +224,6 @@ const CHARTS = {
           durationAxis: true,
           forceGeometry: "bar",
           sortTotalAsc: true,
-          forceRange: true,
         },
       ],
     },
