@@ -122,7 +122,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-5" data-testid="sign-up-form">
+    <form onSubmit={onSubmit} className="w-full max-w-xl space-y-5" data-testid="sign-up-form">
       <div>
         <h1 className="font-display text-xl sm:text-2xl font-semibold text-slate-900">Create Account</h1>
         <p className="text-sm text-slate-500 mt-1">
@@ -134,6 +134,7 @@ export default function SignUpPage() {
           {error || optionsError}
         </div>
       )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
       <div className="space-y-2">
         <Label htmlFor="sign-up-name">Name</Label>
         <Input
@@ -192,7 +193,7 @@ export default function SignUpPage() {
           ))}
         </select>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-2 sm:col-span-2">
         <Label htmlFor="sign-up-mobile">Mobile number</Label>
         <div className="flex items-stretch">
           <span className="inline-flex items-center rounded-l-sm border border-r-0 border-input bg-slate-50 px-3 text-sm font-medium text-slate-700 select-none">
@@ -249,6 +250,7 @@ export default function SignUpPage() {
           className="rounded-sm"
           data-testid={REGISTER.passwordConfirmInput}
         />
+      </div>
       </div>
       <Button type="submit" disabled={busy || !!optionsError} className="w-full rounded-sm" data-testid={REGISTER.submitButton}>
         {busy ? "Submitting…" : "Register"}
