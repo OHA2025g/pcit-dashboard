@@ -193,31 +193,81 @@ export default function KpiRow({ domain, data, f, labels, included }) {
   }
 
   if (domain === "hsp") {
+    const baseFatalityRate = s.base_rate;
+    const latestFatalityRate = s.latest_rate;
+    const selBaseFatalityRate = sel?.base_rate;
+    const selLatestFatalityRate = sel?.latest_rate;
     return (
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
-            <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} tone="base" />
-            <Kpi testId="kpi-base-killed" label={`${scope} base fatalities`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} tone="base" />
-            <Kpi testId="kpi-base-injured" label={`${scope} base injured`} value={fmtInt(s.base_injured)} sub={f.base} tone="base" />
-            <Kpi testId="kpi-latest-accidents" label={`${scope} latest accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent tone="latest" />
-            <Kpi testId="kpi-latest-killed" label={`${scope} latest fatalities`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent tone="latest" />
-            <Kpi testId="kpi-latest-injured" label={`${scope} latest injured`} value={fmtInt(s.total_injured)} sub={f.latest} accent tone="latest" />
-            <Kpi testId="kpi-avg-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
-            <Kpi testId="kpi-units" label="Units" value={fmtInt(s.unit_count)} sub={top ? `#1 ${top.unit}` : scope} />
+            <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} />
+            <Kpi testId="kpi-base-killed" label={`${scope} base fatalities`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} />
+            <Kpi testId="kpi-base-injured" label={`${scope} base injured`} value={fmtInt(s.base_injured)} sub={f.base} />
+            <Kpi testId="kpi-latest-accidents" label={`${scope} latest accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-killed" label={`${scope} latest fatalities`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-injured" label={`${scope} latest injured`} value={fmtInt(s.total_injured)} sub={f.latest} accent />
+            <Kpi
+              testId="kpi-improvement"
+              label="Improvement"
+              value={<Delta value={s.improvement} invert />}
+              sub="Latest − base fatality rate"
+              formula={{
+                description: "Change in statewide fatalities per accident between latest and base periods. Lower fatality rate is better, so a drop shows as an improvement.",
+                expression: "Latest fatality rate − Base fatality rate",
+                example: `${fmt(latestFatalityRate)}% − ${fmt(baseFatalityRate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}`,
+              }}
+            />
+            <Kpi
+              testId="kpi-mh-overall-score"
+              label="Maharashtra Overall Score"
+              value={s.avg_overall_score == null ? "—" : fmt(s.avg_overall_score)}
+              sub={`${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`}
+              accent
+              formula={{
+                description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
+                expression: `Avg(unit overall score)\nOverall = ${w}% performance + ${iw}% improvement`,
+                example: s.avg_overall_score == null
+                  ? "No scored units"
+                  : `${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units · average ${fmt(s.avg_overall_score)}`,
+              }}
+            />
           </motion.div>
         </div>
         {showSelection && (
           <div>
-            <RowLabel>Selection</RowLabel>
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-unit-row">
-              <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
-              <Kpi testId="kpi-sel-accidents" label="Latest accidents" value={fmtInt(sel.total_accidents ?? sel.latest_den)} sub={f.latest} />
-              <Kpi testId="kpi-sel-killed" label="Latest fatalities" value={fmtInt(sel.total_killed ?? sel.latest_num)} sub={f.latest} />
-              <Kpi testId="kpi-sel-injured" label="Latest injured" value={fmtInt(sel.total_injured)} sub={f.latest} />
-              <Kpi testId="kpi-sel-score" label="Avg final score" value={fmt(sel.avg_overall_score)} sub="Selected" accent />
-              <Kpi testId="kpi-sel-top" label="Top unit" value={top ? `#${top.rank}` : "—"} sub={top ? `${top.unit} · ${top.category}` : selName} />
+            <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-unit-base-accidents" label="Base accidents" value={fmtInt(sel.base_accidents ?? sel.base_den)} sub={f.base} />
+              <Kpi testId="kpi-unit-base-killed" label="Base fatalities" value={fmtInt(sel.base_killed ?? sel.base_num)} sub={f.base} />
+              <Kpi testId="kpi-unit-base-injured" label="Base injured" value={fmtInt(sel.base_injured)} sub={f.base} />
+              <Kpi testId="kpi-unit-latest-accidents" label="Latest accidents" value={fmtInt(sel.total_accidents ?? sel.latest_den)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-killed" label="Latest fatalities" value={fmtInt(sel.total_killed ?? sel.latest_num)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-injured" label="Latest injured" value={fmtInt(sel.total_injured)} sub={f.latest} accent />
+              <Kpi
+                testId="kpi-unit-improvement"
+                label="Improvement"
+                value={<Delta value={sel.improvement} invert />}
+                sub="Latest − base fatality rate"
+                formula={{
+                  description: "Change in the selection’s fatalities per accident between latest and base periods. Lower fatality rate is better, so a drop shows as an improvement.",
+                  expression: "Selection latest fatality rate − Selection base fatality rate",
+                  example: `${fmt(selLatestFatalityRate)}% − ${fmt(selBaseFatalityRate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}`,
+                }}
+              />
+              <Kpi
+                testId="kpi-avg-score"
+                label="Avg overall score"
+                value={fmt(sel.avg_overall_score)}
+                sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`}
+                accent
+                formula={{
+                  description: `Mean overall score of scored units in the current selection. Unit overall = ${w}% performance + ${iw}% improvement.`,
+                  expression: "AVERAGEIF(Include=1, Overall score)",
+                  example: `${fmtInt(sel.scored_count)} of ${fmtInt(sel.unit_count)} units scored · average ${fmt(sel.avg_overall_score)}`,
+                }}
+              />
             </motion.div>
           </div>
         )}
@@ -226,34 +276,106 @@ export default function KpiRow({ domain, data, f, labels, included }) {
   }
 
   if (domain === "cybercrime") {
+    const fmtPctOrDash = (v) => (v == null ? "—" : `${fmt(v)}%`);
+    const freezeRecovery = (freezePct, recoveryPct) =>
+      `${fmtPctOrDash(freezePct)} / ${fmtPctOrDash(recoveryPct)}`;
+    const baseDetection = s.base_detection_pct ?? s.base_rate;
+    const latestDetection = s.latest_detection_pct ?? s.latest_rate;
+    const selBaseDetection = sel?.base_detection_pct ?? sel?.base_rate;
+    const selLatestDetection = sel?.latest_detection_pct ?? sel?.latest_rate;
     return (
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-registered" label={`${scope} base registered`} value={fmtInt(s.base_registered ?? s.base_den)} sub={f.base} />
-            <Kpi testId="kpi-latest-registered" label={`${scope} latest registered`} value={fmtInt(s.total_registered ?? s.latest_den)} sub={f.latest} accent />
-            <Kpi testId="kpi-detection" label="Latest detection %" value={s.latest_detection_pct == null && s.latest_rate == null ? "—" : `${fmt(s.latest_detection_pct ?? s.latest_rate)}%`} sub={f.latest} accent />
+            <Kpi testId="kpi-base-detection" label={`${scope} base detection %`} value={fmtPctOrDash(baseDetection)} sub={f.base} />
             <Kpi
-              testId="kpi-freeze-recovery"
-              label="Latest freeze / recovery %"
-              value={`${s.latest_freeze_pct == null ? "—" : `${fmt(s.latest_freeze_pct)}%`} / ${s.latest_recovery_pct == null ? "—" : `${fmt(s.latest_recovery_pct)}%`}`}
-              sub={f.latest}
-              tone="latest"
+              testId="kpi-base-freeze-recovery"
+              label={`${scope} base freeze / recovery %`}
+              value={freezeRecovery(s.base_freeze_pct, s.base_recovery_pct)}
+              sub={f.base}
             />
-            <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
+            <Kpi testId="kpi-latest-registered" label={`${scope} latest registered`} value={fmtInt(s.total_registered ?? s.latest_den)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-detection" label={`${scope} latest detection %`} value={fmtPctOrDash(latestDetection)} sub={f.latest} accent />
+            <Kpi
+              testId="kpi-latest-freeze-recovery"
+              label={`${scope} latest freeze / recovery %`}
+              value={freezeRecovery(s.latest_freeze_pct, s.latest_recovery_pct)}
+              sub={f.latest}
+              accent
+            />
+            <Kpi
+              testId="kpi-improvement"
+              label="Improvement"
+              value={<Delta value={s.improvement} />}
+              sub="Latest − base detection %"
+              formula={{
+                description: "Change in statewide detection % between latest and base periods. pp = percentage points.",
+                expression: "Latest detection % − Base detection %",
+                example: `${fmtPctOrDash(latestDetection)} − ${fmtPctOrDash(baseDetection)} = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}`,
+              }}
+            />
+            <Kpi
+              testId="kpi-mh-overall-score"
+              label="Maharashtra Overall Score"
+              value={s.avg_overall_score == null ? "—" : fmt(s.avg_overall_score)}
+              sub={`${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`}
+              accent
+              formula={{
+                description: "Mean of unit overall scores across score-eligible units in Maharashtra for the selected Base→Latest window.",
+                expression: `Avg(unit overall score)\nOverall = ${w}% performance + ${iw}% improvement\nPerformance = Detection 40% + Freeze 40% + Recovery 20%`,
+                example: s.avg_overall_score == null
+                  ? "No scored units"
+                  : `${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units · average ${fmt(s.avg_overall_score)}`,
+              }}
+            />
           </motion.div>
         </div>
         {showSelection && (
           <div>
-            <RowLabel>Selection</RowLabel>
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-unit-row">
-              <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
-              <Kpi testId="kpi-sel-registered" label="Latest registered" value={fmtInt(sel.total_registered ?? sel.latest_den)} sub={f.latest} />
-              <Kpi testId="kpi-sel-detection" label="Detection %" value={sel.latest_detection_pct == null && sel.latest_rate == null ? "—" : `${fmt(sel.latest_detection_pct ?? sel.latest_rate)}%`} sub={f.latest} />
-              <Kpi testId="kpi-sel-freeze" label="Freeze %" value={sel.latest_freeze_pct == null ? "—" : `${fmt(sel.latest_freeze_pct)}%`} sub={f.latest} />
-              <Kpi testId="kpi-sel-score" label="Avg final score" value={fmt(sel.avg_overall_score)} sub="Selected" accent />
-              <Kpi testId="kpi-sel-top" label="Top unit" value={top ? `#${top.rank}` : "—"} sub={top ? `${top.unit} · ${top.category}` : selName} />
+            <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-unit-base-registered" label="Base registered" value={fmtInt(sel.base_registered ?? sel.base_den)} sub={f.base} />
+              <Kpi testId="kpi-unit-base-detection" label="Base detection %" value={fmtPctOrDash(selBaseDetection)} sub={f.base} />
+              <Kpi
+                testId="kpi-unit-base-freeze-recovery"
+                label="Base freeze / recovery %"
+                value={freezeRecovery(sel.base_freeze_pct, sel.base_recovery_pct)}
+                sub={f.base}
+              />
+              <Kpi testId="kpi-unit-latest-registered" label="Latest registered" value={fmtInt(sel.total_registered ?? sel.latest_den)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-detection" label="Latest detection %" value={fmtPctOrDash(selLatestDetection)} sub={f.latest} accent />
+              <Kpi
+                testId="kpi-unit-latest-freeze-recovery"
+                label="Latest freeze / recovery %"
+                value={freezeRecovery(sel.latest_freeze_pct, sel.latest_recovery_pct)}
+                sub={f.latest}
+                accent
+              />
+              <Kpi
+                testId="kpi-unit-improvement"
+                label="Improvement"
+                value={<Delta value={sel.improvement} />}
+                sub="Latest − base detection %"
+                formula={{
+                  description: "Change in the selection’s detection % between latest and base periods. pp = percentage points.",
+                  expression: "Selection latest detection % − Selection base detection %",
+                  example: `${fmtPctOrDash(selLatestDetection)} − ${fmtPctOrDash(selBaseDetection)} = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}`,
+                }}
+              />
+              <Kpi
+                testId="kpi-avg-score"
+                label="Avg overall score"
+                value={fmt(sel.avg_overall_score)}
+                sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`}
+                accent
+                formula={{
+                  description: `Mean overall score of scored units in the current selection. Unit overall = ${w}% performance + ${iw}% improvement.`,
+                  expression: "AVERAGEIF(Include=1, Overall score)",
+                  example: `${fmtInt(sel.scored_count)} of ${fmtInt(sel.unit_count)} units scored · average ${fmt(sel.avg_overall_score)}`,
+                }}
+              />
             </motion.div>
           </div>
         )}
