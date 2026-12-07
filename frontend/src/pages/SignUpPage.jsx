@@ -10,17 +10,18 @@ import { Label } from "@/components/ui/label";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-/** Empty string when valid; otherwise a message. Stores the 10-digit number on success via out. */
+/** Keep only the 10-digit national number. +91 is shown separately and is not typed. */
+function nationalMobileDigits(raw) {
+  let digits = String(raw || "").replace(/\D/g, "");
+  if (digits.startsWith("91") && digits.length > 10) digits = digits.slice(2);
+  if (digits.startsWith("0") && digits.length > 10) digits = digits.slice(1);
+  return digits.slice(0, 10);
+}
+
 function validateMobile(raw) {
-  const text = String(raw || "").trim();
-  if (!text) return { error: "Mobile number is required", digits: "" };
-  if (!/^[+\d][\d\s-]*$/.test(text)) {
-    return { error: "Use only digits, spaces, or +91", digits: "" };
-  }
-  let digits = text.replace(/\D/g, "");
-  if (digits.startsWith("91") && digits.length === 12) digits = digits.slice(2);
-  if (digits.startsWith("0") && digits.length === 11) digits = digits.slice(1);
-  if (digits.length !== 10) return { error: "Enter a 10-digit mobile number", digits: "" };
+  const digits = nationalMobileDigits(raw);
+  if (!digits) return { error: "Mobile number is required", digits: "" };
+  if (digits.length !== 10) return { error: "Enter the 10 digits after +91", digits: "" };
   if (!/^[6-9]/.test(digits)) return { error: "Mobile number must start with 6, 7, 8, or 9", digits: "" };
   if (/^(\d)\1{9}$/.test(digits)) return { error: "Enter a real mobile number", digits: "" };
   return { error: "", digits };
@@ -193,28 +194,34 @@ export default function SignUpPage() {
       </div>
       <div className="space-y-2">
         <Label htmlFor="sign-up-mobile">Mobile number</Label>
-        <Input
-          id="sign-up-mobile"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel"
-          required
-          placeholder="10-digit mobile"
-          maxLength={14}
-          value={mobile}
-          onChange={(e) => {
-            setMobile(e.target.value);
-            if (mobileError) setMobileError(validateMobile(e.target.value).error);
-          }}
-          onBlur={() => setMobileError(validateMobile(mobile).error)}
-          className="rounded-sm"
-          data-testid={REGISTER.mobileInput}
-          aria-invalid={mobileError ? "true" : "false"}
-        />
+        <div className="flex items-stretch">
+          <span className="inline-flex items-center rounded-l-sm border border-r-0 border-input bg-slate-50 px-3 text-sm font-medium text-slate-700 select-none">
+            +91
+          </span>
+          <Input
+            id="sign-up-mobile"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            required
+            placeholder="10-digit number"
+            maxLength={10}
+            value={mobile}
+            onChange={(e) => {
+              const digits = nationalMobileDigits(e.target.value);
+              setMobile(digits);
+              if (mobileError) setMobileError(validateMobile(digits).error);
+            }}
+            onBlur={() => setMobileError(validateMobile(mobile).error)}
+            className="rounded-l-none rounded-r-sm"
+            data-testid={REGISTER.mobileInput}
+            aria-invalid={mobileError ? "true" : "false"}
+          />
+        </div>
         {mobileError ? (
           <p className="text-xs text-rose-700" data-testid="register-mobile-error">{mobileError}</p>
         ) : (
-          <p className="text-xs text-slate-500">10 digits, starting with 6–9. +91 is accepted.</p>
+          <p className="text-xs text-slate-500">Enter the 10 digits after +91. It must start with 6, 7, 8, or 9.</p>
         )}
       </div>
       <div className="space-y-2">
