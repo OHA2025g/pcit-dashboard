@@ -214,8 +214,8 @@ def prior_year_period(label: str):
 
 
 def cybercrime_default_grain() -> str:
-    """HTML v5 opens on YTD so min_cases≥10 applies to cumulative registered, not one month."""
-    return "ytd"
+    """Cyber Crime tabs open on Monthly (period type filter default)."""
+    return "monthly"
 
 
 def default_cybercrime_window(periods: list, grain: str | None = None):

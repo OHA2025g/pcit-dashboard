@@ -122,7 +122,7 @@ const initialFilters = (m) => ({
   latest: m.default_latest,
   range: [],
   category: "All",
-  period_grain: m.default_period_grain || "ytd",
+  period_grain: m.default_period_grain || "monthly",
   comparison: "base_vs_latest",
 });
 
@@ -171,7 +171,7 @@ export default function CybercrimeDetailedOverview() {
       latest: f.latest,
       range: filterParam(f.range),
       category: f.category || "All",
-      grain: f.period_grain || meta?.default_period_grain || "ytd",
+      grain: f.period_grain || meta?.default_period_grain || "monthly",
     };
     // Outcome chart Month/Quarter switch always aggregates from monthly source.
     const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
@@ -357,7 +357,7 @@ export default function CybercrimeDetailedOverview() {
             <p className="text-xs text-slate-500 mb-3">
               {unitSummary} · {rangeSummary} · {categorySummary}
               {" · "}
-              {meta.period_grains?.[f.period_grain || meta.default_period_grain || "ytd"]?.label || "YTD"}
+              {meta.period_grains?.[f.period_grain || meta.default_period_grain || "monthly"]?.label || "Monthly"}
               {" · "}
               {d.base} → {d.latest}
             </p>
@@ -419,7 +419,7 @@ export default function CybercrimeDetailedOverview() {
                 accent
                 testId="cyber-det-kpi-mh-score"
                 formula={{
-                  description: "Mean of unit overall scores across score-eligible units (registered threshold scales by period type; Nodal excluded). Default period view is YTD.",
+                  description: "Mean of unit overall scores across score-eligible units (registered threshold scales by period type; Nodal excluded). Default period view is Monthly.",
                   expression: "Avg(unit overall score)\nOverall = 70% performance + 30% improvement\nPerformance = Detection 40% + Freeze 40% + Recovery 20%",
                   example: k.maharashtra_overall_score == null
                     ? "No scored units"

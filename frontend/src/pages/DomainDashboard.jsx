@@ -21,7 +21,7 @@ const initial = (m) => ({
   latest: m.default_latest,
   range: [],
   category: "All",
-  period_grain: m.default_period_grain || (m.domain === "cybercrime" ? "ytd" : "monthly"),
+  period_grain: m.default_period_grain || "monthly",
   comparison: "base_vs_latest",
 });
 
@@ -61,7 +61,7 @@ export default function DomainDashboard({ domain }) {
       range: filterParam(f.range),
     };
     if (domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness") {
-      params.grain = f.period_grain || (domain === "cybercrime" ? "ytd" : "monthly");
+      params.grain = f.period_grain || "monthly";
     }
     api("get", "/dashboard", { params }).then(setData).catch((e) => setError(errMsg(e)));
   }, [api, domain, f]);
@@ -78,7 +78,7 @@ export default function DomainDashboard({ domain }) {
     Range: filterLabel(f.range),
     "Rank category": f.category,
     ...((domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness")
-      ? { "Period view": f.period_grain || (domain === "cybercrime" ? "ytd" : "monthly") }
+      ? { "Period view": f.period_grain || "monthly" }
       : {}),
     ...(meta?.scope_range ? { "Access scope": meta.scope_range } : {}),
   }), [f, meta, domain]);
@@ -263,7 +263,7 @@ export default function DomainDashboard({ domain }) {
                   domain={domain}
                   rows={included}
                   onSelectUnit={setExplainUnit}
-                  filterLabel={`${meta.period_grains?.[f.period_grain || (domain === "cybercrime" ? "ytd" : "monthly")]?.label || "Monthly"} · ${f.type} · ${f.base} → ${f.latest}`}
+                  filterLabel={`${meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · ${f.type} · ${f.base} → ${f.latest}`}
                 />
               </div>
             )}
@@ -319,7 +319,7 @@ export default function DomainDashboard({ domain }) {
                   domain={domain}
                   rows={included}
                   onSelectUnit={setExplainUnit}
-                  filterLabel={`${meta.period_grains?.[f.period_grain || (domain === "cybercrime" ? "ytd" : "monthly")]?.label || "Monthly"} · ${f.base} → ${f.latest}`}
+                  filterLabel={`${meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · ${f.base} → ${f.latest}`}
                   maharashtraScore={data.state?.avg_overall_score}
                 />
               </div>
@@ -483,7 +483,7 @@ export default function DomainDashboard({ domain }) {
           latest: f.latest,
           unit: explainUnit,
           ...((domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness")
-            ? { grain: f.period_grain || (domain === "cybercrime" ? "ytd" : "monthly") }
+            ? { grain: f.period_grain || "monthly" }
             : {}),
         } : null} />
     </div>

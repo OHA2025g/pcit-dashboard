@@ -764,7 +764,7 @@ async def meta(domain: str, member: dict = Depends(viewer)):
             payload["default_base"] = grain_block.get("default_base") or b
             payload["default_latest"] = grain_block.get("default_latest") or l
     elif domain == "cybercrime" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
-        # Match HTML v5: open on YTD so min_cases≥10 uses cumulative registered, not one month.
+        # Default period type = Monthly across Cyber Crime tabs.
         cc_meta = cybercrime_grain_meta(ds["periods"])
         payload.update(cc_meta)
         if cc_meta.get("periods"):
@@ -1440,7 +1440,7 @@ async def overview(
             type_ = resolve_timeliness_type(timeliness_type, ds["types"])
         grain_for_domain = None
         if domain == "cybercrime":
-            # Cyber Crime HTML defaults to YTD; keep that unless the client sends an explicit grain.
+            # Cyber Crime defaults to Monthly unless the client sends an explicit grain.
             grain_for_domain = normalize_grain(grain) if grain else cybercrime_default_grain()
         elif domain in ("emergency112", "hsp"):
             grain_for_domain = req_grain
