@@ -10,7 +10,7 @@ import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt, fmtDate } from "@/lib/format";
+import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -153,13 +153,6 @@ export default function HspDetailedOverview() {
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="hsp-detailed">
-      <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">HSP Unit Performance</h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Maharashtra Police{d?.range ? ` / ${d.range}` : ""} · data as of {fmtDate(payload?.as_of || meta.dataset?.uploaded_at)}
-        </p>
-      </div>
-
       <FilterBar
         meta={{ ...meta, period_grain_options: undefined, period_grains: undefined }}
         f={f}
