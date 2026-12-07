@@ -8,6 +8,7 @@ import {
 import { Panel, Kpi } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
+import PeriodShadeBands from "@/components/PeriodShadeBands";
 import PillSwitch from "@/components/PillSwitch";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
@@ -16,7 +17,7 @@ import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { aggregateTrendByQuarter, defaultPeriodWindow } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 
 const OUTCOME_VIEW_OPTS = [
@@ -297,8 +298,13 @@ export default function HspDetailedOverview() {
         : `Unit And Maharashtra ${outcomeMetric.label}`)
     : outcomeMetric.plainTitle;
   const outcomeSubtitle = hasOverlaySeries
-    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()}`
-    : `${grainLabel} Counts`;
+    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()} · shaded = Base / Latest`
+    : `${grainLabel} Counts · shaded = Base / Latest`;
+  // Use full period labels for span matching; shadeBounds shortens x1/x2 to match axis ticks.
+  const outcomeAxisPeriods = trend.map((p) => p.period || p.label);
+  const baseShade = shadeBounds(outcomeAxisPeriods, f.base || d?.base, { shorten: true });
+  const latestShade = shadeBounds(outcomeAxisPeriods, f.latest || d?.latest, { shorten: true });
+  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const outcomeSeriesKey = (seriesKey) => (
     outcomeMetric.seriesSuffix ? `${seriesKey}${outcomeMetric.seriesSuffix}` : seriesKey
   );
@@ -471,6 +477,7 @@ export default function HspDetailedOverview() {
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                       <Tooltip content={<TipBox />} />
+                      {periodBands}
                       <Legend content={hasOverlaySeries ? <AccidentsCompareLegend /> : <OrderedLegend />} />
                       {hasOverlaySeries ? (
                         <>
