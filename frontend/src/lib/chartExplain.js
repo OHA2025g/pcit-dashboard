@@ -231,6 +231,21 @@ const DOMAIN_OVERRIDES = {
       "Higher is better.",
     ],
   ),
+  "cybercrime:score": explain(
+    "Overall Cyber Crime score (0–100) for financial-fraud units that meet the minimum registered threshold.",
+    "performance = min–max(Detection 40% + Freeze 40% + Recovery 20%)\nimprovement = same weights on pp change\noverall = 70% performance + 30% improvement",
+    "A unit with strong detection and freeze rates ranks higher after cohort normalisation.",
+  ),
+  "cybercrime:rates": explain(
+    "Base vs latest Detection, Freeze, or Recovery percentages for each unit.",
+    "detection% = detected ÷ registered × 100\nfreeze% = freeze ₹ ÷ fraud ₹ × 100\nrecovery% = recovered ₹ ÷ fraud ₹ × 100",
+    "If 40 of 80 cases are detected → detection = 50%.",
+  ),
+  "cybercrime:improvement": explain(
+    "Improvement score from percentage-point change in Detection / Freeze / Recovery vs the base period.",
+    "improvement_score = cohort min–max of (Δ detection × 40% + Δ freeze × 40% + Δ recovery × 20%)",
+    "Higher improvement means rates rose more than peers between base and latest.",
+  ),
 };
 
 function fallbackExplain(def) {

@@ -6,6 +6,7 @@ Supports:
 - Training: long 'Mastersheet' quarterly unit facts
 - ANTF Meetings: wide 'Meeting Conducted' unit snapshot
 - HSP: long 'Quaterly' (or Master sheet) accident/killed facts
+- Cybercrime: Mastersheet_2025 / Mastersheet_2026 financial fraud unit-month facts
 """
 import io
 import re
@@ -377,12 +378,98 @@ def parse_hsp(wb, rows=None) -> dict:
     }
 
 
+def parse_cybercrime(wb) -> dict:
+    """Financial Fraud Cyber Data — union Mastersheet_2025 + Mastersheet_2026 (or Mastersheet)."""
+    sheet_names = []
+    for name in ("Mastersheet_2025", "Mastersheet_2026", "Mastersheet"):
+        if name in wb.sheetnames and name not in sheet_names:
+            sheet_names.append(name)
+    if not sheet_names:
+        raise WorkbookError("Cybercrime Mastersheet_2025 / Mastersheet_2026 not found")
+
+    facts_map = {}
+    period_order, units_seen, issues = [], [], []
+
+    for sheet in sheet_names:
+        rows = list(wb[sheet].iter_rows(values_only=True))
+        if len(rows) < 2:
+            continue
+        header = " ".join(str(c or "") for c in rows[0]).lower()
+        if "registered" not in header or "detected" not in header:
+            raise WorkbookError(f"{sheet} does not look like cybercrime financial-fraud data")
+        for i, r in enumerate(rows[1:], start=2):
+            if not r or r[1] in (None, ""):
+                continue
+            unit = _clean_unit(r[1])
+            try:
+                # Cols: Unit, Month name, Reg, Det, Arr, Fraud, Freeze, Recovered, Month#, Year, …
+                period = _period_label(r[9], r[10])
+                registered, detected, arrested = _num(r[3]), _num(r[4]), _num(r[5])
+                fraud_amt, freeze_amt, recover_amt = _num(r[6]), _num(r[7]), _num(r[8])
+            except WorkbookError as exc:
+                issues.append(f"{sheet} row {i} {unit}: {exc}")
+                continue
+            if not period:
+                issues.append(f"{sheet} row {i} {unit}: missing period")
+                continue
+            key = (unit, period)
+            if key in facts_map:
+                continue
+            facts_map[key] = {
+                "unit": unit, "range": "", "type": "All", "period": period,
+                "den": registered, "num": detected, "beyond": arrested,
+                "registered": registered, "detected": detected, "arrested": arrested,
+                "fraud_amt": fraud_amt, "freeze_amt": freeze_amt, "recover_amt": recover_amt,
+            }
+            if period not in period_order:
+                period_order.append(period)
+            if unit not in units_seen:
+                units_seen.append(unit)
+
+    if not facts_map:
+        raise WorkbookError("No unit rows found on cybercrime mastersheets")
+    if len(period_order) < 2:
+        raise WorkbookError("At least two reporting periods are required")
+
+    _month_ord = {m: i for i, m in enumerate(MONTH_ABBR[1:], 1)}
+
+    def _pkey(p):
+        parts = str(p).split()
+        if len(parts) == 2 and parts[0] in _month_ord and parts[1].isdigit():
+            return (int(parts[1]), _month_ord[parts[0]])
+        return (0, 0, p)
+
+    period_order = sorted(period_order, key=_pkey)
+    # Drop trailing empty months (workbook often pads future months with zeros)
+    while period_order:
+        p = period_order[-1]
+        total_reg = sum(float(facts_map[k].get("registered") or 0) for k in facts_map if k[1] == p)
+        if total_reg > 0:
+            break
+        period_order.pop()
+        for k in [key for key in facts_map if key[1] == p]:
+            del facts_map[k]
+    if len(period_order) < 2:
+        raise WorkbookError("At least two reporting periods with data are required")
+    return {
+        "domain": "cybercrime",
+        "periods": period_order,
+        "types": ["All"],
+        "facts": list(facts_map.values()),
+        "unit_count": len(units_seen),
+        "issues": issues[:50],
+    }
+
+
 def parse_workbook(content: bytes):
     try:
         wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     except Exception as exc:
         raise WorkbookError(f"Cannot open workbook: {exc}")
     names = wb.sheetnames
+    # Year-split cybercrime workbooks (Financial Fraud Cyber Data.xlsx)
+    if "Mastersheet_2025" in names or "Mastersheet_2026" in names:
+        return parse_cybercrime(wb)
     if "Quaterly" in names or ("Master sheet" in names and "Killed_Working" in names):
         return parse_hsp(wb)
     if "Meeting Conducted" in names:
@@ -392,6 +479,10 @@ def parse_workbook(content: bytes):
         ms_rows = list(wb["Mastersheet"].iter_rows(values_only=True))
         h0 = " ".join(str(c or "") for c in (ms_rows[0] if ms_rows else []))
         h1 = " ".join(str(c or "") for c in (ms_rows[1] if len(ms_rows) > 1 else []))
+        if "fraudulent" in h0.lower() or ("registered" in h0.lower() and "freeze" in h0.lower()):
+            # Re-open — Mastersheet already consumed in read_only mode
+            wb2 = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+            return parse_cybercrime(wb2)
         # Training: headers on row 1
         if "unit name" in h0.lower() and ("people present" in h0.lower() or "% of people trained" in h0.lower()):
             return parse_training(wb, rows=ms_rows)
@@ -400,4 +491,4 @@ def parse_workbook(content: bytes):
             return parse_emergency112(wb, rows=ms_rows)
     if "Source Data" in names:
         return parse_source_data(wb)
-    raise WorkbookError("Sheet 'Source Data', Quaterly/HSP, Meeting Conducted, 112 Mastersheet, or Training Mastersheet not found")
+    raise WorkbookError("Sheet 'Source Data', Quaterly/HSP, Meeting Conducted, 112 Mastersheet, Training Mastersheet, or Cybercrime Mastersheet not found")

@@ -1,4 +1,4 @@
-"""Pure KPI + scoring engine for Conviction, Timeliness, Emergency 112, Training, ANTF, and HSP domains."""
+"""Pure KPI + scoring engine for Conviction, Timeliness, Emergency 112, Training, ANTF, HSP, and Cybercrime domains."""
 from statistics import pstdev
 
 DOMAINS = {
@@ -22,6 +22,12 @@ DOMAINS = {
         "label": "HSP Performance",
         "den": "Total accidents", "num": "Total killed", "rate": "Fatality rate",
         "beyond": "Total injured",
+        "types": ["All"],
+    },
+    "cybercrime": {
+        "label": "Cyber Crime",
+        "den": "Registered cases", "num": "Detected cases", "rate": "Detection rate",
+        "beyond": "Arrested",
         "types": ["All"],
     },
     "training": {
@@ -111,6 +117,21 @@ DEFAULT_POLICY = {
         ],
         "rank_default": "Poor",
     },
+    "cybercrime": {
+        # HTML v5: Detection / Freeze / Recovery 40/40/20 · overall 70/30 · exclude <10 registered
+        "perf_weight": 0.70,
+        "detection_weight": 0.40,
+        "freeze_weight": 0.40,
+        "recovery_weight": 0.20,
+        "min_cases": 10,
+        "rank_bands": [
+            {"max_rank": 10, "label": "Top Performer"},
+            {"max_rank": 20, "label": "Good Performer"},
+            {"max_rank": 30, "label": "Moderate Performer"},
+            {"max_rank": 40, "label": "Needs Improvement"},
+        ],
+        "rank_default": "Low Performer",
+    },
     "training": {
         # Excel Ranking sheet — marks from % people trained (0–100 scale)
         "ranking_bands": [
@@ -160,6 +181,9 @@ EMERGENCY112_CATEGORIES = [
 TRAINING_CATEGORIES = ["Top Performer", "Good Performer", "Needs Improvement", "Low Performer"]
 ANTF_CATEGORIES = ["Top Performer", "Good Performer", "Needs Improvement", "Low Performer"]
 HSP_CATEGORIES = ["Excellent", "Very Good", "Good", "Needs Improvement", "Poor"]
+CYBERCRIME_CATEGORIES = [
+    "Top Performer", "Good Performer", "Moderate Performer", "Needs Improvement", "Low Performer",
+]
 
 
 def categories_for(domain: str):
@@ -171,6 +195,8 @@ def categories_for(domain: str):
         return ANTF_CATEGORIES
     if domain == "hsp":
         return HSP_CATEGORIES
+    if domain == "cybercrime":
+        return CYBERCRIME_CATEGORIES
     return CATEGORIES
 
 
@@ -308,6 +334,8 @@ def score_units(domain, facts, units, base, latest, policy):
         return score_antf(facts, units, base, latest, policy)
     if domain == "hsp":
         return score_hsp(facts, units, base, latest, policy)
+    if domain == "cybercrime":
+        return score_cybercrime(facts, units, base, latest, policy)
     dp = policy[domain]
     w = dp["perf_weight"]
     rows = []
@@ -612,6 +640,168 @@ def score_hsp(facts, units, base, latest, policy):
     return rows, cohort
 
 
+def _cyber_is_nodal(unit: str) -> bool:
+    return "nodal" in str(unit or "").lower()
+
+
+def _cyber_counts(f):
+    if not f:
+        return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+    registered = f.get("registered") if f.get("registered") is not None else f.get("den", 0)
+    detected = f.get("detected") if f.get("detected") is not None else f.get("num", 0)
+    arrested = f.get("arrested") if f.get("arrested") is not None else f.get("beyond", 0)
+    fraud = f.get("fraud_amt") or 0
+    freeze = f.get("freeze_amt") or 0
+    recover = f.get("recover_amt") or 0
+    return (
+        float(registered or 0), float(detected or 0), float(arrested or 0),
+        float(fraud or 0), float(freeze or 0), float(recover or 0),
+    )
+
+
+def _cyber_cap_pct(num, den):
+    if not den:
+        return None
+    return min(100.0, 100.0 * num / den)
+
+
+def _cyber_minmax(values_by_unit: dict):
+    vals = [v for v in values_by_unit.values() if v is not None]
+    if not vals:
+        return {u: None for u in values_by_unit}
+    mn, mx = min(vals), max(vals)
+    if mx == mn:
+        return {u: (100.0 if v is not None else None) for u, v in values_by_unit.items()}
+    return {
+        u: (None if v is None else 100.0 * (v - mn) / (mx - mn))
+        for u, v in values_by_unit.items()
+    }
+
+
+def _cyber_wavg(pairs):
+    usable = [(s, w) for s, w in pairs if s is not None and w]
+    total_w = sum(w for _, w in usable)
+    if not total_w:
+        return None
+    return sum(s * w for s, w in usable) / total_w
+
+
+def score_cybercrime(facts, units, base, latest, policy):
+    """Financial fraud scoring: Detection/Freeze/Recovery 40/40/20 · overall 70/30."""
+    dp = policy.get("cybercrime") or DEFAULT_POLICY["cybercrime"]
+    w = float(dp.get("perf_weight", 0.7))
+    wd = float(dp.get("detection_weight", 0.4))
+    wf = float(dp.get("freeze_weight", 0.4))
+    wr = float(dp.get("recovery_weight", 0.2))
+    min_cases = float(dp.get("min_cases", 10))
+    rows = []
+    for unit, rng in units:
+        bf, lf = facts.get((unit, base)), facts.get((unit, latest))
+        br, bd, ba, bfr, bfz, brc = _cyber_counts(bf)
+        lr, ld, la, lfr, lfz, lrc = _cyber_counts(lf)
+        base_dp = _cyber_cap_pct(bd, br)
+        latest_dp = _cyber_cap_pct(ld, lr)
+        base_fp = _cyber_cap_pct(bfz, bfr)
+        latest_fp = _cyber_cap_pct(lfz, lfr)
+        base_rp = _cyber_cap_pct(brc, bfr)
+        latest_rp = _cyber_cap_pct(lrc, lfr)
+        has_periods = bf is not None and lf is not None
+        nodal = _cyber_is_nodal(unit)
+        rank_eligible = (
+            has_periods and not nodal and lr >= min_cases
+        )
+        r = {
+            "unit": unit, "range": rng or "",
+            "base_den": br, "base_num": bd, "latest_den": lr, "latest_num": ld,
+            "base_registered": br, "base_detected": bd, "base_arrested": ba,
+            "latest_registered": lr, "latest_detected": ld, "latest_arrested": la,
+            "base_fraud_amt": bfr, "base_freeze_amt": bfz, "base_recover_amt": brc,
+            "latest_fraud_amt": lfr, "latest_freeze_amt": lfz, "latest_recover_amt": lrc,
+            "base_detection_pct": base_dp, "latest_detection_pct": latest_dp,
+            "base_freeze_pct": base_fp, "latest_freeze_pct": latest_fp,
+            "base_recovery_pct": base_rp, "latest_recovery_pct": latest_rp,
+            "base_rate": base_dp, "latest_rate": latest_dp,
+            "eligible": has_periods,
+            "rank_eligible": rank_eligible,
+            "nodal": nodal,
+        }
+        if has_periods:
+            r["detection_pp_change"] = None if base_dp is None or latest_dp is None else latest_dp - base_dp
+            r["freeze_pp_change"] = None if base_fp is None or latest_fp is None else latest_fp - base_fp
+            r["recovery_pp_change"] = None if base_rp is None or latest_rp is None else latest_rp - base_rp
+            r["improvement"] = r["detection_pp_change"]
+        else:
+            r.update(
+                detection_pp_change=None, freeze_pp_change=None, recovery_pp_change=None,
+                improvement=None, detection_perf_score=None, freeze_perf_score=None,
+                recovery_perf_score=None, performance_score=None, improvement_score=None,
+                improvement_marks=None, overall_score=None, rank=None, category="Not scored",
+            )
+        rows.append(r)
+
+    pool = [r for r in rows if r.get("rank_eligible")]
+    det_map = {r["unit"]: r.get("latest_detection_pct") for r in pool}
+    frz_map = {r["unit"]: r.get("latest_freeze_pct") for r in pool}
+    rec_map = {r["unit"]: r.get("latest_recovery_pct") for r in pool}
+    det_n = _cyber_minmax(det_map)
+    frz_n = _cyber_minmax(frz_map)
+    rec_n = _cyber_minmax(rec_map)
+    ddet_n = _cyber_minmax({r["unit"]: r.get("detection_pp_change") for r in pool})
+    dfrz_n = _cyber_minmax({r["unit"]: r.get("freeze_pp_change") for r in pool})
+    drec_n = _cyber_minmax({r["unit"]: r.get("recovery_pp_change") for r in pool})
+
+    for r in pool:
+        u = r["unit"]
+        r["detection_perf_score"] = det_n.get(u)
+        r["freeze_perf_score"] = frz_n.get(u)
+        r["recovery_perf_score"] = rec_n.get(u)
+        r["performance_score"] = _cyber_wavg([
+            (r["detection_perf_score"], wd),
+            (r["freeze_perf_score"], wf),
+            (r["recovery_perf_score"], wr),
+        ])
+        r["improvement_score"] = _cyber_wavg([
+            (ddet_n.get(u), wd),
+            (dfrz_n.get(u), wf),
+            (drec_n.get(u), wr),
+        ])
+        r["improvement_marks"] = r["improvement_score"]
+        if r["performance_score"] is None:
+            r["overall_score"] = None
+        elif r["improvement_score"] is None:
+            r["overall_score"] = r["performance_score"]
+        else:
+            r["overall_score"] = r["performance_score"] * w + r["improvement_score"] * (1.0 - w)
+
+    ordered = sorted(
+        [r for r in pool if r.get("overall_score") is not None],
+        key=lambda x: (-(x["overall_score"] or 0), x["unit"]),
+    )
+    for i, r in enumerate(ordered, 1):
+        r["rank"] = i
+        r["category"] = hsp_rank_category(i, dp)
+    for r in rows:
+        if r.get("rank") is None:
+            r.setdefault("category", "Not scored")
+            r.setdefault("performance_score", None)
+            r.setdefault("improvement_score", None)
+            r.setdefault("overall_score", None)
+
+    det_vals = [v for v in det_map.values() if v is not None]
+    cohort = {
+        "min_rate": min(det_vals) if det_vals else None,
+        "max_rate": max(det_vals) if det_vals else None,
+        "eligible": len(pool),
+        "covered": len(rows),
+        "weight": w,
+        "detection_weight": wd,
+        "freeze_weight": wf,
+        "recovery_weight": wr,
+        "min_cases": min_cases,
+    }
+    return rows, cohort
+
+
 def _rate_at(facts, unit, period):
     f = facts.get((unit, period))
     return rate(f["num"], f["den"]) if f else None
@@ -666,6 +856,9 @@ def _sparkline_count(domain, fact):
     if domain == "hsp":
         accidents, _killed, _injured = _hsp_counts(fact)
         return accidents
+    if domain == "cybercrime":
+        registered, _d, _a, _fr, _fz, _rc = _cyber_counts(fact)
+        return registered
     if domain == "antf":
         if fact.get("meetings") is not None:
             return fact.get("meetings")
@@ -893,6 +1086,24 @@ def totals(domain, rows):
         t["total_injured"] = sum(r.get("latest_injured") or 0 for r in rows)
         t["base_accidents"] = sum(r.get("base_accidents") or r.get("base_den") or 0 for r in rows)
         t["base_killed"] = sum(r.get("base_killed") or r.get("base_num") or 0 for r in rows)
+    elif domain == "cybercrime":
+        t["total_registered"] = sum(r.get("latest_registered") or r.get("latest_den") or 0 for r in rows)
+        t["total_detected"] = sum(r.get("latest_detected") or r.get("latest_num") or 0 for r in rows)
+        t["total_arrested"] = sum(r.get("latest_arrested") or 0 for r in rows)
+        t["total_fraud_amt"] = sum(r.get("latest_fraud_amt") or 0 for r in rows)
+        t["total_freeze_amt"] = sum(r.get("latest_freeze_amt") or 0 for r in rows)
+        t["total_recover_amt"] = sum(r.get("latest_recover_amt") or 0 for r in rows)
+        t["base_registered"] = sum(r.get("base_registered") or r.get("base_den") or 0 for r in rows)
+        t["base_detected"] = sum(r.get("base_detected") or r.get("base_num") or 0 for r in rows)
+        t["base_fraud_amt"] = sum(r.get("base_fraud_amt") or 0 for r in rows)
+        t["base_freeze_amt"] = sum(r.get("base_freeze_amt") or 0 for r in rows)
+        t["base_recover_amt"] = sum(r.get("base_recover_amt") or 0 for r in rows)
+        t["latest_detection_pct"] = rate(t["total_detected"], t["total_registered"])
+        t["base_detection_pct"] = rate(t["base_detected"], t["base_registered"])
+        t["latest_freeze_pct"] = rate(t["total_freeze_amt"], t["total_fraud_amt"])
+        t["base_freeze_pct"] = rate(t["base_freeze_amt"], t["base_fraud_amt"])
+        t["latest_recovery_pct"] = rate(t["total_recover_amt"], t["total_fraud_amt"])
+        t["base_recovery_pct"] = rate(t["base_recover_amt"], t["base_fraud_amt"])
     moved = [r.get("rank_movement") for r in rows if r.get("rank_movement") is not None]
     t["moved_up"] = sum(1 for m in moved if m > 0)
     t["moved_down"] = sum(1 for m in moved if m < 0)
@@ -2632,6 +2843,286 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
     }
 
 
+def _cyber_period_stats(facts, units, period):
+    registered = detected = arrested = fraud = freeze = recover = 0.0
+    for unit, _rng in units:
+        r, d, a, fr, fz, rc = _cyber_counts(facts.get((unit, period)))
+        registered += r
+        detected += d
+        arrested += a
+        fraud += fr
+        freeze += fz
+        recover += rc
+    return {
+        "registered": registered,
+        "detected": detected,
+        "arrested": arrested,
+        "fraud_amt": fraud,
+        "freeze_amt": freeze,
+        "recover_amt": recover,
+        "detection_pct": rate(detected, registered),
+        "freeze_pct": rate(freeze, fraud),
+        "recovery_pct": rate(recover, fraud),
+    }
+
+
+def cybercrime_executive(data, rows, periods, base, latest, type_="All"):
+    entry = data.get(type_) or data.get("All") or {}
+    facts = entry.get("facts") or {}
+    units = entry.get("units") or []
+    period_trend = [{"period": p, **_cyber_period_stats(facts, units, p)} for p in periods]
+    base_stats = _cyber_period_stats(facts, units, base)
+    latest_stats = _cyber_period_stats(facts, units, latest)
+    tot = totals("cybercrime", rows)
+    return {
+        "type": type_,
+        "base": base,
+        "latest": latest,
+        "unit_count": tot["unit_count"],
+        "kpis": {
+            "latest_registered": latest_stats["registered"],
+            "base_registered": base_stats["registered"],
+            "registered_pct_change": _pct_change(latest_stats["registered"], base_stats["registered"]),
+            "latest_detected": latest_stats["detected"],
+            "base_detected": base_stats["detected"],
+            "latest_detection_pct": latest_stats["detection_pct"],
+            "base_detection_pct": base_stats["detection_pct"],
+            "latest_freeze_pct": latest_stats["freeze_pct"],
+            "base_freeze_pct": base_stats["freeze_pct"],
+            "latest_recovery_pct": latest_stats["recovery_pct"],
+            "base_recovery_pct": base_stats["recovery_pct"],
+            "latest_fraud_amt": latest_stats["fraud_amt"],
+            "base_fraud_amt": base_stats["fraud_amt"],
+        },
+        "period_trend": period_trend,
+    }
+
+
+def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_filter="All", category="All"):
+    """Unit-level Detailed Dashboard series for Cyber Crime financial fraud."""
+    type_ = type_ if type_ in data else ("All" if "All" in data else (list(data.keys())[-1] if data else type_))
+    entry = data.get(type_) or {"facts": {}, "units": []}
+    facts = entry.get("facts") or {}
+    units = entry.get("units") or []
+    unit_names = sorted({u for u, _ in units})
+    ranges = sorted({r for _, r in units if r})
+    unit_ranges = {u: r for u, r in units}
+    category = category if category and category != "All" else "All"
+
+    sel_units = _csv_filter(unit, unit_names)
+    sel_ranges = _csv_filter(range_filter, ranges)
+    single_unit = len(sel_units) == 1
+    if sel_units:
+        focus_pairs = [(u, r) for u, r in units if u in sel_units]
+    elif sel_ranges:
+        focus_pairs = [(u, r) for u, r in units if r in sel_ranges]
+    else:
+        focus_pairs = list(units)
+    all_units = not sel_units and not sel_ranges
+    unit_label = _selection_label(sel_units, "All")
+    unit_range = unit_ranges.get(sel_units[0], "") if single_unit else ""
+    focus_names = {u for u, _ in focus_pairs}
+
+    rows, _ = score_units("cybercrime", facts, units, base, latest, policy)
+    row = next((r for r in rows if r["unit"] == sel_units[0]), None) if single_unit else None
+    focus_rows = rows if all_units else [r for r in rows if r["unit"] in focus_names]
+    if category != "All":
+        focus_rows = [r for r in focus_rows if r.get("category") == category]
+        focus_names = {r["unit"] for r in focus_rows}
+        focus_pairs = [(u, r) for u, r in focus_pairs if u in focus_names]
+    focus_tot = totals("cybercrime", focus_rows) if focus_rows else {}
+    state = totals("cybercrime", rows)
+    trend_series = _trend_overlay_series(sel_units, sel_ranges, unit_ranges)
+
+    unit_trend = []
+    for p in periods:
+        state_stats = _cyber_period_stats(facts, units, p)
+        if single_unit and not sel_ranges:
+            stats = _cyber_period_stats(facts, [(sel_units[0], unit_ranges.get(sel_units[0], ""))], p)
+        else:
+            stats = _cyber_period_stats(facts, focus_pairs, p)
+        point = {
+            "period": p,
+            "registered": stats["registered"],
+            "detected": stats["detected"],
+            "arrested": stats["arrested"],
+            "fraud_amt": stats["fraud_amt"],
+            "freeze_amt": stats["freeze_amt"],
+            "recover_amt": stats["recover_amt"],
+            "detection_pct": stats["detection_pct"],
+            "freeze_pct": stats["freeze_pct"],
+            "recovery_pct": stats["recovery_pct"],
+            "state_registered": state_stats["registered"],
+            "state_detected": state_stats["detected"],
+            "state_detection_pct": state_stats["detection_pct"],
+            "state_freeze_pct": state_stats["freeze_pct"],
+            "state_recovery_pct": state_stats["recovery_pct"],
+        }
+        for series in trend_series:
+            key = series["key"]
+            if series["kind"] == "unit":
+                sstats = _cyber_period_stats(facts, [(series["id"], unit_ranges.get(series["id"], ""))], p)
+            else:
+                pairs = [(u, r) for u, r in units if r == series["id"]]
+                sstats = _cyber_period_stats(facts, pairs, p)
+            point[key] = sstats["detection_pct"]
+            point[f"{key}_freeze"] = sstats["freeze_pct"]
+            point[f"{key}_recovery"] = sstats["recovery_pct"]
+            point[f"{key}_registered"] = sstats["registered"]
+        unit_trend.append(point)
+
+    if single_unit and row:
+        latest_registered = row.get("latest_registered")
+        base_registered = row.get("base_registered")
+        latest_detected = row.get("latest_detected")
+        base_detected = row.get("base_detected")
+        latest_detection_pct = row.get("latest_detection_pct")
+        base_detection_pct = row.get("base_detection_pct")
+        latest_freeze_pct = row.get("latest_freeze_pct")
+        base_freeze_pct = row.get("base_freeze_pct")
+        latest_recovery_pct = row.get("latest_recovery_pct")
+        base_recovery_pct = row.get("base_recovery_pct")
+        rank = row.get("rank")
+        unit_category = row.get("category")
+        overall = row.get("overall_score")
+        outcomes = [
+            {"outcome": "Registered", "base": base_registered, "latest": latest_registered},
+            {"outcome": "Detected", "base": base_detected, "latest": latest_detected},
+            {"outcome": "Fraud ₹", "base": row.get("base_fraud_amt"), "latest": row.get("latest_fraud_amt")},
+        ]
+    else:
+        latest_registered = focus_tot.get("total_registered") or focus_tot.get("latest_den")
+        base_registered = focus_tot.get("base_registered") or focus_tot.get("base_den")
+        latest_detected = focus_tot.get("total_detected") or focus_tot.get("latest_num")
+        base_detected = focus_tot.get("base_detected") or focus_tot.get("base_num")
+        latest_detection_pct = focus_tot.get("latest_detection_pct") or focus_tot.get("latest_rate")
+        base_detection_pct = focus_tot.get("base_detection_pct") or focus_tot.get("base_rate")
+        latest_freeze_pct = focus_tot.get("latest_freeze_pct")
+        base_freeze_pct = focus_tot.get("base_freeze_pct")
+        latest_recovery_pct = focus_tot.get("latest_recovery_pct")
+        base_recovery_pct = focus_tot.get("base_recovery_pct")
+        rank = unit_category = overall = None
+        outcomes = [
+            {"outcome": "Registered", "base": base_registered, "latest": latest_registered},
+            {"outcome": "Detected", "base": base_detected, "latest": latest_detected},
+            {"outcome": "Fraud ₹", "base": focus_tot.get("base_fraud_amt"), "latest": focus_tot.get("total_fraud_amt")},
+        ]
+
+    count_rows = focus_rows
+    if sel_ranges:
+        count_rows = [r for r in count_rows if r.get("range") in sel_ranges]
+    if category != "All":
+        count_rows = [r for r in count_rows if r.get("category") == category]
+    comparable = [
+        r for r in count_rows
+        if r.get("base_detection_pct") is not None and r.get("latest_detection_pct") is not None
+    ]
+    units_improved = sum(
+        1 for r in comparable
+        if (r.get("latest_detection_pct") or 0) > (r.get("base_detection_pct") or 0)
+    )
+    mh_overall = state.get("avg_overall_score")
+    reductions = [
+        {
+            "outcome": "Detection %",
+            "unit": None if base_detection_pct is None or latest_detection_pct is None
+            else latest_detection_pct - base_detection_pct,
+            "statewide": None if state.get("base_detection_pct") is None or state.get("latest_detection_pct") is None
+            else state["latest_detection_pct"] - state["base_detection_pct"],
+        },
+        {
+            "outcome": "Freeze %",
+            "unit": None if base_freeze_pct is None or latest_freeze_pct is None
+            else latest_freeze_pct - base_freeze_pct,
+            "statewide": None if state.get("base_freeze_pct") is None or state.get("latest_freeze_pct") is None
+            else state["latest_freeze_pct"] - state["base_freeze_pct"],
+        },
+        {
+            "outcome": "Recovery %",
+            "unit": None if base_recovery_pct is None or latest_recovery_pct is None
+            else latest_recovery_pct - base_recovery_pct,
+            "statewide": None if state.get("base_recovery_pct") is None or state.get("latest_recovery_pct") is None
+            else state["latest_recovery_pct"] - state["base_recovery_pct"],
+        },
+    ]
+
+    return {
+        "unit": unit_label if all_units else ",".join(sel_units),
+        "units_selected": sel_units,
+        "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
+        "range": unit_range,
+        "type": type_,
+        "base": base,
+        "latest": latest,
+        "range_filter": "All" if not sel_ranges else ",".join(sel_ranges),
+        "ranges_selected": sel_ranges,
+        "category": category,
+        "units": unit_names,
+        "ranges": ranges,
+        "unit_ranges": unit_ranges,
+        "kpis": {
+            "latest_registered": latest_registered,
+            "base_registered": base_registered,
+            "registered_pct_change": _pct_change(latest_registered, base_registered),
+            "latest_detected": latest_detected,
+            "base_detected": base_detected,
+            "latest_detection_pct": latest_detection_pct,
+            "base_detection_pct": base_detection_pct,
+            "latest_freeze_pct": latest_freeze_pct,
+            "base_freeze_pct": base_freeze_pct,
+            "latest_recovery_pct": latest_recovery_pct,
+            "base_recovery_pct": base_recovery_pct,
+            "rank": rank,
+            "category": unit_category,
+            "overall_score": overall,
+            "maharashtra_overall_score": mh_overall,
+            "units_improved": units_improved,
+            "units_compared": len(comparable),
+            "scored_unit_count": sum(1 for r in count_rows if r.get("rank") is not None),
+        },
+        "unit_trend": unit_trend,
+        "trend_series": trend_series,
+        "outcomes": outcomes,
+        "reductions": reductions,
+    }
+
+
+def explain_cybercrime(row, cohort, policy, base, latest):
+    dp = policy.get("cybercrime") or DEFAULT_POLICY["cybercrime"]
+    w = float(dp.get("perf_weight", 0.7))
+    wd = float(dp.get("detection_weight", 0.4))
+    wf = float(dp.get("freeze_weight", 0.4))
+    wr = float(dp.get("recovery_weight", 0.2))
+    f2 = lambda v: "—" if v is None else f"{v:.2f}"
+    n0 = lambda v: f"{v:,.0f}"
+    return [
+        {"step": 1, "title": "Selection", "lines": [["Unit", row["unit"]], ["Base period", base], ["Latest period", latest]]},
+        {"step": 2, "title": f"Latest period · {latest}",
+         "lines": [
+             ["Registered", n0(row.get("latest_registered"))],
+             ["Detected", n0(row.get("latest_detected"))],
+             ["Detection %", f2(row.get("latest_detection_pct"))],
+             ["Freeze %", f2(row.get("latest_freeze_pct"))],
+             ["Recovery %", f2(row.get("latest_recovery_pct"))],
+         ]},
+        {"step": 3, "title": "Performance (cohort min–max)",
+         "formula": (
+             f"Detection×{round(wd * 100)}% + Freeze×{round(wf * 100)}% + Recovery×{round(wr * 100)}% "
+             f"= {f2(row.get('performance_score'))}"
+         )},
+        {"step": 4, "title": "Improvement (pp change min–max)",
+         "formula": f"Same 40/40/20 on pp change = {f2(row.get('improvement_score'))}"},
+        {"step": 5, "title": "Overall score",
+         "formula": (
+             f"{round(w * 100)}% × {f2(row.get('performance_score'))} + "
+             f"{round((1 - w) * 100)}% × {f2(row.get('improvement_score'))} = {f2(row.get('overall_score'))}"
+         )},
+        {"step": 6, "title": "Rank / category",
+         "lines": [["Rank", str(row.get("rank") or "—")], ["Category", row.get("category") or "—"],
+                   ["Min cases", str(cohort.get("min_cases", 10))]]},
+    ]
+
+
 def explain(domain, row, cohort, policy, type_, base, latest):
     if domain == "emergency112":
         return explain_emergency112(row, cohort, policy, base, latest)
@@ -2641,6 +3132,8 @@ def explain(domain, row, cohort, policy, type_, base, latest):
         return explain_antf(row, cohort, policy, base, latest)
     if domain == "hsp":
         return explain_hsp(row, cohort, policy, base, latest)
+    if domain == "cybercrime":
+        return explain_cybercrime(row, cohort, policy, base, latest)
     d = DOMAINS[domain]
     dp = policy[domain]
     w = dp["perf_weight"]

@@ -409,6 +409,95 @@ def resolve_hsp_facts(facts: dict, source_periods: list, grain: str):
     return facts, list(source_periods or []), grain_norm, source
 
 
+def _merge_cybercrime_month_facts(items: list) -> dict:
+    registered = sum(float(f.get("registered") if f.get("registered") is not None else f.get("den") or 0) for f in items)
+    detected = sum(float(f.get("detected") if f.get("detected") is not None else f.get("num") or 0) for f in items)
+    arrested = sum(float(f.get("arrested") if f.get("arrested") is not None else f.get("beyond") or 0) for f in items)
+    fraud_amt = sum(float(f.get("fraud_amt") or 0) for f in items)
+    freeze_amt = sum(float(f.get("freeze_amt") or 0) for f in items)
+    recover_amt = sum(float(f.get("recover_amt") or 0) for f in items)
+    return {
+        "den": registered,
+        "num": detected,
+        "beyond": arrested,
+        "registered": registered,
+        "detected": detected,
+        "arrested": arrested,
+        "fraud_amt": fraud_amt,
+        "freeze_amt": freeze_amt,
+        "recover_amt": recover_amt,
+    }
+
+
+def aggregate_cybercrime_facts(facts: dict, grain: str):
+    """Aggregate monthly cybercrime {(unit, period): fact} into the requested grain."""
+    grain = normalize_grain(grain)
+    if grain == "monthly":
+        periods = list_grain_periods([p for (_, p) in facts.keys()], "monthly")
+        out = {}
+        for (unit, period), fact in facts.items():
+            ym = parse_month_period(period)
+            if not ym:
+                continue
+            label = f"{MONTH_ABBR[ym[1]]} {ym[0]}"
+            out[(unit, label)] = {
+                **fact,
+                "period": label,
+                **_merge_cybercrime_month_facts([fact]),
+            }
+        return out, periods
+
+    by_unit = {}
+    meta = {}
+    for (unit, period), fact in facts.items():
+        ym = parse_month_period(period)
+        if not ym:
+            continue
+        by_unit.setdefault(unit, []).append((ym[0], ym[1], fact))
+        meta.setdefault(unit, {
+            "unit": unit,
+            "range": fact.get("range") or "",
+            "type": fact.get("type") or "All",
+        })
+
+    periods = list_grain_periods(
+        [f"{MONTH_ABBR[m]} {y}" for items in by_unit.values() for y, m, _ in items],
+        grain,
+    )
+    out = {}
+    if grain == "ytd":
+        for unit, items in by_unit.items():
+            items_sorted = sorted(items, key=lambda x: (x[0], x[1]))
+            for y, m, _ in items_sorted:
+                label, _ = _bucket(y, m, "ytd")
+                window = [f for yy, mm, f in items_sorted if yy == y and mm <= m]
+                if not window:
+                    continue
+                merged = _merge_cybercrime_month_facts(window)
+                out[(unit, label)] = {**meta[unit], "period": label, **merged}
+        return out, periods
+
+    for unit, items in by_unit.items():
+        buckets = {}
+        for y, m, fact in items:
+            label, _ = _bucket(y, m, grain)
+            buckets.setdefault(label, []).append(fact)
+        for label, window in buckets.items():
+            merged = _merge_cybercrime_month_facts(window)
+            out[(unit, label)] = {**meta[unit], "period": label, **merged}
+    return out, periods
+
+
+def resolve_cybercrime_facts(facts: dict, source_periods: list, grain: str):
+    """Apply period grain to cybercrime monthly facts. Returns (facts, periods, grain_norm)."""
+    grain_norm = normalize_grain(grain)
+    # Cybercrime seed is monthly; clamp unsupported grains like HSP monthly source.
+    if grain_norm not in GRAINS:
+        grain_norm = "monthly"
+    agg, periods = aggregate_cybercrime_facts(facts, grain_norm)
+    return agg, periods, grain_norm
+
+
 def _merge_hsp_month_facts(items: list) -> dict:
     accidents = sum(float(f.get("accidents") if f.get("accidents") is not None else f.get("den") or 0) for f in items)
     killed = sum(float(f.get("killed") if f.get("killed") is not None else f.get("num") or 0) for f in items)

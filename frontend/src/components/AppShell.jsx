@@ -19,6 +19,7 @@ const NAV_ALL = [
   { to: "/timeliness", label: "60-90 Days Charge Sheet", title: "60-90 Days Charge Sheet", icon: Timer, id: "nav-timeliness" },
   { to: "/112", label: "112", title: "112 Performance", icon: PhoneCall, id: "nav-112" },
   { to: "/hsp", label: "HSP", title: "HSP Performance", icon: CarFront, id: "nav-hsp" },
+  { to: "/cybercrime", label: "Cyber Crime", title: "Cyber Crime Performance", icon: ShieldAlert, id: "nav-cybercrime" },
   { to: "/training", label: "Training", title: "Training Performance", icon: GraduationCap, id: "nav-training" },
   { to: "/antf", label: "ANTF", title: "ANTF Meetings", icon: Users, id: "nav-antf" },
   { to: "/reports", label: "Reports", icon: Mail, id: "nav-reports", roles: ["admin", "approver", "state_viewer"] },

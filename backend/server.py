@@ -32,7 +32,7 @@ try:
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
-        hsp_executive, hsp_detailed,
+        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
     )
     from backend.workbook import parse_workbook, WorkbookError, _normalize_range
     from backend.emailer import send_email
@@ -40,6 +40,7 @@ try:
     from backend.period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
+        resolve_cybercrime_facts,
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
         default_grain_window,
     )
@@ -51,12 +52,13 @@ except ModuleNotFoundError:
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
-        hsp_executive, hsp_detailed,
+        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
     )
     from workbook import parse_workbook, WorkbookError, _normalize_range
     from period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
+        resolve_cybercrime_facts,
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
         default_grain_window,
     )
@@ -201,7 +203,7 @@ def _merge_policy(stored: dict | None) -> dict:
     if not stored:
         return policy
     for key, val in stored.items():
-        if key in ("conviction", "timeliness", "emergency112", "hsp", "training", "antf") and isinstance(val, dict):
+        if key in ("conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training", "antf") and isinstance(val, dict):
             policy[key] = {**policy.get(key, {}), **val}
         elif key == "combined_weights" and isinstance(val, dict):
             policy["combined_weights"] = {**policy.get("combined_weights", {}), **val}
@@ -307,6 +309,8 @@ async def load_facts(ds: dict) -> dict:
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_HSP)
     elif domain == "emergency112":
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_112)
+    elif domain == "cybercrime":
+        await _attach_ranges_from_conviction(by_type, UNIT_MAP_CYBERCRIME)
     return by_type
 
 
@@ -356,6 +360,11 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         entry = data[type_]
         monthly_facts = entry["facts"]
         agg_facts, periods, grain_norm, _src = resolve_hsp_facts(entry["facts"], periods, grain)
+        data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
+    elif domain == "cybercrime":
+        entry = data[type_]
+        monthly_facts = entry["facts"]
+        agg_facts, periods, grain_norm = resolve_cybercrime_facts(entry["facts"], periods, grain)
         data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
 
     if base not in periods or latest not in periods:
@@ -687,7 +696,7 @@ async def meta(domain: str, member: dict = Depends(viewer)):
     ranges = sorted({r for _, r in first if not rng or r == rng})
     b, l = default_periods(ds)
     cats = categories_for(domain)
-    if domain in ("emergency112", "training", "antf", "hsp"):
+    if domain in ("emergency112", "training", "antf", "hsp", "cybercrime"):
         ranges = [r for r in ranges if r]
     payload = {
         "domain": domain, "labels": DOMAINS[domain], "types": ds["types"], "periods": ds["periods"],
@@ -730,6 +739,16 @@ async def meta(domain: str, member: dict = Depends(viewer)):
             payload["periods"] = grain_block["periods"]
             payload["default_base"] = grain_block.get("default_base") or b
             payload["default_latest"] = grain_block.get("default_latest") or l
+    elif domain == "cybercrime" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
+        grains = grain_meta_payload(ds["periods"])
+        payload["period_grains"] = grains
+        payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
+        payload["default_period_grain"] = "monthly"
+        monthly = grains.get("monthly") or {}
+        if monthly.get("periods"):
+            payload["periods"] = monthly["periods"]
+            payload["default_base"] = monthly.get("default_base") or b
+            payload["default_latest"] = monthly.get("default_latest") or l
     return payload
 
 
@@ -1237,6 +1256,95 @@ async def hsp_detailed_view(
     return out
 
 
+@api_router.get("/cybercrime/executive")
+async def cybercrime_executive_view(
+    base: str = Query(None),
+    latest: str = Query(None),
+    grain: str = Query("monthly"),
+    member: dict = Depends(viewer),
+):
+    """Executive KPIs for Cyber Crime financial fraud."""
+    ds = await active_dataset("cybercrime")
+    default_base, default_latest = default_periods(ds)
+    type_ = ds["types"][-1]
+    data = await load_facts(ds)
+    entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+    facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain)
+    data_view = {type_: {"facts": facts_cc, "units": entry["units"]}}
+    b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
+    if b not in periods_cc or l not in periods_cc:
+        b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+    if b not in periods_cc or l not in periods_cc:
+        raise HTTPException(status_code=400, detail="Unknown period")
+    _, _, rows, _, rng = await compute("cybercrime", type_, b, l, member, grain=grain_norm)
+    return {
+        "as_of": ds["uploaded_at"],
+        "scope_range": rng,
+        "types": ds["types"],
+        "periods": periods_cc,
+        "period_grain": grain_norm,
+        "period_grains": grain_meta_payload(ds["periods"]),
+        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
+        "default_period_grain": "monthly",
+        "executive": cybercrime_executive(data_view, rows, periods_cc, b, l, type_),
+    }
+
+
+@api_router.get("/cybercrime/detailed")
+async def cybercrime_detailed_view(
+    unit: str = Query(None),
+    base: str = Query(None),
+    latest: str = Query(None),
+    range: str = Query("All"),
+    category: str = Query("All"),
+    grain: str = Query("monthly"),
+    member: dict = Depends(viewer),
+):
+    """Detailed Dashboard KPIs/charts for Cyber Crime → Overview tab."""
+    ds = await active_dataset("cybercrime")
+    default_base, default_latest = default_periods(ds)
+    type_ = ds["types"][-1]
+    data = await load_facts(ds)
+    policy = await get_policy()
+    entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+    facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain)
+    data_view = {type_: {"facts": facts_cc, "units": entry["units"]}}
+    b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+    if base:
+        b = base
+    if latest:
+        l = latest
+    if b not in periods_cc or l not in periods_cc:
+        b, l = _default_window_or(periods_cc, default_base, default_latest, grain_norm)
+    if b not in periods_cc or l not in periods_cc:
+        raise HTTPException(status_code=400, detail="Unknown period")
+    unit_names = sorted({u for u, _ in entry.get("units") or []})
+    if not unit_names:
+        raise HTTPException(status_code=404, detail="No units in cybercrime dataset")
+    unit_param = unit if unit not in (None, "") else "All"
+    range_param = range if range not in (None, "") else "All"
+    cat_param = category if category not in (None, "") else "All"
+    detailed = cybercrime_detailed(
+        data_view, periods_cc, policy, unit_param, type_, b, l, range_param, cat_param,
+    )
+    rng = scope_range(member)
+    return {
+        "as_of": ds["uploaded_at"],
+        "scope_range": rng,
+        "types": ds["types"],
+        "periods": periods_cc,
+        "period_grain": grain_norm,
+        "period_grains": grain_meta_payload(ds["periods"]),
+        "period_grain_options": [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS],
+        "default_period_grain": "monthly",
+        "detailed": detailed,
+    }
+
+
 def _overview_pick_periods(periods, base, latest, grain=None):
     """Resolve base/latest against a period list; allow base == latest for selected-period mode."""
     periods = list(periods or [])
@@ -1268,6 +1376,11 @@ async def _overview_domain_periods(domain, ds, type_, grain):
         entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
         _facts, periods, _g, _src = resolve_hsp_facts(entry["facts"], ds.get("periods") or [], grain)
         return periods
+    if domain == "cybercrime":
+        data = await load_facts(ds)
+        entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+        _facts, periods, _g = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain)
+        return periods
     return list(ds.get("periods") or [])
 
 
@@ -1296,7 +1409,7 @@ async def overview(
         elif domain == "timeliness":
             type_ = resolve_timeliness_type(timeliness_type, ds["types"])
         grain_for_domain = None
-        if domain in ("emergency112", "hsp"):
+        if domain in ("emergency112", "hsp", "cybercrime"):
             grain_for_domain = req_grain
         elif domain in ("conviction", "timeliness") and conviction_is_monthly(ds.get("periods") or []):
             grain_for_domain = req_grain
@@ -1342,7 +1455,7 @@ async def overview(
             c: sorted(r["unit"] for r in rows if r.get("category") == c and r.get("unit"))
             for c in cats
         }
-        range_stats = [x for x in range_stats if x["range"] or domain not in ("emergency112", "training", "antf", "hsp")]
+        range_stats = [x for x in range_stats if x["range"] or domain not in ("emergency112", "training", "antf", "hsp", "cybercrime")]
         payload = {"type": type_, "base": b, "latest": l, "totals": totals(domain, rows),
                    "top": scored[:5], "bottom": scored[-5:][::-1], "distribution": dist,
                    "units_by_category": units_by_category,
@@ -1464,6 +1577,21 @@ async def overview(
                     "default_base": db,
                     "default_latest": dl,
                 }
+        elif domain == "cybercrime":
+            data = await load_facts(ds)
+            entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+            grain_norm = cohort.get("period_grain") or grain_for_domain or "monthly"
+            facts_cc, periods_cc, grain_norm = resolve_cybercrime_facts(
+                entry["facts"], ds.get("periods") or [], grain_norm,
+            )
+            data_view = {type_: {"facts": facts_cc, "units": entry["units"]}}
+            payload["executive"] = cybercrime_executive(data_view, rows, periods_cc, b, l, type_)
+            payload["types"] = ds["types"]
+            payload["periods"] = periods_cc
+            payload["period_grain"] = grain_norm
+            payload["period_grains"] = grain_meta_payload(ds["periods"])
+            payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
+            payload["default_period_grain"] = grain_norm
         out[domain] = payload
 
     if filter_meta is None:
@@ -1655,11 +1783,22 @@ class HspPolicy(BaseModel):
     rank_default: str = "Poor"
 
 
+class CybercrimePolicy(BaseModel):
+    perf_weight: float = Field(default=0.7, ge=0, le=1)
+    detection_weight: float = Field(default=0.4, ge=0, le=1)
+    freeze_weight: float = Field(default=0.4, ge=0, le=1)
+    recovery_weight: float = Field(default=0.2, ge=0, le=1)
+    min_cases: float = Field(default=10, ge=0)
+    rank_bands: List[RankBand]
+    rank_default: str = "Low Performer"
+
+
 class PolicyIn(BaseModel):
     conviction: DomainPolicy
     timeliness: DomainPolicy
     emergency112: DomainPolicy
     hsp: HspPolicy
+    cybercrime: Optional[CybercrimePolicy] = None
     training: TrainingPolicy
     antf: AntfPolicy
     rank_bands: List[RankBand]
@@ -1705,6 +1844,10 @@ async def update_policy(body: PolicyIn, member: dict = Depends(admin_only)):
         raise HTTPException(status_code=422, detail="hsp: at least one rank band is required")
     # Preserve Scale extras (time/pct weights, score categories) not edited in DomainPolicy form
     cur = await get_policy()
+    if not data.get("cybercrime"):
+        data["cybercrime"] = cur.get("cybercrime") or DEFAULT_POLICY["cybercrime"]
+    elif not data["cybercrime"].get("rank_bands"):
+        raise HTTPException(status_code=422, detail="cybercrime: at least one rank band is required")
     for extra in ("time_weight", "pct_weight", "score_bands", "score_default"):
         if extra in cur.get("emergency112", {}) and extra not in data["emergency112"]:
             data["emergency112"][extra] = cur["emergency112"][extra]
@@ -1837,7 +1980,7 @@ async def list_audit(action: str = "All", limit: int = Query(200, ge=1, le=1000)
 class SourceIn(BaseModel):
     name: str = Field(min_length=1)
     url: str = Field(pattern="^https?://")
-    domain: str = Field(pattern="^(conviction|timeliness|emergency112|training|antf|hsp)$")
+    domain: str = Field(pattern="^(conviction|timeliness|emergency112|training|antf|hsp|cybercrime)$")
     auth_header: str = ""
     auth_value: str = ""
     schedule: str = Field(default="manual", pattern="^(manual|daily)$")
@@ -2005,6 +2148,22 @@ UNIT_MAP_HSP = {
     "Solapur (C)": "Solapur city", "Solapur (R)": "Solapur ®",
     "Thane (C)": "Thane city", "Thane (R)": "Thane ®",
     "Osmanabad": "Dharashiv", "Beed": "Beed",
+}
+
+# Conviction unit → Cybercrime Financial Fraud Mastersheet unit
+UNIT_MAP_CYBERCRIME = {
+    "Amravati (C)": "Amaravati City", "Amravati (R)": "Amaravati Rural",
+    "Chh. Sambhaji N. (C)": "Aurangabad City", "Chh. Sambhaji N. (R)": "Aurangabad Rural",
+    "Chh. Sambhaji N. Rly": "Aurangabad Railways",
+    "Mira Bhyander V.V. (C)": "Mira-Bhaindar-Vasai-Virar",
+    "Mumbai (C)": "Mumbai City", "Mumbai Rly": "Mumbai Railways",
+    "Nagpur (C)": "Nagpur City", "Nagpur (R)": "Nagpur Rural", "Nagpur Rly": "Nagpur Railway",
+    "Nasik (C)": "Nashik City", "Nasik (R)": "Nashik Rural",
+    "Navi Mumbai (C)": "Navi Mumbai",
+    "Pimpri Chinchwad (C)": "Pimpari Chinchwad",
+    "Pune (C)": "Pune City", "Pune (R)": "Pune Rural", "Pune Rly": "Pune Railway",
+    "Solapur (C)": "Solapur City", "Solapur (R)": "Solapur Rural",
+    "Thane (C)": "Thane City", "Thane (R)": "Thane Rural",
 }
 
 # Legacy HSP workbook labels → canonical HSP display names
@@ -2267,6 +2426,7 @@ async def seed_datasets():
         ("timeliness", ("timeliness_monthly.xlsx", "timeliness.xlsm"), "Dashboard_60_90_Executive_and_Detailed_Monthly.xlsx"),
         ("emergency112", ("emergency112.xlsm",), "Dashboard 112_V2.xlsm"),
         ("hsp", ("hsp.xlsm",), "HSP_Executive_and_Detailed_Dashboards.xlsm"),
+        ("cybercrime", ("cybercrime.xlsx",), "Financial Fraud Cyber Data.xlsx"),
         ("training", ("training.xlsm",), "Training Data v2.xlsm"),
         ("antf", ("antf.xlsx",), "ANTF Meetings Conducted Dashboard.xlsx"),
     )

@@ -77,6 +77,22 @@ export const tableColumns = (domain, labels) => {
       { key: "rank_movement", label: "Rank Move" },
     ];
   }
+  if (domain === "cybercrime") {
+    return [
+      { key: "rank", label: "Rank" },
+      { key: "unit", label: "Unit" },
+      { key: "range", label: "Range" },
+      { key: "latest_registered", label: "Latest Registered" },
+      { key: "latest_detection_pct", label: "Detection %" },
+      { key: "latest_freeze_pct", label: "Freeze %" },
+      { key: "latest_recovery_pct", label: "Recovery %" },
+      { key: "performance_score", label: "Performance" },
+      { key: "improvement_score", label: "Improvement" },
+      { key: "overall_score", label: "Overall Score" },
+      { key: "category", label: "Category" },
+      { key: "rank_movement", label: "Rank Move" },
+    ];
+  }
   return [
     { key: "rank", label: "Rank" },
     { key: "unit", label: "Unit" },
@@ -104,7 +120,7 @@ export const tableColumns = (domain, labels) => {
   ];
 };
 
-const NUM_INT = ["base_den", "base_num", "latest_den", "latest_num", "latest_beyond", "latest_pending", "improvement_marks", "improvement_score", "meetings", "mom_uploaded", "meeting_marks", "upload_marks", "marks", "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured", "accident_improvement_marks", "killed_improvement_marks"];
+const NUM_INT = ["base_den", "base_num", "latest_den", "latest_num", "latest_beyond", "latest_pending", "improvement_marks", "improvement_score", "meetings", "mom_uploaded", "meeting_marks", "upload_marks", "marks", "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured", "accident_improvement_marks", "killed_improvement_marks", "latest_registered", "base_registered", "latest_detected", "base_detected"];
 
 export default function RankingTable({ domain, labels, rows, onExplain, exportContext, exportNotes }) {
   const [q, setQ] = useState("");

@@ -309,6 +309,59 @@ const CHARTS = {
       ],
     },
   ],
+  cybercrime: [
+    {
+      id: "score",
+      label: "Final Score",
+      title: "Overall Score By Unit",
+      unit: "0–100",
+      keys: [["overall_score", "Overall Score"]],
+      forceGeometry: "bar",
+      colorByCategory: true,
+      wide: true,
+    },
+    {
+      id: "rates",
+      label: "Rates",
+      tabs: [
+        {
+          id: "detection",
+          label: "Detection %",
+          title: "Base Vs Latest Detection %",
+          unit: "%",
+          keys: [["base_detection_pct", "Base Detection %"], ["latest_detection_pct", "Latest Detection %"]],
+          forceGeometry: "line",
+          sortAlpha: true,
+        },
+        {
+          id: "freeze",
+          label: "Freeze %",
+          title: "Base Vs Latest Freeze %",
+          unit: "%",
+          keys: [["base_freeze_pct", "Base Freeze %"], ["latest_freeze_pct", "Latest Freeze %"]],
+          forceGeometry: "bar",
+          sortAlpha: true,
+        },
+        {
+          id: "recovery",
+          label: "Recovery %",
+          title: "Base Vs Latest Recovery %",
+          unit: "%",
+          keys: [["base_recovery_pct", "Base Recovery %"], ["latest_recovery_pct", "Latest Recovery %"]],
+          forceGeometry: "bar",
+          sortAlpha: true,
+        },
+      ],
+    },
+    {
+      id: "improvement",
+      label: "Improvement",
+      title: "Improvement Score By Unit",
+      unit: "0–100",
+      keys: [["improvement_score", "Improvement Score"]],
+      forceGeometry: "bar",
+    },
+  ],
 };
 
 const SUM_KEYS = new Set([

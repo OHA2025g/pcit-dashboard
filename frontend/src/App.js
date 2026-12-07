@@ -64,6 +64,7 @@ function App() {
                 <Route path="timeliness" element={<DomainDashboard key="timeliness" domain="timeliness" />} />
                 <Route path="112" element={<DomainDashboard key="emergency112" domain="emergency112" />} />
                 <Route path="hsp" element={<DomainDashboard key="hsp" domain="hsp" />} />
+                <Route path="cybercrime" element={<DomainDashboard key="cybercrime" domain="cybercrime" />} />
                 <Route path="training" element={<DomainDashboard key="training" domain="training" />} />
                 <Route path="antf" element={<DomainDashboard key="antf" domain="antf" />} />
                 <Route path="admin" element={<AdminPage />} />

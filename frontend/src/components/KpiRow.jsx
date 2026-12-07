@@ -223,6 +223,37 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     );
   }
 
+  if (domain === "cybercrime") {
+    return (
+      <div className="space-y-5">
+        <div>
+          <RowLabel>Statewide</RowLabel>
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-row">
+            <Kpi testId="kpi-base-registered" label={`${scope} base registered`} value={fmtInt(s.base_registered ?? s.base_den)} sub={f.base} />
+            <Kpi testId="kpi-latest-registered" label={`${scope} latest registered`} value={fmtInt(s.total_registered ?? s.latest_den)} sub={f.latest} accent />
+            <Kpi testId="kpi-detection" label="Latest detection %" value={s.latest_detection_pct == null && s.latest_rate == null ? "—" : `${fmt(s.latest_detection_pct ?? s.latest_rate)}%`} sub={f.latest} accent />
+            <Kpi testId="kpi-freeze" label="Latest freeze %" value={s.latest_freeze_pct == null ? "—" : `${fmt(s.latest_freeze_pct)}%`} sub={f.latest} />
+            <Kpi testId="kpi-recovery" label="Latest recovery %" value={s.latest_recovery_pct == null ? "—" : `${fmt(s.latest_recovery_pct)}%`} sub={f.latest} />
+            <Kpi testId="kpi-avg-score" label="Avg final score" value={fmt(s.avg_overall_score)} sub={`${fmtInt(s.scored_count)} units`} />
+          </motion.div>
+        </div>
+        {showSelection && (
+          <div>
+            <RowLabel>Selection</RowLabel>
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-unit-row">
+              <Kpi testId="kpi-sel-units" label="Units" value={fmtInt(sel.unit_count)} sub={selName} />
+              <Kpi testId="kpi-sel-registered" label="Latest registered" value={fmtInt(sel.total_registered ?? sel.latest_den)} sub={f.latest} />
+              <Kpi testId="kpi-sel-detection" label="Detection %" value={sel.latest_detection_pct == null && sel.latest_rate == null ? "—" : `${fmt(sel.latest_detection_pct ?? sel.latest_rate)}%`} sub={f.latest} />
+              <Kpi testId="kpi-sel-freeze" label="Freeze %" value={sel.latest_freeze_pct == null ? "—" : `${fmt(sel.latest_freeze_pct)}%`} sub={f.latest} />
+              <Kpi testId="kpi-sel-score" label="Avg final score" value={fmt(sel.avg_overall_score)} sub="Selected" accent />
+              <Kpi testId="kpi-sel-top" label="Top unit" value={top ? `#${top.rank}` : "—"} sub={top ? `${top.unit} · ${top.category}` : selName} />
+            </motion.div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (domain === "training") {
     return (
       <div className="space-y-5">

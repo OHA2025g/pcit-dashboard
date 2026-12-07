@@ -175,6 +175,57 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
       return out;
     }
 
+    const isCyber = rows.some((r) => (
+      r.detection_pct != null || r.freeze_pct != null || r.recovery_pct != null
+      || r.registered != null || r.state_detection_pct != null
+    ));
+    if (isCyber) {
+      const sumField = (field) => rows.reduce((s, r) => s + (Number(r[field]) || 0), 0);
+      const registered = sumField("registered");
+      const detected = sumField("detected");
+      const arrested = sumField("arrested");
+      const fraud_amt = sumField("fraud_amt");
+      const freeze_amt = sumField("freeze_amt");
+      const recover_amt = sumField("recover_amt");
+      const state_registered = sumField("state_registered");
+      const state_detected = sumField("state_detected");
+      const state_fraud = sumField("state_fraud_amt");
+      const state_freeze = sumField("state_freeze_amt");
+      const state_recover = sumField("state_recover_amt");
+      const out = {
+        period: key,
+        label: key,
+        registered,
+        detected,
+        arrested,
+        fraud_amt,
+        freeze_amt,
+        recover_amt,
+        detection_pct: registered > 0 ? (100 * detected) / registered : null,
+        freeze_pct: fraud_amt > 0 ? (100 * freeze_amt) / fraud_amt : null,
+        recovery_pct: fraud_amt > 0 ? (100 * recover_amt) / fraud_amt : null,
+        state_registered,
+        state_detected,
+        state_detection_pct: state_registered > 0 ? (100 * state_detected) / state_registered : null,
+        state_freeze_pct: state_fraud > 0 ? (100 * state_freeze) / state_fraud : null,
+        state_recovery_pct: state_fraud > 0 ? (100 * state_recover) / state_fraud : null,
+      };
+      for (const sk of keys) {
+        const reg = sumField(`${sk}_registered`);
+        // Overlay series store rate values on the key itself for detection; recompute when volumes exist.
+        if (reg > 0) {
+          // Not available as volumes on overlays — keep weighted average of rate keys.
+        }
+        const vals = rows.map((r) => r[sk]).filter((v) => v != null && !Number.isNaN(Number(v)));
+        out[sk] = vals.length ? vals.reduce((s, v) => s + Number(v), 0) / vals.length : null;
+        const fz = rows.map((r) => r[`${sk}_freeze`]).filter((v) => v != null && !Number.isNaN(Number(v)));
+        out[`${sk}_freeze`] = fz.length ? fz.reduce((s, v) => s + Number(v), 0) / fz.length : null;
+        const rc = rows.map((r) => r[`${sk}_recovery`]).filter((v) => v != null && !Number.isNaN(Number(v)));
+        out[`${sk}_recovery`] = rc.length ? rc.reduce((s, v) => s + Number(v), 0) / rc.length : null;
+      }
+      return out;
+    }
+
     const isHsp = rows.some((r) => (
       r.accidents != null || r.killed != null || r.injured != null || r.state_accidents != null
     ));
