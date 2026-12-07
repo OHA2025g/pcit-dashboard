@@ -47,6 +47,13 @@ function sliceByWindow(points, base, latest) {
   return list.slice(lo, hi + 1);
 }
 
+function withWindowFallback(rows, base, latest) {
+  const sliced = sliceByWindow(rows, base, latest);
+  // Prefer the filter window, but keep a readable chart if the slice collapses.
+  if (sliced.length >= 2 || rows.length < 2) return sliced;
+  return rows;
+}
+
 function buildTrendRows(overview, selectedKey, base, latest) {
   const key = selectedKey || "disha";
   if (key === "disha") {
@@ -78,7 +85,7 @@ function buildTrendRows(overview, selectedKey, base, latest) {
         score: Number(score.toFixed(1)),
       });
     });
-    return sliceByWindow(ordered, base, latest);
+    return withWindowFallback(ordered, base, latest);
   }
 
   const trend = overview?.[key]?.executive?.period_trend || [];
@@ -93,7 +100,7 @@ function buildTrendRows(overview, selectedKey, base, latest) {
       };
     })
     .filter(Boolean);
-  return sliceByWindow(rows, base, latest);
+  return withWindowFallback(rows, base, latest);
 }
 
 function classifyUnit(unit, range) {
@@ -206,14 +213,14 @@ export default function OverviewStateTrend({
   ];
 
   return (
-    <Panel title={title} testId="overview-state-trend">
+    <Panel title={title} testId="overview-state-trend" className="h-auto">
       {rows.length < 2 ? (
         <div className="h-56 flex items-center justify-center text-sm text-slate-500">
           Not enough period data to plot a trend for this gauge.
         </div>
       ) : (
-        <div className="h-64 sm:h-72" data-testid="overview-state-trend-chart">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="h-64 sm:h-72 min-h-[256px]" data-testid="overview-state-trend-chart">
+          <ResponsiveContainer width="100%" height="100%" minHeight={256}>
             <AreaChart data={rows} margin={{ top: 24, right: 12, left: 0, bottom: 8 }}>
               <defs>
                 <linearGradient id="overviewStateTrendFill" x1="0" y1="0" x2="0" y2="1">
@@ -248,7 +255,7 @@ export default function OverviewStateTrend({
                 isAnimationActive
                 animationDuration={CHART.animationDuration}
               >
-                <LabelList dataKey="score" content={<ScoreLabel />} />
+                <LabelList dataKey="score" content={ScoreLabel} />
               </Area>
             </AreaChart>
           </ResponsiveContainer>

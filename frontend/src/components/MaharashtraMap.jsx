@@ -1125,12 +1125,13 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
 
       {error && <div className="text-sm text-rose-700" data-testid="map-error">{error}</div>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4 items-start">
         <div className="min-w-0 space-y-4">
         <Panel
           title="District-Wise Details"
           subtitle={`${markers.covered} districts coloured · ${markers.placed} unit labels${unplaced ? ` · ${unplaced} unmatched` : ""}`}
           testId="map-panel"
+          className="h-auto"
         >
           {loading ? (
             <div className="h-[320px] flex items-center justify-center text-slate-500">
@@ -1296,6 +1297,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
           title={detailMode === "unit" ? "Unit detail" : "State detail"}
           subtitle={detailMode === "unit" ? selectedInfo.unit : "Maharashtra · statewide averages"}
           testId="map-detail"
+          className="h-auto self-start"
           right={detailMode === "unit" ? (
             <button
               type="button"
