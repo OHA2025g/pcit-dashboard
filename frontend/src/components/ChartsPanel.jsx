@@ -24,10 +24,10 @@ const COMP_STACK_COLORS = ["#0F3D5E", "#5B7C99", "#1A6B6B"];
 const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
   {
     id: "movement",
-    label: "Rank movement",
+    label: "Rank Movement",
     title: `${d} rank movement vs previous window`,
     unit: "places (+ = moved up)",
-    keys: [["rank_movement", "Rank movement"]],
+    keys: [["rank_movement", "Rank Movement"]],
     signed: true,
     forceRange: true, // always by range; ignores Range | Unit switch
   },
@@ -43,7 +43,7 @@ const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
     }
     : {
       id: "volatility_workload",
-      label: "Consistency / workload",
+      label: "Consistency / Workload",
       tabs: [
         {
           id: "volatility",
@@ -57,27 +57,27 @@ const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
         workloadAsBar
           ? {
             id: "workload",
-            label: "Workload share",
+            label: "Workload Share",
             title: `${d} workload share vs latest rate`,
             unit: "%",
             keys: [
-              ["workload_share", "Workload share %"],
-              ["latest_rate", "Latest rate %"],
+              ["workload_share", "Workload Share %"],
+              ["latest_rate", "Latest Rate %"],
             ],
             forceGeometry: "bar",
             sortAlpha: true,
           }
           : {
             id: "workload",
-            label: "Workload share",
+            label: "Workload Share",
             title: `${d} workload share vs latest rate`,
             unit: "4-quadrant · medians as axes",
-            keys: [["workload_share", "Workload share %"]],
+            keys: [["workload_share", "Workload Share %"]],
             quadrant: true,
             xKey: "workload_share",
-            xLabel: "Workload share %",
+            xLabel: "Workload Share %",
             yKey: "latest_rate",
-            yLabel: "Latest rate %",
+            yLabel: "Latest Rate %",
           },
       ],
     },
@@ -87,19 +87,19 @@ const CHARTS = {
   conviction: [
     {
       id: "improvement_rates",
-      label: "Improvement / rates",
+      label: "Improvement / Rates",
       tabs: [
         { id: "improvement", label: "Improvement", title: "Conviction improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true },
-        { id: "rates", label: "Base vs latest", title: "Conviction base and latest rates", unit: "%", keys: [["base_rate", "Base rate %"], ["latest_rate", "Latest rate %"]] },
+        { id: "rates", label: "Base Vs Latest", title: "Conviction base and latest rates", unit: "%", keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]] },
       ],
     },
     {
       id: "score_rank",
-      label: "Overall rank",
+      label: "Overall Rank",
       title: "Conviction overall rank",
       unit: "rank (1 = best) · score 0–100",
-      keys: [["rank", "Overall rank"]],
-      areaKey: ["overall_score", "Overall score"],
+      keys: [["rank", "Overall Rank"]],
+      areaKey: ["overall_score", "Overall Score"],
       rank: true,
       sortAlpha: true,
       forceGeometry: "barArea",
@@ -110,7 +110,7 @@ const CHARTS = {
   timeliness: [
     {
       id: "beyond_change",
-      label: "Beyond-time change",
+      label: "Beyond-Time Change",
       title: "Beyond-time rate change",
       unit: "pp (lower is better)",
       keys: [["beyond_change", "Change (pp)"]],
@@ -122,24 +122,24 @@ const CHARTS = {
     ...COMMON("Timeliness", { omitWorkload: true }).filter((c) => c.id === "movement"),
     {
       id: "improvement_rates",
-      label: "Improvement / rates",
+      label: "Improvement / Rates",
       tabs: [
         { id: "improvement", label: "Improvement", title: "Within-time improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true },
-        { id: "rates", label: "Base vs latest", title: "Within-time base and latest rates", unit: "%", keys: [["base_rate", "Base rate %"], ["latest_rate", "Latest rate %"]] },
+        { id: "rates", label: "Base Vs Latest", title: "Within-time base and latest rates", unit: "%", keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]] },
       ],
     },
     {
       id: "rank_pending",
-      label: "Rank / pending",
+      label: "Rank / Pending",
       wide: true,
       tabs: [
         {
           id: "rank",
-          label: "Overall rank",
+          label: "Overall Rank",
           title: "Timeliness overall rank",
           unit: "rank (1 = best) · score 0–100",
-          keys: [["rank", "Overall rank"]],
-          areaKey: ["overall_score", "Overall score"],
+          keys: [["rank", "Overall Rank"]],
+          areaKey: ["overall_score", "Overall Score"],
           rank: true,
           sortAlpha: true,
           forceGeometry: "barArea",
@@ -150,7 +150,7 @@ const CHARTS = {
           label: "Pending",
           title: "Charge sheets still pending (base vs latest)",
           unit: "% of registered (lower is better)",
-          keys: [["base_pending_rate", "Base pending %"], ["latest_pending_rate", "Latest pending %"]],
+          keys: [["base_pending_rate", "Base Pending %"], ["latest_pending_rate", "Latest Pending %"]],
           sortAlpha: true,
         },
       ],
@@ -159,10 +159,10 @@ const CHARTS = {
   emergency112: [
     {
       id: "score",
-      label: "Final score",
+      label: "Final Score",
       title: "112 final score",
       unit: "0–100",
-      keys: [["overall_score", "Final score"]],
+      keys: [["overall_score", "Final Score"]],
       sort: true,
       forceRange: true, // always by range; ignores Range | Unit switch
       mhScoreLine: true,
@@ -173,10 +173,10 @@ const CHARTS = {
       id: "improvement_tabs",
       label: "Improvements",
       tabs: [
-        { id: "time_imp", label: "Response-time", title: "Response-time improvement % (faster is positive)", unit: "%", keys: [["time_improvement_pct", "Time improvement %"]], signed: true },
+        { id: "time_imp", label: "Response-Time", title: "Response-time improvement % (faster is positive)", unit: "%", keys: [["time_improvement_pct", "Time Improvement %"]], signed: true },
         {
           id: "closed_100m",
-          label: "≤100m calls",
+          label: "≤100m Calls",
           title: "Calls closed within 100 meters",
           unit: "events",
           keys: [
@@ -189,15 +189,15 @@ const CHARTS = {
     },
     {
       id: "rank_components",
-      label: "Rank / Time components",
+      label: "Rank / Time Components",
       tabs: [
         {
           id: "rank",
-          label: "Overall rank",
+          label: "Overall Rank",
           title: "112 overall rank",
           unit: "rank (1 = best) · score 0–100",
-          keys: [["rank", "Overall rank"]],
-          areaKey: ["overall_score", "Overall score"],
+          keys: [["rank", "Overall Rank"]],
+          areaKey: ["overall_score", "Overall Score"],
           rank: true,
           sortAlpha: true,
           forceGeometry: "barArea",
@@ -205,13 +205,13 @@ const CHARTS = {
         },
         {
           id: "components",
-          label: "Time components",
+          label: "Time Components",
           title: "Response time components",
           unit: "mm:ss (lower is better) · latest · avg per responded call · fastest first",
           keys: [
-            ["latest_co_sec", "CO (call handling)"],
-            ["latest_do_sec", "DO (dispatch)"],
-            ["latest_mdt_sec", "MDT (travel to scene)"],
+            ["latest_co_sec", "CO (Call Handling)"],
+            ["latest_do_sec", "DO (Dispatch)"],
+            ["latest_mdt_sec", "MDT (Travel To Scene)"],
           ],
           keyColors: COMP_STACK_COLORS,
           stack: true,
@@ -225,41 +225,41 @@ const CHARTS = {
   ],
   training: [
     { id: "marks", label: "Marks", title: "Training Ranking marks (latest period)", unit: "0–10", keys: [["marks", "Marks"]], sort: true },
-    { id: "rates", label: "Base vs latest %", title: "Base and latest % people trained", unit: "%", keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]] },
+    { id: "rates", label: "Base Vs Latest %", title: "Base and latest % people trained", unit: "%", keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]] },
     { id: "score", label: "Score", title: "Training score (Marks × 10)", unit: "0–100", keys: [["overall_score", "Score"]], sort: true },
     { id: "rank", label: "Rank", title: "Training rank by marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
-    { id: "headcount", label: "Headcount", title: "Base vs latest unit headcount", unit: "people", keys: [["base_den", "Base headcount"], ["latest_den", "Latest headcount"]] },
-    { id: "trained", label: "People trained", title: "Base vs latest people trained", unit: "people", keys: [["base_num", "Base trained"], ["latest_num", "Latest trained"]] },
+    { id: "headcount", label: "Headcount", title: "Base vs latest unit headcount", unit: "people", keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]] },
+    { id: "trained", label: "People Trained", title: "Base vs latest people trained", unit: "people", keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]] },
     ...COMMON("Training"),
   ],
   antf: [
     { id: "meetings", label: "Meetings", title: "Total meetings from January 2026", unit: "meetings", keys: [["meetings", "Meetings"]], sort: true },
-    { id: "mom", label: "MoM uploaded", title: "MoM uploaded / not uploaded on NCORD Portal", unit: "months uploaded", keys: [["mom_uploaded", "MoM uploaded"]], sort: true },
-    { id: "marks", label: "Total marks", title: "Total marks scored (meetings×3 + MoM×2)", unit: "marks", keys: [["marks", "Total marks"]], sort: true },
+    { id: "mom", label: "MoM Uploaded", title: "MoM uploaded / not uploaded on NCORD Portal", unit: "months uploaded", keys: [["mom_uploaded", "MoM Uploaded"]], sort: true },
+    { id: "marks", label: "Total Marks", title: "Total marks scored (meetings×3 + MoM×2)", unit: "marks", keys: [["marks", "Total Marks"]], sort: true },
     { id: "rank", label: "Rank", title: "ANTF rank by total marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
-    { id: "split", label: "Marks split", title: "Meeting marks vs minutes-upload marks", unit: "marks", keys: [["meeting_marks", "Meeting marks"], ["upload_marks", "Minutes marks"]] },
+    { id: "split", label: "Marks Split", title: "Meeting marks vs minutes-upload marks", unit: "marks", keys: [["meeting_marks", "Meeting Marks"], ["upload_marks", "Minutes Marks"]] },
   ],
   hsp: [
     {
       id: "score",
-      label: "Final score",
+      label: "Final Score",
       title: "HSP final score",
       unit: "0–100",
-      keys: [["overall_score", "Final score"]],
+      keys: [["overall_score", "Final Score"]],
       sort: true,
       forceRange: true, // always by range; ignores Range | Unit switch
     },
     ...COMMON("HSP").filter((c) => c.id === "movement"),
     {
       id: "perf_improvement",
-      label: "Performance / improvement",
+      label: "Performance / Improvement",
       tabs: [
         {
           id: "perf",
           label: "Performance",
           title: "Final performance (accidents 30% + killed 70%)",
           unit: "0–100",
-          keys: [["performance_score", "Final performance"]],
+          keys: [["performance_score", "Final Performance"]],
           forceGeometry: "dots",
           sortAlpha: true,
         },
@@ -268,21 +268,21 @@ const CHARTS = {
           label: "Improvement",
           title: "Final improvement (reduction marks)",
           unit: "0–100",
-          keys: [["improvement_score", "Final improvement"]],
+          keys: [["improvement_score", "Final Improvement"]],
           sortAlpha: true,
         },
       ],
     },
     {
       id: "accidents_killed",
-      label: "Accidents / killed",
+      label: "Accidents / Killed",
       tabs: [
         {
           id: "accidents",
           label: "Accidents",
           title: "Base vs latest total accidents",
           unit: "accidents (lower is better)",
-          keys: [["base_accidents", "Base accidents"], ["latest_accidents", "Latest accidents"]],
+          keys: [["base_accidents", "Base Accidents"], ["latest_accidents", "Latest Accidents"]],
           forceGeometry: "line",
           sortAlpha: true,
         },
@@ -291,7 +291,7 @@ const CHARTS = {
           label: "Killed",
           title: "Base vs latest total killed",
           unit: "persons (lower is better)",
-          keys: [["base_killed", "Base killed"], ["latest_killed", "Latest killed"]],
+          keys: [["base_killed", "Base Killed"], ["latest_killed", "Latest Killed"]],
           forceGeometry: "bar",
           sortAlpha: true,
         },

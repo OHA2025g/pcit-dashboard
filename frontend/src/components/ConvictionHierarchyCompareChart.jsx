@@ -6,11 +6,12 @@ import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
 import { aggregateByRange, pp } from "@/lib/convictionNewDashboard";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
+import { isRangeSelected } from "@/lib/rangeUnitFilters";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_METRIC_OPTS = [
-  { id: "score", label: "Overall score" },
-  { id: "rate", label: "Conviction rate" },
+  { id: "score", label: "Overall Score" },
+  { id: "rate", label: "Conviction Rate" },
   { id: "change", label: "Change (pp)" },
 ];
 
@@ -102,8 +103,8 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraChange = null,
   compareMode = true,
   periodLabel = "",
-  rateMetricLabel = "Conviction rate",
-  rateAxisLabel = "Conviction rate (%)",
+  rateMetricLabel = "Conviction Rate",
+  rateAxisLabel = "Conviction Rate (%)",
   onToggleUnit = null,
   onToggleRange = null,
 }) {
@@ -196,7 +197,7 @@ export default function ConvictionHierarchyCompareChart({
     ? rateAxisLabel
     : safeMetric === "change"
       ? "Change (pp)"
-      : "Overall score (0–100)";
+      : "Overall Score (0–100)";
 
   const title = mode === "unit" ? "Unit vs its Range vs Maharashtra" : "Range vs Maharashtra";
   const subtitle = [
@@ -303,7 +304,7 @@ export default function ConvictionHierarchyCompareChart({
                     onClick={(d) => handleClick(d?.payload)}
                   >
                     {chartRows.map((row) => {
-                      const active = !selectedRanges?.length || selectedRanges.includes(row.rangeId);
+                      const active = !selectedRanges?.length || isRangeSelected(selectedRanges, row.rangeId);
                       return (
                         <Cell
                           key={row.key}

@@ -1,6 +1,7 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
+import { isRangeSelected } from "@/lib/rangeUnitFilters";
 import { fmt, slug } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -109,7 +110,6 @@ export default function ConvictionDashboardPanels({
   // Statewide benchmark (full cohort), same idea as New Dashboard “Maharashtra score”.
   const mahScore = statewideOverallScore(rangeRows || rows);
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
-  const selected = Array.isArray(selectedRanges) ? selectedRanges : [];
   const filterable = typeof onToggleRange === "function";
 
   return (
@@ -148,11 +148,11 @@ export default function ConvictionDashboardPanels({
         <div className="space-y-2.5" data-testid="conviction-dash-ranges">
           {ranges.map((r, i) => {
             const width = Math.max(0, Math.min(100, Number(r.avg_overall_score) || 0));
-            const isSelected = selected.includes(r.range);
+            const isSelected = isRangeSelected(selectedRanges, r.range);
             const rowClass = cn(
               "w-full text-left text-xs rounded-sm px-1 -mx-1 py-0.5 transition-colors",
               filterable && "hover:bg-sky-50/80 cursor-pointer",
-              isSelected && "bg-sky-50",
+              isSelected && "bg-sky-50 ring-1 ring-sky-200",
             );
             const body = (
               <>

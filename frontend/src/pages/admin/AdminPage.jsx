@@ -8,10 +8,10 @@ import SourcesTab from "./SourcesTab";
 import ProjectDownload from "./ProjectDownload";
 
 const TABS = [
-  ["data", "Data & uploads", DataTab],
-  ["policy", "Scoring rules", PolicyTab],
+  ["data", "Data & Uploads", DataTab],
+  ["policy", "Scoring Rules", PolicyTab],
   ["users", "Users & Roles", UsersTab],
-  ["sources", "API sources", SourcesTab],
+  ["sources", "API Sources", SourcesTab],
   ["audit", "Audit Log", AuditTab],
 ];
 

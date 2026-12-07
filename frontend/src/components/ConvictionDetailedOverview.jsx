@@ -18,6 +18,7 @@ import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
+import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -107,32 +108,13 @@ export default function ConvictionDetailedOverview({
 
   const onToggleRange = useCallback((rangeName) => {
     if (!setF) return;
-    setF((prev) => {
-      if (!prev) return prev;
-      const cur = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
-      const next = cur.includes(rangeName) ? cur.filter((r) => r !== rangeName) : [...cur, rangeName];
-      const unitRanges = meta?.unit_ranges || {};
-      const curUnits = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
-      const unit = next.length ? curUnits.filter((u) => next.includes(unitRanges[u])) : curUnits;
-      return { ...prev, range: next, unit };
-    });
-  }, [meta?.unit_ranges, setF]);
+    setF((prev) => toggleRangeFilter(prev, rangeName, meta));
+  }, [meta, setF]);
 
   const onToggleUnit = useCallback((unitName) => {
     if (!setF) return;
-    setF((prev) => {
-      if (!prev) return prev;
-      const cur = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
-      const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
-      const unitRanges = meta?.unit_ranges || {};
-      const curRanges = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
-      const parent = unitRanges[unitName];
-      const range = (next.length && parent && curRanges.length)
-        ? (curRanges.includes(parent) ? curRanges : [...curRanges, parent])
-        : curRanges;
-      return { ...prev, unit: next, range };
-    });
-  }, [meta?.unit_ranges, setF]);
+    setF((prev) => toggleUnitFilter(prev, unitName, meta));
+  }, [meta, setF]);
 
   useEffect(() => {
     if (controlled) return undefined;
@@ -401,7 +383,7 @@ export default function ConvictionDetailedOverview({
                 <ConvictionDashboardPanels
                   rows={dashRows}
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
-                  selectedRanges={Array.isArray(f.range) ? f.range : []}
+                  selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
                 />
               </div>
@@ -411,7 +393,7 @@ export default function ConvictionDetailedOverview({
               <ConvictionHierarchyCompareChart
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
-                selectedRanges={Array.isArray(f.range) ? f.range : []}
+                selectedRanges={selectedRangeList(f)}
                 maharashtraScore={k.maharashtra_overall_score}
                 maharashtraRate={isAll ? k.latest_rate : (d.state_rate ?? null)}
                 maharashtraChange={isAll ? k.improvement : null}
@@ -532,7 +514,7 @@ export default function ConvictionDetailedOverview({
               <Panel
                 title={
                   <OverviewChartTitle
-                    title={isAll ? "Statewide Conviction Rates by Type" : "Conviction rates by Type"}
+                    title={isAll ? "Statewide Conviction Rates By Type" : "Conviction Rates By Type"}
                     explainId="courts"
                     testId="ov-det-chart-courts-info"
                   />

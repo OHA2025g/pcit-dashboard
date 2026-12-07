@@ -15,6 +15,7 @@ import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
+import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -78,31 +79,12 @@ export default function HspDetailedOverview() {
   const [error, setError] = useState(null);
 
   const onToggleRange = useCallback((rangeName) => {
-    setF((prev) => {
-      if (!prev) return prev;
-      const cur = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
-      const next = cur.includes(rangeName) ? cur.filter((r) => r !== rangeName) : [...cur, rangeName];
-      const unitRanges = meta?.unit_ranges || {};
-      const curUnits = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
-      const unit = next.length ? curUnits.filter((u) => next.includes(unitRanges[u])) : curUnits;
-      return { ...prev, range: next, unit };
-    });
-  }, [meta?.unit_ranges]);
+    setF((prev) => toggleRangeFilter(prev, rangeName, meta));
+  }, [meta]);
 
   const onToggleUnit = useCallback((unitName) => {
-    setF((prev) => {
-      if (!prev) return prev;
-      const cur = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
-      const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
-      const unitRanges = meta?.unit_ranges || {};
-      const curRanges = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
-      const parent = unitRanges[unitName];
-      const range = (next.length && parent && curRanges.length)
-        ? (curRanges.includes(parent) ? curRanges : [...curRanges, parent])
-        : curRanges;
-      return { ...prev, unit: next, range };
-    });
-  }, [meta?.unit_ranges]);
+    setF((prev) => toggleUnitFilter(prev, unitName, meta));
+  }, [meta]);
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "hsp" } })
@@ -294,7 +276,7 @@ export default function HspDetailedOverview() {
                 <ConvictionDashboardPanels
                   rows={dashRows}
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
-                  selectedRanges={Array.isArray(f.range) ? f.range : []}
+                  selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
                 />
               </div>
@@ -304,13 +286,13 @@ export default function HspDetailedOverview() {
               <ConvictionHierarchyCompareChart
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
-                selectedRanges={Array.isArray(f.range) ? f.range : []}
+                selectedRanges={selectedRangeList(f)}
                 maharashtraScore={k.maharashtra_overall_score}
                 maharashtraRate={null}
                 maharashtraChange={null}
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
-                rateMetricLabel="Fatality rate"
+                rateMetricLabel="Fatality Rate"
                 rateAxisLabel="Fatality / 100 accidents"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}

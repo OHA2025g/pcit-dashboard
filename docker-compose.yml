@@ -11,7 +11,7 @@ services:
     env_file: ./backend/.env
     environment:
       MONGO_URL: mongodb://mongo:27017
-      CORS_ORIGINS: http://localhost:8200
+      CORS_ORIGINS: http://localhost:8200,http://localhost:3002,http://localhost:3000
     depends_on:
       - mongo
 

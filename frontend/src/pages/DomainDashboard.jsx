@@ -164,7 +164,7 @@ export default function DomainDashboard({ domain }) {
                 className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
                 data-testid="conviction-tab-rankings"
               >
-                Unit level details
+                Unit Level Details
               </TabsTrigger>
               <TabsTrigger
                 value="score-table"
@@ -232,7 +232,7 @@ export default function DomainDashboard({ domain }) {
               className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
               data-testid="timeliness-tab-rankings"
             >
-              Unit level details
+              Unit Level Details
             </TabsTrigger>
             <TabsTrigger
               value="score-table"
@@ -288,7 +288,7 @@ export default function DomainDashboard({ domain }) {
               className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
               data-testid="emergency112-tab-rankings"
             >
-              Unit level details
+              Unit Level Details
             </TabsTrigger>
             <TabsTrigger
               value="score-table"
@@ -345,7 +345,7 @@ export default function DomainDashboard({ domain }) {
               className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
               data-testid="hsp-tab-rankings"
             >
-              Unit level details
+              Unit Level Details
             </TabsTrigger>
             <TabsTrigger
               value="score-table"
