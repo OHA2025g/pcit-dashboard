@@ -198,8 +198,8 @@ function MapRankList({ title, rows, tone, testId, onPick, selectedUnit }) {
   if (!rows.length) return null;
   return (
     <div data-testid={testId} className="min-w-0">
-      <div className={`text-[11px] font-bold tracking-[0.04em] uppercase ${tone}`}>{title}</div>
-      <div className="mt-1.5 flex flex-col gap-0.5">
+      <div className={`text-[9px] sm:text-[10px] font-bold tracking-[0.04em] uppercase ${tone}`}>{title}</div>
+      <div className="mt-1 flex flex-col gap-px">
         {rows.map((r) => {
           const active = selectedUnit === r.unit;
           return (
@@ -208,18 +208,18 @@ function MapRankList({ title, rows, tone, testId, onPick, selectedUnit }) {
               type="button"
               title={`${r.unit}${r.overall_score != null ? ` · ${fmt(r.overall_score, 1)}` : ""}${r.rank ? ` · #${r.rank}` : ""}`}
               onClick={() => onPick(r)}
-              className={`grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-1.5 rounded-sm px-1 py-0.5 text-left text-[11px] leading-snug text-slate-700 transition-colors hover:bg-slate-50 ${active ? "bg-slate-100 font-semibold text-brand-navy" : ""}`}
+              className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-1 rounded-sm px-0.5 py-px text-left text-[9px] sm:text-[10px] leading-tight text-slate-700 transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : ""}`}
               data-testid={`${testId}-${slug(r.unit)}`}
             >
               <span className="font-num text-slate-400 tabular-nums">#{r.rank}</span>
               <span className="truncate">{r.unit}</span>
-              <span className="inline-flex shrink-0 items-center gap-1.5">
+              <span className="inline-flex shrink-0 items-center gap-1">
                 <span
-                  className="h-2 w-2 rounded-full border border-black/10"
+                  className="h-1.5 w-1.5 rounded-full border border-black/10"
                   style={{ background: mapCategoryColor(r.category) }}
                   aria-hidden
                 />
-                <span className="font-num w-8 text-right tabular-nums text-slate-800">{fmt(r.overall_score, 1)}</span>
+                <span className="font-num w-7 text-right tabular-nums text-slate-800">{fmt(r.overall_score, 1)}</span>
               </span>
             </button>
           );
@@ -1239,11 +1239,11 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                 })}
               </svg>
               <div
-                className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                className="pointer-events-none absolute inset-x-1.5 bottom-1.5 z-10 flex max-w-full items-end justify-end gap-1 sm:inset-x-2 sm:bottom-2 sm:gap-1.5"
                 data-testid="map-rank-extremes"
               >
                 {rankLists.top.length > 0 && (
-                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5">
+                  <div className="pointer-events-auto min-w-0 w-[38%] max-w-[148px] sm:w-auto sm:max-w-[168px] md:max-w-[184px] rounded-sm border border-slate-200/70 bg-white/70 px-1.5 py-1 sm:px-2 sm:py-1.5 shadow-sm shadow-slate-900/10 backdrop-blur-md">
                     <MapRankList
                       title="Top 5"
                       rows={rankLists.top}
@@ -1255,7 +1255,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 )}
                 {rankLists.bottom.length > 0 && (
-                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5">
+                  <div className="pointer-events-auto min-w-0 w-[38%] max-w-[148px] sm:w-auto sm:max-w-[168px] md:max-w-[184px] rounded-sm border border-slate-200/70 bg-white/70 px-1.5 py-1 sm:px-2 sm:py-1.5 shadow-sm shadow-slate-900/10 backdrop-blur-md">
                     <MapRankList
                       title="Bottom 5"
                       rows={rankLists.bottom}
@@ -1267,19 +1267,19 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 )}
                 <div
-                  className="rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5 sm:col-span-2 lg:col-span-1"
+                  className="pointer-events-none shrink-0 max-w-[42%] sm:max-w-none rounded-sm border border-slate-200/70 bg-white/70 px-1.5 py-1 sm:px-2 sm:py-1.5 shadow-sm shadow-slate-900/10 backdrop-blur-md"
                   data-testid="map-category-legend"
                 >
-                  <div className="text-[11px] font-bold tracking-[0.04em] uppercase text-slate-500">Legend</div>
-                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] leading-snug text-slate-600 lg:flex-col lg:flex-nowrap lg:gap-1.5">
+                  <div className="text-[9px] sm:text-[10px] font-bold tracking-[0.04em] uppercase text-slate-500">Legend</div>
+                  <div className="mt-1 flex flex-col gap-1 text-[9px] sm:text-[10px] leading-tight text-slate-600">
                     {MAP_LEGEND.map((item) => (
-                      <div key={item.label} className="inline-flex items-center gap-2">
+                      <div key={item.label} className="inline-flex items-center gap-1.5">
                         <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                          className="h-2 w-2 shrink-0 rounded-full border border-black/10"
                           style={{ background: item.color }}
                           aria-hidden
                         />
-                        <span>{item.label}</span>
+                        <span className="truncate">{item.label}</span>
                       </div>
                     ))}
                   </div>
