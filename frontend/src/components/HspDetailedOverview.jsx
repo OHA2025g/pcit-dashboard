@@ -258,7 +258,7 @@ export default function HspDetailedOverview() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+            <div className="grid grid-cols-1 gap-4 mt-4">
               <Panel
                 title={<OverviewChartTitle title={isAll ? "Statewide accidents by period" : "Unit accidents by period"} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
                 subtitle="Quarterly Accident Counts"
