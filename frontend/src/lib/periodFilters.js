@@ -106,7 +106,7 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
       const mean_minutes = avgField("mean_minutes");
       const mean_sec = avgField("mean_sec");
       const state_minutes = avgField("state_minutes");
-      return {
+      const out = {
         period: key,
         label: key,
         actionable,
@@ -121,6 +121,11 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
         do_minutes: avgField("do_minutes"),
         mdt_minutes: avgField("mdt_minutes"),
       };
+      for (const sk of keys) {
+        out[sk] = avgField(sk);
+        out[`${sk}_sec`] = avgField(`${sk}_sec`);
+      }
+      return out;
     }
 
     if (isTimeliness) {

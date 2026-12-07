@@ -1531,15 +1531,18 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         if ranged:
             trend_pairs = ranged
 
-    # Multi unit → one chart line per unit; range-only picks → one line per range.
+    # Trend overlays (parity with conviction):
+    # - 1+ ranges → one line per selected range (+ Maharashtra on the client)
+    # - multi units → one line per unit (+ Maharashtra on the client)
+    # - ranges + units → unit lines + range lines + Maharashtra
     trend_series = []
-    if len(sel_units) > 1:
+    if len(sel_units) > 1 or (sel_units and sel_ranges):
         for i, u in enumerate(sel_units):
-            trend_series.append({"key": f"s{i}", "label": u, "kind": "unit", "id": u})
-    elif len(sel_ranges) >= 1 and not sel_units:
+            trend_series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
+    if sel_ranges:
         for i, r in enumerate(sel_ranges):
             trend_series.append({
-                "key": f"s{i}",
+                "key": f"r{i}",
                 "label": _display_range(r) or r,
                 "kind": "range",
                 "id": r,
@@ -1550,7 +1553,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         sd, sn, sb = _sum_period_full(facts, units, p)
         state_rate = rate(sn, sd)
         state_beyond_rate = rate(sb, sd)
-        if single_unit:
+        if single_unit and not sel_ranges:
             ur, ubr, ud, un, ubeyond = _period_counts_for_unit(facts, sel_units[0], p)
         else:
             ud, un, ubeyond = _sum_period_full(facts, trend_pairs, p)
@@ -2007,10 +2010,27 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
     state_latest_sec = state.get("latest_total_sec")
     state_base_sec = state.get("base_total_sec")
 
+    # Trend overlays (parity with conviction / timeliness):
+    # - 1+ ranges → one line per selected range (+ Maharashtra on the client)
+    # - multi units → one line per unit (+ Maharashtra on the client)
+    # - ranges + units → unit lines + range lines + Maharashtra
+    trend_series = []
+    if len(sel_units) > 1 or (sel_units and sel_ranges):
+        for i, u in enumerate(sel_units):
+            trend_series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
+    if sel_ranges:
+        for i, r in enumerate(sel_ranges):
+            trend_series.append({
+                "key": f"r{i}",
+                "label": _display_range(r) or r,
+                "kind": "range",
+                "id": r,
+            })
+
     unit_trend = []
     for p in periods:
         state_stats = _112_period_stats(facts, units, p)
-        if single_unit:
+        if single_unit and not sel_ranges:
             f = facts.get((sel_units[0], p)) or {}
             den = f.get("den") or 0
             responded = f.get("responded") or 0
@@ -2040,7 +2060,7 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
             co_sec = sum(cos) / len(cos) if cos else None
             do_sec = sum(dos) / len(dos) if dos else None
             mdt_sec = sum(mdts) / len(mdts) if mdts else None
-        unit_trend.append({
+        point = {
             "period": p,
             "actionable": den,
             "responded": responded,
@@ -2053,7 +2073,20 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
             "co_minutes": None if co_sec is None else co_sec / 60.0,
             "do_minutes": None if do_sec is None else do_sec / 60.0,
             "mdt_minutes": None if mdt_sec is None else mdt_sec / 60.0,
-        })
+        }
+        for series in trend_series:
+            key = series["key"]
+            if series["kind"] == "unit":
+                ff = facts.get((series["id"], p)) or {}
+                sec = ff.get("total_sec")
+                point[key] = None if sec is None else sec / 60.0
+                point[f"{key}_sec"] = sec
+            else:
+                pairs = [(u, r) for u, r in units if r == series["id"]]
+                stats = _112_period_stats(facts, pairs, p)
+                point[key] = stats["mean_minutes"]
+                point[f"{key}_sec"] = stats["mean_sec"]
+        unit_trend.append(point)
 
     # Response components for base vs latest (Excel component chart)
     component_periods = []
@@ -2195,6 +2228,7 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
         "units": unit_names,
         "ranges": ranges,
         "unit_ranges": unit_ranges,
+        "trend_series": trend_series,
         "kpis": {
             "latest_mean_sec": latest_mean,
             "base_mean_sec": base_mean,

@@ -9,6 +9,7 @@ import { Panel, Kpi } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
+import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
@@ -72,8 +73,36 @@ export default function HspDetailedOverview() {
   const [f, setF] = useState(null);
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
+  const [rangeDashRows, setRangeDashRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const onToggleRange = useCallback((rangeName) => {
+    setF((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
+      const next = cur.includes(rangeName) ? cur.filter((r) => r !== rangeName) : [...cur, rangeName];
+      const unitRanges = meta?.unit_ranges || {};
+      const curUnits = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
+      const unit = next.length ? curUnits.filter((u) => next.includes(unitRanges[u])) : curUnits;
+      return { ...prev, range: next, unit };
+    });
+  }, [meta?.unit_ranges]);
+
+  const onToggleUnit = useCallback((unitName) => {
+    setF((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
+      const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
+      const unitRanges = meta?.unit_ranges || {};
+      const curRanges = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
+      const parent = unitRanges[unitName];
+      const range = (next.length && parent && curRanges.length)
+        ? (curRanges.includes(parent) ? curRanges : [...curRanges, parent])
+        : curRanges;
+      return { ...prev, unit: next, range };
+    });
+  }, [meta?.unit_ranges]);
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "hsp" } })
@@ -96,6 +125,7 @@ export default function HspDetailedOverview() {
       category: f.category || "All",
       grain: f.period_grain || meta?.default_period_grain || "monthly",
     };
+    const rangeListParams = { ...filterParams, range: "All" };
     Promise.all([
       api("get", "/hsp/detailed", { params: filterParams }),
       api("get", "/dashboard", {
@@ -105,10 +135,18 @@ export default function HspDetailedOverview() {
           ...filterParams,
         },
       }),
+      api("get", "/dashboard", {
+        params: {
+          domain: "hsp",
+          type: f.type || "All",
+          ...rangeListParams,
+        },
+      }),
     ])
-      .then(([res, dash]) => {
+      .then(([res, dash, rangeDash]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
+        setRangeDashRows(rangeDash?.rows || []);
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
@@ -151,7 +189,6 @@ export default function HspDetailedOverview() {
         set={setF}
         onReset={() => setF(initialFilters(meta))}
         embedded
-        singleSelectUnitRange
         unitCategories={unitCategories}
         testId="hsp-detailed-filters"
       />
@@ -252,13 +289,33 @@ export default function HspDetailedOverview() {
               />
             </motion.div>
 
-            {dashRows.length > 0 && (
+            {(dashRows.length > 0 || rangeDashRows.length > 0) && (
               <div className="mt-4">
-                <ConvictionDashboardPanels rows={dashRows} />
+                <ConvictionDashboardPanels
+                  rows={dashRows}
+                  rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
+                  selectedRanges={Array.isArray(f.range) ? f.range : []}
+                  onToggleRange={onToggleRange}
+                />
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 mt-4">
+              <ConvictionHierarchyCompareChart
+                rows={rangeDashRows.length ? rangeDashRows : dashRows}
+                selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                selectedRanges={Array.isArray(f.range) ? f.range : []}
+                maharashtraScore={k.maharashtra_overall_score}
+                maharashtraRate={null}
+                maharashtraChange={null}
+                compareMode={f.base !== f.latest}
+                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                rateMetricLabel="Fatality rate"
+                rateAxisLabel="Fatality / 100 accidents"
+                onToggleUnit={onToggleUnit}
+                onToggleRange={onToggleRange}
+              />
+
               <Panel
                 title={<OverviewChartTitle title={isAll ? "Statewide accidents by period" : "Unit accidents by period"} explainId="volumes" testId="hsp-det-chart-accidents-info" />}
                 subtitle="Quarterly Accident Counts"

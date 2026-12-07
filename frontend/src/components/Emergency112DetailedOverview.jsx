@@ -11,6 +11,7 @@ import FilterBar from "@/components/FilterBar";
 import PillSwitch from "@/components/PillSwitch";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
+import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDuration } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
@@ -21,6 +22,20 @@ import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib
 const TREND_GRAN_OPTS = [
   { id: "monthly", label: "Month" },
   { id: "quarterly", label: "Quarter" },
+];
+
+/** Distinct strokes for selected unit / range response-time lines. */
+const TREND_SERIES_COLORS = [
+  "#0F3D5E",
+  "#1A6B6B",
+  "#9B2C2C",
+  "#5B21B6",
+  "#0369A1",
+  "#15803D",
+  "#BE123C",
+  "#0F766E",
+  "#7C2D12",
+  "#334155",
 ];
 
 /** Dotted Maharashtra benchmark — never reused for unit/range series. */
@@ -119,10 +134,39 @@ export default function Emergency112DetailedOverview() {
   const [f, setF] = useState(null);
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
+  const [rangeDashRows, setRangeDashRows] = useState([]);
   const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
+  const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
+
+  const onToggleRange = useCallback((rangeName) => {
+    setF((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
+      const next = cur.includes(rangeName) ? cur.filter((r) => r !== rangeName) : [...cur, rangeName];
+      const unitRanges = meta?.unit_ranges || {};
+      const curUnits = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
+      const unit = next.length ? curUnits.filter((u) => next.includes(unitRanges[u])) : curUnits;
+      return { ...prev, range: next, unit };
+    });
+  }, [meta?.unit_ranges]);
+
+  const onToggleUnit = useCallback((unitName) => {
+    setF((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
+      const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
+      const unitRanges = meta?.unit_ranges || {};
+      const curRanges = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
+      const parent = unitRanges[unitName];
+      const range = (next.length && parent && curRanges.length)
+        ? (curRanges.includes(parent) ? curRanges : [...curRanges, parent])
+        : curRanges;
+      return { ...prev, unit: next, range };
+    });
+  }, [meta?.unit_ranges]);
 
   useEffect(() => {
     api("get", "/meta", { params: { domain: "emergency112" } })
@@ -155,6 +199,7 @@ export default function Emergency112DetailedOverview() {
       base: monthlyWin.base || f.base,
       latest: monthlyPeriods[monthlyPeriods.length - 1] || f.latest,
     };
+    const rangeListParams = { ...filterParams, range: "All" };
     Promise.all([
       api("get", "/emergency112/detailed", { params: filterParams }),
       api("get", "/dashboard", {
@@ -164,12 +209,25 @@ export default function Emergency112DetailedOverview() {
           ...filterParams,
         },
       }),
+      api("get", "/dashboard", {
+        params: {
+          domain: "emergency112",
+          type: f.type || "All",
+          ...rangeListParams,
+        },
+      }),
       api("get", "/emergency112/detailed", { params: trendParams }),
     ])
-      .then(([res, dash, monthlyRes]) => {
+      .then(([res, dash, rangeDash, monthlyRes]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
+        setRangeDashRows(rangeDash?.rows || []);
         setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
+        setTrendSeriesMeta(
+          monthlyRes?.detailed?.trend_series
+          || res?.detailed?.trend_series
+          || [],
+        );
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
@@ -198,12 +256,19 @@ export default function Emergency112DetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
+    .filter((s) => s?.key);
+  const hasOverlaySeries = trendSeries.length > 0;
+  const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
+  const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
+  const seriesKeys = trendSeries.map((s) => s.key);
   const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
   const isQuarterly = trendGran === "quarterly";
-  const timeTrend = isQuarterly
-    ? aggregateTrendByQuarter(monthlyTrend)
-    : monthlyTrend;
+  const timeTrend = (isQuarterly
+    ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
+    : monthlyTrend
+  ).map((p) => ({ ...p, label: shortPeriod(p.period || p.label) }));
   // Volumes / other charts still follow filter-grain detailed series.
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const components = d?.component_periods || [];
@@ -215,8 +280,8 @@ export default function Emergency112DetailedOverview() {
         ? "Selected units"
         : ((d?.ranges_selected || []).length ? "Selected ranges" : "Selected units"));
   const timeAxisPeriods = timeTrend.map((p) => p.label || p.period);
-  const baseShade = shadeBounds(timeAxisPeriods, f.base || d?.base, { shorten: false });
-  const latestShade = shadeBounds(timeAxisPeriods, f.latest || d?.latest, { shorten: false });
+  const baseShade = shadeBounds(timeAxisPeriods, f.base || d?.base, { shorten: true });
+  const latestShade = shadeBounds(timeAxisPeriods, f.latest || d?.latest, { shorten: true });
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const timeAxis = {
     interval: 0,
@@ -226,25 +291,36 @@ export default function Emergency112DetailedOverview() {
     tick: { fill: EXEC.tick, fontSize: 10 },
     minTickGap: 0,
   };
-  const timeMinutes = timeTrend.flatMap((p) => [p.mean_minutes, p.state_minutes])
-    .filter((v) => v != null && !Number.isNaN(v));
+  const timeMinutes = timeTrend.flatMap((p) => {
+    const vals = [p.mean_minutes, p.state_minutes];
+    if (hasOverlaySeries) {
+      for (const s of trendSeries) vals.push(p[s.key]);
+    }
+    return vals;
+  }).filter((v) => v != null && !Number.isNaN(v));
   const timeYDomain = (() => {
     if (!timeMinutes.length) return [0, 12];
     const hi = Math.max(...timeMinutes);
     const yMax = Math.max(3, Math.ceil(hi / 3) * 3 + 3);
     return [0, yMax];
   })();
-  const showMhBenchmark = !isAll;
-  const timeChartTitle = isAll
-    ? "Statewide Response Time (minutes)"
-    : "Unit and Maharashtra response time (minutes)";
-  const timeSubtitle = isQuarterly
-    ? (isAll
-      ? "Quarterly trend across all units · shaded = Base / Latest"
-      : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
-    : (isAll
-      ? "Every available month across all units · shaded = Base / Latest"
-      : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
+  const showMhBenchmark = !isAll || hasOverlaySeries;
+  const timeChartTitle = hasOverlaySeries
+    ? "Response time by selection (minutes)"
+    : isAll
+      ? "Statewide Response Time (minutes)"
+      : "Unit and Maharashtra response time (minutes)";
+  const timeSubtitle = hasOverlaySeries
+    ? (isQuarterly
+      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
+      : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+    : isQuarterly
+      ? (isAll
+        ? "Quarterly trend across all units · shaded = Base / Latest"
+        : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
+      : (isAll
+        ? "Every available month across all units · shaded = Base / Latest"
+        : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
   const volumesTitle = isAll
     ? "Statewide Call Volumes"
     : isSingle
@@ -379,13 +455,33 @@ export default function Emergency112DetailedOverview() {
               />
             </motion.div>
 
-            {dashRows.length > 0 && (
+            {(dashRows.length > 0 || rangeDashRows.length > 0) && (
               <div className="mt-4">
-                <ConvictionDashboardPanels rows={dashRows} />
+                <ConvictionDashboardPanels
+                  rows={dashRows}
+                  rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
+                  selectedRanges={Array.isArray(f.range) ? f.range : []}
+                  onToggleRange={onToggleRange}
+                />
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 mt-4">
+              <ConvictionHierarchyCompareChart
+                rows={rangeDashRows.length ? rangeDashRows : dashRows}
+                selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                selectedRanges={Array.isArray(f.range) ? f.range : []}
+                maharashtraScore={k.maharashtra_overall_score}
+                maharashtraRate={null}
+                maharashtraChange={null}
+                compareMode={f.base !== f.latest}
+                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                rateMetricLabel="Response rate"
+                rateAxisLabel="Response / closure rate (%)"
+                onToggleUnit={onToggleUnit}
+                onToggleRange={onToggleRange}
+              />
+
               <Panel
                 title={
                   <OverviewChartTitle
@@ -407,30 +503,66 @@ export default function Emergency112DetailedOverview() {
                       <Tooltip content={<TipBox unit=" min" />} />
                       {periodBands}
                       <Legend content={showMhBenchmark ? <MhCompareLegend /> : <OrderedLegend />} />
-                      <Line
-                        type="monotone"
-                        dataKey="mean_minutes"
-                        name={rateLineName}
-                        stroke={EXEC.line}
-                        strokeWidth={2.5}
-                        dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
-                        connectNulls
-                        isAnimationActive
-                        animationDuration={CHART.animationDuration}
-                      />
-                      {showMhBenchmark && (
-                        <Line
-                          type="monotone"
-                          dataKey="state_minutes"
-                          name="Maharashtra"
-                          stroke={MH_TREND.stroke}
-                          strokeWidth={2.75}
-                          strokeDasharray={MH_TREND.dash}
-                          dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
-                          connectNulls
-                          isAnimationActive
-                          animationDuration={CHART.animationDuration}
-                        />
+                      {hasOverlaySeries ? (
+                        <>
+                          <Line
+                            type="monotone"
+                            dataKey="state_minutes"
+                            name="Maharashtra"
+                            stroke={MH_TREND.stroke}
+                            strokeWidth={2.75}
+                            strokeDasharray={MH_TREND.dash}
+                            dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                          {trendSeries.map((series, idx) => {
+                            const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                            return (
+                              <Line
+                                key={series.key}
+                                type="monotone"
+                                dataKey={series.key}
+                                name={series.label || series.id || series.key}
+                                stroke={color}
+                                strokeWidth={2.25}
+                                dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                                connectNulls
+                                isAnimationActive
+                                animationDuration={CHART.animationDuration}
+                              />
+                            );
+                          })}
+                        </>
+                      ) : (
+                        <>
+                          <Line
+                            type="monotone"
+                            dataKey="mean_minutes"
+                            name={rateLineName}
+                            stroke={EXEC.line}
+                            strokeWidth={2.5}
+                            dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                          {showMhBenchmark && (
+                            <Line
+                              type="monotone"
+                              dataKey="state_minutes"
+                              name="Maharashtra"
+                              stroke={MH_TREND.stroke}
+                              strokeWidth={2.75}
+                              strokeDasharray={MH_TREND.dash}
+                              dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
+                              connectNulls
+                              isAnimationActive
+                              animationDuration={CHART.animationDuration}
+                            />
+                          )}
+                        </>
                       )}
                     </LineChart>
                   </ResponsiveContainer>

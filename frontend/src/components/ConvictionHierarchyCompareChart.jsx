@@ -8,7 +8,7 @@ import { aggregateByRange, pp } from "@/lib/convictionNewDashboard";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
 import { cn } from "@/lib/utils";
 
-const METRIC_OPTS = [
+const DEFAULT_METRIC_OPTS = [
   { id: "score", label: "Overall score" },
   { id: "rate", label: "Conviction rate" },
   { id: "change", label: "Change (pp)" },
@@ -102,12 +102,17 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraChange = null,
   compareMode = true,
   periodLabel = "",
+  rateMetricLabel = "Conviction rate",
+  rateAxisLabel = "Conviction rate (%)",
   onToggleUnit = null,
   onToggleRange = null,
 }) {
   const [metric, setMetric] = useState("score");
   const safeMetric = !compareMode && metric === "change" ? "score" : metric;
-  const metricOpts = compareMode ? METRIC_OPTS : METRIC_OPTS.filter((o) => o.id !== "change");
+  const metricOptsBase = DEFAULT_METRIC_OPTS.map((o) => (
+    o.id === "rate" ? { ...o, label: rateMetricLabel } : o
+  ));
+  const metricOpts = compareMode ? metricOptsBase : metricOptsBase.filter((o) => o.id !== "change");
 
   const included = useMemo(
     () => (rows || []).filter((r) => r.included !== false),
@@ -188,7 +193,7 @@ export default function ConvictionHierarchyCompareChart({
   const domain = yDomain(safeMetric, chartRows, keys);
 
   const metricLabel = safeMetric === "rate"
-    ? "Conviction rate (%)"
+    ? rateAxisLabel
     : safeMetric === "change"
       ? "Change (pp)"
       : "Overall score (0–100)";

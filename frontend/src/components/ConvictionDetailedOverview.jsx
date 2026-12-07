@@ -128,9 +128,15 @@ export default function ConvictionDetailedOverview({
       if (!prev) return prev;
       const cur = Array.isArray(prev.unit) ? prev.unit : (prev.unit && prev.unit !== "All" ? [prev.unit] : []);
       const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
-      return { ...prev, unit: next };
+      const unitRanges = meta?.unit_ranges || {};
+      const curRanges = Array.isArray(prev.range) ? prev.range : (prev.range && prev.range !== "All" ? [prev.range] : []);
+      const parent = unitRanges[unitName];
+      const range = (next.length && parent && curRanges.length)
+        ? (curRanges.includes(parent) ? curRanges : [...curRanges, parent])
+        : curRanges;
+      return { ...prev, unit: next, range };
     });
-  }, [setF]);
+  }, [meta?.unit_ranges, setF]);
 
   useEffect(() => {
     if (controlled) return undefined;

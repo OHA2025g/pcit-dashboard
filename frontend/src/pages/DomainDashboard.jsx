@@ -137,8 +137,6 @@ export default function DomainDashboard({ domain }) {
     <div data-testid={`dashboard-${domain}`}>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Domain Dashboard</div>
-          <div className="h-0.5 w-8 bg-teal-600 mt-2 mb-2 rounded-full" />
           <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900" data-testid="dashboard-title">
             {`${String(labels.label || "").replace(/\s*Performance\s*$/i, "").trim()} Performance`}
           </h1>
