@@ -489,19 +489,45 @@ function mhScoreTick(maharashtraScore) {
   return Math.max(0, Math.min(100, Number(maharashtraScore)));
 }
 
+/** Rank 1 (best) → tallest bar; keep true rank on the row for tooltips/labels. */
+function withRankBarHeights(rows, rankKey = "rank") {
+  const ranks = (rows || [])
+    .map((r) => Number(r?.[rankKey]))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const maxRank = ranks.length ? Math.max(...ranks) : 0;
+  return {
+    maxRank,
+    rows: (rows || []).map((r) => {
+      const rank = Number(r?.[rankKey]);
+      return {
+        ...r,
+        _rank_bar: Number.isFinite(rank) && rank > 0 && maxRank > 0
+          ? maxRank - rank + 1
+          : null,
+      };
+    }),
+  };
+}
+
 function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) {
   const axis = categoryAxisProps(data.length);
+  const rankKey = c.keys?.[0]?.[0] || "rank";
   // flip180: reverse categories + Y so signed/favourable bars rise from the bottom.
-  // barFromBottom: 180° flip of hanging rank bars — categories reversed, Y normal (0 at bottom).
+  // barFromBottom / rank: plot inverted rank heights so rank 1 is the tallest bar.
+  const { maxRank, rows: rankedRows } = useMemo(
+    () => (c.rank ? withRankBarHeights(data, rankKey) : { maxRank: 0, rows: data }),
+    [data, c.rank, rankKey],
+  );
   const plotData = useMemo(() => {
-    const rows = (c.flip180 || c.barFromBottom) ? [...data].reverse() : [...data];
+    const rows = (c.flip180 || (c.barFromBottom && !c.rank)) ? [...rankedRows].reverse() : [...rankedRows];
     if (!c.stack) return rows;
     return rows.map((r) => ({
       ...r,
       _stack_total: stackTotalSec(r, c.keys),
     }));
-  }, [data, c.flip180, c.barFromBottom, c.stack, c.keys]);
-  const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
+  }, [rankedRows, c.flip180, c.barFromBottom, c.rank, c.stack, c.keys]);
+  // After inverted heights, keep Y normal (0 at bottom) so the tallest bar = best rank.
+  const yReversed = !!c.flip180;
   const mhTick = c.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
   const stackId = c.stack ? "components" : undefined;
   const lastKeyIdx = (c.keys?.length || 0) - 1;
@@ -526,20 +552,38 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
       />
       <YAxis
         tick={{ fontSize: 10, fill: CHART.tick }}
-        tickFormatter={c.durationAxis ? ((v) => fmtDuration(v)) : undefined}
+        tickFormatter={
+          c.durationAxis
+            ? ((v) => fmtDuration(v))
+            : (c.rank && maxRank > 0
+              ? ((v) => String(Math.max(1, maxRank - Number(v) + 1)))
+              : undefined)
+        }
         reversed={yReversed}
         width={c.durationAxis ? 48 : 42}
-        domain={c.yDomain || (c.durationAxis ? [0, "auto"] : undefined)}
+        domain={c.yDomain || (c.durationAxis ? [0, "auto"] : (c.rank && maxRank > 0 ? [0, maxRank] : undefined))}
       />
       <Tooltip
-        content={c.durationAxis ? <DurationTipBox /> : <TipBox extras={c.tooltipExtras || []} />}
+        content={
+          c.durationAxis
+            ? <DurationTipBox />
+            : ((tipProps) => (
+              <TipBox
+                {...tipProps}
+                payload={(tipProps.payload || []).filter((p) => p.dataKey !== "_rank_bar")}
+                extras={c.rank
+                  ? [[rankKey, "Overall rank"], ...(c.tooltipExtras || []), ["category", "Category"]]
+                  : (c.tooltipExtras || [])}
+              />
+            ))
+        }
         cursor={{ fill: CHART.cursor }}
       />
       {c.signed && <ReferenceLine y={0} stroke="#334155" />}
       {c.keys.map(([k, name], i) => (
         <Bar
           key={k}
-          dataKey={k}
+          dataKey={c.rank && i === 0 ? "_rank_bar" : k}
           name={name}
           stackId={stackId}
           fill={(c.keyColors && c.keyColors[i]) || (c.keys.length > 1 ? CHART.dual[i] : CHART.navy)}
@@ -584,12 +628,16 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
 /** Dual-axis combo: bars on left axis + area on right axis (e.g. rank + overall score). */
 function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
   const axis = categoryAxisProps(data.length);
-  // Sort switch already orders left→right; skip barFromBottom reverse so Ranking / A–Z stay readable.
-  const plotData = data;
-  const yReversed = !!c.flip180 || (!!c.rank && !c.barFromBottom);
   const [barKey, barName] = c.keys[0] || ["rank", "Overall rank"];
   const [areaKey, areaName] = c.areaKey || ["overall_score", "Overall score"];
+  // Rank charts: invert bar height so rank 1 is tallest; Ranking / A–Z sort stays left→right.
+  const { maxRank, rows: plotData } = useMemo(
+    () => (c.rank ? withRankBarHeights(data, barKey) : { maxRank: 0, rows: data }),
+    [data, c.rank, barKey],
+  );
+  const yReversed = !!c.flip180;
   const areaColor = CHART.amber;
+  const displayBarKey = c.rank ? "_rank_bar" : barKey;
   return (
     <ComposedChart
       data={plotData}
@@ -612,8 +660,14 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
       <YAxis
         yAxisId="left"
         tick={{ fontSize: 10, fill: CHART.tick }}
+        tickFormatter={
+          c.rank && maxRank > 0
+            ? ((v) => String(Math.max(1, maxRank - Number(v) + 1)))
+            : undefined
+        }
         reversed={yReversed}
         width={42}
+        domain={c.rank && maxRank > 0 ? [0, maxRank] : undefined}
       />
       <YAxis
         yAxisId="right"
@@ -623,12 +677,20 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
         domain={[0, 100]}
       />
       <Tooltip
-        content={<TipBox extras={[["category", "Category"]]} />}
+        content={(tipProps) => (
+          <TipBox
+            {...tipProps}
+            payload={(tipProps.payload || []).filter((p) => p.dataKey !== "_rank_bar")}
+            extras={c.rank
+              ? [[barKey, "Overall rank"], ["category", "Category"]]
+              : [["category", "Category"]]}
+          />
+        )}
         cursor={{ fill: CHART.cursor }}
       />
       <Bar
         yAxisId="left"
-        dataKey={barKey}
+        dataKey={displayBarKey}
         name={barName}
         fill={CHART.navy}
         radius={[2, 2, 0, 0]}

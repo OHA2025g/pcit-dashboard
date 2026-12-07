@@ -1105,15 +1105,19 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         if ranged:
             trend_pairs = ranged
 
-    # Multi unit → one chart line per unit; multi range (no unit pick) → one line per range.
+    # Trend overlays for the conviction-rate chart:
+    # - 1+ ranges → one line per selected range (+ Maharashtra on the client)
+    # - multi units → one line per unit (+ Maharashtra on the client)
+    # - ranges + units → unit lines + range lines + Maharashtra
+    # Single unit with no range pick keeps the legacy rate + state_rate pair (no series list).
     trend_series = []
-    if len(sel_units) > 1:
+    if len(sel_units) > 1 or (sel_units and sel_ranges):
         for i, u in enumerate(sel_units):
-            trend_series.append({"key": f"s{i}", "label": u, "kind": "unit", "id": u})
-    elif len(sel_ranges) > 1 and not sel_units:
+            trend_series.append({"key": f"u{i}", "label": u, "kind": "unit", "id": u})
+    if sel_ranges:
         for i, r in enumerate(sel_ranges):
             trend_series.append({
-                "key": f"s{i}",
+                "key": f"r{i}",
                 "label": _display_range(r) or r,
                 "kind": "range",
                 "id": r,
@@ -1123,7 +1127,7 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
     for p in periods:
         sd, sn = _sum_period(facts, units, p)
         state_rate = rate(sn, sd)
-        if single_unit:
+        if single_unit and not sel_ranges:
             ur, ud, un = _period_rate_for_unit(facts, sel_units[0], p)
         else:
             ud, un = _sum_period(facts, trend_pairs, p)

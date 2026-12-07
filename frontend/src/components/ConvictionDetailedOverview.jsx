@@ -214,7 +214,9 @@ export default function ConvictionDetailedOverview({
   const k = d?.kpis || {};
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
-  const multiTrend = trendSeries.length > 1;
+  const hasOverlaySeries = trendSeries.length > 0;
+  const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
+  const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
   const seriesKeys = trendSeries.map((s) => s.key);
   const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
@@ -236,7 +238,7 @@ export default function ConvictionDetailedOverview({
     minTickGap: 0,
   };
   const trendRates = trend.flatMap((p) => {
-    const vals = [p.rate, p.state_rate];
+    const vals = hasOverlaySeries ? [p.state_rate] : [p.rate, p.state_rate];
     for (const key of seriesKeys) vals.push(p[key]);
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
@@ -251,15 +253,17 @@ export default function ConvictionDetailedOverview({
   const comparison = d?.comparison || [];
   const courtRates = d?.court_rates || [];
   const rateLineName = isAll ? "All units" : isSingle ? "Selected unit" : "Selected units";
-  const rateChartTitle = isAll
+  const rateChartTitle = !hasOverlaySeries && isAll
     ? "Statewide Conviction Rate"
-    : multiTrend
-      ? (trendSeries[0]?.kind === "range" ? "Range and statewide conviction rates" : "Unit and statewide conviction rates")
-      : "Unit and statewide conviction rates";
-  const rateSubtitleMulti = multiTrend
+    : hasRangeSeries && hasUnitSeries
+      ? "Unit, range and Maharashtra conviction rates"
+      : hasRangeSeries
+        ? "Range and Maharashtra conviction rates"
+        : "Unit and Maharashtra conviction rates";
+  const rateSubtitleMulti = hasOverlaySeries
     ? (isQuarterly
-      ? `Quarterly trend for each selected ${trendSeries[0]?.kind === "range" ? "range" : "unit"} · shaded = Base / Latest`
-      : `Every available month for each selected ${trendSeries[0]?.kind === "range" ? "range" : "unit"} · shaded = Base / Latest`)
+      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
+      : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
     : null;
   const trendGranControl = (
     <PillSwitch
@@ -438,29 +442,45 @@ export default function ConvictionDetailedOverview({
                       <Tooltip content={<TipBox unit="%" />} />
                       {periodBands}
                       <Legend content={<OrderedLegend />} />
-                      {multiTrend ? (
-                        trendSeries.map((series, idx) => {
-                          const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
-                          return (
-                            <Line
-                              key={series.key}
-                              type="monotone"
-                              dataKey={series.key}
-                              name={series.label || series.id || series.key}
-                              stroke={color}
-                              strokeWidth={2.25}
-                              dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
-                              connectNulls
-                              isAnimationActive
-                              animationDuration={CHART.animationDuration}
-                            />
-                          );
-                        })
+                      {hasOverlaySeries ? (
+                        <>
+                          <Line
+                            type="monotone"
+                            dataKey="state_rate"
+                            name="Maharashtra"
+                            stroke={EXEC.stateLine}
+                            strokeWidth={2.5}
+                            strokeDasharray="5 4"
+                            dot={{ r: 3, fill: "#fff", stroke: EXEC.stateLine, strokeWidth: 2 }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                          {trendSeries.map((series, idx) => {
+                            const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                            return (
+                              <Line
+                                key={series.key}
+                                type="monotone"
+                                dataKey={series.key}
+                                name={series.label || series.id || series.key}
+                                stroke={color}
+                                strokeWidth={2.25}
+                                dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                                connectNulls
+                                isAnimationActive
+                                animationDuration={CHART.animationDuration}
+                              />
+                            );
+                          })}
+                        </>
                       ) : (
-                        <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      )}
-                      {!isAll && (
-                        <Line type="monotone" dataKey="state_rate" name="Statewide" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                        <>
+                          <Line type="monotone" dataKey="rate" name={rateLineName} stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                          {!isAll && (
+                            <Line type="monotone" dataKey="state_rate" name="Maharashtra" stroke={EXEC.stateLine} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                          )}
+                        </>
                       )}
                     </LineChart>
                   </ResponsiveContainer>
