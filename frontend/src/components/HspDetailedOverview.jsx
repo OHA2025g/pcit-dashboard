@@ -16,12 +16,18 @@ import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
+import { aggregateTrendByQuarter, defaultPeriodWindow } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "accidents", label: "Accidents" },
   { id: "fatalities", label: "Fatalities" },
   { id: "injured", label: "Injured" },
+];
+
+const TREND_GRAN_OPTS = [
+  { id: "monthly", label: "Month" },
+  { id: "quarterly", label: "Quarter" },
 ];
 
 function OverviewChartTitle({ title, explainId, testId }) {
@@ -129,6 +135,9 @@ export default function HspDetailedOverview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [outcomeView, setOutcomeView] = useState("accidents");
+  const [outcomeGran, setOutcomeGran] = useState("monthly");
+  const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
+  const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -148,7 +157,7 @@ export default function HspDetailedOverview() {
   }, [api]);
 
   const load = useCallback(() => {
-    if (!f) return;
+    if (!f || !meta) return;
     setLoading(true);
     setError(null);
     const filterParams = {
@@ -158,6 +167,16 @@ export default function HspDetailedOverview() {
       range: filterParam(f.range),
       category: f.category || "All",
       grain: f.period_grain || meta?.default_period_grain || "monthly",
+    };
+    // Outcome chart Month/Quarter switch always aggregates from monthly source.
+    const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
+    const monthlyBase = defaultPeriodWindow(monthlyPeriods, "monthly").base || f.base;
+    const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || f.latest;
+    const trendParams = {
+      ...filterParams,
+      grain: "monthly",
+      base: monthlyBase,
+      latest: monthlyLatest,
     };
     const rangeListParams = { ...filterParams, range: "All" };
     Promise.all([
@@ -176,15 +195,18 @@ export default function HspDetailedOverview() {
           ...rangeListParams,
         },
       }),
+      api("get", "/hsp/detailed", { params: trendParams }),
     ])
-      .then(([res, dash, rangeDash]) => {
+      .then(([res, dash, rangeDash, monthlyRes]) => {
         setPayload(res);
         setDashRows(dash?.rows || []);
         setRangeDashRows(rangeDash?.rows || []);
+        setMonthlyTrendRows(monthlyRes?.detailed?.unit_trend || []);
+        setTrendSeriesMeta(monthlyRes?.detailed?.trend_series || res?.detailed?.trend_series || []);
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
-  }, [api, f, meta?.default_period_grain]);
+  }, [api, f, meta]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -209,15 +231,27 @@ export default function HspDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const trendSeries = (d?.trend_series || []).filter((s) => s?.key);
+  const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
+    .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
   const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
   const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
-  const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  const seriesKeys = trendSeries.map((s) => s.key);
+  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
+  const isQuarterly = outcomeGran === "quarterly";
+  const grainTrend = isQuarterly
+    ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
+    : monthlyTrend;
+  const trend = grainTrend.map((p) => ({
+    ...p,
+    label: shortPeriod(p.period || p.label),
+  }));
   const outcomes = d?.outcomes || [];
   const reductions = d?.reductions || [];
   const topScores = d?.top_scores || [];
   const lineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
+  const grainLabel = isQuarterly ? "Quarterly" : "Monthly";
   const outcomeMetric = outcomeView === "fatalities"
     ? {
       id: "fatalities",
@@ -264,20 +298,30 @@ export default function HspDetailedOverview() {
         : `Unit And Maharashtra ${outcomeMetric.label}`)
     : outcomeMetric.plainTitle;
   const outcomeSubtitle = hasOverlaySeries
-    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · quarterly`
-    : "Quarterly Counts";
+    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()}`
+    : `${grainLabel} Counts`;
   const outcomeSeriesKey = (seriesKey) => (
     outcomeMetric.seriesSuffix ? `${seriesKey}${outcomeMetric.seriesSuffix}` : seriesKey
   );
   const outcomeViewControl = (
-    <PillSwitch
-      value={outcomeView}
-      onChange={setOutcomeView}
-      options={OUTCOME_VIEW_OPTS}
-      testId="hsp-det-outcome-view"
-      ariaLabel="Outcome series"
-      cols={3}
-    />
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <PillSwitch
+        value={outcomeView}
+        onChange={setOutcomeView}
+        options={OUTCOME_VIEW_OPTS}
+        testId="hsp-det-outcome-view"
+        ariaLabel="Outcome series"
+        cols={3}
+      />
+      <PillSwitch
+        value={outcomeGran}
+        onChange={setOutcomeGran}
+        options={TREND_GRAN_OPTS}
+        testId="hsp-det-outcome-gran"
+        ariaLabel="Outcome period grain"
+        cols={2}
+      />
+    </div>
   );
 
   return (
@@ -423,7 +467,7 @@ export default function HspDetailedOverview() {
               >
                 <div className="h-56">
                   <ResponsiveContainer>
-                    <LineChart key={outcomeView} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <LineChart key={`${outcomeView}-${outcomeGran}`} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />

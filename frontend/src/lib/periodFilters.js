@@ -72,6 +72,7 @@ export function monthToQuarterLabel(period) {
  * Roll monthly trend rows into calendar quarters.
  * Conviction: volumes sum trials/convicted; rates recomputed.
  * Timeliness: volumes sum registered/within/beyond; rates recomputed.
+ * HSP: volumes sum accidents/killed/injured (+ state and overlay series); ratios recomputed.
  * Optional `seriesKeys` (e.g. ["s0","s1"]) keep per-unit / per-range rates.
  * Non-month rows pass through unchanged.
  */
@@ -170,6 +171,41 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
         out[`${sk}_beyond_count`] = late;
         out[sk] = reg > 0 ? (100 * win) / reg : null;
         out[`${sk}_beyond`] = reg > 0 ? (100 * late) / reg : null;
+      }
+      return out;
+    }
+
+    const isHsp = rows.some((r) => (
+      r.accidents != null || r.killed != null || r.injured != null || r.state_accidents != null
+    ));
+    if (isHsp) {
+      const sumField = (field) => rows.reduce((s, r) => s + (Number(r[field]) || 0), 0);
+      const accidents = sumField("accidents");
+      const killed = sumField("killed");
+      const injured = sumField("injured");
+      const state_accidents = sumField("state_accidents");
+      const state_killed = sumField("state_killed");
+      const state_injured = sumField("state_injured");
+      const out = {
+        period: key,
+        label: key,
+        accidents,
+        killed,
+        injured,
+        fatality_per_100: accidents > 0 ? (100 * killed) / accidents : null,
+        state_accidents,
+        state_killed,
+        state_injured,
+        state_fatality_per_100: state_accidents > 0 ? (100 * state_killed) / state_accidents : null,
+      };
+      for (const sk of keys) {
+        const a = sumField(sk);
+        const k = sumField(`${sk}_killed`);
+        const i = sumField(`${sk}_injured`);
+        out[sk] = a;
+        out[`${sk}_killed`] = k;
+        out[`${sk}_injured`] = i;
+        out[`${sk}_fatality`] = a > 0 ? (100 * k) / a : null;
       }
       return out;
     }
