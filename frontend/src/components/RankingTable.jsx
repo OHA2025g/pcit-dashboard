@@ -5,7 +5,7 @@ import { Panel, CategoryBadge, Delta } from "@/components/Primitives";
 import ExportMenu from "@/components/ExportMenu";
 import { fmt, fmtInt, fmtDuration, slug } from "@/lib/format";
 
-export const tableColumns = (domain, labels) => {
+export const tableColumns = (domain, labels, type) => {
   if (domain === "emergency112") {
     return [
       { key: "rank", label: "Rank" },
@@ -30,6 +30,19 @@ export const tableColumns = (domain, labels) => {
       { key: "rank_movement", label: "Rank Move" },
     ];
   }
+  if (domain === "training" && type === "Firing") {
+    return [
+      { key: "rank", label: "Rank" },
+      { key: "unit", label: "Unit" },
+      { key: "latest_den", label: "Strength" },
+      { key: "latest_num", label: "Completed" },
+      { key: "latest_beyond", label: "Remaining" },
+      { key: "latest_rate", label: "Completion %" },
+      { key: "overall_score", label: "Score" },
+      { key: "category", label: "Category" },
+      { key: "rank_movement", label: "Rank Move" },
+    ];
+  }
   if (domain === "training") {
     return [
       { key: "rank", label: "Rank" },
@@ -48,14 +61,17 @@ export const tableColumns = (domain, labels) => {
   }
   if (domain === "antf") {
     return [
-      { key: "rank", label: "Rank Of Unit" },
+      { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
-      { key: "meetings", label: "Meetings From Jan 2026" },
-      { key: "mom_uploaded", label: "MoM Uploaded (NCORD)" },
+      { key: "base_meetings", label: "Base Meetings" },
+      { key: "latest_meetings", label: "Latest Meetings" },
+      { key: "mom_uploaded", label: "MoM YTD (NCORD)" },
       { key: "meeting_marks", label: "Meeting Marks (×3)" },
-      { key: "upload_marks", label: "Minutes Marks (×2)" },
-      { key: "marks", label: "Total Marks Scored" },
-      { key: "category", label: "Performance" },
+      { key: "upload_marks", label: "MoM Marks (×2)" },
+      { key: "marks", label: "Total Marks" },
+      { key: "improvement", label: "Δ Meetings" },
+      { key: "category", label: "Category" },
+      { key: "rank_movement", label: "Rank Move" },
     ];
   }
   if (domain === "hsp") {
@@ -120,12 +136,12 @@ export const tableColumns = (domain, labels) => {
   ];
 };
 
-const NUM_INT = ["base_den", "base_num", "latest_den", "latest_num", "latest_beyond", "latest_pending", "improvement_marks", "improvement_score", "meetings", "mom_uploaded", "meeting_marks", "upload_marks", "marks", "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured", "accident_improvement_marks", "killed_improvement_marks", "latest_registered", "base_registered", "latest_detected", "base_detected"];
+const NUM_INT = ["base_den", "base_num", "latest_den", "latest_num", "latest_beyond", "latest_pending", "improvement_marks", "improvement_score", "meetings", "base_meetings", "latest_meetings", "mom_uploaded", "meeting_marks", "upload_marks", "marks", "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured", "accident_improvement_marks", "killed_improvement_marks", "latest_registered", "base_registered", "latest_detected", "base_detected"];
 
-export default function RankingTable({ domain, labels, rows, onExplain, exportContext, exportNotes }) {
+export default function RankingTable({ domain, labels, rows, onExplain, exportContext, exportNotes, type }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState({ key: "rank", dir: 1 });
-  const cols = tableColumns(domain, labels);
+  const cols = tableColumns(domain, labels, type);
   // Statewide Maharashtra score = mean of all scored unit overall scores (full cohort).
   const maharashtraScore = useMemo(() => {
     const scores = (rows || [])

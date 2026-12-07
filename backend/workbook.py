@@ -3,7 +3,7 @@
 Supports:
 - Conviction / Timeliness: wide 'Source Data' sheet
 - Emergency 112: long 'Mastersheet' monthly district facts
-- Training: long 'Mastersheet' quarterly unit facts
+- Training: long 'Mastersheet' quarterly unit facts, or consolidated Training Data + Firing Data
 - ANTF Meetings: wide 'Meeting Conducted' unit snapshot
 - HSP: long 'Quaterly' (or Master sheet) accident/killed facts
 - Cybercrime: Mastersheet_2025 / Mastersheet_2026 financial fraud unit-month facts
@@ -208,6 +208,161 @@ def parse_emergency112(wb, rows=None) -> dict:
     }
 
 
+_MONTH_FULL = {
+    "january": "Jan", "february": "Feb", "march": "Mar", "april": "Apr",
+    "may": "May", "june": "Jun", "july": "Jul", "august": "Aug",
+    "september": "Sep", "october": "Oct", "november": "Nov", "december": "Dec",
+    "jan": "Jan", "feb": "Feb", "mar": "Mar", "apr": "Apr", "jun": "Jun",
+    "jul": "Jul", "aug": "Aug", "sep": "Sep", "oct": "Oct", "nov": "Nov", "dec": "Dec",
+}
+
+
+def _sheet_rows(ws):
+    return list(ws.iter_rows(values_only=True))
+
+
+def _header_index(rows, required):
+    """Return (row_index, {lower header: col}) for the first row containing all required labels."""
+    need = {s.lower() for s in required}
+    for i, row in enumerate(rows[:12]):
+        labels = {}
+        for j, cell in enumerate(row or []):
+            key = str(cell or "").strip().lower()
+            if key:
+                labels[key] = j
+        if need.issubset(labels):
+            return i, labels
+    return None, {}
+
+
+def _cell(row, idx):
+    if idx is None or row is None or idx >= len(row):
+        return None
+    return row[idx]
+
+
+def _month_label(month, year):
+    key = str(month or "").strip().lower()
+    abbr = _MONTH_FULL.get(key)
+    if not abbr or year in (None, ""):
+        return None
+    try:
+        y = int(float(year))
+    except (TypeError, ValueError):
+        return None
+    return f"{abbr} {y}"
+
+
+def _yes(v) -> bool:
+    return str(v or "").strip().lower() in ("yes", "y", "true", "1")
+
+
+def parse_training_consolidated(wb) -> dict:
+    """Monthly refresher facts + annual firing snapshot from the consolidated workbook."""
+    train_rows = _sheet_rows(wb["Training Data"])
+    fire_rows = _sheet_rows(wb["Firing Data"])
+    map_rows = _sheet_rows(wb["Unit Mapping"]) if "Unit Mapping" in wb.sheetnames else []
+    appr_rows = _sheet_rows(wb["Approved Strength"]) if "Approved Strength" in wb.sheetnames else []
+
+    _, map_h = _header_index(map_rows, ["canonical unit", "range / group"])
+    ranges = {}
+    if map_h:
+        for row in map_rows:
+            unit = _clean_unit(_cell(row, map_h.get("canonical unit")))
+            if not unit or unit.lower() == "canonical unit":
+                continue
+            ranges[unit] = _normalize_range(_cell(row, map_h.get("range / group")))
+
+    _, appr_h = _header_index(appr_rows, ["canonical unit", "approved population"])
+    approved = {}
+    if appr_h:
+        for row in appr_rows:
+            unit = _clean_unit(_cell(row, appr_h.get("canonical unit")))
+            if not unit or unit.lower() == "canonical unit":
+                continue
+            try:
+                approved[unit] = _num(_cell(row, appr_h.get("approved population")))
+            except WorkbookError:
+                continue
+
+    hi, th = _header_index(train_rows, ["canonical unit", "month", "year", "training attendances", "effective inclusion"])
+    if hi is None:
+        raise WorkbookError("Training Data sheet is missing expected headers")
+    facts, period_order, units_seen, issues = [], [], [], []
+    for i, row in enumerate(train_rows[hi + 1:], start=hi + 2):
+        if not _yes(_cell(row, th.get("effective inclusion"))):
+            continue
+        unit = _clean_unit(_cell(row, th.get("canonical unit")))
+        period = _month_label(_cell(row, th.get("month")), _cell(row, th.get("year")))
+        if not unit or not period:
+            continue
+        try:
+            attend = _num(_cell(row, th.get("training attendances")))
+            reported = _num(_cell(row, th.get("reported strength"))) if "reported strength" in th else 0
+        except WorkbookError as exc:
+            issues.append(f"Training row {i} {unit}: {exc}")
+            continue
+        den = approved.get(unit) or reported
+        if den <= 0:
+            issues.append(f"Training row {i} {unit}: missing approved/reported strength")
+            continue
+        if period not in period_order:
+            period_order.append(period)
+        facts.append({
+            "unit": unit, "range": ranges.get(unit, ""), "type": "Training", "period": period,
+            "den": den, "num": attend, "beyond": 0,
+        })
+        if unit not in units_seen:
+            units_seen.append(unit)
+    if not facts:
+        raise WorkbookError("No included training rows found")
+
+    def _month_key(label):
+        parts = str(label).split()
+        order = {a: i for i, a in enumerate(MONTH_ABBR)}
+        if len(parts) == 2 and parts[0] in order and parts[1].isdigit():
+            return (int(parts[1]), order[parts[0]])
+        return (9999, 99)
+
+    period_order.sort(key=_month_key)
+
+    fi, fh = _header_index(fire_rows, ["canonical unit", "total officers and staff", "completed firing"])
+    firing_units = 0
+    if fi is None:
+        issues.append("Firing Data sheet is missing expected headers")
+    else:
+        for i, row in enumerate(fire_rows[fi + 1:], start=fi + 2):
+            unit = _clean_unit(_cell(row, fh.get("canonical unit")))
+            if not unit or unit.lower() == "canonical unit":
+                continue
+            try:
+                den = _num(_cell(row, fh.get("total officers and staff")))
+                num = _num(_cell(row, fh.get("completed firing")))
+                remaining = _num(_cell(row, fh.get("remaining"))) if "remaining" in fh else max(den - num, 0)
+            except WorkbookError as exc:
+                issues.append(f"Firing row {i} {unit}: {exc}")
+                continue
+            rng = ranges.get(unit) or _normalize_range(_cell(row, fh.get("range / commissionerate")))
+            facts.append({
+                "unit": unit, "range": rng, "type": "Firing", "period": "YTD 2026",
+                "den": den, "num": num, "beyond": remaining,
+            })
+            firing_units += 1
+            if unit not in units_seen:
+                units_seen.append(unit)
+    if firing_units == 0:
+        issues.append("No firing unit rows found")
+
+    return {
+        "domain": "training",
+        "periods": period_order,
+        "types": ["Training", "Firing"] if firing_units else ["Training"],
+        "facts": facts,
+        "unit_count": len(units_seen),
+        "issues": issues[:50],
+    }
+
+
 def parse_training(wb, rows=None) -> dict:
     """Quarterly Training / Refresher Mastersheet (Unit × Quarter)."""
     rows = list(rows) if rows is not None else list(wb["Mastersheet"].iter_rows(values_only=True))
@@ -254,8 +409,110 @@ def parse_training(wb, rows=None) -> dict:
     }
 
 
+_ANTF_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"]
+
+
+def _antf_meeting_count(cell) -> int:
+    """Count meetings in a month cell (date, multi-line dates, or NIL)."""
+    if cell is None or cell == "":
+        return 0
+    if isinstance(cell, (datetime, date)):
+        return 1
+    text = str(cell).strip()
+    if not text:
+        return 0
+    upper = text.upper().replace("--", " ").strip()
+    if "NIL" in upper or upper in ("-", "NA", "N/A", "."):
+        return 0
+    parts = re.split(r"[\n;]+", text)
+    count = 0
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if "NIL" in part.upper():
+            continue
+        count += 1
+    return count
+
+
+def parse_antf_v9(wb, rows=None) -> dict:
+    """Monthly ANTF Meeting Conducted (v9): Jan–Oct date cells + YTD timely MoM total."""
+    sheet = "Meeting Conducted" if "Meeting Conducted" in wb.sheetnames else None
+    if sheet is None:
+        raise WorkbookError("Sheet 'Meeting Conducted' not found")
+    rows = list(rows) if rows is not None else list(wb[sheet].iter_rows(values_only=True))
+    if len(rows) < 3:
+        raise WorkbookError("Meeting Conducted sheet is empty")
+    header_row = rows[1]
+    labels = {str(c or "").strip().lower(): i for i, c in enumerate(header_row or []) if str(c or "").strip()}
+    if "name of unit" not in labels:
+        raise WorkbookError("Meeting Conducted does not look like ANTF Meetings data")
+    month_cols = []
+    for abbr in _ANTF_MONTHS:
+        idx = labels.get(abbr.lower())
+        if idx is None:
+            raise WorkbookError(f"Meeting Conducted missing month column {abbr}")
+        month_cols.append((abbr, idx))
+    mom_idx = labels.get("uploaded/not uploaded on ncord portal")
+    if mom_idx is None:
+        for key, idx in labels.items():
+            if "uploaded" in key and "ncord" in key:
+                mom_idx = idx
+                break
+    year = 2026
+    facts, period_order, units_seen, issues = [], [], [], []
+    for i, r in enumerate(rows[2:], start=3):
+        if not r or r[0] in (None, ""):
+            continue
+        unit = _clean_unit(r[0])
+        if not unit or unit.lower() in ("name of unit", "total meeting", "total meetings"):
+            continue
+        try:
+            mom_ytd = _num(r[mom_idx]) if mom_idx is not None and mom_idx < len(r) else 0
+        except WorkbookError:
+            mom_ytd = 0
+        month_counts = []
+        for abbr, idx in month_cols:
+            count = _antf_meeting_count(r[idx] if idx < len(r) else None)
+            month_counts.append((abbr, count))
+        if sum(c for _, c in month_counts) <= 0 and mom_ytd <= 0:
+            # Skip blank template rows
+            continue
+        for abbr, count in month_counts:
+            period = f"{abbr} {year}"
+            if period not in period_order:
+                period_order.append(period)
+            facts.append({
+                "unit": unit, "range": "", "type": "All", "period": period,
+                "den": float(count), "num": 0.0, "beyond": 0,
+                "meetings": float(count), "mom_uploaded": 0.0, "mom_ytd": float(mom_ytd),
+            })
+        if unit not in units_seen:
+            units_seen.append(unit)
+    if not facts:
+        raise WorkbookError("No unit rows found on Meeting Conducted")
+
+    def _month_key(label):
+        parts = str(label).split()
+        order = {a: i for i, a in enumerate(MONTH_ABBR)}
+        if len(parts) == 2 and parts[0] in order and parts[1].isdigit():
+            return (int(parts[1]), order[parts[0]])
+        return (9999, 99)
+
+    period_order.sort(key=_month_key)
+    return {
+        "domain": "antf",
+        "periods": period_order,
+        "types": ["All"],
+        "facts": facts,
+        "unit_count": len(units_seen),
+        "issues": issues[:50],
+    }
+
+
 def parse_antf(wb, rows=None) -> dict:
-    """ANTF Meetings Conducted sheet — cumulative meetings + NCORD MoM uploads."""
+    """ANTF Meetings Conducted sheet — v9 monthly or legacy cumulative snapshot."""
     sheet = "Meeting Conducted" if "Meeting Conducted" in wb.sheetnames else None
     if sheet is None:
         raise WorkbookError("Sheet 'Meeting Conducted' not found")
@@ -263,7 +520,16 @@ def parse_antf(wb, rows=None) -> dict:
     if len(rows) < 3:
         raise WorkbookError("Meeting Conducted sheet is empty")
     header = " ".join(str(c or "") for c in rows[1]).lower()
-    if "name of unit" not in header or "total number of meetings" not in header:
+    if "name of unit" not in header:
+        raise WorkbookError("Meeting Conducted does not look like ANTF Meetings data")
+    # v9: month columns + Total (not "total number of meetings")
+    if " jan " in f" {header} " and "total number of meetings" not in header and re.search(r"\bjan\b", header):
+        return parse_antf_v9(wb, rows=rows)
+    if "total number of meetings" not in header:
+        # Still try v9 if Jan..Oct headers exist
+        labels = {str(c or "").strip().lower() for c in (rows[1] or [])}
+        if {"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct"} <= labels:
+            return parse_antf_v9(wb, rows=rows)
         raise WorkbookError("Meeting Conducted does not look like ANTF Meetings data")
     # Column layout (row 2 header): unit, established, Jan..Oct, meetings, mom, meet_marks, min_marks, total, rank, clubbing
     facts, units_seen, issues = [], [], []
@@ -282,7 +548,7 @@ def parse_antf(wb, rows=None) -> dict:
         facts.append({
             "unit": unit, "range": "", "type": "All", "period": period,
             "den": meetings, "num": mom, "beyond": 0,
-            "meetings": meetings, "mom_uploaded": mom,
+            "meetings": meetings, "mom_uploaded": mom, "mom_ytd": mom,
         })
         if unit not in units_seen:
             units_seen.append(unit)
@@ -472,6 +738,8 @@ def parse_workbook(content: bytes):
         return parse_cybercrime(wb)
     if "Quaterly" in names or ("Master sheet" in names and "Killed_Working" in names):
         return parse_hsp(wb)
+    if "Training Data" in names and "Firing Data" in names:
+        return parse_training_consolidated(wb)
     if "Meeting Conducted" in names:
         return parse_antf(wb)
     if "Mastersheet" in names:
@@ -491,4 +759,4 @@ def parse_workbook(content: bytes):
             return parse_emergency112(wb, rows=ms_rows)
     if "Source Data" in names:
         return parse_source_data(wb)
-    raise WorkbookError("Sheet 'Source Data', Quaterly/HSP, Meeting Conducted, 112 Mastersheet, Training Mastersheet, or Cybercrime Mastersheet not found")
+    raise WorkbookError("Sheet 'Source Data', Quaterly/HSP, Meeting Conducted, 112 Mastersheet, Training Mastersheet, Training Data, or Cybercrime Mastersheet not found")

@@ -32,13 +32,13 @@ try:
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
-        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
+        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed, training_detailed, antf_detailed,
     )
     from backend.workbook import parse_workbook, WorkbookError, _normalize_range
     from backend.emailer import send_email
     from backend.reports import build_section, render_pdf, render_email, render_explain_email
     from backend.period_grain import (
-        GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
+        GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_training_facts, aggregate_antf_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
         resolve_cybercrime_facts, cybercrime_default_grain, cybercrime_grain_meta,
         default_cybercrime_window,
@@ -53,11 +53,11 @@ except ModuleNotFoundError:
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
-        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
+        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed, training_detailed, antf_detailed,
     )
     from workbook import parse_workbook, WorkbookError, _normalize_range
     from period_grain import (
-        GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_hsp_facts,
+        GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_training_facts, aggregate_antf_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
         resolve_cybercrime_facts, cybercrime_default_grain, cybercrime_grain_meta,
         default_cybercrime_window,
@@ -334,6 +334,8 @@ async def load_facts(ds: dict) -> dict:
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_112)
     elif domain == "cybercrime":
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_CYBERCRIME)
+    elif domain == "antf":
+        await _attach_ranges_from_conviction(by_type, UNIT_MAP_ANTF)
     return by_type
 
 
@@ -389,6 +391,28 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         monthly_facts = entry["facts"]
         grain_req = grain or cybercrime_default_grain()
         agg_facts, periods, grain_norm = resolve_cybercrime_facts(entry["facts"], periods, grain_req)
+        data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
+    elif domain == "training":
+        entry = data[type_]
+        sample_types = {(f or {}).get("type") for f in entry["facts"].values()}
+        if type_ == "Firing" or sample_types == {"Firing"}:
+            periods = sorted({p for (_, p) in entry["facts"].keys()}) or ["YTD 2026"]
+            grain_norm = "ytd"
+            monthly_facts = entry["facts"]
+            if base not in periods:
+                base = periods[0]
+            if latest not in periods:
+                latest = periods[-1]
+        elif any(parse_month_period(p) for p in (ds.get("periods") or [])):
+            grain_norm = normalize_grain(grain)
+            monthly_facts = entry["facts"]
+            agg_facts, periods = aggregate_training_facts(entry["facts"], grain_norm)
+            data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
+    elif domain == "antf" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
+        entry = data[type_]
+        grain_norm = normalize_grain(grain)
+        monthly_facts = entry["facts"]
+        agg_facts, periods = aggregate_antf_facts(entry["facts"], grain_norm)
         data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
 
     if base not in periods or latest not in periods:
@@ -771,6 +795,37 @@ async def meta(domain: str, member: dict = Depends(viewer)):
             payload["periods"] = cc_meta["periods"]
             payload["default_base"] = cc_meta.get("default_base") or b
             payload["default_latest"] = cc_meta.get("default_latest") or l
+    elif domain == "training" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
+        keep = ("monthly", "quarterly", "ytd")
+        grains_all = grain_meta_payload(ds["periods"])
+        grains = {g: grains_all[g] for g in keep if g in grains_all}
+        payload["period_grains"] = grains
+        payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in keep]
+        payload["default_period_grain"] = "monthly"
+        monthly = grains.get("monthly") or {}
+        if monthly.get("periods"):
+            payload["periods"] = monthly["periods"]
+            payload["default_base"] = monthly.get("default_base") or b
+            payload["default_latest"] = monthly.get("default_latest") or l
+        fire_facts = ((data.get("Firing") or {}).get("facts")) or {}
+        fire_periods = []
+        for _unit, period in fire_facts:
+            if period not in fire_periods:
+                fire_periods.append(period)
+        payload["firing_periods"] = fire_periods or ["YTD 2026"]
+        payload["firing_period"] = payload["firing_periods"][0]
+    elif domain == "antf" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
+        keep = ("monthly", "quarterly", "ytd")
+        grains_all = grain_meta_payload(ds["periods"])
+        grains = {g: grains_all[g] for g in keep if g in grains_all}
+        payload["period_grains"] = grains
+        payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in keep]
+        payload["default_period_grain"] = "monthly"
+        monthly = grains.get("monthly") or {}
+        if monthly.get("periods"):
+            payload["periods"] = monthly["periods"]
+            payload["default_base"] = monthly.get("default_base") or b
+            payload["default_latest"] = monthly.get("default_latest") or l
     return payload
 
 
@@ -1411,7 +1466,120 @@ async def _overview_domain_periods(domain, ds, type_, grain):
         entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
         _facts, periods, _g = resolve_cybercrime_facts(entry["facts"], ds.get("periods") or [], grain)
         return periods
+    if domain == "training":
+        data = await load_facts(ds)
+        entry = data.get(type_) or {"facts": {}, "units": []}
+        if type_ == "Firing":
+            return sorted({p for (_, p) in (entry.get("facts") or {})}) or ["YTD 2026"]
+        _facts, periods = aggregate_training_facts(entry.get("facts") or {}, grain)
+        return periods or list(ds.get("periods") or [])
+    if domain == "antf":
+        data = await load_facts(ds)
+        entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+        if any(parse_month_period(p) for p in (ds.get("periods") or [])):
+            _facts, periods = aggregate_antf_facts(entry.get("facts") or {}, grain)
+            return periods or list(ds.get("periods") or [])
+        return list(ds.get("periods") or [])
     return list(ds.get("periods") or [])
+
+
+@api_router.get("/antf/detailed")
+async def antf_detailed_view(
+    unit: str = Query("All"),
+    base: str = Query(None),
+    latest: str = Query(None),
+    range: str = Query("All"),
+    category: str = Query("All"),
+    grain: str = Query("monthly"),
+    member: dict = Depends(viewer),
+):
+    """Overview KPIs and meeting trend for ANTF."""
+    ds = await active_dataset("antf")
+    data = await load_facts(ds)
+    policy = await get_policy()
+    type_ = ds["types"][-1] if ds.get("types") else "All"
+    entry = data.get(type_) or data.get("All") or {"facts": {}, "units": []}
+    if any(parse_month_period(p) for p in (ds.get("periods") or [])):
+        grain_norm = normalize_grain(grain)
+        facts, periods = aggregate_antf_facts(entry.get("facts") or {}, grain_norm)
+    else:
+        grain_norm = "monthly"
+        facts = entry.get("facts") or {}
+        periods = list(ds.get("periods") or [])
+    b, l = _default_window_or(periods, None, None, grain_norm)
+    if base and base in periods:
+        b = base
+    if latest and latest in periods:
+        l = latest
+    if not periods or b not in periods or l not in periods:
+        raise HTTPException(status_code=400, detail="Unknown period")
+    data_view = {type_: {"facts": facts, "units": entry.get("units") or []}}
+    detailed = antf_detailed(
+        data_view, periods, policy, unit or "All", type_, b, l, range or "All", category or "All",
+    )
+    return {
+        "as_of": ds["uploaded_at"],
+        "scope_range": scope_range(member),
+        "types": ds["types"],
+        "periods": periods,
+        "period_grain": grain_norm,
+        "detailed": detailed,
+    }
+
+
+@api_router.get("/training/detailed")
+async def training_detailed_view(
+    type: str = Query("Training"),
+    unit: str = Query("All"),
+    base: str = Query(None),
+    latest: str = Query(None),
+    range: str = Query("All"),
+    category: str = Query("All"),
+    grain: str = Query("monthly"),
+    member: dict = Depends(viewer),
+):
+    """Overview KPIs and trend for Training | Firing."""
+    ds = await active_dataset("training")
+    data = await load_facts(ds)
+    policy = await get_policy()
+    type_ = type if type in (ds.get("types") or []) else (ds["types"][0] if ds.get("types") else "Training")
+    entry = data.get(type_) or {"facts": {}, "units": []}
+    firing = type_ == "Firing"
+    if firing:
+        periods = sorted({p for (_, p) in (entry.get("facts") or {})}) or ["YTD 2026"]
+        grain_norm = "ytd"
+        facts = entry.get("facts") or {}
+        b = l = periods[-1]
+    else:
+        grain_norm = normalize_grain(grain) if any(parse_month_period(p) for p in (ds.get("periods") or [])) else "monthly"
+        if any(parse_month_period(p) for p in (ds.get("periods") or [])):
+            facts, periods = aggregate_training_facts(entry.get("facts") or {}, grain_norm)
+        else:
+            facts = entry.get("facts") or {}
+            periods = list(ds.get("periods") or [])
+            grain_norm = "monthly"
+        b, l = _default_window_or(periods, None, None, grain_norm)
+        if base and base in periods:
+            b = base
+        if latest and latest in periods:
+            l = latest
+        if b not in periods or l not in periods:
+            b, l = _default_window_or(periods, None, None, grain_norm)
+    if not periods or b not in periods or l not in periods:
+        raise HTTPException(status_code=400, detail="Unknown period")
+    data_view = {type_: {"facts": facts, "units": entry.get("units") or []}}
+    detailed = training_detailed(
+        data_view, periods, policy, unit or "All", type_, b, l, range or "All", category or "All",
+    )
+    return {
+        "as_of": ds["uploaded_at"],
+        "scope_range": scope_range(member),
+        "types": ds["types"],
+        "periods": periods,
+        "period_grain": grain_norm,
+        "firing_period": ((data.get("Firing") or {}).get("facts") and next(iter((data.get("Firing") or {}).get("facts")), (None, "YTD 2026"))[1]) or "YTD 2026",
+        "detailed": detailed,
+    }
 
 
 @api_router.get("/overview")
@@ -1438,6 +1606,8 @@ async def overview(
             type_ = resolve_conviction_type(conviction_type, ds["types"])
         elif domain == "timeliness":
             type_ = resolve_timeliness_type(timeliness_type, ds["types"])
+        elif domain == "training" and "Training" in (ds.get("types") or []):
+            type_ = "Training"
         grain_for_domain = None
         if domain == "cybercrime":
             # Cyber Crime defaults to Monthly unless the client sends an explicit grain.
@@ -1446,6 +1616,10 @@ async def overview(
             grain_for_domain = req_grain
         elif domain in ("conviction", "timeliness") and conviction_is_monthly(ds.get("periods") or []):
             grain_for_domain = req_grain
+        elif domain == "training" and conviction_is_monthly(ds.get("periods") or []):
+            grain_for_domain = req_grain if req_grain in ("monthly", "quarterly", "ytd") else "monthly"
+        elif domain == "antf" and conviction_is_monthly(ds.get("periods") or []):
+            grain_for_domain = req_grain if req_grain in ("monthly", "quarterly", "ytd") else "monthly"
 
         try:
             if grain_for_domain:
@@ -2476,8 +2650,8 @@ async def seed_datasets():
         ("emergency112", ("emergency112.xlsm",), "Dashboard 112_V2.xlsm"),
         ("hsp", ("hsp.xlsm",), "HSP_Executive_and_Detailed_Dashboards.xlsm"),
         ("cybercrime", ("cybercrime.xlsx",), "Financial Fraud Cyber Data.xlsx"),
-        ("training", ("training.xlsm",), "Training Data v2.xlsm"),
-        ("antf", ("antf.xlsx",), "ANTF Meetings Conducted Dashboard.xlsx"),
+        ("training", ("training_consolidated.xlsx", "training.xlsm"), "Training_and_Firing_Consolidated_Dashboards.xlsx"),
+        ("antf", ("antf_v9.xlsx", "antf.xlsx"), "ANTF_NCORD_Dashboard_2026_v9.xlsx"),
     )
     for domain, fnames, label in seeds:
         if await db.datasets.count_documents({"domain": domain}):
@@ -2489,6 +2663,54 @@ async def seed_datasets():
         parsed = await run_in_threadpool(parse_workbook, path.read_bytes())
         await store_dataset(parsed, label, "historical workbook", None)
         logger.info("Seeded %s dataset (%d records)", domain, len(parsed["facts"]))
+
+
+async def ensure_training_consolidated_dataset():
+    """Promote the consolidated Training + Firing workbook when the active set is legacy-only."""
+    path = ROOT_DIR / "seed" / "training_consolidated.xlsx"
+    if not path.exists():
+        return
+    try:
+        ds = await active_dataset("training")
+    except HTTPException:
+        return
+    if "Firing" in (ds.get("types") or []):
+        return
+    parsed = await run_in_threadpool(parse_workbook, path.read_bytes())
+    if parsed.get("domain") != "training" or "Firing" not in (parsed.get("types") or []):
+        logger.warning("training_consolidated.xlsx did not parse as Training + Firing")
+        return
+    ds_new = await store_dataset(
+        parsed, "Training_and_Firing_Consolidated_Dashboards.xlsx", "consolidated seed upgrade", None,
+    )
+    logger.info(
+        "Upgraded training to consolidated seed (%d periods, %d records)",
+        len(ds_new.get("periods") or []), ds_new.get("record_count"),
+    )
+
+
+async def ensure_antf_v9_dataset():
+    """Promote ANTF v9 monthly Meeting Conducted when active data is still a YTD snapshot."""
+    path = ROOT_DIR / "seed" / "antf_v9.xlsx"
+    if not path.exists():
+        return
+    try:
+        ds = await active_dataset("antf")
+    except HTTPException:
+        return
+    if conviction_is_monthly(ds.get("periods") or []):
+        return
+    parsed = await run_in_threadpool(parse_workbook, path.read_bytes())
+    if parsed.get("domain") != "antf" or not conviction_is_monthly(parsed.get("periods") or []):
+        logger.warning("antf_v9.xlsx did not parse as monthly ANTF data")
+        return
+    ds_new = await store_dataset(
+        parsed, "ANTF_NCORD_Dashboard_2026_v9.xlsx", "antf v9 seed upgrade", None,
+    )
+    logger.info(
+        "Upgraded antf to v9 monthly seed (%d periods, %d records)",
+        len(ds_new.get("periods") or []), ds_new.get("record_count"),
+    )
 
 
 async def ensure_conviction_monthly_dataset():
@@ -2585,6 +2807,8 @@ async def startup():
     await seed_datasets()
     await ensure_conviction_monthly_dataset()
     await ensure_timeliness_monthly_dataset()
+    await ensure_training_consolidated_dataset()
+    await ensure_antf_v9_dataset()
     await ensure_conviction_improvement_bands_migrated()
 
 

@@ -294,12 +294,23 @@ def _merge_month_facts(items: list) -> dict:
     }
 
 
-def aggregate_112_facts(facts: dict, grain: str):
+def _merge_training_facts(items: list) -> dict:
+    """Training headcount is a stock (approved strength); attendances are a flow."""
+    dens = [float(f.get("den") or 0) for f in items if float(f.get("den") or 0) > 0]
+    den = max(dens) if dens else 0.0
+    num = sum(float(f.get("num") or 0) for f in items)
+    beyond = sum(float(f.get("beyond") or 0) for f in items)
+    return {"den": den, "num": num, "beyond": beyond}
+
+
+def aggregate_112_facts(facts: dict, grain: str, merge=None):
     """
     Aggregate monthly {(unit, period): fact} into the requested grain.
 
     Returns (new_facts, periods) where new_facts keep unit/range/type from source months.
+    `merge` replaces the default sum of den/num (112). Training passes a stock-denominator merge.
     """
+    merger = merge or _merge_month_facts
     grain = normalize_grain(grain)
     if grain == "monthly":
         periods = list_grain_periods([p for (_, p) in facts.keys()], "monthly")
@@ -341,7 +352,7 @@ def aggregate_112_facts(facts: dict, grain: str):
                 window = [f for yy, mm, f in items_sorted if yy == y and mm <= m]
                 if not window:
                     continue
-                merged = _merge_month_facts(window)
+                merged = merger(window)
                 out[(unit, label)] = {**meta[unit], "period": label, **merged}
         return out, periods
 
@@ -352,10 +363,60 @@ def aggregate_112_facts(facts: dict, grain: str):
             label, _ = _bucket(y, m, grain)
             buckets.setdefault(label, []).append(fact)
         for label, window in buckets.items():
-            merged = _merge_month_facts(window)
+            merged = merger(window)
             out[(unit, label)] = {**meta[unit], "period": label, **merged}
 
     return out, periods
+
+
+def aggregate_training_facts(facts: dict, grain: str):
+    """Roll monthly training attendances; keep approved strength as the denominator."""
+    return aggregate_112_facts(facts, grain, merge=_merge_training_facts)
+
+
+def _merge_antf_facts(items: list) -> dict:
+    """Meetings are a flow across months; mom_ytd is a stock Jan–Oct total."""
+    meetings = sum(float(f.get("meetings") if f.get("meetings") is not None else f.get("den") or 0) for f in items)
+    mom_vals = [float(f.get("mom_ytd") or 0) for f in items if f.get("mom_ytd") is not None]
+    mom_ytd = max(mom_vals) if mom_vals else 0.0
+    return {
+        "den": meetings,
+        "num": 0.0,
+        "beyond": 0,
+        "meetings": meetings,
+        "mom_uploaded": 0.0,
+        "mom_ytd": mom_ytd,
+        "responded": 0,
+        "co_sec": 0.0,
+        "do_sec": 0.0,
+        "mdt_sec": 0.0,
+        "total_sec": 0.0,
+        "pct_100m": 0.0,
+    }
+
+
+def aggregate_antf_facts(facts: dict, grain: str):
+    """Roll monthly ANTF meeting counts; preserve unit YTD MoM on each bucket."""
+    return aggregate_112_facts(facts, grain, merge=_merge_antf_facts)
+
+
+def antf_period_is_full_ytd(period: str, monthly_periods: list | None = None) -> bool:
+    """True when the period label covers the full Jan–Oct calendar window (MoM eligible)."""
+    text = str(period or "").strip()
+    if text in ("YTD 2026", "Jan-Oct 2026", "Jan–Oct 2026"):
+        return True
+    if text.startswith("YTD "):
+        rest = text[4:].strip()
+        ym = parse_month_period(rest)
+        if ym and ym[1] == 10:
+            return True
+        # YTD Oct 2026 style already handled; also allow last monthly period under ytd grain
+        months = [parse_month_period(p) for p in (monthly_periods or [])]
+        months = [m for m in months if m]
+        if months and ym:
+            last = max(months, key=lambda x: (x[0], x[1]))
+            return ym == last and ym[1] >= 10
+    return False
 
 
 def grain_meta_payload(monthly_periods: list) -> dict:

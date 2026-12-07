@@ -149,16 +149,16 @@ const EXPLAIN = {
     "base_num and latest_num from the training workbook.",
   ),
   meetings: explain(
-    "Total ANTF meetings counted from January 2026 onward.",
-    "meetings = sum of recorded meetings in scope",
+    "ANTF meetings in the base and latest period windows (date cells; multi-date months count as multiple).",
+    "base_meetings / latest_meetings from Meeting Conducted for each window",
   ),
   mom: explain(
-    "Months with MoM uploaded on the NCORD portal.",
-    "mom_uploaded = count of months with minutes uploaded",
+    "Timely MoM uploads on the NCORD portal for Jan–Oct (YTD total from the workbook).",
+    "mom_uploaded = Jan–Oct YTD timely MoM count\nMoM marks apply only when scoring the full Jan–Oct YTD window.",
   ),
   split: explain(
-    "Breakdown of ANTF marks into meeting marks vs minutes-upload marks.",
-    "meeting_marks = meetings × 3\nupload_marks = mom_uploaded × 2\ntotal_marks = meeting_marks + upload_marks",
+    "Breakdown of ANTF marks into meeting marks vs MoM-upload marks.",
+    "meeting_marks = latest_meetings × 3\nupload_marks = mom_ytd × 2 (full Jan–Oct only)\ntotal_marks = meeting_marks + upload_marks",
   ),
   accidents: explain(
     "Total accidents in base vs latest periods. Lower is better.",
@@ -183,13 +183,21 @@ const DOMAIN_OVERRIDES = {
     ],
   ),
   "training:score": explain(
-    "Training score is Ranking marks scaled to 0–100.",
-    "overall_score = marks × 10",
-    "Marks 7.5 → score 75.",
+    "Training score is Ranking marks scaled to 0–100. Firing score is the completion percentage.",
+    "Training: overall_score = marks × 10\nFiring: overall_score = 100 × completed ÷ strength",
+    "Training marks 7 → score 70. Firing 80 of 100 completed → score 80.",
   ),
   "training:rates": explain(
-    "Share of headcount trained in base vs latest periods.",
-    "rate% = 100 × people_trained ÷ headcount",
+    "Share of approved strength trained in the base and latest periods. Attendances add up across the period view; approved strength does not.",
+    "rate% = 100 × training_attendances ÷ approved_strength",
+  ),
+  "training:completion": explain(
+    "Share of officers and staff who completed firing in the calendar YTD window.",
+    "completion% = 100 × completed_firing ÷ total_officers_and_staff",
+  ),
+  "training:remaining": explain(
+    "Officers who have completed firing versus those still remaining.",
+    "remaining = strength − completed",
   ),
   "conviction:score": explain(
     "Conviction overall score blends period conviction performance with improvement marks under admin policy weights.",
@@ -276,6 +284,26 @@ export function resolveChartExplain(domain, def) {
 
 /** Overview-tab (ConvictionDetailedOverview) chart explanations. */
 const OVERVIEW_EXPLAIN = {
+  antf_meetings: explain(
+    "Meeting counts by month for the current selection, with a Maharashtra statewide dashed line.",
+    "meetings = count of meeting dates in Meeting Conducted for that month",
+    "Pune with two February dates → 2 meetings in Feb.",
+    [
+      "Solid line = current filter. Dashed line = Maharashtra.",
+      "Month / Quarter only changes chart buckets.",
+      "MoM is a Jan–Oct YTD total and is not drawn as a monthly series.",
+    ],
+  ),
+  training_rate: explain(
+    "Training rate is attendances divided by approved strength. Firing is completion percentage for the single YTD window.",
+    "Training % = 100 × attendances ÷ approved strength\nFiring % = 100 × completed ÷ strength",
+    "120 attendances against 4,000 approved → 3%.",
+    [
+      "Solid line = current filter. Dashed line = Maharashtra.",
+      "Month / Quarter only changes the chart buckets; approved strength stays the denominator.",
+      "Firing has one period, so the chart is a unit bar of completion %.",
+    ],
+  ),
   rates: explain(
     "Half-year conviction rates for the current filter selection. When a subset of units is selected, a dashed statewide line is shown for comparison.",
     "rate% = 100 × convicted ÷ trials  (for the selection in each half-year)\nstate_rate% = 100 × statewide_convicted ÷ statewide_trials",

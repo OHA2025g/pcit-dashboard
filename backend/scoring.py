@@ -33,7 +33,7 @@ DOMAINS = {
     "training": {
         "label": "Training Performance",
         "den": "Unit headcount", "num": "People trained", "rate": "% people trained",
-        "types": ["All"],
+        "types": ["Training", "Firing"],
     },
     "antf": {
         "label": "ANTF Meetings",
@@ -456,9 +456,22 @@ def score_emergency112(facts, units, base, latest, policy):
     return rows, cohort
 
 
+def _training_is_firing(facts) -> bool:
+    for fact in (facts or {}).values():
+        return (fact or {}).get("type") == "Firing"
+    return False
+
+
+def _split_csv(raw):
+    if raw is None or str(raw).strip() in ("", "All"):
+        return []
+    return [p.strip() for p in str(raw).split(",") if p.strip() and p.strip() != "All"]
+
+
 def score_training(facts, units, base, latest, policy):
-    """Excel Ranking / clubbing parity — marks from % trained; no Conviction 70/30."""
+    """Training: Ranking marks from % trained. Firing: rank by completion rate, same clubbing."""
     dp = policy.get("training") or DEFAULT_POLICY["training"]
+    firing = _training_is_firing(facts)
     rows = []
     for unit, rng in units:
         bf, lf = facts.get((unit, base)), facts.get((unit, latest))
@@ -469,12 +482,22 @@ def score_training(facts, units, base, latest, policy):
         r = {
             "unit": unit, "range": rng or "",
             "base_den": bd, "base_num": bn, "latest_den": ld, "latest_num": ln,
+            "base_beyond": bf.get("beyond", 0) if bf else 0,
+            "latest_beyond": lf.get("beyond", 0) if lf else 0,
             "base_rate": rate(bn, bd) if bf else None,
             "latest_rate": rate(ln, ld) if lf else None,
+            "score_model": "firing" if firing else "training",
         }
-        # Score from latest period only (Ranking sheet)
         r["eligible"] = r["latest_rate"] is not None
-        if r["eligible"]:
+        if r["eligible"] and firing:
+            r["marks"] = None
+            r["base_marks"] = None
+            r["overall_score"] = r["latest_rate"]
+            r["performance_score"] = r["overall_score"]
+            r["improvement"] = None
+            r["improvement_marks"] = None
+            r["improvement_score"] = None
+        elif r["eligible"]:
             r["marks"] = training_marks(r["latest_rate"], dp)
             r["base_marks"] = training_marks(r["base_rate"], dp) if r["base_rate"] is not None else None
             r["overall_score"] = r["marks"] * 10
@@ -498,41 +521,169 @@ def score_training(facts, units, base, latest, policy):
     mn, mx = (min(lrates), max(lrates)) if lrates else (0, 0)
     min_unit = next((r["unit"] for r in elig if r["latest_rate"] == mn), None)
     max_unit = next((r["unit"] for r in elig if r["latest_rate"] == mx), None)
-    ordered = sorted(elig, key=lambda x: (-x["marks"], -x["latest_rate"]))
+    if firing:
+        ordered = sorted(elig, key=lambda x: (-(x["latest_rate"] or 0), -(x["latest_num"] or 0), x["unit"]))
+    else:
+        ordered = sorted(elig, key=lambda x: (-x["marks"], -x["latest_rate"]))
     for i, r in enumerate(ordered, 1):
         r["rank"] = i
         r["category"] = training_rank_category(i, dp)
     cohort = {
         "min_rate": mn, "max_rate": mx, "min_unit": min_unit, "max_unit": max_unit,
         "eligible": len(elig), "covered": len(rows), "weight": 1.0,
+        "score_model": "firing" if firing else "training",
     }
     return rows, cohort
 
 
+def _training_trend(facts, unit_pairs, periods):
+    out = []
+    for period in periods or []:
+        den = num = beyond = 0.0
+        for unit, _rng in unit_pairs:
+            fact = facts.get((unit, period)) or {}
+            den += float(fact.get("den") or 0)
+            num += float(fact.get("num") or 0)
+            beyond += float(fact.get("beyond") or 0)
+        out.append({
+            "period": period,
+            "den": den,
+            "num": num,
+            "beyond": beyond,
+            "rate": rate(num, den),
+        })
+    return out
+
+
+def training_detailed(data, periods, policy, unit, type_, base, latest, range_, category):
+    """Overview payload for Training | Firing: KPIs, trend, Maharashtra score."""
+    entry = (data or {}).get(type_) or {"facts": {}, "units": []}
+    facts = entry.get("facts") or {}
+    units = entry.get("units") or []
+    rows, _cohort = score_training(facts, units, base, latest, policy)
+    firing = _training_is_firing(facts) or type_ == "Firing"
+    range_filter = set(_split_csv(range_))
+    unit_filter = set(_split_csv(unit))
+    cat_filter = set(_split_csv(category))
+    focus = []
+    for row in rows:
+        if range_filter and row.get("range") not in range_filter:
+            continue
+        if unit_filter and row.get("unit") not in unit_filter:
+            continue
+        if cat_filter and row.get("category") not in cat_filter:
+            continue
+        focus.append(row)
+    filtered = bool(range_filter or unit_filter or cat_filter)
+    selected = focus if filtered else rows
+    state_totals = totals("training", rows)
+    sel_totals = totals("training", selected)
+    focus_pairs = [(r["unit"], r.get("range") or "") for r in selected]
+    all_pairs = [(u, rng) for u, rng in units]
+    improved = sum(1 for r in selected if r.get("improvement") is not None and r["improvement"] > 0)
+    compared = sum(1 for r in selected if r.get("improvement") is not None)
+    ranked = [r for r in selected if r.get("rank") is not None]
+    top = min(ranked, key=lambda r: r["rank"]) if ranked else None
+    return {
+        "type": type_,
+        "firing": firing,
+        "base": base,
+        "latest": latest,
+        "kpis": {
+            "base_den": sel_totals.get("base_den"),
+            "base_num": sel_totals.get("base_num"),
+            "latest_den": sel_totals.get("latest_den"),
+            "latest_num": sel_totals.get("latest_num"),
+            "latest_beyond": sel_totals.get("latest_beyond"),
+            "base_rate": sel_totals.get("base_rate"),
+            "latest_rate": sel_totals.get("latest_rate"),
+            "improvement": sel_totals.get("improvement"),
+            "avg_marks": sel_totals.get("avg_marks"),
+            "selection_score": sel_totals.get("avg_overall_score"),
+            "maharashtra_overall_score": state_totals.get("avg_overall_score"),
+            "units_improved": improved,
+            "units_compared": compared,
+            "scored_unit_count": sel_totals.get("scored_count"),
+            "unit_count": sel_totals.get("unit_count"),
+            "top_unit": top["unit"] if top else None,
+            "top_rank": top["rank"] if top else None,
+        },
+        "unit_trend": _training_trend(facts, focus_pairs, periods),
+        "state_trend": _training_trend(facts, all_pairs, periods),
+    }
+
+
+def _antf_meetings(fact) -> float:
+    if not fact:
+        return 0.0
+    if fact.get("meetings") is not None:
+        return float(fact.get("meetings") or 0)
+    return float(fact.get("den") or 0)
+
+
+def _antf_mom_ytd(fact) -> float:
+    if not fact:
+        return 0.0
+    if fact.get("mom_ytd") is not None:
+        return float(fact.get("mom_ytd") or 0)
+    if fact.get("mom_uploaded") is not None:
+        return float(fact.get("mom_uploaded") or 0)
+    return float(fact.get("num") or 0)
+
+
+def _antf_include_mom(period: str, facts: dict) -> bool:
+    """MoM marks only when the scored period is the full Jan–Oct YTD window."""
+    try:
+        from backend.period_grain import antf_period_is_full_ytd
+    except ModuleNotFoundError:
+        from period_grain import antf_period_is_full_ytd
+    months = [p for (_, p) in (facts or {}) if p]
+    if antf_period_is_full_ytd(period, months):
+        return True
+    # Legacy single-period snapshot
+    sample = next(iter((facts or {}).values()), None)
+    if sample and str(period).startswith("YTD ") and not any(
+        str(p).startswith(("Jan ", "Feb ", "Mar ", "Apr ", "May ", "Jun ", "Jul ", "Aug ", "Sep ", "Oct "))
+        for p in months
+    ):
+        return True
+    return False
+
+
 def score_antf(facts, units, base, latest, policy):
-    """ANTF Meetings — marks = meetings×3 + MoM uploads×2; competition rank by total marks."""
+    """ANTF Meetings — marks = meetings×3 (+ MoM×2 on full Jan–Oct); rank clubbing."""
     dp = policy.get("antf") or DEFAULT_POLICY["antf"]
     meet_pts = float(dp.get("meeting_mark", 3))
     upload_pts = float(dp.get("upload_mark", 2))
+    include_mom = _antf_include_mom(latest, facts)
     rows = []
     for unit, rng in units:
-        lf = facts.get((unit, latest)) or facts.get((unit, base))
-        meetings = (lf.get("meetings") if lf and lf.get("meetings") is not None else (lf.get("den", 0) if lf else 0)) or 0
-        mom = (lf.get("mom_uploaded") if lf and lf.get("mom_uploaded") is not None else (lf.get("num", 0) if lf else 0)) or 0
+        bf = facts.get((unit, base))
+        lf = facts.get((unit, latest)) or bf
+        base_meetings = _antf_meetings(bf)
+        latest_meetings = _antf_meetings(lf)
+        mom_ytd = _antf_mom_ytd(lf) or _antf_mom_ytd(bf)
+        scored_mom = mom_ytd if include_mom else 0.0
         r = {
             "unit": unit, "range": rng or "",
-            "base_den": meetings, "base_num": mom, "latest_den": meetings, "latest_num": mom,
+            "base_den": base_meetings, "base_num": mom_ytd,
+            "latest_den": latest_meetings, "latest_num": mom_ytd,
             "base_rate": None, "latest_rate": None,
-            "meetings": meetings, "mom_uploaded": mom,
-            "eligible": lf is not None,
+            "base_meetings": base_meetings, "latest_meetings": latest_meetings,
+            "meetings": latest_meetings, "mom_uploaded": mom_ytd, "mom_ytd": mom_ytd,
+            "mom_scored": include_mom,
+            "eligible": lf is not None or bf is not None,
         }
         if r["eligible"]:
-            r["meeting_marks"] = meetings * meet_pts
-            r["upload_marks"] = mom * upload_pts
+            r["meeting_marks"] = latest_meetings * meet_pts
+            r["upload_marks"] = scored_mom * upload_pts
             r["marks"] = r["meeting_marks"] + r["upload_marks"]
             r["overall_score"] = r["marks"]
             r["performance_score"] = r["marks"]
-            r["improvement"] = None
+            r["improvement"] = (
+                latest_meetings - base_meetings
+                if bf is not None and lf is not None else None
+            )
             r["improvement_marks"] = None
             r["improvement_score"] = None
         else:
@@ -563,8 +714,76 @@ def score_antf(facts, units, base, latest, policy):
     cohort = {
         "min_rate": mn, "max_rate": mx, "min_unit": min_unit, "max_unit": max_unit,
         "eligible": len(elig), "covered": len(rows), "weight": 1.0,
+        "mom_scored": include_mom,
     }
     return rows, cohort
+
+
+def _antf_trend(facts, unit_pairs, periods):
+    out = []
+    for period in periods or []:
+        meetings = 0.0
+        for unit, _rng in unit_pairs:
+            fact = facts.get((unit, period)) or {}
+            meetings += _antf_meetings(fact)
+        out.append({"period": period, "meetings": meetings, "den": meetings, "num": 0})
+    return out
+
+
+def antf_detailed(data, periods, policy, unit, type_, base, latest, range_, category):
+    """Overview payload for ANTF: KPIs, meeting trend, Maharashtra avg marks."""
+    entry = (data or {}).get(type_) or {"facts": {}, "units": []}
+    facts = entry.get("facts") or {}
+    units = entry.get("units") or []
+    rows, _cohort = score_antf(facts, units, base, latest, policy)
+    range_filter = set(_split_csv(range_))
+    unit_filter = set(_split_csv(unit))
+    cat_filter = set(_split_csv(category))
+    selected = []
+    for row in rows:
+        if range_filter and row.get("range") not in range_filter:
+            continue
+        if unit_filter and row.get("unit") not in unit_filter:
+            continue
+        if cat_filter and row.get("category") not in cat_filter:
+            continue
+        selected.append(row)
+    filtered = bool(range_filter or unit_filter or cat_filter)
+    focus = selected if filtered else rows
+    state_totals = totals("antf", rows)
+    sel_totals = totals("antf", focus)
+    focus_pairs = [(r["unit"], r.get("range") or "") for r in focus]
+    all_pairs = list(units)
+    improved = sum(1 for r in focus if r.get("improvement") is not None and r["improvement"] > 0)
+    compared = sum(1 for r in focus if r.get("improvement") is not None)
+    needing = sum(1 for r in focus if r.get("category") in ("Needs Improvement", "Low Performer"))
+    ranked = [r for r in focus if r.get("rank") is not None]
+    top = min(ranked, key=lambda r: r["rank"]) if ranked else None
+    return {
+        "type": type_,
+        "base": base,
+        "latest": latest,
+        "mom_scored": bool(_cohort.get("mom_scored")),
+        "kpis": {
+            "base_meetings": sel_totals.get("base_den"),
+            "latest_meetings": sel_totals.get("latest_den") or sel_totals.get("total_meetings"),
+            "mom_uploaded": sel_totals.get("total_mom_uploaded"),
+            "total_marks": sel_totals.get("total_marks"),
+            "avg_marks": sel_totals.get("avg_marks"),
+            "selection_score": sel_totals.get("avg_overall_score"),
+            "maharashtra_overall_score": state_totals.get("avg_overall_score") or state_totals.get("avg_marks"),
+            "units_improved": improved,
+            "units_compared": compared,
+            "units_needing_attention": needing,
+            "scored_unit_count": sel_totals.get("scored_count"),
+            "unit_count": sel_totals.get("unit_count"),
+            "top_unit": top["unit"] if top else None,
+            "top_rank": top["rank"] if top else None,
+            "improvement": sel_totals.get("improvement"),
+        },
+        "unit_trend": _antf_trend(facts, focus_pairs, periods),
+        "state_trend": _antf_trend(facts, all_pairs, periods),
+    }
 
 
 def score_hsp(facts, units, base, latest, policy):
@@ -1117,12 +1336,18 @@ def totals(domain, rows):
     elif domain == "training":
         marks = [r["marks"] for r in rows if r.get("marks") is not None]
         t["avg_marks"] = sum(marks) / len(marks) if marks else None
+        t["base_beyond"] = sum(r.get("base_beyond") or 0 for r in rows)
+        t["latest_beyond"] = sum(r.get("latest_beyond") or 0 for r in rows)
     elif domain == "antf":
         t["total_meetings"] = sum(r.get("meetings") or r.get("latest_den") or 0 for r in rows)
         t["total_mom_uploaded"] = sum(r.get("mom_uploaded") or r.get("latest_num") or 0 for r in rows)
         marks = [r["marks"] for r in rows if r.get("marks") is not None]
         t["avg_marks"] = sum(marks) / len(marks) if marks else None
         t["total_marks"] = sum(marks) if marks else None
+        t["improvement"] = (
+            (t["latest_den"] - t["base_den"])
+            if t.get("base_den") is not None and t.get("latest_den") is not None else None
+        )
     elif domain == "hsp":
         t["total_accidents"] = sum(r.get("latest_accidents") or r.get("latest_den") or 0 for r in rows)
         t["total_killed"] = sum(r.get("latest_killed") or r.get("latest_num") or 0 for r in rows)
@@ -3246,6 +3471,24 @@ def explain_training(row, cohort, policy, base, latest):
     f2 = lambda v: "—" if v is None else f"{v:.2f}"
     n0 = lambda v: f"{v:,.0f}"
     bands = dp.get("ranking_bands", [])
+    if row.get("score_model") == "firing":
+        return [
+            {"step": 1, "title": "Selection", "lines": [["Type", "Firing"], ["Unit", row["unit"]], ["Period", latest or base]]},
+            {"step": 2, "title": f"Firing · {latest or base}",
+             "lines": [
+                 ["Officers and staff", n0(row.get("latest_den"))],
+                 ["Completed firing", n0(row.get("latest_num"))],
+                 ["Remaining", n0(row.get("latest_beyond"))],
+             ],
+             "formula": f"Completion % = ({n0(row.get('latest_num'))} ÷ {n0(row.get('latest_den'))}) × 100 = {f2(row.get('latest_rate'))}%"},
+            {"step": 3, "title": "Score",
+             "formula": f"Overall score = completion % = {f2(row.get('overall_score'))}"},
+            {"step": 4, "title": "Rank",
+             "formula": f"Rank {row.get('rank')} of {cohort['eligible']} units by completion % (1 = highest)"},
+            {"step": 5, "title": "Category (same clubbing as Training)",
+             "table": [[f"Rank ≤ {b['max_rank']}", b["label"]] for b in dp.get("rank_bands", [])] + [["Otherwise", dp.get("rank_default", "Low Performer")]],
+             "formula": f"Rank {row.get('rank')} → {row.get('category')}"},
+        ]
     return [
         {"step": 1, "title": "Selection", "lines": [["Unit", row["unit"]], ["Base period", base], ["Latest period", latest]]},
         {"step": 2, "title": f"Base period · {base}",
@@ -3272,17 +3515,19 @@ def explain_antf(row, cohort, policy, base, latest):
     meet_pts = dp.get("meeting_mark", 3)
     upload_pts = dp.get("upload_mark", 2)
     n0 = lambda v: f"{v:,.0f}"
+    mom_note = "included" if row.get("mom_scored") else "YTD only · not scored in this window"
     return [
-        {"step": 1, "title": "Selection", "lines": [["Unit", row["unit"]], ["Period", latest or base]]},
-        {"step": 2, "title": "Meetings & MoM uploads",
+        {"step": 1, "title": "Selection", "lines": [["Unit", row["unit"]], ["Base period", base], ["Latest period", latest or base]]},
+        {"step": 2, "title": "Meetings",
          "lines": [
-             ["Total meetings from Jan 2026", n0(row.get("meetings"))],
-             ["MoM uploaded on NCORD Portal", n0(row.get("mom_uploaded"))],
+             [f"Base meetings · {base}", n0(row.get("base_meetings") if row.get("base_meetings") is not None else row.get("base_den"))],
+             [f"Latest meetings · {latest or base}", n0(row.get("latest_meetings") if row.get("latest_meetings") is not None else row.get("meetings"))],
+             ["MoM uploaded (Jan–Oct YTD)", n0(row.get("mom_uploaded"))],
+             ["MoM in score", mom_note],
          ]},
         {"step": 3, "title": "Marks",
          "formula": (
-             f"(Meetings × {meet_pts}) + (MoM uploaded × {upload_pts}) = "
-             f"({n0(row.get('meetings'))} × {meet_pts}) + ({n0(row.get('mom_uploaded'))} × {upload_pts}) = "
+             f"(Latest meetings × {meet_pts}) + (MoM × {upload_pts} when full YTD) = "
              f"{n0(row.get('meeting_marks'))} + {n0(row.get('upload_marks'))} = {n0(row.get('marks'))}"
          )},
         {"step": 4, "title": "Rank",

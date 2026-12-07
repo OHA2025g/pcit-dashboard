@@ -246,18 +246,25 @@ const CHARTS = {
   training: [
     { id: "marks", label: "Marks", title: "Training Ranking Marks (Latest Period)", unit: "0–10", keys: [["marks", "Marks"]], sort: true },
     { id: "rates", label: "Base Vs Latest %", title: "Base And Latest % People Trained", unit: "%", keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]] },
-    { id: "score", label: "Score", title: "Training Score (Marks × 10)", unit: "0–100", keys: [["overall_score", "Score"]], sort: true },
+    { id: "score", label: "Score", title: "Training Score (Marks × 10)", unit: "0–100", keys: [["overall_score", "Score"]], sort: true, wide: true },
     { id: "rank", label: "Rank", title: "Training Rank By Marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
     { id: "headcount", label: "Headcount", title: "Base Vs Latest Unit Headcount", unit: "people", keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]] },
     { id: "trained", label: "People Trained", title: "Base Vs Latest People Trained", unit: "people", keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]] },
     ...COMMON("Training"),
   ],
+  firing: [
+    { id: "completion", label: "Completion %", title: "Firing Completion %", unit: "%", keys: [["latest_rate", "Completion %"]], sort: true, wide: true },
+    { id: "remaining", label: "Completed / Remaining", title: "Completed Firing And Remaining", unit: "officers", keys: [["latest_num", "Completed"], ["latest_beyond", "Remaining"]] },
+    { id: "rank", label: "Rank", title: "Firing Rank By Completion %", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
+    ...COMMON("Firing"),
+  ],
   antf: [
-    { id: "meetings", label: "Meetings", title: "Total Meetings From January 2026", unit: "meetings", keys: [["meetings", "Meetings"]], sort: true },
-    { id: "mom", label: "MoM Uploaded", title: "MoM Uploaded / Not Uploaded On NCORD Portal", unit: "months uploaded", keys: [["mom_uploaded", "MoM Uploaded"]], sort: true },
-    { id: "marks", label: "Total Marks", title: "Total Marks Scored (Meetings×3 + MoM×2)", unit: "marks", keys: [["marks", "Total Marks"]], sort: true },
+    { id: "meetings", label: "Meetings", title: "Base Vs Latest Meetings", unit: "meetings", keys: [["base_meetings", "Base Meetings"], ["latest_meetings", "Latest Meetings"]], wide: true },
+    { id: "mom", label: "MoM Uploaded", title: "MoM Uploaded On NCORD Portal (Jan–Oct YTD)", unit: "months uploaded", keys: [["mom_uploaded", "MoM Uploaded"]], sort: true },
+    { id: "marks", label: "Total Marks", title: "Total Marks Scored", unit: "marks", keys: [["marks", "Total Marks"]], sort: true, wide: true },
     { id: "rank", label: "Rank", title: "ANTF Rank By Total Marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
     { id: "split", label: "Marks Split", title: "Meeting Marks Vs Minutes-Upload Marks", unit: "marks", keys: [["meeting_marks", "Meeting Marks"], ["upload_marks", "Minutes Marks"]] },
+    ...COMMON("ANTF"),
   ],
   hsp: [
     {
@@ -1383,9 +1390,12 @@ function renderChartGrid(chartDefs, props) {
   );
 }
 
-export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, maharashtraScore }) {
+export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, maharashtraScore, chartVariant }) {
   const [groupBy, setGroupBy] = useState("unit");
-  const defs = useMemo(() => CHARTS[domain] || [], [domain]);
+  const defs = useMemo(() => {
+    if (domain === "training" && chartVariant === "firing") return CHARTS.firing || [];
+    return CHARTS[domain] || [];
+  }, [domain, chartVariant]);
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar

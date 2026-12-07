@@ -11,11 +11,13 @@ import TimelinessDetailedOverview from "@/components/TimelinessDetailedOverview"
 import Emergency112DetailedOverview from "@/components/Emergency112DetailedOverview";
 import HspDetailedOverview from "@/components/HspDetailedOverview";
 import CybercrimeDetailedOverview from "@/components/CybercrimeDetailedOverview";
+import TrainingDetailedOverview from "@/components/TrainingDetailedOverview";
+import AntfDetailedOverview from "@/components/AntfDetailedOverview";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtDate } from "@/lib/format";
 
 const initial = (m) => ({
-  type: m.types[m.types.length - 1],
+  type: (m.types || []).includes("Training") ? "Training" : m.types[m.types.length - 1],
   unit: [],
   base: m.default_base,
   latest: m.default_latest,
@@ -60,8 +62,8 @@ export default function DomainDashboard({ domain }) {
       unit: filterParam(f.unit),
       range: filterParam(f.range),
     };
-    if (domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness") {
-      params.grain = f.period_grain || "monthly";
+    if (domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness" || domain === "training" || domain === "antf") {
+      params.grain = f.type === "Firing" ? "ytd" : (f.period_grain || "monthly");
     }
     api("get", "/dashboard", { params }).then(setData).catch((e) => setError(errMsg(e)));
   }, [api, domain, f]);
@@ -69,7 +71,7 @@ export default function DomainDashboard({ domain }) {
 
   const context = useMemo(() => f && ({
     Domain: meta?.labels.label,
-    ...(domain === "conviction" ? { "Court Type": f.type } : { "Case type": f.type }),
+    ...(domain === "conviction" ? { "Court Type": f.type } : domain === "training" ? { Type: f.type } : { "Case type": f.type }),
     Unit: filterLabel(f.unit),
     Comparison: f.comparison === "selected" ? "Selected period" : "Base vs Latest",
     ...(f.comparison === "selected"
@@ -77,7 +79,7 @@ export default function DomainDashboard({ domain }) {
       : { "Base period": f.base, "Latest period": f.latest }),
     Range: filterLabel(f.range),
     "Rank category": f.category,
-    ...((domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness")
+    ...((domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness" || domain === "antf" || (domain === "training" && f.type !== "Firing"))
       ? { "Period view": f.period_grain || "monthly" }
       : {}),
     ...(meta?.scope_range ? { "Access scope": meta.scope_range } : {}),
@@ -105,15 +107,21 @@ export default function DomainDashboard({ domain }) {
       `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
     ]
     : domain === "training"
-      ? [
-        "% people trained = 100 × people trained ÷ unit headcount. Marks from the Excel Ranking sheet (≥25%→10 … <5%→0).",
-        "Rank by Marks (1 = highest). Category from Excel clubbing: Top ≤10, Good ≤20, Needs Improvement ≤30, else Low. Score for charts/combined = Marks × 10.",
-        `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
-      ]
+      ? (f.type === "Firing"
+        ? [
+          "Firing completion % = 100 × officers who completed firing ÷ total officers and staff. Rank by completion % (1 = highest).",
+          "Category uses the same rank clubbing as Training: Top ≤10, Good ≤20, Needs Improvement ≤30, else Low. Score = completion %.",
+          `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
+        ]
+        : [
+          "% trained = 100 × training attendances ÷ approved strength. Marks from the Ranking bands (≥25%→10 … <5%→0).",
+          "Rank by Marks (1 = highest). Category: Top ≤10, Good ≤20, Needs Improvement ≤30, else Low. Score = Marks × 10. Period view rolls attendances; approved strength stays the denominator.",
+          `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
+        ])
       : domain === "antf"
         ? [
-          "Total meetings from January 2026. MoM uploaded = months with minutes on the NCORD portal.",
-          "Total marks = (meetings × 3) + (MoM uploaded × 2). Rank by total marks (1 = highest; ties share rank). Performance: Top ≤10, Good ≤20, Needs Improvement ≤30, else Low.",
+          "Meetings counted from Meeting Conducted date cells (multi-date months count as multiple). MoM uploaded is the Jan–Oct YTD total from the workbook.",
+          "Marks = (latest-window meetings × 3) + (MoM × 2 only when the window is full Jan–Oct YTD). Rank by marks (ties share rank). Category: Top ≤10 · Good ≤20 · Needs ≤30 · else Low.",
           `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
         ]
         : domain === "cybercrime"
@@ -449,10 +457,87 @@ export default function DomainDashboard({ domain }) {
             )}
           </TabsContent>
         </Tabs>
+      ) : domain === "training" ? (
+        <Tabs defaultValue="overview" className="mt-2" data-testid="training-section-tabs">
+          <TabsList className="rounded-sm bg-slate-100 h-auto p-1 grid grid-cols-1 sm:grid-cols-3 gap-1 w-full mb-4">
+            <TabsTrigger value="overview" className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm" data-testid="training-tab-overview">Overview</TabsTrigger>
+            <TabsTrigger value="rankings" className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm" data-testid="training-tab-rankings">Unit Level Details</TabsTrigger>
+            <TabsTrigger value="score-table" className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm" data-testid="training-tab-score-table">Unit Level Table</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview" className="mt-0 focus-visible:ring-0">
+            <TrainingDetailedOverview />
+          </TabsContent>
+          <TabsContent value="rankings" className="mt-0 focus-visible:ring-0">
+            <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
+            {samePeriod && f.type !== "Firing" && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
+            {meta.scope_range && <div className="mt-4 text-xs text-slate-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-sm" data-testid="scope-notice">Showing units of <b>{meta.scope_range}</b> only. Ranks and scores are computed against the full statewide cohort.</div>}
+            {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
+              <div className="space-y-5 mt-5">
+                <KpiRow domain={domain} data={data} f={f} labels={labels} included={included} />
+                <ChartsPanel
+                  domain={domain}
+                  rows={included}
+                  chartVariant={f.type === "Firing" ? "firing" : "training"}
+                  onSelectUnit={setExplainUnit}
+                  filterLabel={f.type === "Firing" ? `${f.type} · ${f.latest}` : `${f.type} · ${f.base} → ${f.latest}`}
+                />
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value="score-table" className="mt-0 focus-visible:ring-0">
+            <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
+            {samePeriod && f.type !== "Firing" && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
+            {meta.scope_range && <div className="mt-4 text-xs text-slate-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-sm" data-testid="scope-notice">Showing units of <b>{meta.scope_range}</b> only. Ranks and scores are computed against the full statewide cohort.</div>}
+            {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
+              <div className="space-y-5 mt-5">
+                <RankingTable domain={domain} labels={labels} rows={data.rows} type={f.type} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
+                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      ) : domain === "antf" ? (
+        <Tabs defaultValue="overview" className="mt-2" data-testid="antf-section-tabs">
+          <TabsList className="rounded-sm bg-slate-100 h-auto p-1 grid grid-cols-1 sm:grid-cols-3 gap-1 w-full mb-4">
+            <TabsTrigger value="overview" className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm" data-testid="antf-tab-overview">Overview</TabsTrigger>
+            <TabsTrigger value="rankings" className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm" data-testid="antf-tab-rankings">Unit Level Details</TabsTrigger>
+            <TabsTrigger value="score-table" className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm" data-testid="antf-tab-score-table">Unit Level Table</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview" className="mt-0 focus-visible:ring-0">
+            <AntfDetailedOverview />
+          </TabsContent>
+          <TabsContent value="rankings" className="mt-0 focus-visible:ring-0">
+            <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
+            {samePeriod && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
+            {meta.scope_range && <div className="mt-4 text-xs text-slate-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-sm" data-testid="scope-notice">Showing units of <b>{meta.scope_range}</b> only. Ranks and scores are computed against the full statewide cohort.</div>}
+            {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
+              <div className="space-y-5 mt-5">
+                <KpiRow domain={domain} data={data} f={f} labels={labels} included={included} />
+                <ChartsPanel
+                  domain={domain}
+                  rows={included}
+                  onSelectUnit={setExplainUnit}
+                  filterLabel={`${f.base} → ${f.latest}`}
+                />
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value="score-table" className="mt-0 focus-visible:ring-0">
+            <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
+            {samePeriod && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
+            {meta.scope_range && <div className="mt-4 text-xs text-slate-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-sm" data-testid="scope-notice">Showing units of <b>{meta.scope_range}</b> only. Ranks and scores are computed against the full statewide cohort.</div>}
+            {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
+              <div className="space-y-5 mt-5">
+                <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
+                <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       ) : (
         <>
           <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
-          {samePeriod && domain !== "antf" && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
+          {samePeriod && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
           {meta.scope_range && <div className="mt-4 text-xs text-slate-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-sm" data-testid="scope-notice">Showing units of <b>{meta.scope_range}</b> only. Ranks and scores are computed against the full statewide cohort.</div>}
           {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
             <div className="space-y-5 mt-5">
@@ -461,13 +546,7 @@ export default function DomainDashboard({ domain }) {
                 domain={domain}
                 rows={included}
                 onSelectUnit={setExplainUnit}
-                filterLabel={
-                  domain === "training"
-                    ? `${f.base} → ${f.latest}`
-                    : domain === "antf"
-                      ? (f.latest || "YTD 2026")
-                      : `${f.type} · ${f.base} → ${f.latest}`
-                }
+                filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
               />
               <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
               <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
@@ -479,10 +558,11 @@ export default function DomainDashboard({ domain }) {
         params={explainUnit ? {
           domain,
           type: f.type,
+          ...(domain === "training" ? { grain: f.type === "Firing" ? "ytd" : (f.period_grain || "monthly") } : {}),
           base: f.base,
           latest: f.latest,
           unit: explainUnit,
-          ...((domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness")
+          ...((domain === "emergency112" || domain === "hsp" || domain === "cybercrime" || domain === "conviction" || domain === "timeliness" || domain === "antf")
             ? { grain: f.period_grain || "monthly" }
             : {}),
         } : null} />

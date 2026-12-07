@@ -133,12 +133,18 @@ export default function FilterBar({
 }) {
   const upd = (k) => (v) => set((p) => ({ ...p, [k]: v }));
   const simple = meta.domain === "emergency112" || meta.domain === "training" || meta.domain === "antf" || meta.domain === "hsp" || meta.domain === "cybercrime";
-  const snapshot = meta.domain === "antf";
-  const hasPeriodGrain = (meta.domain === "emergency112" || meta.domain === "hsp" || meta.domain === "cybercrime" || meta.domain === "conviction" || meta.domain === "timeliness")
+  const trainingDual = meta.domain === "training" && (meta.types || []).includes("Firing");
+  const firingMode = trainingDual && f.type === "Firing";
+  const showType = !simple || trainingDual;
+  const antfMonthly = meta.domain === "antf" && Array.isArray(meta.period_grain_options) && meta.period_grain_options.length > 0;
+  const snapshot = meta.domain === "antf" && !antfMonthly;
+  const hasPeriodGrain = (meta.domain === "emergency112" || meta.domain === "hsp" || meta.domain === "cybercrime" || meta.domain === "conviction" || meta.domain === "timeliness" || (meta.domain === "training" && !firingMode) || antfMonthly)
     && Array.isArray(meta.period_grain_options) && meta.period_grain_options.length > 0;
   const grainId = f.period_grain || meta.default_period_grain || "monthly";
   const grainMeta = hasPeriodGrain ? (meta.period_grains?.[grainId] || null) : null;
-  const periods = grainMeta?.periods || meta.periods || [];
+  const periods = firingMode
+    ? (meta.firing_periods || (meta.firing_period ? [meta.firing_period] : ["YTD 2026"]))
+    : (grainMeta?.periods || meta.periods || []);
   const unitRanges = meta.unit_ranges || {};
   const comparison = f.comparison === "selected" ? "selected" : "base_vs_latest";
   const showPeriodFilters = !snapshot || periods.length > 0;
@@ -161,6 +167,28 @@ export default function FilterBar({
     const nextLatest = next?.default_latest || win.latest || p.latest;
     return { ...p, period_grain: nextGrain, base: nextBase, latest: nextLatest };
   });
+
+  const setType = (next) => set((p) => {
+    if (meta.domain !== "training") return { ...p, type: next };
+    if (next === "Firing") {
+      const period = meta.firing_period || (meta.firing_periods || [])[0] || "YTD 2026";
+      return { ...p, type: next, base: period, latest: period, comparison: "selected" };
+    }
+    if (p.type === "Firing") {
+      const grain = p.period_grain || meta.default_period_grain || "monthly";
+      const block = meta.period_grains?.[grain];
+      return {
+        ...p,
+        type: next,
+        comparison: "base_vs_latest",
+        base: block?.default_base || meta.default_base,
+        latest: block?.default_latest || meta.default_latest,
+      };
+    }
+    return { ...p, type: next };
+  });
+
+  const setFiringPeriod = (period) => set((p) => ({ ...p, base: period, latest: period }));
 
   const setComparison = (mode) => set((p) => {
     if (mode === "selected") {
@@ -279,7 +307,7 @@ export default function FilterBar({
   }, [singleUnitSelected, selectedUnits, unitCategories, f.category, set]);
 
   // Comparison → Type? → Range → Unit → Period view? → Period(s) → Rank → Reset.
-  const typeFilterLabel = meta.domain === "conviction" ? "Court Type" : "Case type";
+  const typeFilterLabel = meta.domain === "conviction" ? "Court Type" : meta.domain === "training" ? "Type" : "Case type";
   const periodSlotCount = !showPeriodFilters ? 0 : (comparison === "selected" ? 1 : 2);
   const filterCount = 1 // comparison
     + (!simple ? 1 : 0) // type
@@ -344,7 +372,7 @@ export default function FilterBar({
       data-testid={testId}
     >
       <div className={`grid ${grid} gap-3 items-end`}>
-        {showPeriodFilters && (
+        {showPeriodFilters && !firingMode && (
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Comparison</div>
             <div className="inline-flex h-9 w-full sm:w-auto items-center rounded-sm border border-slate-200 bg-white p-0.5">
@@ -377,7 +405,7 @@ export default function FilterBar({
             </div>
           </div>
         )}
-        {!simple && <Field label={typeFilterLabel} value={f.type} onChange={upd("type")} options={meta.types} testId="filter-type" />}
+        {showType && <Field label={typeFilterLabel} value={f.type} onChange={setType} options={meta.types} testId="filter-type" />}
         {rangeField}
         {unitField}
         {hasPeriodGrain && (
@@ -389,7 +417,16 @@ export default function FilterBar({
             testId="filter-period-grain"
           />
         )}
-        {showPeriodFilters && comparison === "selected" && (
+        {firingMode && (
+          <Field
+            label="Period"
+            value={f.latest}
+            onChange={setFiringPeriod}
+            options={periods}
+            testId="filter-period"
+          />
+        )}
+        {showPeriodFilters && !firingMode && comparison === "selected" && (
           <Field
             label="Period"
             value={f.latest}
@@ -398,7 +435,7 @@ export default function FilterBar({
             testId="filter-period"
           />
         )}
-        {showPeriodFilters && comparison === "base_vs_latest" && (
+        {showPeriodFilters && !firingMode && comparison === "base_vs_latest" && (
           <>
             <Field
               label="Base period"
