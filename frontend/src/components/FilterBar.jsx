@@ -201,10 +201,12 @@ export default function FilterBar({
   const singleUnitSelected = selectedUnits.length === 1;
   const categoryFrozen = multiUnitOrRange || singleUnitSelected;
 
+  // Single-select only: lock Range to the chosen unit's parent. Multi-select keeps
+  // all chosen ranges so units can be picked from more than one range at once.
   const allowedRangesFromUnits = unitsSelected
     ? [...new Set(selectedUnits.map((u) => unitRanges[u]).filter(Boolean))]
     : [];
-  const rangeDisabled = unitsSelected
+  const rangeDisabled = singleSelectUnitRange && unitsSelected
     ? (meta.ranges || []).filter((r) => !allowedRangesFromUnits.includes(r))
     : [];
   const unitsForRange = rangesSelected
@@ -228,8 +230,17 @@ export default function FilterBar({
         category: resolveCategory([], clippedCur, unitCategories, "All"),
       };
     }
-    const allowed = [...new Set(unit.map((u) => unitRanges[u]).filter(Boolean))];
-    const range = clippedCur.length ? clippedCur.filter((r) => allowed.includes(r)) : [];
+    const unitParentRanges = [...new Set(unit.map((u) => unitRanges[u]).filter(Boolean))];
+    let range;
+    if (singleSelectUnitRange) {
+      range = unitParentRanges.slice(0, 1);
+    } else if (clippedCur.length) {
+      // Keep every currently selected range; also include parents of selected units.
+      const merged = new Set([...clippedCur, ...unitParentRanges]);
+      range = [...merged];
+    } else {
+      range = [];
+    }
     return {
       ...p,
       unit,
