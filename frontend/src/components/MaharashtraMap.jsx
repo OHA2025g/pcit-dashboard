@@ -1130,7 +1130,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : (
-            <div className="relative">
+            <div className="space-y-3">
               <svg
                 viewBox={`0 0 ${size.w} ${size.h}`}
                 className="w-full h-auto rounded-sm bg-slate-50 border border-slate-100"
@@ -1231,12 +1231,13 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   );
                 })}
               </svg>
+              {/* Below the map (not overlaid) so Top/Bottom/Legend never cover districts on 13–14" screens. */}
               <div
-                className="pointer-events-none absolute inset-x-1.5 bottom-1.5 z-10 flex max-w-full items-end justify-end gap-1 sm:inset-x-2 sm:bottom-2 sm:gap-1.5"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3"
                 data-testid="map-rank-extremes"
               >
                 {rankLists.top.length > 0 && (
-                  <div className="pointer-events-auto min-w-0 w-[38%] max-w-[148px] sm:w-auto sm:max-w-[168px] md:max-w-[184px] rounded-sm border border-slate-200/70 bg-white/70 px-1.5 py-1 sm:px-2 sm:py-1.5 shadow-sm shadow-slate-900/10 backdrop-blur-md">
+                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5">
                     <MapRankList
                       title="Top 5"
                       rows={rankLists.top}
@@ -1248,7 +1249,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 )}
                 {rankLists.bottom.length > 0 && (
-                  <div className="pointer-events-auto min-w-0 w-[38%] max-w-[148px] sm:w-auto sm:max-w-[168px] md:max-w-[184px] rounded-sm border border-slate-200/70 bg-white/70 px-1.5 py-1 sm:px-2 sm:py-1.5 shadow-sm shadow-slate-900/10 backdrop-blur-md">
+                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5">
                     <MapRankList
                       title="Bottom 5"
                       rows={rankLists.bottom}
@@ -1260,11 +1261,11 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 )}
                 <div
-                  className="pointer-events-none shrink-0 max-w-[42%] sm:max-w-none rounded-sm border border-slate-200/70 bg-white/70 px-1.5 py-1 sm:px-2 sm:py-1.5 shadow-sm shadow-slate-900/10 backdrop-blur-md"
+                  className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5"
                   data-testid="map-category-legend"
                 >
-                  <div className="text-[9px] sm:text-[10px] font-bold tracking-[0.04em] uppercase text-slate-500">Legend</div>
-                  <div className="mt-1 flex flex-col gap-1 text-[9px] sm:text-[10px] leading-tight text-slate-600">
+                  <div className="text-[10px] font-bold tracking-[0.04em] uppercase text-slate-500">Legend</div>
+                  <div className="mt-1.5 flex flex-col gap-1 text-[10px] sm:text-[11px] leading-tight text-slate-600">
                     {MAP_LEGEND.map((item) => (
                       <div key={item.label} className="inline-flex items-center gap-1.5">
                         <span
@@ -1272,7 +1273,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                           style={{ background: item.color }}
                           aria-hidden
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span>{item.label}</span>
                       </div>
                     ))}
                   </div>

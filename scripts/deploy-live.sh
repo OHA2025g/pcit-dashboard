@@ -21,6 +21,19 @@ current_js() {
   printf '%s' "$html" | rg -o '/static/js/main\.[a-f0-9]+\.js' | head -1 || true
 }
 
+hook_healthy() {
+  # Probe the panel root only — never GET the deploy webhook (that can queue a build).
+  local code
+  code=$(curl -sS --max-time 12 -o /tmp/pcit-hook-health.txt -w "%{http_code}" "http://31.97.207.166:3000/" || true)
+  code=${code:-000}
+  if [[ "$code" != "200" ]]; then
+    echo "HOOK_DOWN: Easypanel control plane not responding (HTTP $code). Refusing to queue deploys." >&2
+    echo "Restart Easypanel/Docker on 31.97.207.166 (Hostinger VPS), then retry." >&2
+    return 1
+  fi
+  return 0
+}
+
 trigger() {
   local name="$1" url="$2"
   echo "==> Triggering $name deploy"
@@ -47,6 +60,10 @@ wait_for_frontend() {
 
 BEFORE_JS=$(current_js)
 echo "Current live bundle: ${BEFORE_JS:-none}"
+
+if ! hook_healthy; then
+  exit 3
+fi
 
 case "$MODE" in
   fe|frontend)
