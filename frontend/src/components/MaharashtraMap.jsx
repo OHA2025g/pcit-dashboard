@@ -30,6 +30,8 @@ const MAP_DOMAIN_OPTIONS = [
  */
 const MULTI_ROLE_PLACES = new Set([
   "csnagar", "amravati", "mumbai", "nagpur", "nasik", "pune", "solapur", "thane",
+  // 112 / commissioner feeds often omit City/(C) for these urban units.
+  "mirabhyander", "pimprichinchwad",
 ]);
 
 /**
@@ -46,7 +48,11 @@ function canonicalizePlace(place) {
     [/\bahilyanagar\b/g, "ahmednagar"],
     [/\bdharashiv\b/g, "osmanabad"],
     [/\bnashik\b/g, "nasik"],
-    [/\bmira\s+bhyander(?:\s+v\s*v)?\b/g, "mirabhyander"],
+    // HSP "Amaravati ®" vs Conviction "Amravati (R)".
+    [/\bamaravati\b/g, "amravati"],
+    // MiraBhayander / Mira Bhyander V.V. / Mira-Bhayandar, Vasai-Virar Police Commissioner.
+    [/\bmira[\s-]*bh[ay]+nd[ae]r(?:[\s.]*v[\s.]*v)?\b.*/g, "mirabhyander"],
+    [/\bmirabh[ay]+nd[ae]r\b/g, "mirabhyander"],
     [/\bmb\s+vv\b/g, "mirabhyander"],
     [/\bpimpri\s+chinchwad\b/g, "pimprichinchwad"],
     [/\bpcmc\b|\bpcpc\b/g, "pimprichinchwad"],
@@ -70,11 +76,11 @@ function unitMatchKey(name) {
 
   let role = "";
   if (/\b(railway|railways|rly)\b/.test(s)) role = "rly";
-  else if (/\b(city|urban)\b/.test(s) || /(^|\s)c(\s|$)/.test(s)) role = "city";
+  else if (/\b(city|urban|commissioner)\b/.test(s) || /(^|\s)c(\s|$)/.test(s)) role = "city";
   else if (/\brural\b/.test(s) || /(^|\s)r(\s|$)/.test(s)) role = "rural";
 
   let place = s
-    .replace(/\b(railway|railways|rly|city|urban|rural)\b/g, " ")
+    .replace(/\b(railway|railways|rly|city|urban|rural|commissioner|police)\b/g, " ")
     .replace(/(^|\s)[cr](\s|$)/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -378,7 +384,7 @@ const ALIASES = {
   osmanabad: ["dharashiv"],
   nashik: ["nasik"],
   mumbai: ["mumbai city", "mumbai suburban"],
-  thane: ["mira bhyander", "mb vv", "navi mumbai"],
+  thane: ["mira bhyander", "mira bhayander", "mira bhayandar", "mb vv", "navi mumbai"],
   pune: ["pimpri chinchwad", "pcpc"],
 };
 
