@@ -828,10 +828,10 @@ export default function CybercrimeDetailedOverview() {
                   onSelectUnit={onToggleUnit}
                   filterLabel={`${f.base} → ${f.latest}`}
                   maharashtraScore={k.maharashtra_overall_score}
-                  includeChartIds={["score", "rates"]}
+                  includeChartIds={["score", "rates", "improvement"]}
                   hideGroupSwitch
                   testId="cyber-det-chart-panel"
-                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
+                  footnote="Click a bar to select or deselect that unit in the filters."
                 />
               </div>
             )}
