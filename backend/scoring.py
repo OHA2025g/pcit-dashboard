@@ -626,6 +626,17 @@ def _training_trend(facts, unit_pairs, periods):
     return out
 
 
+def _training_period_totals(facts, unit_names, period):
+    """Sum den/num/beyond for named units in one period."""
+    den = num = beyond = 0.0
+    for unit in unit_names or []:
+        fact = facts.get((unit, period)) or {}
+        den += float(fact.get("den") or 0)
+        num += float(fact.get("num") or 0)
+        beyond += float(fact.get("beyond") or 0)
+    return den, num, beyond
+
+
 def training_detailed(data, periods, policy, unit, type_, base, latest, range_, category):
     """Overview payload for Training | Firing: KPIs, trend, Maharashtra score."""
     entry = (data or {}).get(type_) or {"facts": {}, "units": []}
@@ -633,19 +644,22 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
     units = entry.get("units") or []
     rows, _cohort = score_training(facts, units, base, latest, policy)
     firing = _training_is_firing(facts) or type_ == "Firing"
-    range_filter = set(_split_csv(range_))
-    unit_filter = set(_split_csv(unit))
+    unit_names = sorted({u for u, _ in units})
+    ranges = sorted({r for _, r in units if r})
+    unit_ranges = {u: r for u, r in units}
+    sel_units = _csv_filter(unit, unit_names)
+    sel_ranges = _csv_filter(range_, ranges)
     cat_filter = set(_split_csv(category))
     focus = []
     for row in rows:
-        if range_filter and row.get("range") not in range_filter:
+        if sel_ranges and row.get("range") not in sel_ranges:
             continue
-        if unit_filter and row.get("unit") not in unit_filter:
+        if sel_units and row.get("unit") not in sel_units:
             continue
         if cat_filter and row.get("category") not in cat_filter:
             continue
         focus.append(row)
-    filtered = bool(range_filter or unit_filter or cat_filter)
+    filtered = bool(sel_ranges or sel_units or cat_filter)
     selected = focus if filtered else rows
     state_totals = totals("training", rows)
     sel_totals = totals("training", selected)
@@ -655,11 +669,59 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
     compared = sum(1 for r in selected if r.get("improvement") is not None)
     ranked = [r for r in selected if r.get("rank") is not None]
     top = min(ranked, key=lambda r: r["rank"]) if ranked else None
+    # Overview trend overlays: one line per selected unit + parent/selected ranges.
+    trend_series = _trend_overlay_series(sel_units, sel_ranges, unit_ranges)
+    unit_trend = []
+    for period in periods or []:
+        den = num = beyond = 0.0
+        for u_name, _rng in focus_pairs:
+            fact = facts.get((u_name, period)) or {}
+            den += float(fact.get("den") or 0)
+            num += float(fact.get("num") or 0)
+            beyond += float(fact.get("beyond") or 0)
+        state_den = state_num = state_beyond = 0.0
+        for u_name, _rng in all_pairs:
+            fact = facts.get((u_name, period)) or {}
+            state_den += float(fact.get("den") or 0)
+            state_num += float(fact.get("num") or 0)
+            state_beyond += float(fact.get("beyond") or 0)
+        point = {
+            "period": period,
+            "den": den,
+            "num": num,
+            "beyond": beyond,
+            "rate": rate(num, den),
+            "state_den": state_den,
+            "state_num": state_num,
+            "state_beyond": state_beyond,
+            "state_rate": rate(state_num, state_den),
+        }
+        for series in trend_series:
+            key = series["key"]
+            if series["kind"] == "unit":
+                names = [series["id"]]
+            else:
+                names = [u for u, r in units if r == series["id"]]
+            s_den, s_num, s_beyond = _training_period_totals(facts, names, period)
+            point[key] = rate(s_num, s_den)
+            point[f"{key}_den"] = s_den
+            point[f"{key}_num"] = s_num
+            point[f"{key}_beyond"] = s_beyond
+        unit_trend.append(point)
+    selection_mode = (
+        "all" if not filtered
+        else ("single" if len(sel_units) == 1 and not sel_ranges else "multi")
+    )
     return {
         "type": type_,
         "firing": firing,
         "base": base,
         "latest": latest,
+        "unit": _selection_label(sel_units, "All"),
+        "units_selected": list(sel_units),
+        "ranges_selected": list(sel_ranges),
+        "selection_mode": selection_mode,
+        "category": category if category and category != "All" else "All",
         "kpis": {
             "base_den": sel_totals.get("base_den"),
             "base_num": sel_totals.get("base_num"),
@@ -679,8 +741,9 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
             "top_unit": top["unit"] if top else None,
             "top_rank": top["rank"] if top else None,
         },
-        "unit_trend": _training_trend(facts, focus_pairs, periods),
+        "unit_trend": unit_trend,
         "state_trend": _training_trend(facts, all_pairs, periods),
+        "trend_series": trend_series,
     }
 
 

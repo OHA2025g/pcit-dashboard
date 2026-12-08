@@ -7,13 +7,14 @@ import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import PillSwitch from "@/components/PillSwitch";
+import PeriodShadeBands from "@/components/PeriodShadeBands";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
-import { CHART, TipBox } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
-import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { countUnitsOnTrack, trainingPeriodTargetPct } from "@/lib/trainingForm";
 import { unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
@@ -21,6 +22,28 @@ import { unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 const TREND_OPTS = [
   { id: "monthly", label: "Month" },
   { id: "quarterly", label: "Quarter" },
+];
+
+const EXEC = {
+  line: "#0F3D5E",
+  stateLine: "#E07B12",
+  stateDash: "3 4",
+  grid: "#E8EEF2",
+  tick: "#475569",
+};
+
+/** Distinct strokes for multi unit / range rate lines. */
+const TREND_SERIES_COLORS = [
+  "#0F3D5E",
+  "#1A6B6B",
+  "#9B2C2C",
+  "#B45309",
+  "#5B21B6",
+  "#0369A1",
+  "#15803D",
+  "#BE123C",
+  "#0F766E",
+  "#7C2D12",
 ];
 
 function filterParam(v) {
@@ -39,32 +62,6 @@ const initialFilters = (m) => ({
   comparison: "base_vs_latest",
 });
 
-function rollQuarter(points) {
-  const groups = new Map();
-  const order = [];
-  for (const p of points || []) {
-    const key = monthToQuarterLabel(p.period) || p.period;
-    if (!groups.has(key)) {
-      order.push(key);
-      groups.set(key, []);
-    }
-    groups.get(key).push(p);
-  }
-  return order.map((key) => {
-    const rows = groups.get(key) || [];
-    const num = rows.reduce((s, r) => s + (Number(r.num) || 0), 0);
-    const den = Math.max(0, ...rows.map((r) => Number(r.den) || 0));
-    const stateNum = rows.reduce((s, r) => s + (Number(r.state_num) || 0), 0);
-    const stateDen = Math.max(0, ...rows.map((r) => Number(r.state_den) || 0));
-    return {
-      period: key,
-      label: key,
-      rate: den > 0 ? (100 * num) / den : null,
-      state_rate: stateDen > 0 ? (100 * stateNum) / stateDen : null,
-    };
-  });
-}
-
 export default function TrainingDetailedOverview() {
   const api = useApi();
   const [meta, setMeta] = useState(null);
@@ -72,7 +69,8 @@ export default function TrainingDetailedOverview() {
   const [payload, setPayload] = useState(null);
   const [dashRows, setDashRows] = useState([]);
   const [rangeDashRows, setRangeDashRows] = useState([]);
-  const [monthlyTrend, setMonthlyTrend] = useState([]);
+  const [monthlyTrendRows, setMonthlyTrendRows] = useState([]);
+  const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
@@ -133,14 +131,8 @@ export default function TrainingDetailedOverview() {
         setDashRows(dash?.rows || []);
         setRangeDashRows(rangeDash?.rows || []);
         const detail = (trendRes || res)?.detailed || {};
-        const stateBy = Object.fromEntries((detail.state_trend || []).map((p) => [p.period, p]));
-        setMonthlyTrend((detail.unit_trend || []).map((p) => ({
-          ...p,
-          label: p.period,
-          state_rate: stateBy[p.period]?.rate ?? null,
-          state_num: stateBy[p.period]?.num ?? 0,
-          state_den: stateBy[p.period]?.den ?? 0,
-        })));
+        setMonthlyTrendRows(detail.unit_trend || []);
+        setTrendSeriesMeta(detail.trend_series || res?.detailed?.trend_series || []);
         setLoading(false);
       })
       .catch((e) => { setError(errMsg(e)); setLoading(false); });
@@ -164,9 +156,67 @@ export default function TrainingDetailedOverview() {
   const d = payload?.detailed;
   const k = d?.kpis || {};
   const firing = f.type === "Firing" || d?.firing;
-  const trend = trendGran === "quarterly"
-    ? rollQuarter(monthlyTrend)
-    : monthlyTrend.map((p) => ({ ...p, label: String(p.period || "").replace(/20(\d{2})/, "$1") }));
+  const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
+  const isAll = mode === "all";
+  const isSingle = mode === "single";
+  const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
+    .filter((s) => s?.key);
+  const hasOverlaySeries = trendSeries.length > 0;
+  const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
+  const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
+  const seriesKeys = trendSeries.map((s) => s.key);
+  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+    .map((p) => ({ ...p, label: p.period || "" }));
+  const isQuarterly = trendGran === "quarterly";
+  const trend = isQuarterly
+    ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
+    : monthlyTrend;
+  const axisPeriods = trend.map((p) => p.label || p.period);
+  const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: false });
+  const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: false });
+  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const trendAxis = {
+    interval: 0,
+    angle: isQuarterly ? -25 : -45,
+    textAnchor: "end",
+    height: isQuarterly ? 48 : 58,
+    tick: { fill: EXEC.tick, fontSize: 10 },
+    minTickGap: 0,
+  };
+  const trendRates = trend.flatMap((p) => {
+    const vals = hasOverlaySeries ? [p.state_rate] : [p.rate, p.state_rate];
+    for (const key of seriesKeys) vals.push(p[key]);
+    return vals;
+  }).filter((v) => v != null && !Number.isNaN(v));
+  const rateYDomain = (() => {
+    if (!trendRates.length) return [0, 10];
+    const lo = Math.min(...trendRates);
+    const hi = Math.max(...trendRates);
+    const yMin = Math.max(0, Math.floor(lo / 2) * 2 - 2);
+    const yMax = Math.max(yMin + 4, Math.ceil(hi / 2) * 2 + 2);
+    return [yMin, yMax];
+  })();
+  const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selection";
+  const rateChartTitle = firing
+    ? "Completion % by unit"
+    : (!hasOverlaySeries && isAll
+      ? "Maharashtra Training Rate"
+      : hasRangeSeries && hasUnitSeries
+        ? "Unit, Range And Maharashtra Training Rates"
+        : hasRangeSeries
+          ? "Range And Maharashtra Training Rates"
+          : hasOverlaySeries
+            ? "Unit And Maharashtra Training Rates"
+            : "Training rate");
+  const rateSubtitle = firing
+    ? f.latest
+    : (hasOverlaySeries
+      ? (isQuarterly
+        ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
+        : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+      : (isQuarterly
+        ? (isAll ? "Quarterly statewide attendances ÷ approved strength · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
+        : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Monthly attendances ÷ approved strength · shaded = Base / Latest")));
   const bars = [...dashRows]
     .filter((r) => r.included !== false && r.latest_rate != null)
     .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0))
@@ -318,16 +368,16 @@ export default function TrainingDetailedOverview() {
             <Panel
               title={(
                 <span className="inline-flex items-center gap-2 min-w-0">
-                  <span>{firing ? "Completion % by unit" : "Training rate"}</span>
+                  <span>{rateChartTitle}</span>
                   {rateExplain && <ChartExplainButton explain={rateExplain} testId="training-trend-info" />}
                 </span>
               )}
-              subtitle={firing ? f.latest : (trendGran === "quarterly" ? "Quarterly attendances ÷ approved strength" : "Monthly attendances ÷ approved strength")}
+              subtitle={rateSubtitle}
               right={firing ? null : <PillSwitch value={trendGran} onChange={setTrendGran} options={TREND_OPTS} testId="training-trend-grain" />}
               testId="training-trend-chart"
             >
-              <div className={firing ? "h-80" : "h-56"}>
-                <ResponsiveContainer>
+              <div className={firing ? "h-80" : "h-72"}>
+                <ResponsiveContainer width="100%" height="100%">
                   {firing ? (
                     <BarChart data={bars} margin={{ top: 8, right: 8, left: 0, bottom: 48 }}>
                       <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
@@ -337,14 +387,76 @@ export default function TrainingDetailedOverview() {
                       <Bar dataKey="rate" name="Completion %" fill={CHART.navy} />
                     </BarChart>
                   ) : (
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: CHART.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: CHART.tick, fontSize: 11 }} width={40} unit="%" />
-                      <Tooltip content={<TipBox />} />
-                      <Legend />
-                      <Line type="monotone" dataKey="rate" name="Selection" stroke={CHART.navy} strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="state_rate" name="Maharashtra" stroke="#E07B12" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                    <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                      <XAxis dataKey="label" {...trendAxis} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={42} unit="%" domain={rateYDomain} />
+                      <Tooltip content={<TipBox unit="%" />} />
+                      {periodBands}
+                      <Legend content={<OrderedLegend />} />
+                      {hasOverlaySeries ? (
+                        <>
+                          <Line
+                            type="monotone"
+                            dataKey="state_rate"
+                            name="Maharashtra"
+                            stroke={EXEC.stateLine}
+                            strokeWidth={2.25}
+                            strokeDasharray={EXEC.stateDash}
+                            dot={{ r: 3, fill: "#fff", stroke: EXEC.stateLine, strokeWidth: 2 }}
+                            activeDot={{ r: 5, fill: EXEC.stateLine }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                          {trendSeries.map((series, idx) => {
+                            const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                            return (
+                              <Line
+                                key={series.key}
+                                type="monotone"
+                                dataKey={series.key}
+                                name={series.label || series.id || series.key}
+                                stroke={color}
+                                strokeWidth={2.25}
+                                dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                                connectNulls
+                                isAnimationActive
+                                animationDuration={CHART.animationDuration}
+                              />
+                            );
+                          })}
+                        </>
+                      ) : (
+                        <>
+                          <Line
+                            type="monotone"
+                            dataKey="rate"
+                            name={rateLineName}
+                            stroke={EXEC.line}
+                            strokeWidth={2.5}
+                            dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                            connectNulls
+                            isAnimationActive
+                            animationDuration={CHART.animationDuration}
+                          />
+                          {!isAll && (
+                            <Line
+                              type="monotone"
+                              dataKey="state_rate"
+                              name="Maharashtra"
+                              stroke={EXEC.stateLine}
+                              strokeWidth={2.25}
+                              strokeDasharray={EXEC.stateDash}
+                              dot={{ r: 3, fill: "#fff", stroke: EXEC.stateLine, strokeWidth: 2 }}
+                              activeDot={{ r: 5, fill: EXEC.stateLine }}
+                              connectNulls
+                              isAnimationActive
+                              animationDuration={CHART.animationDuration}
+                            />
+                          )}
+                        </>
+                      )}
                     </LineChart>
                   )}
                 </ResponsiveContainer>

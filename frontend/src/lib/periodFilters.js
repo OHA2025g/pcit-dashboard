@@ -261,6 +261,39 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
       return out;
     }
 
+    // Training / ANTF-style rate: sum attendances (num), max approved strength (den).
+    const isTrainingRate = rows.some((r) => (
+      (r.den != null || r.num != null) && r.trials == null && r.registered == null
+    ));
+    if (isTrainingRate) {
+      const sumField = (field) => rows.reduce((s, r) => s + (Number(r[field]) || 0), 0);
+      const maxField = (field) => Math.max(0, ...rows.map((r) => Number(r[field]) || 0));
+      const num = sumField("num");
+      const den = maxField("den");
+      const stateNum = sumField("state_num");
+      const stateDen = maxField("state_den");
+      const out = {
+        period: key,
+        label: key,
+        num,
+        den,
+        beyond: sumField("beyond"),
+        rate: den > 0 ? (100 * num) / den : null,
+        state_num: stateNum,
+        state_den: stateDen,
+        state_rate: stateDen > 0 ? (100 * stateNum) / stateDen : null,
+      };
+      for (const sk of keys) {
+        const sNum = sumField(`${sk}_num`);
+        const sDen = maxField(`${sk}_den`);
+        out[`${sk}_num`] = sNum;
+        out[`${sk}_den`] = sDen;
+        out[`${sk}_beyond`] = sumField(`${sk}_beyond`);
+        out[sk] = sDen > 0 ? (100 * sNum) / sDen : null;
+      }
+      return out;
+    }
+
     const trials = rows.reduce((s, r) => s + (Number(r.trials) || 0), 0);
     const convicted = rows.reduce((s, r) => s + (Number(r.convicted) || 0), 0);
     const rate = trials > 0 ? (100 * convicted) / trials : null;
