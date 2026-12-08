@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, slug, MAP_LEGEND, mapCategoryColor } from "@/lib/format";
+import { fmt, slug, MAP_LEGEND, mapCategoryColor, toProperCase } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import OverviewStateTrend from "@/components/OverviewStateTrend";
@@ -201,6 +201,8 @@ function rankExtremes(rows) {
 }
 
 const MAP_PANEL_TITLE = "text-[10px] font-semibold tracking-normal text-slate-500";
+/** Shared body type for Top 5 / Bottom 5 / Legend rows. */
+const MAP_PANEL_ITEM = "text-[10px] leading-tight text-slate-700";
 
 function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
   if (!rows.length) return null;
@@ -210,17 +212,18 @@ function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
       <div className="mt-1.5 flex flex-col gap-px">
         {rows.map((r) => {
           const active = selectedUnit === r.unit;
+          const label = toProperCase(r.unit);
           return (
             <button
               key={r.unit}
               type="button"
-              title={`${r.unit}${r.overall_score != null ? ` · ${fmt(r.overall_score, 1)}` : ""}${r.rank ? ` · #${r.rank}` : ""}`}
+              title={`${label}${r.overall_score != null ? ` · ${fmt(r.overall_score, 1)}` : ""}${r.rank ? ` · #${r.rank}` : ""}`}
               onClick={() => onPick(r)}
-              className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-1 rounded-sm px-0.5 py-px text-left text-[9px] sm:text-[10px] leading-tight text-slate-700 transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : ""}`}
+              className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-1 rounded-sm px-0.5 py-px text-left ${MAP_PANEL_ITEM} transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : "font-normal"}`}
               data-testid={`${testId}-${slug(r.unit)}`}
             >
               <span className="font-num text-slate-400 tabular-nums">#{r.rank}</span>
-              <span className="truncate">{r.unit}</span>
+              <span className="truncate">{label}</span>
               <span className="inline-flex shrink-0 items-center gap-1">
                 <span
                   className="h-1.5 w-1.5 rounded-full border border-black/10"
@@ -1265,15 +1268,15 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   data-testid="map-category-legend"
                 >
                   <div className={MAP_PANEL_TITLE}>Legend</div>
-                  <div className="mt-1.5 flex flex-col gap-1 text-[10px] sm:text-[11px] leading-tight text-slate-600">
+                  <div className={`mt-1.5 flex flex-col gap-1 ${MAP_PANEL_ITEM}`}>
                     {MAP_LEGEND.map((item) => (
-                      <div key={item.label} className="inline-flex items-center gap-1.5">
+                      <div key={item.label} className="inline-flex items-center gap-1.5 font-normal">
                         <span
                           className="h-2 w-2 shrink-0 rounded-full border border-black/10"
                           style={{ background: item.color }}
                           aria-hidden
                         />
-                        <span>{item.label}</span>
+                        <span>{toProperCase(item.label)}</span>
                       </div>
                     ))}
                   </div>

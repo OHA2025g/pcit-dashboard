@@ -68,4 +68,17 @@ export const fmtDuration = (sec) => {
 
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
+/** Title-case a label for display (ALL CAPS unit names → Proper Case). */
+export function toProperCase(text) {
+  if (text == null || text === "") return "";
+  return String(text)
+    .toLowerCase()
+    .split(/(\s+|-|\/|\(|\)|\.)/g)
+    .map((part) => {
+      if (!part || /^[\s\-/.()]+$/.test(part)) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join("");
+}
+
 export const ROLE_LABELS = { admin: "Admin", approver: "Approver", state_viewer: "State viewer", range_viewer: "Range viewer", pending: "Pending approval" };
