@@ -369,6 +369,7 @@ export default function DomainDashboard({ domain }) {
                   rows={included}
                   onSelectUnit={setExplainUnit}
                   filterLabel={`${f.base} → ${f.latest}`}
+                  includeChartIds={["improvement"]}
                 />
               </div>
             )}

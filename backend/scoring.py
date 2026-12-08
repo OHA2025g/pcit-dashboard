@@ -3656,15 +3656,29 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
         count_rows = [r for r in count_rows if r.get("range") in sel_ranges]
     if category != "All":
         count_rows = [r for r in count_rows if r.get("category") == category]
-    comparable = [
-        r for r in count_rows
-        if r.get("base_detection_pct") is not None and r.get("latest_detection_pct") is not None
-    ]
-    units_improved = sum(
-        1 for r in comparable
-        if (r.get("latest_detection_pct") or 0) > (r.get("base_detection_pct") or 0)
-    )
+    has_selection = bool(sel_units or sel_ranges)
+
+    def _higher_detection_bucket(src_rows):
+        comparable = [
+            r for r in src_rows
+            if r.get("base_detection_pct") is not None and r.get("latest_detection_pct") is not None
+        ]
+        names = sorted(
+            r["unit"] for r in comparable
+            if (r.get("latest_detection_pct") or 0) > (r.get("base_detection_pct") or 0)
+        )
+        return names, len(comparable)
+
+    state_improved_names, state_units_compared = _higher_detection_bucket(rows)
+    focus_improved_names, units_compared = _higher_detection_bucket(count_rows)
+    state_units_improved = len(state_improved_names)
+    units_improved = len(focus_improved_names)
     mh_overall = state.get("avg_overall_score")
+    scored_focus = [r for r in count_rows if r.get("overall_score") is not None]
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
+    )
     reductions = [
         {
             "outcome": "Detection %",
@@ -3689,10 +3703,49 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
         },
     ]
 
+    state_kpis = {
+        "latest_registered": state.get("total_registered") or state.get("latest_den"),
+        "base_registered": state.get("base_registered") or state.get("base_den"),
+        "registered_pct_change": _pct_change(
+            state.get("total_registered") or state.get("latest_den"),
+            state.get("base_registered") or state.get("base_den"),
+        ),
+        "latest_detected": state.get("total_detected") or state.get("latest_num"),
+        "base_detected": state.get("base_detected") or state.get("base_num"),
+        "latest_detection_pct": state.get("latest_detection_pct"),
+        "base_detection_pct": state.get("base_detection_pct"),
+        "latest_freeze_pct": state.get("latest_freeze_pct"),
+        "base_freeze_pct": state.get("base_freeze_pct"),
+        "latest_recovery_pct": state.get("latest_recovery_pct"),
+        "base_recovery_pct": state.get("base_recovery_pct"),
+        "latest_fraud_amt": state.get("total_fraud_amt"),
+        "base_fraud_amt": state.get("base_fraud_amt"),
+        "latest_freeze_amt": state.get("total_freeze_amt"),
+        "base_freeze_amt": state.get("base_freeze_amt"),
+        "latest_recover_amt": state.get("total_recover_amt"),
+        "base_recover_amt": state.get("base_recover_amt"),
+        "rank": None,
+        "category": None,
+        "overall_score": None,
+        "maharashtra_overall_score": mh_overall,
+        "selection_overall_score": mh_overall,
+        "units_improved": state_units_improved,
+        "units_improved_names": state_improved_names,
+        "units_compared": state_units_compared,
+        "scored_unit_count": sum(1 for r in rows if r.get("rank") is not None),
+    }
+
     return {
-        "unit": unit_label if all_units else ",".join(sel_units),
+        "unit": (
+            "All" if all_units
+            else (",".join(sel_units) if sel_units else ",".join(
+                _display_range(r) or r for r in sel_ranges
+            ))
+        ),
         "units_selected": sel_units,
-        "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
+        "selection_mode": (
+            "single" if single_unit else ("all" if not has_selection else "multi")
+        ),
         "range": unit_range,
         "type": type_,
         "base": base,
@@ -3725,10 +3778,13 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
             "category": unit_category,
             "overall_score": overall,
             "maharashtra_overall_score": mh_overall,
+            "selection_overall_score": overall if single_unit else selection_avg_score,
             "units_improved": units_improved,
-            "units_compared": len(comparable),
+            "units_improved_names": focus_improved_names,
+            "units_compared": units_compared,
             "scored_unit_count": sum(1 for r in count_rows if r.get("rank") is not None),
         },
+        "state_kpis": state_kpis,
         "unit_trend": unit_trend,
         "trend_series": trend_series,
         "outcomes": outcomes,

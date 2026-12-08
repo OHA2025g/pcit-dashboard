@@ -1435,13 +1435,20 @@ export default function ChartsPanel({
   chartVariant,
   footnote,
   hideGroupSwitch = false,
+  includeChartIds,
   testId,
 }) {
   const [groupBy, setGroupBy] = useState("unit");
   const defs = useMemo(() => {
-    if (domain === "training" && chartVariant === "firing") return CHARTS.firing || [];
-    return CHARTS[domain] || [];
-  }, [domain, chartVariant]);
+    let list = domain === "training" && chartVariant === "firing"
+      ? (CHARTS.firing || [])
+      : (CHARTS[domain] || []);
+    if (includeChartIds?.length) {
+      const allow = new Set(includeChartIds);
+      list = list.filter((d) => allow.has(d.id));
+    }
+    return list;
+  }, [domain, chartVariant, includeChartIds]);
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar
