@@ -24,9 +24,13 @@ class WorkbookError(ValueError):
     pass
 
 
-# Display renames applied at ingest so uploaded workbooks stay consistent in the app.
+# Display renames applied at ingest / load so uploaded workbooks stay consistent in the app.
 RANGE_ALIASES = {
     "Thane Range": "Kokan Range",
+    # City commissionerates appear under several workbook labels; portal shows one alias.
+    "Total Commrs.": "Commissionerates",
+    "Total Commrs": "Commissionerates",
+    "Police Commissionerates": "Commissionerates",
 }
 
 # Legacy HSP workbook unit labels → canonical HSP display names

@@ -9,6 +9,7 @@ import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
+import { displayRange } from "@/lib/rangeUnitFilters";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
@@ -438,7 +439,7 @@ function signedFill(value, invert) {
 function aggregateByRange(rows) {
   const groups = new Map();
   for (const r of rows) {
-    const key = r.range || "Unassigned";
+    const key = displayRange(r.range) || "Unassigned";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }

@@ -9,7 +9,7 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
 import { shortPeriod } from "@/lib/periodFilters";
 import { trainingPeriodTargetPct } from "@/lib/trainingForm";
-import { isRangeSelected } from "@/lib/rangeUnitFilters";
+import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 const MH = { stroke: "#E07B12", dash: "6 4" };
@@ -74,7 +74,7 @@ function avg(vals) {
 function aggregateRanges(rows) {
   const groups = new Map();
   for (const r of rows || []) {
-    const key = r.range || "Unassigned";
+    const key = displayRange(r.range) || "Unassigned";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }

@@ -1,7 +1,7 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
-import { isRangeSelected } from "@/lib/rangeUnitFilters";
+import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
 import { fmt, slug } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -117,7 +117,7 @@ function buildPanels(rows) {
   const dist = orderedDistribution(rows, { scoredOnly: true });
   const byRange = new Map();
   for (const r of rows) {
-    const key = r.range || "Unassigned";
+    const key = displayRange(r.range) || "Unassigned";
     if (!byRange.has(key)) byRange.set(key, []);
     byRange.get(key).push(r);
   }

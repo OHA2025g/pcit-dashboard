@@ -1,5 +1,13 @@
 /** Shared Range / Unit multi-select helpers for Overview filter panels. */
 
+/** Workbook labels → portal display alias (keep in sync with backend RANGE_ALIASES). */
+export const RANGE_DISPLAY_ALIASES = {
+  "Thane Range": "Kokan Range",
+  "Total Commrs.": "Commissionerates",
+  "Total Commrs": "Commissionerates",
+  "Police Commissionerates": "Commissionerates",
+};
+
 function asList(v) {
   if (Array.isArray(v)) return v.filter(Boolean);
   if (v && v !== "All") return [v];
@@ -14,19 +22,28 @@ function normRangeKey(name) {
     .toLowerCase();
 }
 
+/** Portal-facing range label (Commissionerates alias, etc.). */
+export function displayRange(name) {
+  const raw = String(name || "").trim();
+  if (!raw) return raw;
+  return RANGE_DISPLAY_ALIASES[raw] || raw;
+}
+
 /** Map a clicked/dashboard range label onto a meta.ranges canonical name when possible. */
 export function resolveCanonicalRange(rangeName, meta) {
   const raw = String(rangeName || "").trim();
   if (!raw) return raw;
+  const aliased = displayRange(raw);
   const ranges = meta?.ranges || [];
+  if (ranges.includes(aliased)) return aliased;
   if (ranges.includes(raw)) return raw;
-  const key = normRangeKey(raw);
-  const hit = ranges.find((r) => normRangeKey(r) === key);
-  return hit || raw;
+  const key = normRangeKey(aliased);
+  const hit = ranges.find((r) => normRangeKey(displayRange(r)) === key || normRangeKey(r) === key);
+  return hit || aliased;
 }
 
 export function rangesMatch(a, b) {
-  return normRangeKey(a) === normRangeKey(b);
+  return normRangeKey(displayRange(a)) === normRangeKey(displayRange(b));
 }
 
 export function toggleRangeFilter(prev, rangeName, meta) {

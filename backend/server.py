@@ -796,7 +796,10 @@ async def form_compliance(
 
 @api_router.get("/me")
 async def me(member: dict = Depends(current_member)):
-    return {k: member.get(k) for k in ("user_id", "email", "name", "role", "range")}
+    out = {k: member.get(k) for k in ("user_id", "email", "name", "role", "range")}
+    if out.get("range"):
+        out["range"] = _normalize_range(out["range"])
+    return out
 
 
 @api_router.get("/meta")

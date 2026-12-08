@@ -1,6 +1,19 @@
 """Pure KPI + scoring engine for Conviction, Timeliness, Emergency 112, Training, ANTF, HSP, and Cybercrime domains."""
 from statistics import pstdev
 
+try:
+    from backend.workbook import RANGE_ALIASES as _RANGE_ALIASES
+except ImportError:  # pragma: no cover - script / flat layout
+    from workbook import RANGE_ALIASES as _RANGE_ALIASES
+
+
+def _display_range(name: str) -> str:
+    """Portal display alias for workbook range labels (e.g. Total Commrs. → Commissionerates)."""
+    if not name:
+        return name
+    return _RANGE_ALIASES.get(name, name)
+
+
 DOMAINS = {
     "conviction": {
         "label": "Conviction",
@@ -343,7 +356,7 @@ def score_units(domain, facts, units, base, latest, policy):
         bd, bn, bb = _period_vals(facts, unit, base)
         ld, ln, lb = _period_vals(facts, unit, latest)
         r = {
-            "unit": unit, "range": rng,
+            "unit": unit, "range": _display_range(rng) if rng else rng,
             "base_den": bd, "base_num": bn, "latest_den": ld, "latest_num": ln,
             "base_rate": rate(bn, bd), "latest_rate": rate(ln, ld),
         }
@@ -387,7 +400,7 @@ def score_emergency112(facts, units, base, latest, policy):
     rows = []
     for unit, rng in units:
         bf, lf = facts.get((unit, base)), facts.get((unit, latest))
-        r = {"unit": unit, "range": rng or ""}
+        r = {"unit": unit, "range": _display_range(rng) if rng else ""}
         if not bf or not lf:
             r.update(
                 base_den=0, base_num=0, latest_den=0, latest_num=0,
@@ -489,7 +502,7 @@ def score_training_combined(train_facts, train_units, fire_facts, fire_units, ba
         fs = fr.get("overall_score") if fr and fr.get("overall_score") is not None else None
         eligible = ts is not None and fs is not None
         r = {
-            "unit": unit, "range": rng or "",
+            "unit": unit, "range": _display_range(rng) if rng else "",
             "base_den": tr.get("base_den") if tr else 0,
             "base_num": tr.get("base_num") if tr else 0,
             "latest_den": tr.get("latest_den") if tr else 0,
@@ -551,7 +564,7 @@ def score_training(facts, units, base, latest, policy):
         ld = lf.get("den", 0) if lf else 0
         ln = lf.get("num", 0) if lf else 0
         r = {
-            "unit": unit, "range": rng or "",
+            "unit": unit, "range": _display_range(rng) if rng else "",
             "base_den": bd, "base_num": bn, "latest_den": ld, "latest_num": ln,
             "base_beyond": bf.get("beyond", 0) if bf else 0,
             "latest_beyond": lf.get("beyond", 0) if lf else 0,
@@ -645,8 +658,8 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
     rows, _cohort = score_training(facts, units, base, latest, policy)
     firing = _training_is_firing(facts) or type_ == "Firing"
     unit_names = sorted({u for u, _ in units})
-    ranges = sorted({r for _, r in units if r})
-    unit_ranges = {u: r for u, r in units}
+    ranges = sorted({_display_range(r) for _, r in units if r})
+    unit_ranges = {u: (_display_range(r) if r else r) for u, r in units}
     sel_units = _csv_filter(unit, unit_names)
     sel_ranges = _csv_filter(range_, ranges)
     cat_filter = set(_split_csv(category))
@@ -847,7 +860,7 @@ def score_antf(facts, units, base, latest, policy):
         mom_ytd = _antf_mom_ytd(lf) or _antf_mom_ytd(bf)
         scored_mom = mom_ytd if include_mom else 0.0
         r = {
-            "unit": unit, "range": rng or "",
+            "unit": unit, "range": _display_range(rng) if rng else "",
             "base_den": base_meetings, "base_num": mom_ytd,
             "latest_den": latest_meetings, "latest_num": mom_ytd,
             "base_rate": None, "latest_rate": None,
@@ -986,7 +999,7 @@ def score_hsp(facts, units, base, latest, policy):
         lk = (lf.get("killed") if lf and lf.get("killed") is not None else (lf.get("num", 0) if lf else 0)) or 0
         li = (lf.get("injured") if lf and lf.get("injured") is not None else (lf.get("beyond", 0) if lf else 0)) or 0
         r = {
-            "unit": unit, "range": rng or "",
+            "unit": unit, "range": _display_range(rng) if rng else "",
             "base_den": ba, "base_num": bk, "latest_den": la, "latest_num": lk,
             "base_accidents": ba, "base_killed": bk, "base_injured": bi,
             "latest_accidents": la, "latest_killed": lk, "latest_injured": li,
@@ -1153,7 +1166,7 @@ def score_cybercrime(facts, units, base, latest, policy):
             has_periods and not nodal and lr >= min_cases
         )
         r = {
-            "unit": unit, "range": rng or "",
+            "unit": unit, "range": _display_range(rng) if rng else "",
             "base_den": br, "base_num": bd, "latest_den": lr, "latest_num": ld,
             "base_registered": br, "base_detected": bd, "base_arrested": ba,
             "latest_registered": lr, "latest_detected": ld, "latest_arrested": la,
@@ -1574,16 +1587,6 @@ def totals(domain, rows):
     return t
 
 
-_RANGE_DISPLAY = {
-    "Total Commrs.": "Commissionerates",
-    "Total Commrs": "Commissionerates",
-}
-
-
-def _display_range(name: str) -> str:
-    return _RANGE_DISPLAY.get(name, name)
-
-
 def _sum_period(facts_by_unit_period, units, period):
     den = num = 0.0
     for unit, rng in units:
@@ -1727,7 +1730,13 @@ def _csv_filter(raw, allowed):
     for p in parts:
         if p == "All":
             continue
-        hit = p if p in allowed_set else by_norm.get(_norm_filter_key(p))
+        aliased = _display_range(p) if p else p
+        hit = (
+            aliased if aliased in allowed_set
+            else p if p in allowed_set
+            else by_norm.get(_norm_filter_key(aliased))
+            or by_norm.get(_norm_filter_key(p))
+        )
         if hit and hit not in seen:
             seen.add(hit)
             out.append(hit)
@@ -1788,8 +1797,8 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
     facts = entry.get("facts") or {}
     units = entry.get("units") or []
     unit_names = sorted({u for u, _ in units})
-    ranges = sorted({r for _, r in units if r})
-    unit_ranges = {u: r for u, r in units}
+    ranges = sorted({_display_range(r) for _, r in units if r})
+    unit_ranges = {u: (_display_range(r) if r else r) for u, r in units}
     category = category if category and category != "All" else "All"
 
     sel_units = _csv_filter(unit, unit_names)
@@ -2247,8 +2256,8 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
     facts = entry.get("facts") or {}
     units = entry.get("units") or []
     unit_names = sorted({u for u, _ in units})
-    ranges = sorted({r for _, r in units if r})
-    unit_ranges = {u: r for u, r in units}
+    ranges = sorted({_display_range(r) for _, r in units if r})
+    unit_ranges = {u: (_display_range(r) if r else r) for u, r in units}
     category = category if category and category != "All" else "All"
 
     sel_units = _csv_filter(unit, unit_names)
@@ -2787,8 +2796,8 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
     facts = entry.get("facts") or {}
     units = entry.get("units") or []
     unit_names = sorted({u for u, _ in units})
-    ranges = sorted({r for _, r in units if r})
-    unit_ranges = {u: r for u, r in units}
+    ranges = sorted({_display_range(r) for _, r in units if r})
+    unit_ranges = {u: (_display_range(r) if r else r) for u, r in units}
     category = category if category and category != "All" else "All"
 
     sel_units = _csv_filter(unit, unit_names)
@@ -3223,8 +3232,8 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
     facts = entry.get("facts") or {}
     units = entry.get("units") or []
     unit_names = sorted({u for u, _ in units})
-    ranges = sorted({r for _, r in units if r})
-    unit_ranges = {u: r for u, r in units}
+    ranges = sorted({_display_range(r) for _, r in units if r})
+    unit_ranges = {u: (_display_range(r) if r else r) for u, r in units}
     category = category if category and category != "All" else "All"
 
     sel_units = _csv_filter(unit, unit_names)
@@ -3584,8 +3593,8 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
     facts = entry.get("facts") or {}
     units = entry.get("units") or []
     unit_names = sorted({u for u, _ in units})
-    ranges = sorted({r for _, r in units if r})
-    unit_ranges = {u: r for u, r in units}
+    ranges = sorted({_display_range(r) for _, r in units if r})
+    unit_ranges = {u: (_display_range(r) if r else r) for u, r in units}
     category = category if category and category != "All" else "All"
 
     sel_units = _csv_filter(unit, unit_names)

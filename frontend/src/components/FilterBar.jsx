@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
+import { displayRange, rangesMatch } from "@/lib/rangeUnitFilters";
 
 const Field = ({ label, value, onChange, options, testId, allLabel, disabledOptions = [], disabled = false }) => (
   <div className="min-w-0">
@@ -150,7 +151,18 @@ export default function FilterBar({
   const periods = firingMode
     ? (meta.firing_periods || (meta.firing_period ? [meta.firing_period] : ["YTD 2026"]))
     : (grainMeta?.periods || meta.periods || []);
-  const unitRanges = meta.unit_ranges || {};
+  const unitRanges = useMemo(() => {
+    const raw = meta.unit_ranges || {};
+    const out = {};
+    Object.entries(raw).forEach(([unit, range]) => {
+      out[unit] = displayRange(range);
+    });
+    return out;
+  }, [meta.unit_ranges]);
+  const metaRanges = useMemo(
+    () => [...new Set((meta.ranges || []).map((r) => displayRange(r)).filter(Boolean))],
+    [meta.ranges],
+  );
   const comparison = f.comparison === "selected" ? "selected" : "base_vs_latest";
   const showPeriodFilters = !snapshot || periods.length > 0;
   const latestDisabled = comparison === "base_vs_latest"
@@ -227,7 +239,8 @@ export default function FilterBar({
   const selectedUnitsRaw = Array.isArray(f.unit) ? f.unit : (f.unit && f.unit !== "All" ? [f.unit] : []);
   const selectedRangesRaw = Array.isArray(f.range) ? f.range : (f.range && f.range !== "All" ? [f.range] : []);
   const selectedUnits = singleSelectUnitRange ? selectedUnitsRaw.slice(0, 1) : selectedUnitsRaw;
-  const selectedRanges = singleSelectUnitRange ? selectedRangesRaw.slice(0, 1) : selectedRangesRaw;
+  const selectedRanges = (singleSelectUnitRange ? selectedRangesRaw.slice(0, 1) : selectedRangesRaw)
+    .map((r) => displayRange(r));
   const unitsSelected = selectedUnits.length > 0;
   const rangesSelected = selectedRanges.length > 0;
   const multiUnitOrRange = selectedUnits.length > 1 || selectedRanges.length > 1;
@@ -240,10 +253,10 @@ export default function FilterBar({
     ? [...new Set(selectedUnits.map((u) => unitRanges[u]).filter(Boolean))]
     : [];
   const rangeDisabled = singleSelectUnitRange && unitsSelected
-    ? (meta.ranges || []).filter((r) => !allowedRangesFromUnits.includes(r))
+    ? metaRanges.filter((r) => !allowedRangesFromUnits.some((a) => rangesMatch(a, r)))
     : [];
   const unitsForRange = rangesSelected
-    ? (meta.units || []).filter((u) => selectedRanges.includes(unitRanges[u]))
+    ? (meta.units || []).filter((u) => selectedRanges.some((r) => rangesMatch(r, unitRanges[u])))
     : (meta.units || []);
 
   const setBase = (v) => set((p) => ({
@@ -254,7 +267,8 @@ export default function FilterBar({
 
   const setUnit = (next) => set((p) => {
     const unit = singleSelectUnitRange ? next.slice(0, 1) : next;
-    const cur = Array.isArray(p.range) ? p.range : (p.range && p.range !== "All" ? [p.range] : []);
+    const cur = (Array.isArray(p.range) ? p.range : (p.range && p.range !== "All" ? [p.range] : []))
+      .map((r) => displayRange(r));
     const clippedCur = singleSelectUnitRange ? cur.slice(0, 1) : cur;
     if (!unit.length) {
       return {
@@ -283,7 +297,7 @@ export default function FilterBar({
   });
 
   const setRange = (next) => set((p) => {
-    const range = singleSelectUnitRange ? next.slice(0, 1) : next;
+    const range = (singleSelectUnitRange ? next.slice(0, 1) : next).map((r) => displayRange(r));
     const cur = Array.isArray(p.unit) ? p.unit : (p.unit && p.unit !== "All" ? [p.unit] : []);
     const clippedCur = singleSelectUnitRange ? cur.slice(0, 1) : cur;
     if (!range.length) {
@@ -293,7 +307,7 @@ export default function FilterBar({
         category: resolveCategory(clippedCur, [], unitCategories, singleUnitSelected ? (unitCategories?.[clippedCur[0]] || "All") : "All"),
       };
     }
-    const unit = clippedCur.filter((u) => range.includes(unitRanges[u]));
+    const unit = clippedCur.filter((u) => range.some((r) => rangesMatch(r, unitRanges[u])));
     return {
       ...p,
       range,
@@ -356,7 +370,7 @@ export default function FilterBar({
       label="Range"
       value={selectedRanges[0] || "All"}
       onChange={(v) => setRange(v === "All" ? [] : [v])}
-      options={meta.ranges || []}
+      options={metaRanges}
       allLabel="All ranges"
       disabledOptions={rangeDisabled}
       testId="filter-range"
@@ -366,7 +380,7 @@ export default function FilterBar({
       label="Range"
       values={selectedRanges}
       onChange={setRange}
-      options={meta.ranges || []}
+      options={metaRanges}
       allLabel="All ranges"
       disabledOptions={rangeDisabled}
       testId="filter-range"
