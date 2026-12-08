@@ -173,7 +173,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>{scope}</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-meetings" label="Base meetings" value={fmtInt(s.base_den)} sub={f.base} />
             <Kpi testId="kpi-latest-meetings" label="Latest meetings" value={fmtInt(s.latest_den ?? s.total_meetings)} sub={f.latest} accent />
             <Kpi testId="kpi-mom-uploaded" label="MoM uploaded (YTD)" value={fmtInt(s.total_mom_uploaded)} sub="Jan–Oct NCORD total" />
@@ -185,7 +185,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         {showSelection && (
           <div>
             <RowLabel>{selHead}</RowLabel>
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-testid="kpi-unit-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
               <Kpi testId="kpi-sel-base-meetings" label="Base meetings" value={fmtInt(sel.base_den)} sub={f.base} />
               <Kpi testId="kpi-sel-latest-meetings" label="Latest meetings" value={fmtInt(sel.latest_den ?? sel.total_meetings)} sub={f.latest} accent />
               <Kpi testId="kpi-sel-mom" label="MoM uploaded (YTD)" value={fmtInt(sel.total_mom_uploaded)} sub="Jan–Oct NCORD total" />
@@ -208,7 +208,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} />
             <Kpi testId="kpi-base-killed" label={`${scope} base fatalities`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} />
             <Kpi testId="kpi-base-injured" label={`${scope} base injured`} value={fmtInt(s.base_injured)} sub={f.base} />
@@ -245,7 +245,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         {showSelection && (
           <div>
             <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
               <Kpi testId="kpi-unit-base-accidents" label="Base accidents" value={fmtInt(sel.base_accidents ?? sel.base_den)} sub={f.base} />
               <Kpi testId="kpi-unit-base-killed" label="Base fatalities" value={fmtInt(sel.base_killed ?? sel.base_num)} sub={f.base} />
               <Kpi testId="kpi-unit-base-injured" label="Base injured" value={fmtInt(sel.base_injured)} sub={f.base} />
@@ -298,7 +298,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-registered" label={`${scope} base registered`} value={fmtInt(s.base_registered ?? s.base_den)} sub={f.base} />
             <Kpi testId="kpi-base-detection" label={`${scope} base detection %`} value={fmtPctOrDash(baseDetection)} sub={f.base} />
             <Kpi
@@ -346,7 +346,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         {showSelection && (
           <div>
             <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
               <Kpi testId="kpi-unit-base-registered" label="Base registered" value={fmtInt(sel.base_registered ?? sel.base_den)} sub={f.base} />
               <Kpi testId="kpi-unit-base-detection" label="Base detection %" value={fmtPctOrDash(selBaseDetection)} sub={f.base} />
               <Kpi
@@ -479,7 +479,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <RowLabel>{scope}</RowLabel>
           {firing ? (
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
               <Kpi testId="kpi-latest-den" label="Total Officers and Men" value={fmtInt(s.latest_den)} sub={f.latest} />
               <Kpi testId="kpi-latest-num" label="Completed Firing" value={fmtInt(s.latest_num)} sub={f.latest} />
               <Kpi testId="kpi-latest-rate" label="% Firing Completed" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
@@ -503,7 +503,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               />
             </motion.div>
           ) : combined ? (
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
               <Kpi testId="kpi-train-pct" label="Training: % Trained" value={`${fmt(combinedTrainPct)}%`} sub={`${f.base} → ${f.latest}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
               <Kpi testId="kpi-fire-pct" label="Firing: % Completed" value={`${fmt(combinedFirePct)}%`} sub="YTD firing" accent />
               <Kpi testId="kpi-train-score" label="Training Score" value={fmt(combinedTrainScore)} sub={`Weight ${tw}%`} />
@@ -525,7 +525,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               />
             </motion.div>
           ) : (
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
               <Kpi testId="kpi-latest-den" label="Total Officers and Men" value={fmtInt(s.latest_den)} sub={f.latest} />
               <Kpi testId="kpi-latest-num" label="Completed Training" value={fmtInt(s.latest_num)} sub={f.latest} />
               <Kpi testId="kpi-latest-rate" label="% Training Completed" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
@@ -547,7 +547,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <div>
             <RowLabel>{selHead}</RowLabel>
             {firing ? (
-              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
+              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
                 <Kpi testId="kpi-sel-latest-den" label="Total Officers and Men" value={fmtInt(sel.latest_den)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-num" label="Completed Firing" value={fmtInt(sel.latest_num)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-rate" label="% Firing Completed" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
@@ -571,7 +571,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 />
               </motion.div>
             ) : combined ? (
-              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
+              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
                 <Kpi testId="kpi-sel-train-pct" label="Training: % Trained" value={`${fmt(selCombinedTrainPct)}%`} sub={`${f.base} → ${f.latest}`} />
                 <Kpi testId="kpi-sel-fire-pct" label="Firing: % Completed" value={`${fmt(selCombinedFirePct)}%`} sub="YTD firing" accent />
                 <Kpi testId="kpi-sel-train-score" label="Training Score" value={fmt(selCombinedTrainScore)} sub={`Weight ${tw}%`} />
@@ -593,7 +593,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 />
               </motion.div>
             ) : (
-              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
+              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
                 <Kpi testId="kpi-sel-latest-den" label="Total Officers and Men" value={fmtInt(sel.latest_den)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-num" label="Completed Training" value={fmtInt(sel.latest_num)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-rate" label="% Training Completed" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
@@ -642,7 +642,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       <div className="space-y-5">
         <div>
           <RowLabel>Statewide</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
             <Kpi testId="kpi-base-den" label={`${scope} base actionable calls`} value={fmtInt(s.base_den)} sub={f.base} />
             <Kpi testId="kpi-base-time" label="Base avg response time" value={fmtDuration(s.base_total_sec)} sub={f.base} />
             <Kpi testId="kpi-base-rate" label="Base % ≤100m" value={`${fmt(s.base_rate)}%`} sub={f.base} />
@@ -669,7 +669,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         {showSelection && (
           <div>
             <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
               <Kpi
                 testId="kpi-unit-base-den"
                 label="Base actionable calls"
@@ -868,7 +868,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           variants={staggerFast}
           initial="hidden"
           animate="show"
-          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 ${(domain === "conviction" || domain === "timeliness") ? "xl:grid-cols-8" : "xl:grid-cols-7"}`}
+          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 ${(domain === "conviction" || domain === "timeliness") ? "xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto" : "xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto"}`}
           data-testid="kpi-row"
         >
           <Kpi testId="kpi-base-den" label={`${scope} base ${labels.den.toLowerCase()}`} value={fmtInt(s.base_den)} sub={f.base}
@@ -909,7 +909,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       {showSelection && (
         <div>
           <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
-          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
+          <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
             <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
               formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
             <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}

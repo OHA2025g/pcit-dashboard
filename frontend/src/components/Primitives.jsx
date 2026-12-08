@@ -59,7 +59,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     onMouseEnter={showUnitList ? () => setUnitsOpen(true) : undefined}
     onMouseLeave={showUnitList ? () => setUnitsOpen(false) : undefined}
     className={cn(
-      "surface-panel rounded-sm px-3 py-3 sm:px-4 sm:py-3.5 relative overflow-visible h-full flex flex-col transition-shadow duration-200 hover:shadow-md hover:shadow-slate-900/5 min-w-0",
+      "surface-panel rounded-sm px-2.5 py-3 sm:px-3 sm:py-3.5 relative overflow-visible h-full flex flex-col transition-shadow duration-200 hover:shadow-md hover:shadow-slate-900/5 min-w-0",
       accent && !isBase && !isLatest && !isChange && "kpi-accent-rail",
       isBase && "kpi-base",
       isLatest && !isBase && "kpi-latest",
@@ -98,7 +98,15 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
         </PopoverContent>
       </Popover>
     )}
-    <div className="kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.12em] font-semibold text-slate-500 leading-snug min-h-[2rem] sm:min-h-[2.75rem] pr-7">{label}</div>
+    <div
+      className={cn(
+        "kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-none whitespace-nowrap",
+        formula ? "pr-7" : "pr-0",
+      )}
+      title={typeof label === "string" ? label : undefined}
+    >
+      {label}
+    </div>
     <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-tight min-h-[1.75rem] sm:min-h-8 flex items-end min-w-0">{value}</div>
     <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug">{sub || "\u00A0"}</div>
     {showUnitList && unitsOpen && (

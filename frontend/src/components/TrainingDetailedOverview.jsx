@@ -205,7 +205,7 @@ export default function TrainingDetailedOverview() {
     (r) => targetPct != null && r.latest_rate != null && Number(r.latest_rate) >= Number(targetPct),
   );
   const firePeriodLabel = payload?.detailed?.firing_period || "YTD";
-  const kpiGridClass = "xl:grid-cols-7";
+  const kpiGridClass = "xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto";
 
   return (
     <div data-testid="training-detailed-overview">
