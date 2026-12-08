@@ -71,7 +71,7 @@ export default function DomainDashboard({ domain }) {
 
   const context = useMemo(() => f && ({
     Domain: meta?.labels.label,
-    ...(domain === "conviction" ? { "Court Type": f.type } : domain === "training" ? { Type: f.type } : { "Case type": f.type }),
+    ...(domain === "conviction" ? { "Court Type": f.type } : domain === "training" ? { "Training Type": f.type } : { "Case type": f.type }),
     Unit: filterLabel(f.unit),
     Comparison: f.comparison === "selected" ? "Selected period" : "Base vs Latest",
     ...(f.comparison === "selected"
@@ -113,6 +113,12 @@ export default function DomainDashboard({ domain }) {
           "Category uses the same rank clubbing as Training: Top ≤10, Good ≤20, Needs Improvement ≤30, else Low. Score = completion %.",
           `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
         ]
+        : f.type === "Combined"
+          ? [
+            "Combined score = 50% Training score + 50% Firing score (both on a 0–100 scale).",
+            "Only units with both Training and Firing data are ranked. Training uses the selected Base→Latest window; Firing uses the YTD period.",
+            `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
+          ]
         : [
           "% trained = 100 × training attendances ÷ approved strength. Marks from the Ranking bands (≥25%→10 … <5%→0).",
           "Rank by Marks (1 = highest). Category: Top ≤10, Good ≤20, Needs Improvement ≤30, else Low. Score = Marks × 10. Period view rolls attendances; approved strength stays the denominator.",
@@ -479,7 +485,11 @@ export default function DomainDashboard({ domain }) {
                   rows={included}
                   chartVariant={f.type === "Firing" ? "firing" : "training"}
                   onSelectUnit={setExplainUnit}
-                  filterLabel={f.type === "Firing" ? `${f.type} · ${f.latest}` : `${f.type} · ${f.base} → ${f.latest}`}
+                  filterLabel={f.type === "Firing"
+                    ? `${f.type} · ${f.latest}`
+                    : f.type === "Combined"
+                      ? `Combined · ${f.base} → ${f.latest}`
+                      : `${f.type} · ${f.base} → ${f.latest}`}
                 />
               </div>
             )}

@@ -29,7 +29,7 @@ load_dotenv(ROOT_DIR / '.env')
 try:
     from backend.auth import auth_router, bind_auth, bootstrap_admin, require_user
     from backend.scoring import (
-        DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, totals, explain, enrich, combine,
+        DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
         hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed, training_detailed, antf_detailed,
@@ -50,7 +50,7 @@ except ModuleNotFoundError:
     from emailer import send_email
     from reports import build_section, render_pdf, render_email, render_explain_email
     from scoring import (
-        DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, totals, explain, enrich, combine,
+        DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
         hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed, training_detailed, antf_detailed,
@@ -359,12 +359,51 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         raise HTTPException(status_code=400, detail="Unknown domain")
     ds = await active_dataset(domain)
     data = await load_facts(ds)
-    if type_ not in data:
+    combined_training = domain == "training" and type_ == "Combined"
+    if not combined_training and type_ not in data:
         raise HTTPException(status_code=400, detail="Unknown case type")
+    if combined_training and ("Training" not in data or "Firing" not in data):
+        raise HTTPException(status_code=400, detail="Combined requires both Training and Firing data")
 
     periods = list(ds["periods"])
     grain_norm = "monthly"
     monthly_facts = None
+    policy = await get_policy()
+    if combined_training:
+        train_entry = data["Training"]
+        fire_entry = data["Firing"]
+        fire_periods = sorted({p for (_, p) in (fire_entry.get("facts") or {})}) or ["YTD 2026"]
+        fire_period = fire_periods[-1]
+        if any(parse_month_period(p) for p in (ds.get("periods") or [])):
+            grain_norm = normalize_grain(grain)
+            monthly_facts = train_entry["facts"]
+            train_facts, periods = aggregate_training_facts(train_entry["facts"], grain_norm)
+        else:
+            train_facts = train_entry["facts"]
+            periods = list(ds.get("periods") or [])
+            grain_norm = "monthly"
+            monthly_facts = train_facts
+        if base not in periods or latest not in periods:
+            raise HTTPException(status_code=400, detail="Unknown period")
+        rows, cohort = score_training_combined(
+            train_facts, train_entry.get("units") or [],
+            fire_entry.get("facts") or {}, fire_entry.get("units") or [],
+            base, latest, fire_period, policy,
+        )
+        # Synthetic type entry so enrich/extras callers can resolve units.
+        data = {**data, "Combined": {"facts": train_facts, "units": train_entry.get("units") or []}}
+        cohort["extras"] = enrich(
+            domain, rows, data, ["Training", "Firing", "Combined"], "Combined", periods, base, latest, policy,
+            monthly_facts=monthly_facts,
+        )
+        cohort["period_grain"] = grain_norm
+        cohort["periods"] = periods
+        cohort["firing_period"] = fire_period
+        rng = scope_range(member)
+        if rng:
+            rows = [r for r in rows if r["range"] == rng]
+        return ds, policy, rows, cohort, rng
+
     if domain == "emergency112":
         grain_norm = normalize_grain(grain)
         entry = data[type_]
@@ -418,7 +457,6 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
     if base not in periods or latest not in periods:
         raise HTTPException(status_code=400, detail="Unknown period")
 
-    policy = await get_policy()
     rows, cohort = score_units(domain, data[type_]["facts"], data[type_]["units"], base, latest, policy)
     cohort["extras"] = enrich(
         domain, rows, data, ds["types"], type_, periods, base, latest, policy,
@@ -746,8 +784,11 @@ async def meta(domain: str, member: dict = Depends(viewer)):
     cats = categories_for(domain)
     if domain in ("emergency112", "training", "antf", "hsp", "cybercrime"):
         ranges = [r for r in ranges if r]
+    types_out = list(ds["types"] or [])
+    if domain == "training" and ("Firing" in types_out or (data.get("Firing") or {}).get("facts")):
+        types_out = ["Training", "Firing", "Combined"]
     payload = {
-        "domain": domain, "labels": DOMAINS[domain], "types": ds["types"], "periods": ds["periods"],
+        "domain": domain, "labels": DOMAINS[domain], "types": types_out, "periods": ds["periods"],
         "units": units, "ranges": ranges, "unit_ranges": unit_ranges, "categories": cats,
         "default_base": b, "default_latest": l, "scope_range": rng,
         "dataset": {k: ds[k] for k in ("id", "filename", "source", "uploaded_at", "uploaded_by", "record_count", "unit_count")},
@@ -814,6 +855,8 @@ async def meta(domain: str, member: dict = Depends(viewer)):
                 fire_periods.append(period)
         payload["firing_periods"] = fire_periods or ["YTD 2026"]
         payload["firing_period"] = payload["firing_periods"][0]
+        if "Firing" in (ds.get("types") or []) or fire_facts:
+            payload["types"] = ["Training", "Firing", "Combined"]
     elif domain == "antf" and any(parse_month_period(p) for p in (ds.get("periods") or [])):
         keep = ("monthly", "quarterly", "ytd")
         grains_all = grain_meta_payload(ds["periods"])
@@ -1538,19 +1581,78 @@ async def training_detailed_view(
     grain: str = Query("monthly"),
     member: dict = Depends(viewer),
 ):
-    """Overview KPIs and trend for Training | Firing."""
+    """Overview KPIs and trend for Training | Firing | Combined."""
     ds = await active_dataset("training")
     data = await load_facts(ds)
     policy = await get_policy()
-    type_ = type if type in (ds.get("types") or []) else (ds["types"][0] if ds.get("types") else "Training")
-    entry = data.get(type_) or {"facts": {}, "units": []}
+    allowed = list(ds.get("types") or [])
+    if "Firing" in allowed or (data.get("Firing") or {}).get("facts"):
+        allowed = ["Training", "Firing", "Combined"]
+    type_ = type if type in allowed else (allowed[0] if allowed else "Training")
+    fire_facts_raw = ((data.get("Firing") or {}).get("facts")) or {}
+    fire_periods = sorted({p for (_, p) in fire_facts_raw}) or ["YTD 2026"]
+    fire_period = fire_periods[-1]
     firing = type_ == "Firing"
+    combined = type_ == "Combined"
     if firing:
-        periods = sorted({p for (_, p) in (entry.get("facts") or {})}) or ["YTD 2026"]
+        entry = data.get("Firing") or {"facts": {}, "units": []}
+        periods = fire_periods
         grain_norm = "ytd"
         facts = entry.get("facts") or {}
         b = l = periods[-1]
+        data_view = {type_: {"facts": facts, "units": entry.get("units") or []}}
+        detailed = training_detailed(
+            data_view, periods, policy, unit or "All", type_, b, l, range or "All", category or "All",
+        )
+    elif combined:
+        train_entry = data.get("Training") or {"facts": {}, "units": []}
+        fire_entry = data.get("Firing") or {"facts": {}, "units": []}
+        grain_norm = normalize_grain(grain) if any(parse_month_period(p) for p in (ds.get("periods") or [])) else "monthly"
+        if any(parse_month_period(p) for p in (ds.get("periods") or [])):
+            train_facts, periods = aggregate_training_facts(train_entry.get("facts") or {}, grain_norm)
+        else:
+            train_facts = train_entry.get("facts") or {}
+            periods = list(ds.get("periods") or [])
+            grain_norm = "monthly"
+        b, l = _default_window_or(periods, None, None, grain_norm)
+        if base and base in periods:
+            b = base
+        if latest and latest in periods:
+            l = latest
+        if b not in periods or l not in periods:
+            b, l = _default_window_or(periods, None, None, grain_norm)
+        if not periods or b not in periods or l not in periods:
+            raise HTTPException(status_code=400, detail="Unknown period")
+        rows, _cohort = score_training_combined(
+            train_facts, train_entry.get("units") or [],
+            fire_entry.get("facts") or {}, fire_entry.get("units") or [],
+            b, l, fire_period, policy,
+        )
+        data_view = {"Combined": {"facts": train_facts, "units": train_entry.get("units") or []}}
+        detailed = training_detailed(
+            data_view, periods, policy, unit or "All", "Training", b, l, range or "All", category or "All",
+        )
+        # Overlay combined ranks/scores onto the detailed selection rows when present.
+        by_unit = {r["unit"]: r for r in rows}
+        for row in (detailed.get("rows") or []):
+            src = by_unit.get(row.get("unit"))
+            if not src:
+                continue
+            row["overall_score"] = src.get("overall_score")
+            row["rank"] = src.get("rank")
+            row["category"] = src.get("category")
+            row["training_score"] = src.get("training_score")
+            row["firing_score"] = src.get("firing_score")
+            row["training_rate"] = src.get("training_rate")
+            row["firing_rate"] = src.get("firing_rate")
+            row["score_model"] = "combined"
+        scored = [r for r in rows if r.get("overall_score") is not None]
+        if scored and detailed.get("kpis") is not None:
+            detailed["kpis"]["maharashtra_overall_score"] = sum(r["overall_score"] for r in scored) / len(scored)
+        detailed["firing"] = False
+        detailed["combined"] = True
     else:
+        entry = data.get("Training") or data.get(type_) or {"facts": {}, "units": []}
         grain_norm = normalize_grain(grain) if any(parse_month_period(p) for p in (ds.get("periods") or [])) else "monthly"
         if any(parse_month_period(p) for p in (ds.get("periods") or [])):
             facts, periods = aggregate_training_facts(entry.get("facts") or {}, grain_norm)
@@ -1565,19 +1667,21 @@ async def training_detailed_view(
             l = latest
         if b not in periods or l not in periods:
             b, l = _default_window_or(periods, None, None, grain_norm)
+        if not periods or b not in periods or l not in periods:
+            raise HTTPException(status_code=400, detail="Unknown period")
+        data_view = {type_: {"facts": facts, "units": entry.get("units") or []}}
+        detailed = training_detailed(
+            data_view, periods, policy, unit or "All", type_, b, l, range or "All", category or "All",
+        )
     if not periods or b not in periods or l not in periods:
         raise HTTPException(status_code=400, detail="Unknown period")
-    data_view = {type_: {"facts": facts, "units": entry.get("units") or []}}
-    detailed = training_detailed(
-        data_view, periods, policy, unit or "All", type_, b, l, range or "All", category or "All",
-    )
     return {
         "as_of": ds["uploaded_at"],
         "scope_range": scope_range(member),
-        "types": ds["types"],
+        "types": allowed,
         "periods": periods,
         "period_grain": grain_norm,
-        "firing_period": ((data.get("Firing") or {}).get("facts") and next(iter((data.get("Firing") or {}).get("facts")), (None, "YTD 2026"))[1]) or "YTD 2026",
+        "firing_period": fire_period,
         "detailed": detailed,
     }
 

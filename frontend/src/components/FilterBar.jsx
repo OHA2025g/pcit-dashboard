@@ -133,9 +133,14 @@ export default function FilterBar({
 }) {
   const upd = (k) => (v) => set((p) => ({ ...p, [k]: v }));
   const simple = meta.domain === "emergency112" || meta.domain === "training" || meta.domain === "antf" || meta.domain === "hsp" || meta.domain === "cybercrime";
-  const trainingDual = meta.domain === "training" && (meta.types || []).includes("Firing");
+  const trainingDual = meta.domain === "training" && (
+    (meta.types || []).includes("Firing") || (meta.types || []).includes("Combined")
+  );
   const firingMode = trainingDual && f.type === "Firing";
   const showType = !simple || trainingDual;
+  const trainingTypeOptions = trainingDual
+    ? ["Training", "Firing", "Combined"]
+    : (meta.types || []);
   const antfMonthly = meta.domain === "antf" && Array.isArray(meta.period_grain_options) && meta.period_grain_options.length > 0;
   const snapshot = meta.domain === "antf" && !antfMonthly;
   const hasPeriodGrain = (meta.domain === "emergency112" || meta.domain === "hsp" || meta.domain === "cybercrime" || meta.domain === "conviction" || meta.domain === "timeliness" || (meta.domain === "training" && !firingMode) || antfMonthly)
@@ -307,7 +312,11 @@ export default function FilterBar({
   }, [singleUnitSelected, selectedUnits, unitCategories, f.category, set]);
 
   // Comparison → Type? → Range → Unit → Period view? → Period(s) → Rank → Reset.
-  const typeFilterLabel = meta.domain === "conviction" ? "Court Type" : meta.domain === "training" ? "Type" : "Case type";
+  const typeFilterLabel = meta.domain === "conviction"
+    ? "Court Type"
+    : meta.domain === "training"
+      ? "Training Type"
+      : "Case type";
   const periodSlotCount = !showPeriodFilters ? 0 : (comparison === "selected" ? 1 : 2);
   const filterCount = 1 // comparison
     + (!simple ? 1 : 0) // type
@@ -405,7 +414,15 @@ export default function FilterBar({
             </div>
           </div>
         )}
-        {showType && <Field label={typeFilterLabel} value={f.type} onChange={setType} options={meta.types} testId="filter-type" />}
+        {showType && (
+          <Field
+            label={typeFilterLabel}
+            value={f.type}
+            onChange={setType}
+            options={meta.domain === "training" ? trainingTypeOptions : meta.types}
+            testId="filter-type"
+          />
+        )}
         {rangeField}
         {unitField}
         {hasPeriodGrain && (

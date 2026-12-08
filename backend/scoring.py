@@ -33,7 +33,7 @@ DOMAINS = {
     "training": {
         "label": "Training Performance",
         "den": "Unit headcount", "num": "People trained", "rate": "% people trained",
-        "types": ["Training", "Firing"],
+        "types": ["Training", "Firing", "Combined"],
     },
     "antf": {
         "label": "ANTF Meetings",
@@ -466,6 +466,77 @@ def _split_csv(raw):
     if raw is None or str(raw).strip() in ("", "All"):
         return []
     return [p.strip() for p in str(raw).split(",") if p.strip() and p.strip() != "All"]
+
+
+def score_training_combined(train_facts, train_units, fire_facts, fire_units, base, latest, fire_period, policy, weight=0.5):
+    """Combined Training + Firing score (default 50/50 of each domain's 0–100 overall)."""
+    dp = policy.get("training") or DEFAULT_POLICY["training"]
+    w = float(weight) if weight is not None else 0.5
+    w = min(1.0, max(0.0, w))
+    t_rows, _ = score_training(train_facts, train_units, base, latest, policy)
+    f_rows, _ = score_training(fire_facts, fire_units, fire_period, fire_period, policy)
+    t_by = {r["unit"]: r for r in t_rows}
+    f_by = {r["unit"]: r for r in f_rows}
+    units = {}
+    for unit, rng in (train_units or []):
+        units[unit] = rng
+    for unit, rng in (fire_units or []):
+        units.setdefault(unit, rng)
+    rows = []
+    for unit, rng in units.items():
+        tr, fr = t_by.get(unit), f_by.get(unit)
+        ts = tr.get("overall_score") if tr and tr.get("overall_score") is not None else None
+        fs = fr.get("overall_score") if fr and fr.get("overall_score") is not None else None
+        eligible = ts is not None and fs is not None
+        r = {
+            "unit": unit, "range": rng or "",
+            "base_den": tr.get("base_den") if tr else 0,
+            "base_num": tr.get("base_num") if tr else 0,
+            "latest_den": tr.get("latest_den") if tr else 0,
+            "latest_num": tr.get("latest_num") if tr else 0,
+            "base_beyond": tr.get("base_beyond") if tr else 0,
+            "latest_beyond": (fr.get("latest_beyond") if fr else 0) if fr else (tr.get("latest_beyond") if tr else 0),
+            "base_rate": tr.get("base_rate") if tr else None,
+            "latest_rate": tr.get("latest_rate") if tr else None,
+            "training_rate": tr.get("latest_rate") if tr else None,
+            "firing_rate": fr.get("latest_rate") if fr else None,
+            "training_score": ts,
+            "firing_score": fs,
+            "score_model": "combined",
+            "eligible": eligible,
+        }
+        if eligible:
+            r["overall_score"] = w * ts + (1.0 - w) * fs
+            r["performance_score"] = r["overall_score"]
+            r["marks"] = None
+            r["base_marks"] = tr.get("base_marks") if tr else None
+            r["improvement"] = tr.get("improvement") if tr else None
+            r["improvement_marks"] = None
+            r["improvement_score"] = None
+        else:
+            r.update(
+                marks=None, base_marks=None, overall_score=None, performance_score=None,
+                improvement=None, improvement_marks=None, improvement_score=None,
+                rank=None, category="Not scored",
+            )
+        rows.append(r)
+
+    elig = [r for r in rows if r["eligible"]]
+    lrates = [r["latest_rate"] for r in elig if r.get("latest_rate") is not None]
+    mn, mx = (min(lrates), max(lrates)) if lrates else (0, 0)
+    min_unit = next((r["unit"] for r in elig if r.get("latest_rate") == mn), None)
+    max_unit = next((r["unit"] for r in elig if r.get("latest_rate") == mx), None)
+    ordered = sorted(elig, key=lambda x: (-(x["overall_score"] or 0), x["unit"]))
+    for i, r in enumerate(ordered, 1):
+        r["rank"] = i
+        r["category"] = training_rank_category(i, dp)
+    cohort = {
+        "min_rate": mn, "max_rate": mx, "min_unit": min_unit, "max_unit": max_unit,
+        "eligible": len(elig), "covered": len(rows), "weight": w,
+        "score_model": "combined",
+        "training_weight": w, "firing_weight": 1.0 - w,
+    }
+    return rows, cohort
 
 
 def score_training(facts, units, base, latest, policy):
