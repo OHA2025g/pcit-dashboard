@@ -56,6 +56,40 @@ export function yearIdx(m, basis = CUM_BASIS) {
   return basis === "FY" ? ((mm - 4 + 12) % 12) + 1 : mm;
 }
 
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Portal period label "Aug 2026" → "2026-08", or null. */
+export function periodLabelToYm(period) {
+  const mon = String(period || "").trim().match(/^([A-Za-z]{3})\s+(20\d{2})$/);
+  if (!mon) return null;
+  const mi = MONTH_ABBR.indexOf(mon[1]);
+  if (mi < 0) return null;
+  return `${mon[2]}-${String(mi + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Pro-rated annual training target % for a portal period (FY Apr–Mar).
+ * Matches HTML dashboard: target = FY month index ÷ 12 × 100.
+ */
+export function trainingPeriodTargetPct(period) {
+  const ym = periodLabelToYm(period);
+  if (!ym) return null;
+  return (yearIdx(ym) / 12) * 100;
+}
+
+/** Count units at/above the period target (% trained). */
+export function countUnitsOnTrack(rows, targetPct) {
+  if (targetPct == null || !Array.isArray(rows)) return { onTrack: 0, pool: 0 };
+  let onTrack = 0;
+  let pool = 0;
+  for (const r of rows) {
+    if (r?.latest_rate == null) continue;
+    pool += 1;
+    if (r.latest_rate >= targetPct) onTrack += 1;
+  }
+  return { onTrack, pool };
+}
+
 /**
  * YTD totals from year start through month m.
  * @param {object} records
