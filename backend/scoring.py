@@ -2214,14 +2214,20 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
     rows, _ = score_units("timeliness", facts, units, base, latest, policy)
     row = next((r for r in rows if r["unit"] == sel_units[0]), None) if single_unit else None
     focus_rows = rows if all_units else [r for r in rows if r["unit"] in sel_units]
-    if all_units and category != "All":
+    if sel_ranges and all_units:
+        focus_rows = [r for r in rows if r.get("range") in sel_ranges]
+    elif sel_ranges and sel_units:
+        focus_rows = [r for r in focus_rows if r.get("range") in sel_ranges]
+    if category != "All":
         focus_rows = [r for r in focus_rows if r.get("category") == category]
-        focus_names = {r["unit"] for r in focus_rows}
+    focus_names = {r["unit"] for r in focus_rows}
+    if not all_units or sel_ranges or category != "All":
         focus_pairs = [(u, r) for u, r in units if u in focus_names]
     focus_tot = totals("timeliness", focus_rows) if focus_rows else {}
     state = totals("timeliness", rows)
     state_latest = state.get("latest_rate")
     state_base = state.get("base_rate")
+    has_selection = bool(sel_units or sel_ranges)
 
     range_rows = [r for r in rows if r.get("range") == unit_range] if unit_range else []
     range_tot = totals("timeliness", range_rows) if range_rows else {}
@@ -2429,7 +2435,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         if focus_tot.get("latest_beyond_rate") is not None and focus_tot.get("base_beyond_rate") is not None:
             beyond_change = focus_tot["latest_beyond_rate"] - focus_tot["base_beyond_rate"]
         gap_to_state = (
-            None if all_units else (
+            None if not has_selection else (
                 unit_latest - state_latest
                 if unit_latest is not None and state_latest is not None else None
             )
@@ -2455,6 +2461,16 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
 
     latest_pending, latest_pending_rate = _pending(latest_registered, latest_within, latest_beyond)
     base_pending, base_pending_rate = _pending(base_registered, base_within, base_beyond)
+    state_latest_pending, state_latest_pending_rate = _pending(
+        state.get("latest_den"), state.get("latest_num"), state.get("latest_beyond"),
+    )
+    state_base_pending, state_base_pending_rate = _pending(
+        state.get("base_den"), state.get("base_num"), state.get("base_beyond"),
+    )
+    state_beyond_change = None
+    if state.get("latest_beyond_rate") is not None and state.get("base_beyond_rate") is not None:
+        state_beyond_change = state["latest_beyond_rate"] - state["base_beyond_rate"]
+    state_late_reduction = None if state_beyond_change is None else -state_beyond_change
 
     # Statewide Maharashtra score (mean of unit overall / perf / improvement scores).
     mh_overall = state.get("avg_overall_score")
@@ -2478,11 +2494,22 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
 
     # Unit Improved = units whose overall score is above Maharashtra average (Conviction Overview parity).
     scored_focus = [r for r in focus_rows if r.get("overall_score") is not None]
-    units_improved = (
-        sum(1 for r in scored_focus if mh_overall is not None and r["overall_score"] > mh_overall)
-        if mh_overall is not None else None
+    scored_state = [r for r in rows if r.get("overall_score") is not None]
+    state_improved_names = sorted(
+        r["unit"] for r in scored_state
+        if mh_overall is not None and r["overall_score"] > mh_overall
     )
+    state_units_improved = len(state_improved_names) if mh_overall is not None else None
+    focus_improved_names = sorted(
+        r["unit"] for r in scored_focus
+        if mh_overall is not None and r["overall_score"] > mh_overall
+    )
+    units_improved = len(focus_improved_names) if mh_overall is not None else None
     scored_unit_count = len(scored_focus)
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
+    )
     moved = [r for r in (focus_rows or rows) if r.get("improvement") is not None]
     units_declined = sum(1 for r in moved if r["improvement"] < 0)
     units_unchanged = sum(1 for r in moved if r["improvement"] == 0)
@@ -2506,10 +2533,53 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
         },
     ]
 
+    state_kpis = {
+        "latest_rate": state_latest,
+        "base_rate": state_base,
+        "improvement": state.get("improvement"),
+        "late_reduction": state_late_reduction,
+        "beyond_change": state_beyond_change,
+        "gap_to_state": None,
+        "latest_registered": state.get("latest_den"),
+        "latest_within": state.get("latest_num"),
+        "latest_beyond": state.get("latest_beyond"),
+        "latest_beyond_rate": state.get("latest_beyond_rate"),
+        "latest_pending": state_latest_pending,
+        "latest_pending_rate": state_latest_pending_rate,
+        "base_registered": state.get("base_den"),
+        "base_within": state.get("base_num"),
+        "base_beyond": state.get("base_beyond"),
+        "base_beyond_rate": state.get("base_beyond_rate"),
+        "base_pending": state_base_pending,
+        "base_pending_rate": state_base_pending_rate,
+        "rank": None,
+        "category": None,
+        "overall_score": None,
+        "performance_score": None,
+        "improvement_score": None,
+        "maharashtra_overall_score": mh_overall,
+        "maharashtra_performance_score": mh_perf,
+        "maharashtra_improvement_score": mh_imp,
+        "maharashtra_base_performance": mh_base_perf,
+        "selection_overall_score": mh_overall,
+        "units_improved": state_units_improved,
+        "units_improved_names": state_improved_names,
+        "units_declined": None,
+        "units_unchanged": None,
+        "scored_unit_count": len(scored_state),
+        "units_above_maharashtra_base": None,
+    }
+
     return {
-        "unit": unit_label if all_units else ",".join(sel_units),
+        "unit": unit_label if all_units and not sel_ranges else (
+            ",".join(sel_units) if sel_units else _selection_label(
+                [_display_range(r) or r for r in sel_ranges], "All"
+            )
+        ),
         "units_selected": sel_units,
-        "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
+        "selection_mode": (
+            "single" if single_unit else ("all" if not has_selection else "multi")
+        ),
         "range": unit_range,
         "type": type_,
         "base": base,
@@ -2548,12 +2618,15 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
             "maharashtra_performance_score": mh_perf,
             "maharashtra_improvement_score": mh_imp,
             "maharashtra_base_performance": mh_base_perf,
+            "selection_overall_score": overall if single_unit else selection_avg_score,
             "units_improved": units_improved,
+            "units_improved_names": focus_improved_names,
             "units_declined": units_declined,
             "units_unchanged": units_unchanged,
             "scored_unit_count": scored_unit_count,
             "units_above_maharashtra_base": units_above_mh_base,
         },
+        "state_kpis": state_kpis,
         "unit_trend": unit_trend,
         "trend_series": trend_series,
         "comparison": comparison,

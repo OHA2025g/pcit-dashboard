@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ReferenceLine,
+  Tooltip, Legend,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -12,6 +12,7 @@ import PillSwitch from "@/components/PillSwitch";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
+import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
@@ -19,7 +20,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
-import { unitsAboveOverallScore } from "@/lib/kpiUnits";
+import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
 const RATE_VIEW_OPTS = [
   { id: "intime", label: "Within-Time" },
@@ -88,8 +89,6 @@ function OverviewChartTitle({ title, explainId, testId }) {
 }
 
 const EXEC = {
-  primary: "#0F3D5E",
-  secondary: "#5B7C99",
   tertiary: "#3D5A80",
   within: "#1A6B6B",
   beyond: "#9B2C2C",
@@ -112,6 +111,61 @@ function summarizeList(selected, allLabel) {
   if (selected.length === 2) return `${selected[0]}, ${selected[1]}`;
   return `${selected[0]} +${selected.length - 1}`;
 }
+
+function selectedFilterValues(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : (raw && raw !== "All" ? [raw] : []);
+  return list
+    .map((v) => String(v ?? "").trim())
+    .filter((v) => v && v !== "All");
+}
+
+function hasUnitOrRangeSelection(f) {
+  return selectedFilterValues(f?.unit).length > 0 || selectedFilterValues(f?.range).length > 0;
+}
+
+/** Rank of `unit` among peers in the same range (by statewide rank). */
+function rankWithinRange(rows, row) {
+  if (!row?.range || row.rank == null) return null;
+  const peers = rows
+    .filter((r) => r.range === row.range && r.rank != null)
+    .sort((a, b) => a.rank - b.rank);
+  const idx = peers.findIndex((r) => r.unit === row.unit);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+/** Places gained/lost in within-time rate rank (base → latest). Positive = improved. */
+function rateRankMovement(rows, unit) {
+  const byLatest = rows
+    .filter((r) => r.latest_rate != null)
+    .slice()
+    .sort((a, b) => b.latest_rate - a.latest_rate || String(a.unit).localeCompare(String(b.unit)));
+  const byBase = rows
+    .filter((r) => r.base_rate != null)
+    .slice()
+    .sort((a, b) => b.base_rate - a.base_rate || String(a.unit).localeCompare(String(b.unit)));
+  const latestIdx = byLatest.findIndex((r) => r.unit === unit);
+  const baseIdx = byBase.findIndex((r) => r.unit === unit);
+  if (latestIdx < 0 || baseIdx < 0) return null;
+  return (baseIdx + 1) - (latestIdx + 1);
+}
+
+function RankMoveMark({ value }) {
+  if (value == null) return null;
+  if (value > 0) return <span className="text-emerald-700 font-semibold">▲{value}</span>;
+  if (value < 0) return <span className="text-rose-700 font-semibold">▼{-value}</span>;
+  return <span className="text-slate-500 font-semibold">=</span>;
+}
+
+const KpiRowLabel = ({ children }) => (
+  <div className="flex items-center gap-2 mb-2">
+    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
+    <span className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
+  </div>
+);
+
+const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
@@ -222,11 +276,54 @@ export default function TimelinessDetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const unitsImprovedList = unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
+  const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
+  const stateImprovedList = Array.isArray(sk.units_improved_names) && sk.units_improved_names.length
+    ? sk.units_improved_names
+    : unitsAboveOverallScore(dashRows, sk.maharashtra_overall_score ?? k.maharashtra_overall_score);
+  const unitsImprovedList = Array.isArray(k.units_improved_names) && k.units_improved_names.length
+    ? k.units_improved_names
+    : unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
+  const selectedUnits = selectedFilterValues(f?.unit);
+  const selectedUnitCount = selectedUnits.length;
+  const poolSize = dashRows.filter((r) => r?.rank != null).length
+    || sk.scored_unit_count
+    || 0;
+  const scoredSelectedRows = includedRows(dashRows).filter((r) => r?.rank != null);
+  const rankSignalRow = selectedUnitCount === 1
+    ? (
+      dashRows.find((r) => r.unit === selectedUnits[0] && r.rank != null)
+      || dashRows.find((r) => r.unit === selectedUnits[0])
+      || null
+    )
+    : null;
+  const singleUnitRank = rankSignalRow?.rank ?? k.rank ?? null;
+  const signalUnitRrank = rankSignalRow ? rankWithinRange(dashRows, rankSignalRow) : null;
+  const signalUnitRateMove = rankSignalRow ? rateRankMovement(dashRows, rankSignalRow.unit) : null;
+  const signalBestRank = selectedUnitCount > 1 && scoredSelectedRows.length
+    ? Math.min(...scoredSelectedRows.map((r) => r.rank))
+    : null;
+  const signalWorstRank = selectedUnitCount > 1 && scoredSelectedRows.length
+    ? Math.max(...scoredSelectedRows.map((r) => r.rank))
+    : null;
+  const selectionHeader = (() => {
+    const units = selectedFilterValues(f?.unit);
+    const ranges = selectedFilterValues(f?.range);
+    const count = k.scored_unit_count ?? units.length;
+    let names;
+    if (units.length) {
+      names = units.length <= 3 ? units.join(", ") : `${units.slice(0, 2).join(", ")} +${units.length - 2}`;
+    } else if (ranges.length) {
+      names = ranges.length <= 2 ? ranges.join(", ") : `${ranges[0]} +${ranges.length - 1}`;
+    } else {
+      names = unitSummary;
+    }
+    return `Selection · ${fmtInt(count)} · ${names}`;
+  })();
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const multiTrend = trendSeries.length > 0;
@@ -302,22 +399,6 @@ export default function TimelinessDetailedOverview() {
     const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5, 100);
     return [yMin, Math.min(100, yMax)];
   })();
-  const comparison = d?.comparison || [];
-  const topScores = d?.top_scores || [];
-  const topScoresScope = d?.top_scores_scope || "";
-  const mhOverallTick = k.maharashtra_overall_score == null
-    ? null
-    : Math.max(0, Math.min(100, Number(k.maharashtra_overall_score)));
-  const topScoresSubtitle = (() => {
-    const scope = String(topScoresScope || "").trim();
-    if (!scope || scope === "statewide") {
-      return "Top 5 units statewide · orange line = Maharashtra";
-    }
-    if (scope === "selected units") {
-      return "Selected units · orange line = Maharashtra";
-    }
-    return `Top units in ${scope} · orange line = Maharashtra`;
-  })();
   const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
   const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
   const selectionKind = hasRangeSeries && hasUnitSeries
@@ -388,93 +469,230 @@ export default function TimelinessDetailedOverview() {
               {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · {d.base} → {d.latest}
             </p>
 
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3">
-              <Kpi
-                label="Registered cases"
-                value={fmtInt(k.latest_registered)}
-                sub={`Base period ${fmtInt(k.base_registered)}`}
-                tone="latest"
-                testId="tim-det-kpi-registered"
-                formula={{
-                  description: "Latest-period registered cases (large) vs base-period registered cases (subtitle) for the current selection.",
-                  expression: "Latest Σ registered · Base Σ registered",
-                  example: `Latest ${fmtInt(k.latest_registered)} · Base ${fmtInt(k.base_registered)}`,
-                }}
-              />
-              <Kpi
-                label="Charge-sheeted within time"
-                value={fmtInt(k.latest_within)}
-                sub={`Base period ${fmtInt(k.base_within)}`}
-                tone="latest"
-                testId="tim-det-kpi-within"
-                formula={{
-                  description: "Latest-period within-time chargesheets (large) vs base-period within-time counts (subtitle) for the current selection.",
-                  expression: "Latest Σ within · Base Σ within",
-                  example: `Latest ${fmtInt(k.latest_within)} · Base ${fmtInt(k.base_within)}`,
-                }}
-              />
-              <Kpi
-                label={isAll ? "Statewide within-time rate" : isSingle ? "Unit within-time rate" : "Selection within-time rate"}
-                value={`${fmt(k.latest_rate)}%`}
-                sub={`Base period ${fmt(k.base_rate)}%`}
-                accent
-                tone="latest"
-                testId="tim-det-kpi-rate"
-                formula={{
-                  description: "Latest-period within-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
-                  expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
-                  example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
-                }}
-              />
-              <Kpi
-                label="Change in within-time rate"
-                value={<Delta value={k.improvement} />}
-                sub={isAll
-                  ? "Statewide change vs base"
-                  : `Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
-                testId="tim-det-kpi-change"
-                formula={{
-                  description: isAll
-                    ? "Statewide latest within-time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change)."
-                    : "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest.",
-                  expression: isAll ? "Latest − Base" : "Latest − Base · Gap = Selection − State",
-                  example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
-                }}
-              />
-              <Kpi
-                label="Maharashtra Overall Score"
-                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
-                sub="Avg unit overall score · statewide"
-                accent
-                testId="tim-det-kpi-mh-score"
-                formula={{
-                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected deadline and Base→Latest window.",
-                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
-                  example: k.maharashtra_overall_score == null
-                    ? "No scored units"
-                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
-                }}
-              />
-              <Kpi
-                label="Unit Improved"
-                value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
-                sub={
-                  k.scored_unit_count == null
-                    ? "Units above Maharashtra score"
-                    : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
-                }
-                testId="tim-det-kpi-units-improved"
-                hoverUnits={unitsImprovedList}
-                hoverTitle="Unit Improved"
-                formula={{
-                  description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
-                  expression: "Count(unit overall score > Maharashtra Overall Score)",
-                  example: k.maharashtra_overall_score == null
-                    ? "No statewide score"
-                    : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
-                }}
-              />
-            </motion.div>
+            <div className="space-y-4">
+              <div>
+                {showSelection && <KpiRowLabel>Statewide</KpiRowLabel>}
+                <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                  <Kpi
+                    label="Registered cases"
+                    value={fmtInt(sk.latest_registered)}
+                    sub={`Base period ${fmtInt(sk.base_registered)}`}
+                    tone="latest"
+                    testId="tim-det-kpi-state-registered"
+                    formula={{
+                      description: "Statewide latest-period registered cases (large) vs base-period registered cases (subtitle).",
+                      expression: "Latest Σ registered · Base Σ registered",
+                      example: `Latest ${fmtInt(sk.latest_registered)} · Base ${fmtInt(sk.base_registered)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Charge-sheeted within time"
+                    value={fmtInt(sk.latest_within)}
+                    sub={`Base period ${fmtInt(sk.base_within)}`}
+                    tone="latest"
+                    testId="tim-det-kpi-state-within"
+                    formula={{
+                      description: "Statewide latest-period within-time chargesheets (large) vs base-period within-time counts (subtitle).",
+                      expression: "Latest Σ within · Base Σ within",
+                      example: `Latest ${fmtInt(sk.latest_within)} · Base ${fmtInt(sk.base_within)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Statewide within-time rate"
+                    value={`${fmt(sk.latest_rate)}%`}
+                    sub={`Base period ${fmt(sk.base_rate)}%`}
+                    accent
+                    tone="latest"
+                    testId="tim-det-kpi-state-rate"
+                    formula={{
+                      description: "Statewide latest-period within-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
+                      expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
+                      example: `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_within)} ÷ ${fmtInt(sk.latest_registered)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_within)} ÷ ${fmtInt(sk.base_registered)})`,
+                    }}
+                  />
+                  <Kpi
+                    label="Change in within-time rate"
+                    value={<Delta value={sk.improvement} />}
+                    sub="Statewide change vs base"
+                    testId="tim-det-kpi-state-change"
+                    formula={{
+                      description: "Statewide latest within-time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change).",
+                      expression: "Latest − Base",
+                      example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
+                    }}
+                  />
+                  <Kpi
+                    label="Maharashtra Overall Score"
+                    value={sk.maharashtra_overall_score == null ? "—" : fmt(sk.maharashtra_overall_score)}
+                    sub="Avg unit overall score · statewide"
+                    accent
+                    testId="tim-det-kpi-state-mh-score"
+                    formula={{
+                      description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected deadline and Base→Latest window.",
+                      expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
+                      example: sk.maharashtra_overall_score == null
+                        ? "No scored units"
+                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Unit Improved"
+                    value={sk.units_improved == null ? "—" : fmtInt(sk.units_improved)}
+                    sub={
+                      sk.scored_unit_count == null
+                        ? "Units above Maharashtra score"
+                        : `${fmtInt(sk.units_improved)} of ${fmtInt(sk.scored_unit_count)} scored units`
+                    }
+                    testId="tim-det-kpi-state-units-improved"
+                    hoverUnits={stateImprovedList}
+                    hoverTitle="Unit Improved · Statewide"
+                    formula={{
+                      description: "Count of statewide units whose overall score is strictly greater than the Maharashtra Overall Score.",
+                      expression: "Count(unit overall score > Maharashtra Overall Score)",
+                      example: sk.maharashtra_overall_score == null
+                        ? "No statewide score"
+                        : `${fmtInt(sk.units_improved)} units > ${fmt(sk.maharashtra_overall_score)}`,
+                    }}
+                  />
+                </motion.div>
+              </div>
+
+              {showSelection && (
+                <div>
+                  <KpiRowLabel>{selectionHeader}</KpiRowLabel>
+                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                    <Kpi
+                      label="Registered cases"
+                      value={fmtInt(k.latest_registered)}
+                      sub={`Base period ${fmtInt(k.base_registered)}`}
+                      tone="latest"
+                      testId="tim-det-kpi-sel-registered"
+                      formula={{
+                        description: "Latest-period registered cases (large) vs base-period registered cases (subtitle) for the current unit/range selection.",
+                        expression: "Latest Σ registered · Base Σ registered",
+                        example: `Latest ${fmtInt(k.latest_registered)} · Base ${fmtInt(k.base_registered)}`,
+                      }}
+                    />
+                    <Kpi
+                      label="Charge-sheeted within time"
+                      value={fmtInt(k.latest_within)}
+                      sub={`Base period ${fmtInt(k.base_within)}`}
+                      tone="latest"
+                      testId="tim-det-kpi-sel-within"
+                      formula={{
+                        description: "Latest-period within-time chargesheets (large) vs base-period within-time counts (subtitle) for the current unit/range selection.",
+                        expression: "Latest Σ within · Base Σ within",
+                        example: `Latest ${fmtInt(k.latest_within)} · Base ${fmtInt(k.base_within)}`,
+                      }}
+                    />
+                    <Kpi
+                      label={isSingle ? "Unit within-time rate" : "Selection within-time rate"}
+                      value={`${fmt(k.latest_rate)}%`}
+                      sub={`Base period ${fmt(k.base_rate)}%`}
+                      accent
+                      tone="latest"
+                      testId="tim-det-kpi-sel-rate"
+                      formula={{
+                        description: "Selection latest-period within-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
+                        expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
+                        example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
+                      }}
+                    />
+                    <Kpi
+                      label="Change in within-time rate"
+                      value={<Delta value={k.improvement} />}
+                      sub={`Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
+                      testId="tim-det-kpi-sel-change"
+                      formula={{
+                        description: "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest.",
+                        expression: "Latest − Base · Gap = Selection − State",
+                        example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
+                      }}
+                    />
+                    <Kpi
+                      label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
+                      value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
+                      sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
+                      accent
+                      testId="tim-det-kpi-sel-score"
+                      formula={{
+                        description: isSingle
+                          ? "Overall score for the selected unit."
+                          : "Mean of unit overall scores across scored units in the current selection.",
+                        expression: isSingle
+                          ? "Unit overall score"
+                          : "Avg(unit overall score in selection)",
+                        example: k.selection_overall_score == null
+                          ? "No scored units in selection"
+                          : `Overall = ${fmt(k.selection_overall_score)}`,
+                      }}
+                    />
+                    {selectedUnitCount === 1 && singleUnitRank != null ? (
+                      <Kpi
+                        label="Rank"
+                        value={(
+                          <span>
+                            #{singleUnitRank}
+                            <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                          </span>
+                        )}
+                        sub={(
+                          <span>
+                            {signalUnitRrank != null
+                              ? `#${signalUnitRrank} in ${rankSignalRow?.range || "range"}`
+                              : (rankSignalRow?.range || "—")}
+                            {signalUnitRateMove != null && (
+                              <>
+                                {" · rate rank "}
+                                <RankMoveMark value={signalUnitRateMove} />
+                              </>
+                            )}
+                          </span>
+                        )}
+                        testId="tim-det-kpi-sel-rank"
+                        formula={{
+                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in within-time rate rank vs the base period.",
+                          expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
+                          example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
+                        }}
+                      />
+                    ) : selectedUnitCount > 1 && signalBestRank != null && signalWorstRank != null ? (
+                      <Kpi
+                        label="Best / worst rank"
+                        value={`#${signalBestRank} — #${signalWorstRank}`}
+                        sub="Statewide positions in selection"
+                        testId="tim-det-kpi-sel-best-worst-rank"
+                        formula={{
+                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
+                          expression: "min(rank), max(rank) over selected scored units",
+                          example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
+                        }}
+                      />
+                    ) : (
+                      <Kpi
+                        label="Unit Improved"
+                        value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
+                        sub={
+                          k.scored_unit_count == null
+                            ? "Units above Maharashtra score"
+                            : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
+                        }
+                        testId="tim-det-kpi-sel-units-improved"
+                        hoverUnits={unitsImprovedList}
+                        hoverTitle="Unit Improved · Selection"
+                        formula={{
+                          description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
+                          expression: "Count(unit overall score > Maharashtra Overall Score)",
+                          example: k.maharashtra_overall_score == null
+                            ? "No statewide score"
+                            : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
+                        }}
+                      />
+                    )}
+                  </motion.div>
+                </div>
+              )}
+            </div>
 
             {(dashRows.length > 0 || rangeDashRows.length > 0) && (
               <div className="mt-4">
@@ -492,9 +710,9 @@ export default function TimelinessDetailedOverview() {
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}
-                maharashtraScore={k.maharashtra_overall_score}
-                maharashtraRate={isAll ? k.latest_rate : (d.state_rate ?? null)}
-                maharashtraChange={isAll ? k.improvement : null}
+                maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                maharashtraRate={sk.latest_rate ?? d.state_rate ?? null}
+                maharashtraChange={sk.improvement ?? null}
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
                 rateMetricLabel="Within-Time Rate"
@@ -626,89 +844,22 @@ export default function TimelinessDetailedOverview() {
                   </ResponsiveContainer>
                 </div>
               </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title={
-                      multiTrend && trendSeries[0]?.kind === "range"
-                        ? "Range And Statewide Chargesheets Within Time"
-                        : "Unit And Statewide Chargesheets Within Time"
-                    }
-                    explainId="comparison"
-                    testId="tim-det-chart-comparison-info"
-                  />
-                }
-                subtitle="Base vs Latest within-time counts · one bar group per selected unit/range"
-                testId="tim-det-chart-comparison"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={comparison} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} allowDecimals={false} />
-                      <YAxis type="category" dataKey="label" width={130} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox />} />
-                      <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="base_within" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="latest_within" name="Latest" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title="Highest Overall Scores In The Selected Range"
-                    explainId="topscores"
-                    testId="tim-det-chart-topscores-info"
-                  />
-                }
-                subtitle={topScoresSubtitle}
-                testId="tim-det-chart-topscores"
-              >
-                <div style={{ height: Math.max(224, Math.min(320, 28 + topScores.length * 40)) }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={topScores} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} domain={[0, 100]} />
-                      <YAxis type="category" dataKey="label" width={140} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox />} />
-                      <Bar
-                        dataKey="overall_score"
-                        name="Overall score"
-                        fill={EXEC.primary}
-                        radius={[0, 2, 2, 0]}
-                        isAnimationActive
-                        animationDuration={CHART.animationDuration}
-                      />
-                      {mhOverallTick != null && (
-                        <ReferenceLine
-                          x={mhOverallTick}
-                          stroke="#EA580C"
-                          strokeWidth={2}
-                          ifOverflow="visible"
-                          label={{
-                            value: "MH",
-                            position: "top",
-                            fill: "#EA580C",
-                            fontSize: 10,
-                            fontWeight: 700,
-                          }}
-                        />
-                      )}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="pt-1 text-[11px] text-slate-500">
-                  Maharashtra score{" "}
-                  <span className="font-bold text-slate-800">
-                    {mhOverallTick == null ? "—" : fmt(mhOverallTick, 1)}
-                  </span>
-                </p>
-              </Panel>
             </div>
+
+            {includedRows(dashRows).length > 0 && (
+              <div className="mt-4" data-testid="tim-det-unit-charts">
+                <ChartsPanel
+                  domain="timeliness"
+                  rows={includedRows(dashRows)}
+                  onSelectUnit={onToggleUnit}
+                  filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
+                  maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                  hideGroupSwitch
+                  testId="tim-det-chart-panel-timeliness"
+                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
+                />
+              </div>
+            )}
           </>
         )}
       </div>
