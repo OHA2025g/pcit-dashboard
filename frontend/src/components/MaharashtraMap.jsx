@@ -16,6 +16,8 @@ const DOMAIN_OPTIONS = [
   { key: "timeliness", label: "60-90 Charge Sheet" },
   { key: "emergency112", label: "112" },
   { key: "hsp", label: "HSP" },
+  { key: "cybercrime", label: "Cyber" },
+  { key: "training", label: "Training" },
 ];
 
 /** Includes virtual Overall DISHA composite used by Overview score cards. */
@@ -238,6 +240,8 @@ const DOMAIN_CARD_META = {
   timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-time rate" },
   emergency112: { label: "112", rateLabel: "% closed ≤100m" },
   hsp: { label: "HSP", rateLabel: "Fatalities / accidents" },
+  cybercrime: { label: "Cyber", rateLabel: "Detection rate" },
+  training: { label: "Training", rateLabel: "% people trained" },
 };
 
 /** Explicit unit → geo district when auto-match is ambiguous. */
@@ -463,6 +467,7 @@ function fmtIntSafe(v) {
 function trendFieldForDomain(domainKey) {
   if (domainKey === "hsp") return "fatality_per_100";
   if (domainKey === "emergency112") return "closure_rate";
+  if (domainKey === "cybercrime") return "detection_pct";
   return "rate";
 }
 
@@ -497,6 +502,14 @@ function trendFallbackPair(domainKey, overviewSnap, filterBase, filterLatest) {
     const candidates = [
       k.base_pct_100m ?? k.base_closure_rate ?? tot.base_rate,
       k.latest_pct_100m ?? k.latest_closure_rate ?? tot.latest_rate,
+    ];
+    for (const v of candidates) {
+      if (v != null && v !== "" && Number.isFinite(Number(v))) pair.push(Number(v));
+    }
+  } else if (domainKey === "cybercrime") {
+    const candidates = [
+      k.base_detection_pct ?? tot.base_rate,
+      k.latest_detection_pct ?? tot.latest_rate,
     ];
     for (const v of candidates) {
       if (v != null && v !== "" && Number.isFinite(Number(v))) pair.push(Number(v));
@@ -663,13 +676,13 @@ function UnitDomainRadar({ snapshots }) {
     return <div className="text-xs text-slate-400 py-6 text-center">No domain scores for this unit</div>;
   }
   return (
-    <div className="h-[200px] w-full" data-testid="map-unit-radar">
+    <div className="h-[230px] w-full" data-testid="map-unit-radar">
       <ResponsiveContainer>
-        <RadarChart data={data} cx="50%" cy="52%" outerRadius="68%">
+        <RadarChart data={data} cx="50%" cy="52%" outerRadius="62%">
           <PolarGrid stroke={CHART.grid} />
           <PolarAngleAxis
             dataKey="subject"
-            tick={{ fill: CHART.tick, fontSize: 10, fontWeight: 600 }}
+            tick={{ fill: CHART.tick, fontSize: 9, fontWeight: 600 }}
           />
           <PolarRadiusAxis
             angle={90}

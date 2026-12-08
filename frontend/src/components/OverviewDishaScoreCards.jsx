@@ -3,7 +3,7 @@ import SemiCircularGauge from "@/components/SemiCircularGauge";
 import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp"];
+const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training"];
 
 const CARD_META = {
   disha: {
@@ -11,7 +11,7 @@ const CARD_META = {
     title: "Overall DISHA score",
     mapDomain: "disha",
     scoreCaption: null,
-    footer: () => "Average of the 4 domain scores",
+    footer: () => "Average of the 6 domain scores",
   },
   conviction: {
     key: "conviction",
@@ -46,6 +46,24 @@ const CARD_META = {
     footer: (t) => (t?.latest_rate == null
       ? "Deaths per 100 accidents —"
       : `Deaths per 100 accidents ${fmt(t.latest_rate)}`),
+  },
+  cybercrime: {
+    key: "cybercrime",
+    title: "Cyber",
+    mapDomain: "cybercrime",
+    scoreCaption: "Domain score",
+    footer: (t) => (t?.latest_rate == null
+      ? "Detection rate —"
+      : `Detection rate ${fmt(t.latest_rate)}%`),
+  },
+  training: {
+    key: "training",
+    title: "Training",
+    mapDomain: "training",
+    scoreCaption: "Domain score",
+    footer: (t) => (t?.latest_rate == null
+      ? "% people trained —"
+      : `% people trained ${fmt(t.latest_rate)}%`),
   },
 };
 
@@ -181,7 +199,7 @@ export default function OverviewDishaScoreCards({
 
   return (
     <div
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3"
       data-testid="overview-disha-score-cards"
     >
       {cards.map((c) => (
