@@ -419,7 +419,10 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     const firingStill = (s.latest_den != null && s.latest_num != null)
       ? Math.max(0, Math.round(s.latest_den - s.latest_num))
       : (s.latest_beyond ?? null);
-    const firingAboveState = firingPool.filter((r) => s.latest_rate != null && r.latest_rate > s.latest_rate).length;
+    const firingAboveRows = firingPool
+      .filter((r) => s.latest_rate != null && r.latest_rate > s.latest_rate)
+      .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+    const firingAboveState = firingAboveRows.length;
     const selFiringPool = included.filter((r) => r?.latest_rate != null);
     const selFiringRanked = [...selFiringPool].sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
     const selFiringBest = selFiringRanked[0] || null;
@@ -427,7 +430,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     const selFiringStill = (sel.latest_den != null && sel.latest_num != null)
       ? Math.max(0, Math.round(sel.latest_den - sel.latest_num))
       : (sel.latest_beyond ?? null);
-    const selFiringAboveState = selFiringPool.filter((r) => sel.latest_rate != null && r.latest_rate > sel.latest_rate).length;
+    const selFiringAboveRows = selFiringPool
+      .filter((r) => sel.latest_rate != null && r.latest_rate > sel.latest_rate)
+      .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+    const selFiringAboveState = selFiringAboveRows.length;
+    const stateOnTrackRows = allRows
+      .filter((r) => r?.unit && r.latest_rate != null && targetPct != null && r.latest_rate >= targetPct)
+      .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+    const selOnTrackRows = included
+      .filter((r) => r?.unit && r.latest_rate != null && targetPct != null && r.latest_rate >= targetPct)
+      .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
     const meanField = (rows, key) => {
       const vals = (rows || []).map((r) => r?.[key]).filter((v) => v != null && !Number.isNaN(Number(v)));
       if (!vals.length) return null;
@@ -439,7 +451,10 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     const combinedTrainScore = meanField(combinedPool, "training_score");
     const combinedFireScore = meanField(combinedPool, "firing_score");
     const combinedBest = [...combinedPool].sort((a, b) => (a.rank || 9999) - (b.rank || 9999))[0] || null;
-    const combinedAbove = combinedPool.filter((r) => s.avg_overall_score != null && r.overall_score > s.avg_overall_score).length;
+    const combinedAboveRows = combinedPool
+      .filter((r) => s.avg_overall_score != null && r.overall_score > s.avg_overall_score)
+      .sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+    const combinedAbove = combinedAboveRows.length;
     const tw = Math.round(((data?.cohort?.training_weight ?? 0.5) * 100));
     const fw = 100 - tw;
     const selCombinedPool = included.filter((r) => r?.overall_score != null);
@@ -448,7 +463,10 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     const selCombinedTrainScore = meanField(selCombinedPool, "training_score");
     const selCombinedFireScore = meanField(selCombinedPool, "firing_score");
     const selCombinedBest = [...selCombinedPool].sort((a, b) => (a.rank || 9999) - (b.rank || 9999))[0] || null;
-    const selCombinedAbove = selCombinedPool.filter((r) => sel.avg_overall_score != null && r.overall_score > sel.avg_overall_score).length;
+    const selCombinedAboveRows = selCombinedPool
+      .filter((r) => sel.avg_overall_score != null && r.overall_score > sel.avg_overall_score)
+      .sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+    const selCombinedAbove = selCombinedAboveRows.length;
     return (
       <div className="space-y-5">
         <div>
@@ -468,7 +486,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                   : f.latest}
               />
               <Kpi testId="kpi-mh-score" label="Maharashtra score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
-              <Kpi testId="kpi-above-state" label="Units Above State Rate" value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`} sub="% completed higher than Maharashtra" />
+              <Kpi
+                testId="kpi-above-state"
+                label="Units Above State Rate"
+                value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`}
+                sub="% completed higher than Maharashtra"
+                hoverList={{
+                  title: "Above Maharashtra rate",
+                  items: firingAboveRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
+                }}
+              />
             </motion.div>
           ) : combined ? (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
@@ -483,7 +510,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 value={<span className="text-base leading-snug">{combinedBest?.unit || "—"}</span>}
                 sub={combinedBest ? `Combined ${fmt(combinedBest.overall_score)}${combinedBest.range ? ` · ${combinedBest.range}` : ""}` : f.latest}
               />
-              <Kpi testId="kpi-above-state" label="Units Above State Rate" value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPool.length)}`} sub="Combined score higher than Maharashtra" />
+              <Kpi
+                testId="kpi-above-state"
+                label="Units Above State Rate"
+                value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPool.length)}`}
+                sub="Combined score higher than Maharashtra"
+                hoverList={{
+                  title: "Above Maharashtra score",
+                  items: combinedAboveRows.map((r) => ({ label: r.unit, meta: fmt(r.overall_score) })),
+                }}
+              />
             </motion.div>
           ) : (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
@@ -493,7 +529,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi testId="kpi-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
               <Kpi testId="kpi-gap" label="Gap to target" value={<Delta value={stateGap} />} sub={stateStill == null ? f.latest : `Still to train: ${fmtInt(stateStill)}`} />
               <Kpi testId="kpi-mh-score" label="Maharashtra score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
-              <Kpi testId="kpi-on-track" label="Units on track" value={`${fmtInt(stateOnTrack.onTrack)} / ${fmtInt(stateOnTrack.pool)}`} sub="At or above the period target" />
+              <Kpi
+                testId="kpi-on-track"
+                label="Units on track"
+                value={`${fmtInt(stateOnTrack.onTrack)} / ${fmtInt(stateOnTrack.pool)}`}
+                sub="At or above the period target"
+                hoverList={{
+                  title: "On track vs period target",
+                  items: stateOnTrackRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
+                }}
+              />
             </motion.div>
           )}
         </div>
@@ -515,7 +560,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                     : f.latest}
                 />
                 <Kpi testId="kpi-avg-score" label="Maharashtra score" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
-                <Kpi testId="kpi-sel-above-state" label="Units Above State Rate" value={`${fmtInt(selFiringAboveState)} / ${fmtInt(selFiringPool.length)}`} sub="% completed higher than selection rate" />
+                <Kpi
+                  testId="kpi-sel-above-state"
+                  label="Units Above State Rate"
+                  value={`${fmtInt(selFiringAboveState)} / ${fmtInt(selFiringPool.length)}`}
+                  sub="% completed higher than selection rate"
+                  hoverList={{
+                    title: "Above selection rate",
+                    items: selFiringAboveRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
+                  }}
+                />
               </motion.div>
             ) : combined ? (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
@@ -530,7 +584,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                   value={<span className="text-base leading-snug">{selCombinedBest?.unit || "—"}</span>}
                   sub={selCombinedBest ? `Combined ${fmt(selCombinedBest.overall_score)}` : f.latest}
                 />
-                <Kpi testId="kpi-sel-above-state" label="Units Above State Rate" value={`${fmtInt(selCombinedAbove)} / ${fmtInt(selCombinedPool.length)}`} sub="Combined score higher than selection average" />
+                <Kpi
+                  testId="kpi-sel-above-state"
+                  label="Units Above State Rate"
+                  value={`${fmtInt(selCombinedAbove)} / ${fmtInt(selCombinedPool.length)}`}
+                  sub="Combined score higher than selection average"
+                  hoverList={{
+                    title: "Above selection average",
+                    items: selCombinedAboveRows.map((r) => ({ label: r.unit, meta: fmt(r.overall_score) })),
+                  }}
+                />
               </motion.div>
             ) : (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
@@ -540,7 +603,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi testId="kpi-sel-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
                 <Kpi testId="kpi-sel-gap" label="Gap to target" value={<Delta value={selGap} />} sub={selStill == null ? f.latest : `Still to train: ${fmtInt(selStill)}`} />
                 <Kpi testId="kpi-avg-score" label="Maharashtra score" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
-                <Kpi testId="kpi-sel-on-track" label="Units on track" value={`${fmtInt(selOnTrack.onTrack)} / ${fmtInt(selOnTrack.pool)}`} sub="At or above the period target" />
+                <Kpi
+                  testId="kpi-sel-on-track"
+                  label="Units on track"
+                  value={`${fmtInt(selOnTrack.onTrack)} / ${fmtInt(selOnTrack.pool)}`}
+                  sub="At or above the period target"
+                  hoverList={{
+                    title: "On track vs period target",
+                    items: selOnTrackRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
+                  }}
+                />
               </motion.div>
             )}
           </div>

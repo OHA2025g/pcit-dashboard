@@ -451,6 +451,29 @@ export default function CybercrimeDetailedOverview() {
                     : `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} compared units`
                 }
                 testId="cyber-det-kpi-improved"
+                hoverList={{
+                  title: "Higher detection vs base",
+                  items: (dashRows || [])
+                    .filter((r) => {
+                      const base = r?.base_detection_pct ?? r?.base_rate;
+                      const latest = r?.latest_detection_pct ?? r?.latest_rate;
+                      return r?.unit && base != null && latest != null && latest > base;
+                    })
+                    .sort((a, b) => {
+                      const da = (a.latest_detection_pct ?? a.latest_rate ?? 0) - (a.base_detection_pct ?? a.base_rate ?? 0);
+                      const db = (b.latest_detection_pct ?? b.latest_rate ?? 0) - (b.base_detection_pct ?? b.base_rate ?? 0);
+                      return db - da;
+                    })
+                    .map((r) => {
+                      const base = r.base_detection_pct ?? r.base_rate;
+                      const latest = r.latest_detection_pct ?? r.latest_rate;
+                      const delta = latest - base;
+                      return {
+                        label: r.unit,
+                        meta: `${fmt(latest)}% (${delta >= 0 ? "+" : ""}${fmt(delta)})`,
+                      };
+                    }),
+                }}
                 formula={{
                   description: "Count of units in the current selection whose latest detection % is strictly greater than base detection %.",
                   expression: "Count(latest detection % > base detection %)",

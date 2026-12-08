@@ -427,6 +427,21 @@ export default function HspDetailedOverview() {
                     : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} compared units`
                 }
                 testId="hsp-det-kpi-fewer-fatalities"
+                hoverList={{
+                  title: "Fewer fatalities vs base",
+                  items: (dashRows || [])
+                    .filter((r) => (
+                      r?.unit
+                      && r.base_killed != null
+                      && r.latest_killed != null
+                      && r.latest_killed < r.base_killed
+                    ))
+                    .sort((a, b) => (a.latest_killed - a.base_killed) - (b.latest_killed - b.base_killed))
+                    .map((r) => ({
+                      label: r.unit,
+                      meta: `${fmtInt(r.latest_killed)} ← ${fmtInt(r.base_killed)}`,
+                    })),
+                }}
                 formula={{
                   description: "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities.",
                   expression: "Count(latest fatalities < base fatalities)",

@@ -188,12 +188,22 @@ export default function TrainingDetailedOverview() {
   const firingStill = (k.latest_den != null && k.latest_num != null)
     ? Math.max(0, Math.round(k.latest_den - k.latest_num))
     : (k.latest_beyond ?? null);
-  const firingAboveState = firingPool.filter((r) => k.latest_rate != null && r.latest_rate > k.latest_rate).length;
+  const firingAboveRows = firingPool
+    .filter((r) => k.latest_rate != null && r.latest_rate > k.latest_rate)
+    .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+  const firingAboveState = firingAboveRows.length;
   const tw = Math.round(((payload?.detailed?.training_weight ?? 0.5) * 100));
   const fw = Math.round(((payload?.detailed?.firing_weight ?? (1 - (payload?.detailed?.training_weight ?? 0.5))) * 100));
   const combinedBestUnit = k.top_unit || null;
   const combinedAbove = k.units_above_state;
   const combinedPoolN = k.scored_unit_count;
+  const mhScore = k.maharashtra_overall_score;
+  const combinedAboveRows = (dashRows || [])
+    .filter((r) => r?.unit && r.overall_score != null && mhScore != null && r.overall_score > mhScore)
+    .sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+  const onTrackRows = (dashRows || [])
+    .filter((r) => r?.unit && r.included !== false && r.latest_rate != null && targetPct != null && r.latest_rate >= targetPct)
+    .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
   const firePeriodLabel = payload?.detailed?.firing_period || "YTD";
   const kpiGridClass = "xl:grid-cols-7";
 
@@ -227,7 +237,16 @@ export default function TrainingDetailedOverview() {
                     : f.latest}
                 />
                 <Kpi testId="training-ov-score" label="Maharashtra score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
-                <Kpi testId="training-ov-above-state" label="Units Above State Rate" value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`} sub="% completed higher than Maharashtra" />
+                <Kpi
+                  testId="training-ov-above-state"
+                  label="Units Above State Rate"
+                  value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`}
+                  sub="% completed higher than Maharashtra"
+                  hoverList={{
+                    title: "Above Maharashtra rate",
+                    items: firingAboveRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
+                  }}
+                />
               </>
             ) : combined ? (
               <>
@@ -242,7 +261,16 @@ export default function TrainingDetailedOverview() {
                   value={<span className="text-base leading-snug">{combinedBestUnit || "—"}</span>}
                   sub={k.top_overall_score != null ? `Combined ${fmt(k.top_overall_score)}` : (top || f.latest)}
                 />
-                <Kpi testId="training-ov-above-state" label="Units Above State Rate" value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPoolN)}`} sub="Combined score higher than Maharashtra" />
+                <Kpi
+                  testId="training-ov-above-state"
+                  label="Units Above State Rate"
+                  value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPoolN)}`}
+                  sub="Combined score higher than Maharashtra"
+                  hoverList={{
+                    title: "Above Maharashtra score",
+                    items: combinedAboveRows.map((r) => ({ label: r.unit, meta: fmt(r.overall_score) })),
+                  }}
+                />
               </>
             ) : (
               <>
@@ -252,7 +280,16 @@ export default function TrainingDetailedOverview() {
                 <Kpi testId="training-ov-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
                 <Kpi testId="training-ov-gap" label="Gap to target" value={<Delta value={gap} />} sub={stillToTrain == null ? f.latest : `Still to train: ${fmtInt(stillToTrain)}`} />
                 <Kpi testId="training-ov-score" label="Maharashtra score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
-                <Kpi testId="training-ov-on-track" label="Units on track" value={`${fmtInt(onTrack.onTrack)} / ${fmtInt(onTrack.pool)}`} sub="At or above the period target" />
+                <Kpi
+                  testId="training-ov-on-track"
+                  label="Units on track"
+                  value={`${fmtInt(onTrack.onTrack)} / ${fmtInt(onTrack.pool)}`}
+                  sub="At or above the period target"
+                  hoverList={{
+                    title: "On track vs period target",
+                    items: onTrackRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
+                  }}
+                />
               </>
             )}
           </div>

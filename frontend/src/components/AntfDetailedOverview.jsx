@@ -178,7 +178,22 @@ export default function AntfDetailedOverview() {
             <Kpi testId="antf-ov-marks" label="Total marks" value={fmtInt(k.total_marks)} sub={d?.mom_scored ? "Meetings×3 + MoM×2" : "Meetings×3"} accent />
             <Kpi testId="antf-ov-improvement" label="Improvement" value={<Delta value={k.improvement} suffix="" />} sub="Latest − base meetings" />
             <Kpi testId="antf-ov-attention" label="Units needing attention" value={fmtInt(k.units_needing_attention)} sub="Needs Improvement + Low" />
-            <Kpi testId="antf-ov-improved" label="Units improved" value={fmtInt(k.units_improved)} sub={`${fmtInt(k.units_compared)} compared`} />
+            <Kpi
+              testId="antf-ov-improved"
+              label="Units improved"
+              value={fmtInt(k.units_improved)}
+              sub={`${fmtInt(k.units_compared)} compared`}
+              hoverList={{
+                title: "Units improved (meetings)",
+                items: (dashRows || [])
+                  .filter((r) => r?.unit && r.improvement != null && r.improvement > 0)
+                  .sort((a, b) => (b.improvement || 0) - (a.improvement || 0))
+                  .map((r) => ({
+                    label: r.unit,
+                    meta: `+${fmtInt(r.improvement)}`,
+                  })),
+              }}
+            />
             <Kpi testId="antf-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score, 1)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
           </div>
 
