@@ -12,9 +12,11 @@ import Emergency112DetailedOverview from "@/components/Emergency112DetailedOverv
 import HspDetailedOverview from "@/components/HspDetailedOverview";
 import CybercrimeDetailedOverview from "@/components/CybercrimeDetailedOverview";
 import TrainingDetailedOverview from "@/components/TrainingDetailedOverview";
+import TrainingUnitLevelCharts from "@/components/TrainingUnitLevelCharts";
 import AntfDetailedOverview from "@/components/AntfDetailedOverview";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtDate } from "@/lib/format";
+import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 
 const initial = (m) => ({
   type: (m.types || []).includes("Training") ? "Training" : m.types[m.types.length - 1],
@@ -480,6 +482,16 @@ export default function DomainDashboard({ domain }) {
             {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
               <div className="space-y-5 mt-5">
                 <KpiRow domain={domain} data={data} f={f} labels={labels} included={included} />
+                <TrainingUnitLevelCharts
+                  rows={included}
+                  state={data.state}
+                  f={f}
+                  selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                  selectedRanges={selectedRangeList(f)}
+                  onToggleUnit={(unitName) => setF((prev) => toggleUnitFilter(prev, unitName, meta))}
+                  onToggleRange={(rangeName) => setF((prev) => toggleRangeFilter(prev, rangeName, meta))}
+                  chartVariant={f.type === "Firing" ? "firing" : f.type === "Combined" ? "combined" : "training"}
+                />
                 <ChartsPanel
                   domain={domain}
                   rows={included}
@@ -490,6 +502,7 @@ export default function DomainDashboard({ domain }) {
                     : f.type === "Combined"
                       ? `Combined · ${f.base} → ${f.latest}`
                       : `${f.type} · ${f.base} → ${f.latest}`}
+                  maharashtraScore={data.state?.avg_overall_score}
                 />
               </div>
             )}
