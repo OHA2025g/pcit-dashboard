@@ -1657,7 +1657,9 @@ async def training_detailed_view(
             fire_entry.get("facts") or {}, fire_entry.get("units") or [],
             b, l, fire_period, policy,
         )
-        data_view = {"Combined": {"facts": train_facts, "units": train_entry.get("units") or []}}
+        # training_detailed looks up data[type_]; keep key "Training" so Combined
+        # still builds the monthly training rate trend (Maharashtra Training Rate).
+        data_view = {"Training": {"facts": train_facts, "units": train_entry.get("units") or []}}
         detailed = training_detailed(
             data_view, periods, policy, unit or "All", "Training", b, l, range or "All", category or "All",
         )
