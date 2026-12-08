@@ -200,12 +200,14 @@ function rankExtremes(rows) {
   return { top, bottom };
 }
 
-function MapRankList({ title, rows, tone, testId, onPick, selectedUnit }) {
+const MAP_PANEL_TITLE = "text-[10px] font-semibold tracking-normal text-slate-500";
+
+function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
   if (!rows.length) return null;
   return (
     <div data-testid={testId} className="min-w-0">
-      <div className={`text-[9px] sm:text-[10px] font-bold tracking-[0.04em] uppercase ${tone}`}>{title}</div>
-      <div className="mt-1 flex flex-col gap-px">
+      <div className={MAP_PANEL_TITLE}>{title}</div>
+      <div className="mt-1.5 flex flex-col gap-px">
         {rows.map((r) => {
           const active = selectedUnit === r.unit;
           return (
@@ -1241,7 +1243,6 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                     <MapRankList
                       title="Top 5"
                       rows={rankLists.top}
-                      tone="text-emerald-700"
                       testId="map-top-5"
                       selectedUnit={selected?.unit}
                       onPick={pickRanked}
@@ -1253,7 +1254,6 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                     <MapRankList
                       title="Bottom 5"
                       rows={rankLists.bottom}
-                      tone="text-rose-700"
                       testId="map-bottom-5"
                       selectedUnit={selected?.unit}
                       onPick={pickRanked}
@@ -1264,7 +1264,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5"
                   data-testid="map-category-legend"
                 >
-                  <div className="text-[10px] font-bold tracking-[0.04em] uppercase text-slate-500">Legend</div>
+                  <div className={MAP_PANEL_TITLE}>Legend</div>
                   <div className="mt-1.5 flex flex-col gap-1 text-[10px] sm:text-[11px] leading-tight text-slate-600">
                     {MAP_LEGEND.map((item) => (
                       <div key={item.label} className="inline-flex items-center gap-1.5">

@@ -109,7 +109,7 @@ function ScoreCard({
       data-testid={testId}
       aria-pressed={selected}
       className={cn(
-        "text-left rounded-sm bg-white px-2.5 py-2 transition-shadow w-full h-full",
+        "text-center rounded-sm bg-white px-2.5 py-2 transition-shadow w-full h-full",
         "border shadow-sm shadow-slate-900/5 hover:shadow-md hover:shadow-slate-900/10",
         selected ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200",
       )}
@@ -117,7 +117,7 @@ function ScoreCard({
       <div className="font-display text-[13px] sm:text-sm font-semibold text-brand-navy tracking-tight leading-tight">
         {meta.title}
       </div>
-      <div className="mt-0.5 text-[10px] text-slate-500 flex items-center gap-1.5 leading-tight">
+      <div className="mt-0.5 text-[10px] text-slate-500 flex items-center justify-center gap-1.5 leading-tight">
         {selected ? (
           <>
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden />

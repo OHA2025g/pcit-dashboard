@@ -65,16 +65,18 @@ function withMetricRankCategories(rows, key, { ascending = true } = {}) {
 /** 112 response-component stack (matches Overview CO / DO / MDT). */
 const COMP_STACK_COLORS = ["#0F3D5E", "#5B7C99", "#1A6B6B"];
 
-const COMMON = (d, { workloadAsBar = false, omitWorkload = false } = {}) => [
-  {
-    id: "movement",
-    label: "Rank Movement",
-    title: `${d} Rank Movement Vs Previous Window`,
-    unit: "places (+ = moved up)",
-    keys: [["rank_movement", "Rank Movement"]],
-    signed: true,
-    forceRange: true, // always by range; ignores Range | Unit switch
-  },
+const COMMON = (d, { workloadAsBar = false, omitWorkload = false, omitMovement = false } = {}) => [
+  ...(omitMovement
+    ? []
+    : [{
+      id: "movement",
+      label: "Rank Movement",
+      title: `${d} Rank Movement Vs Previous Window`,
+      unit: "places (+ = moved up)",
+      keys: [["rank_movement", "Rank Movement"]],
+      signed: true,
+      forceRange: true, // always by range; ignores Range | Unit switch
+    }]),
   omitWorkload
     ? {
       id: "volatility",
@@ -250,13 +252,13 @@ const CHARTS = {
     { id: "rank", label: "Rank", title: "Training Rank By Marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
     { id: "headcount", label: "Headcount", title: "Base Vs Latest Unit Headcount", unit: "people", keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]] },
     { id: "trained", label: "People Trained", title: "Base Vs Latest People Trained", unit: "people", keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]] },
-    ...COMMON("Training"),
+    ...COMMON("Training", { omitMovement: true }),
   ],
   firing: [
     { id: "completion", label: "Completion %", title: "Firing Completion %", unit: "%", keys: [["latest_rate", "Completion %"]], sort: true, wide: true },
     { id: "remaining", label: "Completed / Remaining", title: "Completed Firing And Remaining", unit: "officers", keys: [["latest_num", "Completed"], ["latest_beyond", "Remaining"]] },
     { id: "rank", label: "Rank", title: "Firing Rank By Completion %", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
-    ...COMMON("Firing"),
+    ...COMMON("Firing", { omitMovement: true }),
   ],
   antf: [
     { id: "meetings", label: "Meetings", title: "Base Vs Latest Meetings", unit: "meetings", keys: [["base_meetings", "Base Meetings"], ["latest_meetings", "Latest Meetings"]], wide: true },
