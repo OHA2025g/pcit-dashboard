@@ -181,11 +181,17 @@ export default function TrainingDetailedOverview() {
     : null;
   const onTrack = countUnitsOnTrack(dashRows.length ? dashRows : [], targetPct);
   const targetSub = targetPct == null ? f.latest : `100% a year · pro-rated for ${f.latest}`;
-  const kpiGridClass = firing
-    ? "xl:grid-cols-5"
-    : combined
-      ? "xl:grid-cols-4"
-      : "xl:grid-cols-7";
+  const firingPool = (dashRows || []).filter((r) => r?.latest_rate != null && r.included !== false);
+  const firingRanked = [...firingPool].sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+  const firingBest = firingRanked[0] || null;
+  const firingWorst = firingRanked.length ? firingRanked[firingRanked.length - 1] : null;
+  const firingStill = (k.latest_den != null && k.latest_num != null)
+    ? Math.max(0, Math.round(k.latest_den - k.latest_num))
+    : (k.latest_beyond ?? null);
+  const firingAboveState = firingPool.filter((r) => k.latest_rate != null && r.latest_rate > k.latest_rate).length;
+  const kpiGridClass = firing || !combined
+    ? "xl:grid-cols-7"
+    : "xl:grid-cols-4";
 
   return (
     <div data-testid="training-detailed-overview">
@@ -204,11 +210,20 @@ export default function TrainingDetailedOverview() {
           <div className={`mt-4 grid grid-cols-1 sm:grid-cols-2 ${kpiGridClass} gap-3`} data-testid="training-overview-kpis">
             {firing ? (
               <>
-                <Kpi testId="training-ov-strength" tone="latest" label="Strength" value={fmtInt(k.latest_den)} sub={f.latest} />
-                <Kpi testId="training-ov-completed" tone="latest" label="Completed firing" value={fmtInt(k.latest_num)} sub={f.latest} />
-                <Kpi testId="training-ov-remaining" label="Remaining" value={fmtInt(k.latest_beyond)} sub={f.latest} />
-                <Kpi testId="training-ov-rate" tone="latest" label="Completion %" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
-                <Kpi testId="training-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
+                <Kpi testId="training-ov-officers" tone="latest" label="Total Officers and Men" value={fmtInt(k.latest_den)} sub={f.latest} />
+                <Kpi testId="training-ov-completed" tone="latest" label="Completed Firing" value={fmtInt(k.latest_num)} sub={f.latest} />
+                <Kpi testId="training-ov-rate" tone="latest" label="% Firing Completed" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
+                <Kpi testId="training-ov-still" label="Still to Complete" value={fmtInt(firingStill)} sub="Annual target: 100% of officers and men" />
+                <Kpi
+                  testId="training-ov-best-lowest"
+                  label="Best / Lowest unit"
+                  value={<span className="text-base leading-snug">{firingBest?.unit || "—"}</span>}
+                  sub={firingBest
+                    ? `${fmt(firingBest.latest_rate)}% · lowest: ${firingWorst?.unit || "—"} ${fmt(firingWorst?.latest_rate)}%`
+                    : f.latest}
+                />
+                <Kpi testId="training-ov-score" label="Maharashtra score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
+                <Kpi testId="training-ov-above-state" label="Units Above State Rate" value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`} sub="% completed higher than Maharashtra" />
               </>
             ) : combined ? (
               <>

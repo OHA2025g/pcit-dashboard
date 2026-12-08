@@ -412,17 +412,42 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     const targetSub = targetPct == null
       ? f.latest
       : `100% a year · pro-rated for ${f.latest}`;
+    const firingPool = allRows.filter((r) => r?.latest_rate != null);
+    const firingRanked = [...firingPool].sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+    const firingBest = firingRanked[0] || null;
+    const firingWorst = firingRanked.length ? firingRanked[firingRanked.length - 1] : null;
+    const firingStill = (s.latest_den != null && s.latest_num != null)
+      ? Math.max(0, Math.round(s.latest_den - s.latest_num))
+      : (s.latest_beyond ?? null);
+    const firingAboveState = firingPool.filter((r) => s.latest_rate != null && r.latest_rate > s.latest_rate).length;
+    const selFiringPool = included.filter((r) => r?.latest_rate != null);
+    const selFiringRanked = [...selFiringPool].sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+    const selFiringBest = selFiringRanked[0] || null;
+    const selFiringWorst = selFiringRanked.length ? selFiringRanked[selFiringRanked.length - 1] : null;
+    const selFiringStill = (sel.latest_den != null && sel.latest_num != null)
+      ? Math.max(0, Math.round(sel.latest_den - sel.latest_num))
+      : (sel.latest_beyond ?? null);
+    const selFiringAboveState = selFiringPool.filter((r) => sel.latest_rate != null && r.latest_rate > sel.latest_rate).length;
     return (
       <div className="space-y-5">
         <div>
           <RowLabel>{scope}</RowLabel>
           {firing ? (
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" data-testid="kpi-row">
-              <Kpi testId="kpi-latest-den" label="Strength" value={fmtInt(s.latest_den)} sub={f.latest} />
-              <Kpi testId="kpi-latest-num" label="Completed firing" value={fmtInt(s.latest_num)} sub={f.latest} />
-              <Kpi testId="kpi-latest-remaining" label="Remaining" value={fmtInt(s.latest_beyond)} sub={f.latest} />
-              <Kpi testId="kpi-latest-rate" label="Completion %" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
-              <Kpi testId="kpi-mh-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+              <Kpi testId="kpi-latest-den" label="Total Officers and Men" value={fmtInt(s.latest_den)} sub={f.latest} />
+              <Kpi testId="kpi-latest-num" label="Completed Firing" value={fmtInt(s.latest_num)} sub={f.latest} />
+              <Kpi testId="kpi-latest-rate" label="% Firing Completed" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
+              <Kpi testId="kpi-still" label="Still to Complete" value={fmtInt(firingStill)} sub="Annual target: 100% of officers and men" />
+              <Kpi
+                testId="kpi-best-lowest"
+                label="Best / Lowest unit"
+                value={<span className="text-base leading-snug">{firingBest?.unit || "—"}</span>}
+                sub={firingBest
+                  ? `${fmt(firingBest.latest_rate)}% · lowest: ${firingWorst?.unit || "—"} ${fmt(firingWorst?.latest_rate)}%`
+                  : f.latest}
+              />
+              <Kpi testId="kpi-mh-score" label="Maharashtra score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
+              <Kpi testId="kpi-above-state" label="Units Above State Rate" value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`} sub="% completed higher than Maharashtra" />
             </motion.div>
           ) : combined ? (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
@@ -451,12 +476,21 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <div>
             <RowLabel>{selHead}</RowLabel>
             {firing ? (
-              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" data-testid="kpi-unit-row">
-                <Kpi testId="kpi-sel-latest-den" label="Strength" value={fmtInt(sel.latest_den)} sub={f.latest} />
-                <Kpi testId="kpi-sel-latest-num" label="Completed firing" value={fmtInt(sel.latest_num)} sub={f.latest} />
-                <Kpi testId="kpi-sel-remaining" label="Remaining" value={fmtInt(sel.latest_beyond)} sub={f.latest} />
-                <Kpi testId="kpi-sel-latest-rate" label="Completion %" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
-                <Kpi testId="kpi-avg-score" label="Avg overall" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
+                <Kpi testId="kpi-sel-latest-den" label="Total Officers and Men" value={fmtInt(sel.latest_den)} sub={f.latest} />
+                <Kpi testId="kpi-sel-latest-num" label="Completed Firing" value={fmtInt(sel.latest_num)} sub={f.latest} />
+                <Kpi testId="kpi-sel-latest-rate" label="% Firing Completed" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
+                <Kpi testId="kpi-sel-still" label="Still to Complete" value={fmtInt(selFiringStill)} sub="Annual target: 100% of officers and men" />
+                <Kpi
+                  testId="kpi-sel-best-lowest"
+                  label="Best / Lowest unit"
+                  value={<span className="text-base leading-snug">{selFiringBest?.unit || "—"}</span>}
+                  sub={selFiringBest
+                    ? `${fmt(selFiringBest.latest_rate)}% · lowest: ${selFiringWorst?.unit || "—"} ${fmt(selFiringWorst?.latest_rate)}%`
+                    : f.latest}
+                />
+                <Kpi testId="kpi-avg-score" label="Maharashtra score" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+                <Kpi testId="kpi-sel-above-state" label="Units Above State Rate" value={`${fmtInt(selFiringAboveState)} / ${fmtInt(selFiringPool.length)}`} sub="% completed higher than selection rate" />
               </motion.div>
             ) : combined ? (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
