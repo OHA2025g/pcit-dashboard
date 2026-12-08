@@ -334,26 +334,6 @@ const CHARTS = {
   ],
   cybercrime: [
     {
-      id: "improvement",
-      label: "Improvement",
-      title: "Improvement Score By Unit",
-      unit: "0–100",
-      keys: [["improvement_score", "Improvement Score"]],
-      forceGeometry: "bar",
-      wide: true,
-    },
-    {
-      id: "score",
-      label: "Final Score",
-      title: "Overall Score By Unit",
-      unit: "0–100",
-      keys: [["overall_score", "Overall Score"]],
-      forceGeometry: "bar",
-      colorByCategory: true,
-      sortDesc: true,
-      wide: true,
-    },
-    {
       id: "rates",
       label: "Rates",
       tabs: [
@@ -385,6 +365,17 @@ const CHARTS = {
           sortAlpha: true,
         },
       ],
+    },
+    {
+      id: "score",
+      label: "Final Score",
+      title: "Overall Score By Unit",
+      unit: "0–100",
+      keys: [["overall_score", "Overall Score"]],
+      forceGeometry: "bar",
+      colorByCategory: true,
+      sortDesc: true,
+      wide: true,
     },
   ],
 };
