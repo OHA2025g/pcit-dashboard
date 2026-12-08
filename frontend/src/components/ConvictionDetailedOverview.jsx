@@ -79,6 +79,39 @@ function hasUnitOrRangeSelection(f) {
   return selectedFilterValues(f?.unit).length > 0 || selectedFilterValues(f?.range).length > 0;
 }
 
+/** Rank of `unit` among peers in the same range (by statewide rank). */
+function rankWithinRange(rows, row) {
+  if (!row?.range || row.rank == null) return null;
+  const peers = rows
+    .filter((r) => r.range === row.range && r.rank != null)
+    .sort((a, b) => a.rank - b.rank);
+  const idx = peers.findIndex((r) => r.unit === row.unit);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+/** Places gained/lost in conviction-rate rank (base → latest). Positive = improved. */
+function rateRankMovement(rows, unit) {
+  const byLatest = rows
+    .filter((r) => r.latest_rate != null)
+    .slice()
+    .sort((a, b) => b.latest_rate - a.latest_rate || String(a.unit).localeCompare(String(b.unit)));
+  const byBase = rows
+    .filter((r) => r.base_rate != null)
+    .slice()
+    .sort((a, b) => b.base_rate - a.base_rate || String(a.unit).localeCompare(String(b.unit)));
+  const latestIdx = byLatest.findIndex((r) => r.unit === unit);
+  const baseIdx = byBase.findIndex((r) => r.unit === unit);
+  if (latestIdx < 0 || baseIdx < 0) return null;
+  return (baseIdx + 1) - (latestIdx + 1);
+}
+
+function RankMoveMark({ value }) {
+  if (value == null) return null;
+  if (value > 0) return <span className="text-emerald-700 font-semibold">▲{value}</span>;
+  if (value < 0) return <span className="text-rose-700 font-semibold">▼{-value}</span>;
+  return <span className="text-slate-500 font-semibold">=</span>;
+}
+
 const KpiRowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
     <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
@@ -227,6 +260,28 @@ export default function ConvictionDetailedOverview({
   const unitsImprovedList = Array.isArray(k.units_improved_names) && k.units_improved_names.length
     ? k.units_improved_names
     : unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
+  const selectedUnits = selectedFilterValues(f?.unit);
+  const selectedUnitCount = selectedUnits.length;
+  const poolSize = dashRows.filter((r) => r?.rank != null).length
+    || sk.scored_unit_count
+    || 0;
+  const scoredSelectedRows = includedRows(dashRows).filter((r) => r?.rank != null);
+  const rankSignalRow = selectedUnitCount === 1
+    ? (
+      dashRows.find((r) => r.unit === selectedUnits[0] && r.rank != null)
+      || dashRows.find((r) => r.unit === selectedUnits[0])
+      || null
+    )
+    : null;
+  const singleUnitRank = rankSignalRow?.rank ?? k.rank ?? null;
+  const signalUnitRrank = rankSignalRow ? rankWithinRange(dashRows, rankSignalRow) : null;
+  const signalUnitRateMove = rankSignalRow ? rateRankMovement(dashRows, rankSignalRow.unit) : null;
+  const signalBestRank = selectedUnitCount > 1 && scoredSelectedRows.length
+    ? Math.min(...scoredSelectedRows.map((r) => r.rank))
+    : null;
+  const signalWorstRank = selectedUnitCount > 1 && scoredSelectedRows.length
+    ? Math.max(...scoredSelectedRows.map((r) => r.rank))
+    : null;
   const selectionHeader = (() => {
     const units = selectedFilterValues(f?.unit);
     const ranges = selectedFilterValues(f?.range);
@@ -492,25 +547,68 @@ export default function ConvictionDetailedOverview({
                           : `Overall = ${fmt(k.selection_overall_score)}`,
                       }}
                     />
-                    <Kpi
-                      label="Unit Improved"
-                      value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
-                      sub={
-                        k.scored_unit_count == null
-                          ? "Units above Maharashtra score"
-                          : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
-                      }
-                      testId="ov-det-kpi-sel-units-improved"
-                      hoverUnits={unitsImprovedList}
-                      hoverTitle="Unit Improved · Selection"
-                      formula={{
-                        description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
-                        expression: "Count(unit overall score > Maharashtra Overall Score)",
-                        example: k.maharashtra_overall_score == null
-                          ? "No statewide score"
-                          : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
-                      }}
-                    />
+                    {selectedUnitCount === 1 && singleUnitRank != null ? (
+                      <Kpi
+                        label="Rank"
+                        value={(
+                          <span>
+                            #{singleUnitRank}
+                            <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                          </span>
+                        )}
+                        sub={(
+                          <span>
+                            {signalUnitRrank != null
+                              ? `#${signalUnitRrank} in ${rankSignalRow?.range || "range"}`
+                              : (rankSignalRow?.range || "—")}
+                            {signalUnitRateMove != null && (
+                              <>
+                                {" · rate rank "}
+                                <RankMoveMark value={signalUnitRateMove} />
+                              </>
+                            )}
+                          </span>
+                        )}
+                        testId="ov-det-kpi-sel-rank"
+                        formula={{
+                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in conviction-rate rank vs the base period.",
+                          expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
+                          example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
+                        }}
+                      />
+                    ) : selectedUnitCount > 1 && signalBestRank != null && signalWorstRank != null ? (
+                      <Kpi
+                        label="Best / worst rank"
+                        value={`#${signalBestRank} — #${signalWorstRank}`}
+                        sub="Statewide positions in selection"
+                        testId="ov-det-kpi-sel-best-worst-rank"
+                        formula={{
+                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
+                          expression: "min(rank), max(rank) over selected scored units",
+                          example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
+                        }}
+                      />
+                    ) : (
+                      <Kpi
+                        label="Unit Improved"
+                        value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
+                        sub={
+                          k.scored_unit_count == null
+                            ? "Units above Maharashtra score"
+                            : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
+                        }
+                        testId="ov-det-kpi-sel-units-improved"
+                        hoverUnits={unitsImprovedList}
+                        hoverTitle="Unit Improved · Selection"
+                        formula={{
+                          description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
+                          expression: "Count(unit overall score > Maharashtra Overall Score)",
+                          example: k.maharashtra_overall_score == null
+                            ? "No statewide score"
+                            : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
+                        }}
+                      />
+                    )}
                   </motion.div>
                 </div>
               )}
