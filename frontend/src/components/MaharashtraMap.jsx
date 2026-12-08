@@ -9,6 +9,7 @@ import { fmt, slug, MAP_LEGEND, mapCategoryColor, toProperCase } from "@/lib/for
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import OverviewStateTrend from "@/components/OverviewStateTrend";
+import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
 import geo from "@/data/maharashtra-districts.json";
 /** Domains fetched for map coloring / side panel. */
 const DOMAIN_OPTIONS = [
@@ -1282,6 +1283,14 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 </div>
               </div>
+              {!isOverviewDeferredPanelsVisible() && (
+                <p
+                  className="mt-2 text-[9px] leading-relaxed text-slate-400 max-w-3xl"
+                  data-testid="overview-deferred-panels-disclaimer"
+                >
+                  Disclaimer: The State Composite trend chart and Form Non-submission defaulters panel will appear automatically from 1 April 2027.
+                </p>
+              )}
             </div>
           )}
         </Panel>
