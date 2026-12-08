@@ -12,6 +12,7 @@ import PillSwitch from "@/components/PillSwitch";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
+import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDuration } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
@@ -19,7 +20,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
-import { unitNamesFromRows } from "@/lib/kpiUnits";
+import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
 
 const TREND_GRAN_OPTS = [
   { id: "monthly", label: "Month" },
@@ -83,17 +84,9 @@ function OverviewChartTitle({ title, explainId, testId }) {
 }
 
 const EXEC = {
-  primary: "#0F3D5E",
-  secondary: "#5B7C99",
   tertiary: "#3D5A80",
   responded: "#1A6B6B",
   line: "#0F3D5E",
-  stateLine: "#1A6B6B",
-  closure: "#0F766E",
-  closureState: "#14B8A6",
-  co: "#0F3D5E",
-  do: "#5B7C99",
-  mdt: "#1A6B6B",
   grid: "#E8EEF2",
   tick: "#475569",
 };
@@ -109,6 +102,61 @@ function summarizeList(selected, allLabel) {
   if (selected.length === 2) return `${selected[0]}, ${selected[1]}`;
   return `${selected[0]} +${selected.length - 1}`;
 }
+
+function selectedFilterValues(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : (raw && raw !== "All" ? [raw] : []);
+  return list
+    .map((v) => String(v ?? "").trim())
+    .filter((v) => v && v !== "All");
+}
+
+function hasUnitOrRangeSelection(f) {
+  return selectedFilterValues(f?.unit).length > 0 || selectedFilterValues(f?.range).length > 0;
+}
+
+/** Rank of `unit` among peers in the same range (by statewide rank). */
+function rankWithinRange(rows, row) {
+  if (!row?.range || row.rank == null) return null;
+  const peers = rows
+    .filter((r) => r.range === row.range && r.rank != null)
+    .sort((a, b) => a.rank - b.rank);
+  const idx = peers.findIndex((r) => r.unit === row.unit);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+/** Places gained/lost in response-time rank (base → latest; lower time = better). Positive = improved. */
+function responseTimeRankMovement(rows, unit) {
+  const byLatest = rows
+    .filter((r) => r.latest_total_sec != null)
+    .slice()
+    .sort((a, b) => a.latest_total_sec - b.latest_total_sec || String(a.unit).localeCompare(String(b.unit)));
+  const byBase = rows
+    .filter((r) => r.base_total_sec != null)
+    .slice()
+    .sort((a, b) => a.base_total_sec - b.base_total_sec || String(a.unit).localeCompare(String(b.unit)));
+  const latestIdx = byLatest.findIndex((r) => r.unit === unit);
+  const baseIdx = byBase.findIndex((r) => r.unit === unit);
+  if (latestIdx < 0 || baseIdx < 0) return null;
+  return (baseIdx + 1) - (latestIdx + 1);
+}
+
+function RankMoveMark({ value }) {
+  if (value == null) return null;
+  if (value > 0) return <span className="text-emerald-700 font-semibold">▲{value}</span>;
+  if (value < 0) return <span className="text-rose-700 font-semibold">▼{-value}</span>;
+  return <span className="text-slate-500 font-semibold">=</span>;
+}
+
+const KpiRowLabel = ({ children }) => (
+  <div className="flex items-center gap-2 mb-2">
+    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
+    <span className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
+  </div>
+);
+
+const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
@@ -235,14 +283,57 @@ export default function Emergency112DetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const unitsFasterList = unitNamesFromRows(
-    dashRows,
-    (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0,
-  );
+  const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
+  const stateFasterList = Array.isArray(sk.units_faster_names) && sk.units_faster_names.length
+    ? sk.units_faster_names
+    : unitNamesFromRows(dashRows, (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0);
+  const unitsFasterList = Array.isArray(k.units_faster_names) && k.units_faster_names.length
+    ? k.units_faster_names
+    : unitNamesFromRows(
+      includedRows(dashRows),
+      (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0,
+    );
+  const selectedUnits = selectedFilterValues(f?.unit);
+  const selectedUnitCount = selectedUnits.length;
+  const poolSize = dashRows.filter((r) => r?.rank != null).length
+    || sk.scored_unit_count
+    || 0;
+  const scoredSelectedRows = includedRows(dashRows).filter((r) => r?.rank != null);
+  const rankSignalRow = selectedUnitCount === 1
+    ? (
+      dashRows.find((r) => r.unit === selectedUnits[0] && r.rank != null)
+      || dashRows.find((r) => r.unit === selectedUnits[0])
+      || null
+    )
+    : null;
+  const singleUnitRank = rankSignalRow?.rank ?? k.rank ?? null;
+  const signalUnitRrank = rankSignalRow ? rankWithinRange(dashRows, rankSignalRow) : null;
+  const signalUnitRateMove = rankSignalRow ? responseTimeRankMovement(dashRows, rankSignalRow.unit) : null;
+  const signalBestRank = selectedUnitCount > 1 && scoredSelectedRows.length
+    ? Math.min(...scoredSelectedRows.map((r) => r.rank))
+    : null;
+  const signalWorstRank = selectedUnitCount > 1 && scoredSelectedRows.length
+    ? Math.max(...scoredSelectedRows.map((r) => r.rank))
+    : null;
+  const selectionHeader = (() => {
+    const units = selectedFilterValues(f?.unit);
+    const ranges = selectedFilterValues(f?.range);
+    const count = k.scored_unit_count ?? units.length;
+    let names;
+    if (units.length) {
+      names = units.length <= 3 ? units.join(", ") : `${units.slice(0, 2).join(", ")} +${units.length - 2}`;
+    } else if (ranges.length) {
+      names = ranges.length <= 2 ? ranges.join(", ") : `${ranges[0]} +${ranges.length - 1}`;
+    } else {
+      names = unitSummary;
+    }
+    return `Selection · ${fmtInt(count)} · ${names}`;
+  })();
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
@@ -258,7 +349,6 @@ export default function Emergency112DetailedOverview() {
   ).map((p) => ({ ...p, label: shortPeriod(p.period || p.label) }));
   // Volumes / other charts still follow filter-grain detailed series.
   const trend = (d?.unit_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
-  const components = d?.component_periods || [];
   const rateLineName = isAll
     ? "Maharashtra"
     : isSingle
@@ -361,93 +451,234 @@ export default function Emergency112DetailedOverview() {
               {d.base} → {d.latest}
             </p>
 
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3">
-              <Kpi
-                label="Actionable calls"
-                value={fmtInt(k.latest_actionable)}
-                sub={`Base period ${fmtInt(k.base_actionable)}`}
-                tone="latest"
-                testId="112-det-kpi-actionable"
-                formula={{
-                  description: "Latest-period actionable calls (large) vs base-period actionable calls (subtitle) for the current selection.",
-                  expression: "Latest Σ actionable · Base Σ actionable",
-                  example: `Latest ${fmtInt(k.latest_actionable)} · Base ${fmtInt(k.base_actionable)}`,
-                }}
-              />
-              <Kpi
-                label="Average response time"
-                value={fmtDuration(k.latest_mean_sec)}
-                sub={`Base period ${fmtDuration(k.base_mean_sec)}`}
-                accent
-                tone="latest"
-                testId="112-det-kpi-time"
-                formula={{
-                  description: isAll
-                    ? "Unweighted mean of unit response times for the latest period vs base period."
-                    : "Average response time for the current selection: latest (large) vs base (subtitle).",
-                  expression: "Avg(total response time)",
-                  example: `Latest ${fmtDuration(k.latest_mean_sec)} · Base ${fmtDuration(k.base_mean_sec)}`,
-                }}
-              />
-              <Kpi
-                label="Closed within 100m"
-                value={`${fmt(k.latest_closure_rate)}%`}
-                sub={`Base period ${fmt(k.base_closure_rate)}%`}
-                tone="latest"
-                testId="112-det-kpi-closure"
-                formula={{
-                  description: "Latest-period share of events closed within 100m (large) vs base period (subtitle). Rate = closed ≤100m ÷ actionable × 100.",
-                  expression: "Latest (Σ closed ≤100m ÷ Σ actionable) × 100 · Base (Σ closed ≤100m ÷ Σ actionable) × 100",
-                  example: `Latest ${fmt(k.latest_closure_rate)}% (${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) · Base ${fmt(k.base_closure_rate)}% (${fmtInt(k.base_closed_100m)} ÷ ${fmtInt(k.base_actionable)})`,
-                }}
-              />
-              <Kpi
-                label="Time improvement"
-                value={<Delta value={k.time_improvement_pct} suffix="%" />}
-                sub="Faster vs base (response time)"
-                testId="112-det-kpi-time-imp"
-                formula={{
-                  description: "Percent reduction in average response time from base to latest. Positive = faster.",
-                  expression: "(Base time − Latest time) ÷ Base time × 100",
-                  example: k.time_improvement_pct == null
-                    ? "No base/latest time"
-                    : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
-                }}
-              />
-              <Kpi
-                label="Maharashtra Score"
-                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
-                sub="Avg unit overall score · statewide"
-                accent
-                testId="112-det-kpi-mh-score"
-                formula={{
-                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
-                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement)",
-                  example: k.maharashtra_overall_score == null
-                    ? "No scored units"
-                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
-                }}
-              />
-              <Kpi
-                label="Unit Faster"
-                value={k.units_faster == null ? "—" : fmtInt(k.units_faster)}
-                sub={
-                  k.scored_unit_count == null
-                    ? "Response time down vs base"
-                    : `${fmtInt(k.units_faster)} of ${fmtInt(k.scored_unit_count)} units · slower ${fmtInt(k.units_slower ?? 0)}`
-                }
-                testId="112-det-kpi-units-faster"
-                hoverUnits={unitsFasterList}
-                hoverTitle="Unit Faster"
-                formula={{
-                  description: "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base.",
-                  expression: "Count(time improvement % > 0)",
-                  example: k.scored_unit_count == null
-                    ? "No comparable units"
-                    : `${fmtInt(k.units_faster)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(k.scored_unit_count)}`,
-                }}
-              />
-            </motion.div>
+            <div className="space-y-4">
+              <div>
+                {showSelection && <KpiRowLabel>Statewide</KpiRowLabel>}
+                <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                  <Kpi
+                    label="Actionable calls"
+                    value={fmtInt(sk.latest_actionable)}
+                    sub={`Base period ${fmtInt(sk.base_actionable)}`}
+                    tone="latest"
+                    testId="112-det-kpi-state-actionable"
+                    formula={{
+                      description: "Statewide latest-period actionable calls (large) vs base-period actionable calls (subtitle).",
+                      expression: "Latest Σ actionable · Base Σ actionable",
+                      example: `Latest ${fmtInt(sk.latest_actionable)} · Base ${fmtInt(sk.base_actionable)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Average response time"
+                    value={fmtDuration(sk.latest_mean_sec)}
+                    sub={`Base period ${fmtDuration(sk.base_mean_sec)}`}
+                    accent
+                    tone="latest"
+                    testId="112-det-kpi-state-time"
+                    formula={{
+                      description: "Unweighted mean of unit response times statewide for the latest period vs base period.",
+                      expression: "Avg(total response time)",
+                      example: `Latest ${fmtDuration(sk.latest_mean_sec)} · Base ${fmtDuration(sk.base_mean_sec)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Closed within 100m"
+                    value={`${fmt(sk.latest_closure_rate)}%`}
+                    sub={`Base period ${fmt(sk.base_closure_rate)}%`}
+                    tone="latest"
+                    testId="112-det-kpi-state-closure"
+                    formula={{
+                      description: "Statewide latest-period share of events closed within 100m (large) vs base period (subtitle).",
+                      expression: "Latest (Σ closed ≤100m ÷ Σ actionable) × 100 · Base (Σ closed ≤100m ÷ Σ actionable) × 100",
+                      example: `Latest ${fmt(sk.latest_closure_rate)}% (${fmtInt(sk.latest_closed_100m)} ÷ ${fmtInt(sk.latest_actionable)}) · Base ${fmt(sk.base_closure_rate)}% (${fmtInt(sk.base_closed_100m)} ÷ ${fmtInt(sk.base_actionable)})`,
+                    }}
+                  />
+                  <Kpi
+                    label="Time improvement"
+                    value={<Delta value={sk.time_improvement_pct} suffix="%" />}
+                    sub="Statewide faster vs base"
+                    testId="112-det-kpi-state-time-imp"
+                    formula={{
+                      description: "Percent reduction in statewide average response time from base to latest. Positive = faster.",
+                      expression: "(Base time − Latest time) ÷ Base time × 100",
+                      example: sk.time_improvement_pct == null
+                        ? "No base/latest time"
+                        : `(${fmtDuration(sk.base_mean_sec)} − ${fmtDuration(sk.latest_mean_sec)}) ÷ base = ${fmt(sk.time_improvement_pct)}%`,
+                    }}
+                  />
+                  <Kpi
+                    label="Maharashtra Score"
+                    value={sk.maharashtra_overall_score == null ? "—" : fmt(sk.maharashtra_overall_score)}
+                    sub="Avg unit overall score · statewide"
+                    accent
+                    testId="112-det-kpi-state-mh-score"
+                    formula={{
+                      description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
+                      expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement)",
+                      example: sk.maharashtra_overall_score == null
+                        ? "No scored units"
+                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Unit Faster"
+                    value={sk.units_faster == null ? "—" : fmtInt(sk.units_faster)}
+                    sub={
+                      sk.scored_unit_count == null
+                        ? "Response time down vs base"
+                        : `${fmtInt(sk.units_faster)} of ${fmtInt(sk.scored_unit_count)} units · slower ${fmtInt(sk.units_slower ?? 0)}`
+                    }
+                    testId="112-det-kpi-state-units-faster"
+                    hoverUnits={stateFasterList}
+                    hoverTitle="Unit Faster · Statewide"
+                    formula={{
+                      description: "Count of statewide units whose average response time improved (time improvement % > 0) versus base.",
+                      expression: "Count(time improvement % > 0)",
+                      example: sk.scored_unit_count == null
+                        ? "No comparable units"
+                        : `${fmtInt(sk.units_faster)} faster · ${fmtInt(sk.units_slower ?? 0)} slower of ${fmtInt(sk.scored_unit_count)}`,
+                    }}
+                  />
+                </motion.div>
+              </div>
+
+              {showSelection && (
+                <div>
+                  <KpiRowLabel>{selectionHeader}</KpiRowLabel>
+                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                    <Kpi
+                      label="Actionable calls"
+                      value={fmtInt(k.latest_actionable)}
+                      sub={`Base period ${fmtInt(k.base_actionable)}`}
+                      tone="latest"
+                      testId="112-det-kpi-sel-actionable"
+                      formula={{
+                        description: "Latest-period actionable calls (large) vs base-period actionable calls (subtitle) for the current unit/range selection.",
+                        expression: "Latest Σ actionable · Base Σ actionable",
+                        example: `Latest ${fmtInt(k.latest_actionable)} · Base ${fmtInt(k.base_actionable)}`,
+                      }}
+                    />
+                    <Kpi
+                      label="Average response time"
+                      value={fmtDuration(k.latest_mean_sec)}
+                      sub={`Base period ${fmtDuration(k.base_mean_sec)}`}
+                      accent
+                      tone="latest"
+                      testId="112-det-kpi-sel-time"
+                      formula={{
+                        description: "Average response time for the current selection: latest (large) vs base (subtitle).",
+                        expression: "Avg(total response time)",
+                        example: `Latest ${fmtDuration(k.latest_mean_sec)} · Base ${fmtDuration(k.base_mean_sec)}`,
+                      }}
+                    />
+                    <Kpi
+                      label="Closed within 100m"
+                      value={`${fmt(k.latest_closure_rate)}%`}
+                      sub={`Base period ${fmt(k.base_closure_rate)}%`}
+                      tone="latest"
+                      testId="112-det-kpi-sel-closure"
+                      formula={{
+                        description: "Selection latest-period share of events closed within 100m (large) vs base period (subtitle).",
+                        expression: "Latest (Σ closed ≤100m ÷ Σ actionable) × 100 · Base (Σ closed ≤100m ÷ Σ actionable) × 100",
+                        example: `Latest ${fmt(k.latest_closure_rate)}% (${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) · Base ${fmt(k.base_closure_rate)}% (${fmtInt(k.base_closed_100m)} ÷ ${fmtInt(k.base_actionable)})`,
+                      }}
+                    />
+                    <Kpi
+                      label="Time improvement"
+                      value={<Delta value={k.time_improvement_pct} suffix="%" />}
+                      sub="Faster vs base (response time)"
+                      testId="112-det-kpi-sel-time-imp"
+                      formula={{
+                        description: "Percent reduction in selection average response time from base to latest. Positive = faster.",
+                        expression: "(Base time − Latest time) ÷ Base time × 100",
+                        example: k.time_improvement_pct == null
+                          ? "No base/latest time"
+                          : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
+                      }}
+                    />
+                    <Kpi
+                      label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
+                      value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
+                      sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
+                      accent
+                      testId="112-det-kpi-sel-score"
+                      formula={{
+                        description: isSingle
+                          ? "Overall score for the selected unit."
+                          : "Mean of unit overall scores across scored units in the current selection.",
+                        expression: isSingle
+                          ? "Unit overall score"
+                          : "Avg(unit overall score in selection)",
+                        example: k.selection_overall_score == null
+                          ? "No scored units in selection"
+                          : `Overall = ${fmt(k.selection_overall_score)}`,
+                      }}
+                    />
+                    {selectedUnitCount === 1 && singleUnitRank != null ? (
+                      <Kpi
+                        label="Rank"
+                        value={(
+                          <span>
+                            #{singleUnitRank}
+                            <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                          </span>
+                        )}
+                        sub={(
+                          <span>
+                            {signalUnitRrank != null
+                              ? `#${signalUnitRrank} in ${rankSignalRow?.range || "range"}`
+                              : (rankSignalRow?.range || "—")}
+                            {signalUnitRateMove != null && (
+                              <>
+                                {" · time rank "}
+                                <RankMoveMark value={signalUnitRateMove} />
+                              </>
+                            )}
+                          </span>
+                        )}
+                        testId="112-det-kpi-sel-rank"
+                        formula={{
+                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in response-time rank vs the base period.",
+                          expression: "Rank by overall score among scored units\nTime-rank move = base time-rank − latest time-rank",
+                          example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · time rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
+                        }}
+                      />
+                    ) : selectedUnitCount > 1 && signalBestRank != null && signalWorstRank != null ? (
+                      <Kpi
+                        label="Best / worst rank"
+                        value={`#${signalBestRank} — #${signalWorstRank}`}
+                        sub="Statewide positions in selection"
+                        testId="112-det-kpi-sel-best-worst-rank"
+                        formula={{
+                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
+                          expression: "min(rank), max(rank) over selected scored units",
+                          example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
+                        }}
+                      />
+                    ) : (
+                      <Kpi
+                        label="Unit Faster"
+                        value={k.units_faster == null ? "—" : fmtInt(k.units_faster)}
+                        sub={
+                          k.scored_unit_count == null
+                            ? "Response time down vs base"
+                            : `${fmtInt(k.units_faster)} of ${fmtInt(k.scored_unit_count)} units · slower ${fmtInt(k.units_slower ?? 0)}`
+                        }
+                        testId="112-det-kpi-sel-units-faster"
+                        hoverUnits={unitsFasterList}
+                        hoverTitle="Unit Faster · Selection"
+                        formula={{
+                          description: "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base.",
+                          expression: "Count(time improvement % > 0)",
+                          example: k.scored_unit_count == null
+                            ? "No comparable units"
+                            : `${fmtInt(k.units_faster)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(k.scored_unit_count)}`,
+                        }}
+                      />
+                    )}
+                  </motion.div>
+                </div>
+              )}
+            </div>
 
             {(dashRows.length > 0 || rangeDashRows.length > 0) && (
               <div className="mt-4">
@@ -465,9 +696,9 @@ export default function Emergency112DetailedOverview() {
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}
-                maharashtraScore={k.maharashtra_overall_score}
+                maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                 maharashtraRate={null}
-                maharashtraChange={null}
+                maharashtraChange={sk.time_improvement_pct ?? null}
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
                 rateMetricLabel="Response Rate"
@@ -601,63 +832,20 @@ export default function Emergency112DetailedOverview() {
               </Panel>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title="Response Components By Period (Minutes)"
-                    explainId="comparison"
-                    testId="112-det-chart-components-info"
-                  />
-                }
-                subtitle="CO, DO And MDT Averages For Base And Latest"
-                testId="112-det-chart-components"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={components} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="period" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={42} />
-                      <Tooltip content={<TipBox unit=" min" />} />
-                      <Legend />
-                      <Bar dataKey="co_minutes" name="CO" fill={EXEC.co} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="do_minutes" name="DO" fill={EXEC.do} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="mdt_minutes" name="MDT" fill={EXEC.mdt} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">Components use the CO, DO and MDT times recorded in the source.</p>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title={isAll ? "Statewide Closures Within 100m By Month" : "Closures Within 100m By Month"}
-                    explainId="beyond"
-                    testId="112-det-chart-closure-info"
-                  />
-                }
-                subtitle="Closed ≤100m ÷ Actionable"
-                testId="112-det-chart-closure"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} />
-                      <Tooltip content={<TipBox unit="%" />} />
-                      <Legend />
-                      <Line type="monotone" dataKey="closure_rate" name={rateLineName} stroke={EXEC.closure} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.closure, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      {!isAll && (
-                        <Line type="monotone" dataKey="state_closure_rate" name="Statewide" stroke={EXEC.closureState} strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                      )}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-            </div>
+            {includedRows(dashRows).length > 0 && (
+              <div className="mt-4" data-testid="112-det-unit-charts">
+                <ChartsPanel
+                  domain="emergency112"
+                  rows={includedRows(dashRows)}
+                  onSelectUnit={onToggleUnit}
+                  filterLabel={`${f.base} → ${f.latest}`}
+                  maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                  hideGroupSwitch
+                  testId="112-det-chart-panel-emergency112"
+                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
+                />
+              </div>
+            )}
           </>
         )}
       </div>

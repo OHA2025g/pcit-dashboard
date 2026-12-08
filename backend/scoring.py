@@ -2920,15 +2920,30 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
 
     # Statewide mean overall score; Units faster = response time improved vs base.
     mh_overall = state.get("avg_overall_score")
-    faster_focus = [
-        r for r in focus_rows
-        if r.get("time_improvement_pct") is not None
-        and r.get("base_total_sec") is not None
-        and r.get("latest_total_sec") is not None
-    ]
-    units_faster = sum(1 for r in faster_focus if r["time_improvement_pct"] > 0)
-    units_slower = sum(1 for r in faster_focus if r["time_improvement_pct"] < 0)
-    scored_unit_count = len(faster_focus)
+    has_selection = bool(sel_units or sel_ranges)
+
+    def _faster_bucket(src_rows):
+        comparable = [
+            r for r in src_rows
+            if r.get("time_improvement_pct") is not None
+            and r.get("base_total_sec") is not None
+            and r.get("latest_total_sec") is not None
+        ]
+        faster_names = sorted(
+            r["unit"] for r in comparable if r["time_improvement_pct"] > 0
+        )
+        slower = sum(1 for r in comparable if r["time_improvement_pct"] < 0)
+        return faster_names, slower, len(comparable)
+
+    state_faster_names, state_units_slower, state_scored_count = _faster_bucket(rows)
+    focus_faster_names, units_slower, scored_unit_count = _faster_bucket(focus_rows)
+    state_units_faster = len(state_faster_names)
+    units_faster = len(focus_faster_names)
+    scored_focus = [r for r in focus_rows if r.get("overall_score") is not None]
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
+    )
 
     score_points = [
         {
@@ -2957,13 +2972,44 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
         },
     ]
 
+    state_kpis = {
+        "latest_mean_sec": state.get("latest_total_sec"),
+        "base_mean_sec": state.get("base_total_sec"),
+        "latest_response_rate": rate(state.get("latest_responded") or 0, state.get("latest_den") or 0),
+        "base_response_rate": rate(state.get("base_responded") or 0, state.get("base_den") or 0),
+        "latest_closure_rate": rate(state.get("latest_num") or 0, state.get("latest_den") or 0),
+        "base_closure_rate": rate(state.get("base_num") or 0, state.get("base_den") or 0),
+        "latest_closed_100m": state.get("latest_num"),
+        "base_closed_100m": state.get("base_num"),
+        "latest_responded": state.get("latest_responded"),
+        "base_responded": state.get("base_responded"),
+        "latest_actionable": state.get("latest_den"),
+        "base_actionable": state.get("base_den"),
+        "time_improvement_pct": state.get("time_improvement_pct"),
+        "rank": None,
+        "category": None,
+        "overall_score": None,
+        "maharashtra_overall_score": mh_overall,
+        "selection_overall_score": mh_overall,
+        "units_faster": state_units_faster,
+        "units_faster_names": state_faster_names,
+        "units_slower": state_units_slower,
+        "scored_unit_count": state_scored_count,
+        "state_latest_sec": state_latest_sec,
+        "state_base_sec": state_base_sec,
+    }
+
     return {
         "unit": (
             "All" if all_units
-            else (",".join(sel_units) if sel_units else ",".join(sel_ranges))
+            else (",".join(sel_units) if sel_units else ",".join(
+                _display_range(r) or r for r in sel_ranges
+            ))
         ),
         "units_selected": sel_units,
-        "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
+        "selection_mode": (
+            "single" if single_unit else ("all" if not has_selection else "multi")
+        ),
         "range": unit_range,
         "type": type_,
         "base": base,
@@ -2993,12 +3039,15 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
             "category": unit_category,
             "overall_score": overall,
             "maharashtra_overall_score": mh_overall,
+            "selection_overall_score": overall if single_unit else selection_avg_score,
             "units_faster": units_faster,
+            "units_faster_names": focus_faster_names,
             "units_slower": units_slower,
             "scored_unit_count": scored_unit_count,
             "state_latest_sec": state_latest_sec,
             "state_base_sec": state_base_sec,
         },
+        "state_kpis": state_kpis,
         "unit_trend": unit_trend,
         "component_periods": component_periods,
         "top_scores": top_scores,

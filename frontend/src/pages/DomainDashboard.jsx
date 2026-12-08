@@ -238,7 +238,7 @@ export default function DomainDashboard({ domain }) {
               className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
               data-testid="timeliness-tab-overview"
             >
-              Overview
+              Charge Sheet Dashboard
             </TabsTrigger>
             <TabsTrigger
               value="score-table"
