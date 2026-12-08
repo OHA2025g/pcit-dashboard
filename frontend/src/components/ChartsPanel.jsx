@@ -246,19 +246,15 @@ const CHARTS = {
     },
   ],
   training: [
-    { id: "marks", label: "Marks", title: "Training Ranking Marks (Latest Period)", unit: "0–10", keys: [["marks", "Marks"]], sort: true },
     { id: "rates", label: "Base Vs Latest %", title: "Base And Latest % People Trained", unit: "%", keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]] },
-    { id: "score", label: "Score", title: "Training Score (Marks × 10)", unit: "0–100", keys: [["overall_score", "Score"]], sort: true, wide: true },
     { id: "rank", label: "Rank", title: "Training Rank By Marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
     { id: "headcount", label: "Headcount", title: "Base Vs Latest Unit Headcount", unit: "people", keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]] },
     { id: "trained", label: "People Trained", title: "Base Vs Latest People Trained", unit: "people", keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]] },
-    ...COMMON("Training", { omitMovement: true }),
   ],
   firing: [
     { id: "completion", label: "Completion %", title: "Firing Completion %", unit: "%", keys: [["latest_rate", "Completion %"]], sort: true, wide: true },
     { id: "remaining", label: "Completed / Remaining", title: "Completed Firing And Remaining", unit: "officers", keys: [["latest_num", "Completed"], ["latest_beyond", "Remaining"]] },
     { id: "rank", label: "Rank", title: "Firing Rank By Completion %", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
-    ...COMMON("Firing", { omitMovement: true }),
   ],
   antf: [
     { id: "meetings", label: "Meetings", title: "Base Vs Latest Meetings", unit: "meetings", keys: [["base_meetings", "Base Meetings"], ["latest_meetings", "Latest Meetings"]], wide: true },
