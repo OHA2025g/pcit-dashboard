@@ -990,6 +990,12 @@ def score_cybercrime(facts, units, base, latest, policy):
             r["freeze_pp_change"] = None if base_fp is None or latest_fp is None else latest_fp - base_fp
             r["recovery_pp_change"] = None if base_rp is None or latest_rp is None else latest_rp - base_rp
             r["improvement"] = r["detection_pp_change"]
+            # Non-eligible units (nodal / below min cases) stay unscored but must keep rank keys.
+            r.setdefault("rank", None)
+            r.setdefault("category", "Not scored")
+            r.setdefault("performance_score", None)
+            r.setdefault("improvement_score", None)
+            r.setdefault("overall_score", None)
         else:
             r.update(
                 detection_pp_change=None, freeze_pp_change=None, recovery_pp_change=None,
@@ -1043,6 +1049,7 @@ def score_cybercrime(facts, units, base, latest, policy):
         r["category"] = _cyber_rank_category(i, pool_size)
     for r in rows:
         if r.get("rank") is None:
+            r["rank"] = None
             r.setdefault("category", "Not scored")
             r.setdefault("performance_score", None)
             r.setdefault("improvement_score", None)

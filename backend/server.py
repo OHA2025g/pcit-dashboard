@@ -1658,9 +1658,9 @@ async def overview(
         range_stats = [{"range": k, **{x: v for x, v in totals(domain, v).items()
                                        if x in ("latest_rate", "base_rate", "improvement", "avg_overall_score", "unit_count")}}
                        for k, v in ranges.items()]
-        scored = sorted([r for r in rows if r["rank"]], key=lambda r: r["rank"])
+        scored = sorted([r for r in rows if r.get("rank")], key=lambda r: r["rank"])
         cats = categories_for(domain)
-        dist = {c: sum(1 for r in rows if r["category"] == c) for c in cats}
+        dist = {c: sum(1 for r in rows if r.get("category") == c) for c in cats}
         units_by_category = {
             c: sorted(r["unit"] for r in rows if r.get("category") == c and r.get("unit"))
             for c in cats

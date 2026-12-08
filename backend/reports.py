@@ -32,8 +32,8 @@ def _slim(r):
 
 
 def build_section(domain, type_, base, latest, rows, tot):
-    scored = sorted([r for r in rows if r["rank"]], key=lambda r: r["rank"])
-    improvers = sorted([r for r in rows if r["improvement"] is not None], key=lambda r: -r["improvement"])[:5]
+    scored = sorted([r for r in rows if r.get("rank")], key=lambda r: r["rank"])
+    improvers = sorted([r for r in rows if r.get("improvement") is not None], key=lambda r: -r["improvement"])[:5]
     return {"domain": domain, "type": type_, "base": base, "latest": latest,
             "totals": {k: tot.get(k) for k in ("base_rate", "latest_rate", "improvement", "avg_overall_score", "unit_count", "scored_count")},
             "top": [_slim(r) for r in scored[:10]], "bottom": [_slim(r) for r in scored[-5:][::-1]],
