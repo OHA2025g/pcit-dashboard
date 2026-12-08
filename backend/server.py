@@ -45,6 +45,7 @@ try:
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
         default_grain_window, infer_period_grain,
         PORTAL_DEFAULT_BASE_LABEL, PORTAL_DEFAULT_LATEST_LABEL,
+        PORTAL_TIMELINESS_DEFAULT_LATEST_LABEL,
     )
 except ModuleNotFoundError:
     from auth import auth_router, bind_auth, bootstrap_admin, require_user
@@ -65,6 +66,7 @@ except ModuleNotFoundError:
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
         default_grain_window, infer_period_grain,
         PORTAL_DEFAULT_BASE_LABEL, PORTAL_DEFAULT_LATEST_LABEL,
+        PORTAL_TIMELINESS_DEFAULT_LATEST_LABEL,
     )
 
 mongo_url = os.environ['MONGO_URL']
@@ -542,9 +544,8 @@ def trim_trailing_incomplete_periods(data: dict, type_: str, periods: list) -> l
 def default_timeliness_window(data: dict, type_: str, periods: list):
     """Default base/latest for 60-90, skipping trailing months with no within-time filings.
 
-    Aug (and other trailing months) can have registered cases while charge-sheeted-within-time
-    is still zero (export lag). Those months must not be the default Latest, or statewide
-    rate / overall score collapse to 0. Prefer Jan 2026 → Aug 2026 only when Aug is complete.
+    Prefer Jan 2026 → Jul 2026 when both are complete. Trailing months (e.g. Aug) can show
+    registered cases while within-time is still zero — those must not be default Latest.
     """
     g = infer_period_grain(periods or [])
     usable = trim_trailing_incomplete_periods(data, type_, periods)
@@ -552,13 +553,18 @@ def default_timeliness_window(data: dict, type_: str, periods: list):
     if not window:
         return None, None
     if g == "monthly":
+        pref_latest = PORTAL_TIMELINESS_DEFAULT_LATEST_LABEL
         has_base = PORTAL_DEFAULT_BASE_LABEL in window
-        has_latest = PORTAL_DEFAULT_LATEST_LABEL in window
+        has_latest = pref_latest in window
         if has_base and has_latest:
             bi = window.index(PORTAL_DEFAULT_BASE_LABEL)
-            li = window.index(PORTAL_DEFAULT_LATEST_LABEL)
+            li = window.index(pref_latest)
             if bi <= li:
-                return PORTAL_DEFAULT_BASE_LABEL, PORTAL_DEFAULT_LATEST_LABEL
+                return PORTAL_DEFAULT_BASE_LABEL, pref_latest
+        if has_latest:
+            li = window.index(pref_latest)
+            bi = max(0, li - 6)
+            return window[bi], pref_latest
         if has_base:
             latest = window[-1]
             if window.index(latest) >= window.index(PORTAL_DEFAULT_BASE_LABEL):

@@ -138,6 +138,8 @@ DEFAULT_BASE_LAG_MONTHS = 6
 # Preferred landing window for monthly views across all sections.
 PORTAL_DEFAULT_BASE_LABEL = "Jan 2026"
 PORTAL_DEFAULT_LATEST_LABEL = "Aug 2026"
+# 60-90 Charge Sheet: Latest defaults to Jul 2026 (Aug often has registered cases only).
+PORTAL_TIMELINESS_DEFAULT_LATEST_LABEL = "Jul 2026"
 
 
 def _default_base_steps(grain: str | None) -> int:
