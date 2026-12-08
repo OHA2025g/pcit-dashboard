@@ -718,19 +718,6 @@ export default function TrainingDetailedOverview() {
 
           {includedRows(dashRows).length > 0 && (
             <div className="mt-4 space-y-5" data-testid="training-det-unit-charts">
-              <TrainingUnitLevelCharts
-                rows={includedRows(dashRows)}
-                state={{
-                  avg_overall_score: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
-                  latest_rate: sk.latest_rate ?? k.latest_rate,
-                }}
-                f={f}
-                selectedUnits={Array.isArray(f.unit) ? f.unit : []}
-                selectedRanges={selectedRangeList(f)}
-                onToggleUnit={onToggleUnit}
-                onToggleRange={onToggleRange}
-                chartVariant={firing ? "firing" : combined ? "combined" : "training"}
-              />
               <ChartsPanel
                 domain="training"
                 rows={includedRows(dashRows)}
@@ -745,6 +732,19 @@ export default function TrainingDetailedOverview() {
                 hideGroupSwitch
                 testId="training-det-chart-panel"
                 footnote="Click a bar to select or deselect that unit in the filters."
+              />
+              <TrainingUnitLevelCharts
+                rows={includedRows(dashRows)}
+                state={{
+                  avg_overall_score: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
+                  latest_rate: sk.latest_rate ?? k.latest_rate,
+                }}
+                f={f}
+                selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                selectedRanges={selectedRangeList(f)}
+                onToggleUnit={onToggleUnit}
+                onToggleRange={onToggleRange}
+                chartVariant={firing ? "firing" : combined ? "combined" : "training"}
               />
             </div>
           )}
