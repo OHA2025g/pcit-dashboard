@@ -246,9 +246,34 @@ const CHARTS = {
     },
   ],
   training: [
-    { id: "rates", label: "Base Vs Latest %", title: "Base And Latest % People Trained", unit: "%", keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]] },
-    { id: "headcount", label: "Headcount", title: "Base Vs Latest Unit Headcount", unit: "people", keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]] },
-    { id: "trained", label: "People Trained", title: "Base Vs Latest People Trained", unit: "people", keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]] },
+    {
+      id: "headcount_trained_rates",
+      label: "Headcount / Trained / %",
+      wide: true,
+      tabs: [
+        {
+          id: "headcount",
+          label: "Headcount",
+          title: "Base Vs Latest Unit Headcount",
+          unit: "people",
+          keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]],
+        },
+        {
+          id: "trained",
+          label: "People Trained",
+          title: "Base Vs Latest People Trained",
+          unit: "people",
+          keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]],
+        },
+        {
+          id: "rates",
+          label: "% Trained",
+          title: "Base And Latest % People Trained",
+          unit: "%",
+          keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],
+        },
+      ],
+    },
   ],
   firing: [
     { id: "completion", label: "Completion %", title: "Firing Completion %", unit: "%", keys: [["latest_rate", "Completion %"]], sort: true, wide: true },
