@@ -1755,14 +1755,21 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
     rows, _ = score_units("conviction", facts, units, base, latest, policy)
     row = next((r for r in rows if r["unit"] == sel_units[0]), None) if single_unit else None
     focus_rows = rows if all_units else [r for r in rows if r["unit"] in sel_units]
-    if all_units and category != "All":
+    # Range-only selection: scope KPIs to units in the chosen ranges.
+    if sel_ranges and all_units:
+        focus_rows = [r for r in rows if r.get("range") in sel_ranges]
+    elif sel_ranges and sel_units:
+        focus_rows = [r for r in focus_rows if r.get("range") in sel_ranges]
+    if category != "All":
         focus_rows = [r for r in focus_rows if r.get("category") == category]
-        focus_names = {r["unit"] for r in focus_rows}
-        focus_pairs = [(u, r) for u, r in units if u in focus_names]
+    focus_names = {r["unit"] for r in focus_rows}
+    if not all_units or sel_ranges or category != "All":
+        focus_pairs = [(u, r) for u, r in units if u in focus_names] if focus_names else []
     focus_tot = totals("conviction", focus_rows) if focus_rows else {}
     state = totals("conviction", rows)
     state_latest = state.get("latest_rate")
     state_base = state.get("base_rate")
+    has_selection = bool(sel_units or sel_ranges)
 
     range_rows = [r for r in rows if r.get("range") == unit_range] if unit_range else []
     range_tot = totals("conviction", range_rows) if range_rows else {}
@@ -1959,7 +1966,7 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         unit_base = focus_tot.get("base_rate")
         improvement = focus_tot.get("improvement")
         gap_to_state = (
-            None if all_units else (
+            None if not has_selection else (
                 unit_latest - state_latest
                 if unit_latest is not None and state_latest is not None else None
             )
@@ -1973,9 +1980,20 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
     # Statewide mean of unit overall scores — benchmark for “Unit Improved”.
     mh_overall = state.get("avg_overall_score")
     scored_focus = [r for r in focus_rows if r.get("overall_score") is not None]
-    units_improved = (
-        sum(1 for r in scored_focus if r["overall_score"] > mh_overall)
-        if mh_overall is not None else None
+    scored_state = [r for r in rows if r.get("overall_score") is not None]
+    state_improved_names = sorted(
+        r["unit"] for r in scored_state
+        if mh_overall is not None and r["overall_score"] > mh_overall
+    )
+    state_units_improved = len(state_improved_names) if mh_overall is not None else None
+    focus_improved_names = sorted(
+        r["unit"] for r in scored_focus
+        if mh_overall is not None and r["overall_score"] > mh_overall
+    )
+    units_improved = len(focus_improved_names) if mh_overall is not None else None
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
     )
 
     score_points = [
@@ -1993,10 +2011,37 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         },
     ]
 
+    state_kpis = {
+        "latest_rate": state_latest,
+        "base_rate": state_base,
+        "improvement": state.get("improvement"),
+        "gap_to_state": None,
+        "latest_trials": state.get("latest_den"),
+        "latest_convicted": state.get("latest_num"),
+        "base_trials": state.get("base_den"),
+        "base_convicted": state.get("base_num"),
+        "rank": None,
+        "category": None,
+        "overall_score": None,
+        "performance_score": None,
+        "improvement_score": None,
+        "maharashtra_overall_score": mh_overall,
+        "selection_overall_score": mh_overall,
+        "units_improved": state_units_improved,
+        "units_improved_names": state_improved_names,
+        "scored_unit_count": len(scored_state),
+    }
+
     return {
-        "unit": unit_label if all_units else ",".join(sel_units),
+        "unit": unit_label if all_units and not sel_ranges else (
+            ",".join(sel_units) if sel_units else _selection_label(
+                [_display_range(r) or r for r in sel_ranges], "All"
+            )
+        ),
         "units_selected": sel_units,
-        "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
+        "selection_mode": (
+            "single" if single_unit else ("all" if not has_selection else "multi")
+        ),
         "range": unit_range,
         "type": type_,
         "base": base,
@@ -2022,9 +2067,12 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
             "performance_score": perf,
             "improvement_score": imp_score,
             "maharashtra_overall_score": mh_overall,
+            "selection_overall_score": overall if single_unit else selection_avg_score,
             "units_improved": units_improved,
+            "units_improved_names": focus_improved_names,
             "scored_unit_count": len(scored_focus),
         },
+        "state_kpis": state_kpis,
         "unit_trend": unit_trend,
         "trend_series": trend_series,
         "comparison": comparison,

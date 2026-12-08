@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
@@ -38,8 +38,6 @@ const TREND_GRAN_OPTS = [
 ];
 
 const EXEC = {
-  primary: "#0F3D5E",
-  secondary: "#5B7C99",
   line: "#0F3D5E",
   stateLine: "#E07B12", // Maharashtra — orange dotted
   stateDash: "3 4",
@@ -67,6 +65,28 @@ function summarizeList(selected, allLabel) {
   if (selected.length === 2) return `${selected[0]}, ${selected[1]}`;
   return `${selected[0]} +${selected.length - 1}`;
 }
+
+function selectedFilterValues(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : (raw && raw !== "All" ? [raw] : []);
+  return list
+    .map((v) => String(v ?? "").trim())
+    .filter((v) => v && v !== "All");
+}
+
+function hasUnitOrRangeSelection(f) {
+  return selectedFilterValues(f?.unit).length > 0 || selectedFilterValues(f?.range).length > 0;
+}
+
+const KpiRowLabel = ({ children }) => (
+  <div className="flex items-center gap-2 mb-2">
+    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
+    <span className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
+  </div>
+);
+
+const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
@@ -195,11 +215,32 @@ export default function ConvictionDetailedOverview({
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
-  const unitsImprovedList = unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
+  const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
+  const stateImprovedList = Array.isArray(sk.units_improved_names) && sk.units_improved_names.length
+    ? sk.units_improved_names
+    : unitsAboveOverallScore(dashRows, sk.maharashtra_overall_score ?? k.maharashtra_overall_score);
+  const unitsImprovedList = Array.isArray(k.units_improved_names) && k.units_improved_names.length
+    ? k.units_improved_names
+    : unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
+  const selectionHeader = (() => {
+    const units = selectedFilterValues(f?.unit);
+    const ranges = selectedFilterValues(f?.range);
+    const count = k.scored_unit_count ?? units.length;
+    let names;
+    if (units.length) {
+      names = units.length <= 3 ? units.join(", ") : `${units.slice(0, 2).join(", ")} +${units.length - 2}`;
+    } else if (ranges.length) {
+      names = ranges.length <= 2 ? ranges.join(", ") : `${ranges[0]} +${ranges.length - 1}`;
+    } else {
+      names = unitSummary;
+    }
+    return `Selection · ${fmtInt(count)} · ${names}`;
+  })();
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
@@ -238,8 +279,6 @@ export default function ConvictionDetailedOverview({
     const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5);
     return [yMin, yMax];
   })();
-  const comparison = d?.comparison || [];
-  const courtRates = d?.court_rates || [];
   const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const rateChartTitle = !hasOverlaySeries && isAll
     ? "Maharashtra Conviction Rate"
@@ -295,93 +334,187 @@ export default function ConvictionDetailedOverview({
               {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · {d.base} → {d.latest}
             </p>
 
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3">
-              <Kpi
-                label="Trial cases"
-                value={fmtInt(k.latest_trials)}
-                sub={`Base period ${fmtInt(k.base_trials)}`}
-                tone="latest"
-                testId="ov-det-kpi-trials"
-                formula={{
-                  description: "Latest-period trial cases (large) vs base-period trial cases (subtitle) for the current selection.",
-                  expression: "Latest Σ trial · Base Σ trial",
-                  example: `Latest ${fmtInt(k.latest_trials)} · Base ${fmtInt(k.base_trials)}`,
-                }}
-              />
-              <Kpi
-                label="Convicted cases"
-                value={fmtInt(k.latest_convicted)}
-                sub={`Base period ${fmtInt(k.base_convicted)}`}
-                tone="latest"
-                testId="ov-det-kpi-convicted"
-                formula={{
-                  description: "Latest-period convicted cases (large) vs base-period convicted cases (subtitle) for the current selection.",
-                  expression: "Latest Σ convicted · Base Σ convicted",
-                  example: `Latest ${fmtInt(k.latest_convicted)} · Base ${fmtInt(k.base_convicted)}`,
-                }}
-              />
-              <Kpi
-                label={isAll ? "Statewide Conviction Rate" : isSingle ? "Unit conviction rate" : "Selection conviction rate"}
-                value={`${fmt(k.latest_rate)}%`}
-                sub={`Base period ${fmt(k.base_rate)}%`}
-                accent
-                tone="latest"
-                testId="ov-det-kpi-rate"
-                formula={{
-                  description: "Latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100.",
-                  expression: "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100",
-                  example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_convicted)} ÷ ${fmtInt(k.base_trials)})`,
-                }}
-              />
-              <Kpi
-                label="Change in conviction rate"
-                value={<Delta value={k.improvement} />}
-                sub={isAll
-                  ? "Statewide change vs base"
-                  : `Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
-                testId="ov-det-kpi-change"
-                formula={{
-                  description: isAll
-                    ? "Statewide latest rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp."
-                    : "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change).",
-                  expression: isAll ? "Latest − Base" : "Latest − Base · Gap = Selection − State",
-                  example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
-                }}
-              />
-              <Kpi
-                label="Maharashtra Overall Score"
-                value={k.maharashtra_overall_score == null ? "—" : fmt(k.maharashtra_overall_score)}
-                sub="Avg unit overall score · statewide"
-                accent
-                testId="ov-det-kpi-mh-score"
-                formula={{
-                  description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
-                  expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
-                  example: k.maharashtra_overall_score == null
-                    ? "No scored units"
-                    : `Avg overall = ${fmt(k.maharashtra_overall_score)}`,
-                }}
-              />
-              <Kpi
-                label="Unit Improved"
-                value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
-                sub={
-                  k.scored_unit_count == null
-                    ? "Units above Maharashtra score"
-                    : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
-                }
-                testId="ov-det-kpi-units-improved"
-                hoverUnits={unitsImprovedList}
-                hoverTitle="Unit Improved"
-                formula={{
-                  description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
-                  expression: "Count(unit overall score > Maharashtra Overall Score)",
-                  example: k.maharashtra_overall_score == null
-                    ? "No statewide score"
-                    : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
-                }}
-              />
-            </motion.div>
+            <div className="space-y-4">
+              <div>
+                {showSelection && <KpiRowLabel>Statewide</KpiRowLabel>}
+                <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                  <Kpi
+                    label="Trial cases"
+                    value={fmtInt(sk.latest_trials)}
+                    sub={`Base period ${fmtInt(sk.base_trials)}`}
+                    tone="latest"
+                    testId="ov-det-kpi-state-trials"
+                    formula={{
+                      description: "Statewide latest-period trial cases (large) vs base-period trial cases (subtitle).",
+                      expression: "Latest Σ trial · Base Σ trial",
+                      example: `Latest ${fmtInt(sk.latest_trials)} · Base ${fmtInt(sk.base_trials)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Convicted cases"
+                    value={fmtInt(sk.latest_convicted)}
+                    sub={`Base period ${fmtInt(sk.base_convicted)}`}
+                    tone="latest"
+                    testId="ov-det-kpi-state-convicted"
+                    formula={{
+                      description: "Statewide latest-period convicted cases (large) vs base-period convicted cases (subtitle).",
+                      expression: "Latest Σ convicted · Base Σ convicted",
+                      example: `Latest ${fmtInt(sk.latest_convicted)} · Base ${fmtInt(sk.base_convicted)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Statewide Conviction Rate"
+                    value={`${fmt(sk.latest_rate)}%`}
+                    sub={`Base period ${fmt(sk.base_rate)}%`}
+                    accent
+                    tone="latest"
+                    testId="ov-det-kpi-state-rate"
+                    formula={{
+                      description: "Statewide latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100.",
+                      expression: "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100",
+                      example: `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_convicted)} ÷ ${fmtInt(sk.base_trials)})`,
+                    }}
+                  />
+                  <Kpi
+                    label="Change in conviction rate"
+                    value={<Delta value={sk.improvement} />}
+                    sub="Statewide change vs base"
+                    testId="ov-det-kpi-state-change"
+                    formula={{
+                      description: "Statewide latest rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change).",
+                      expression: "Latest − Base",
+                      example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
+                    }}
+                  />
+                  <Kpi
+                    label="Maharashtra Overall Score"
+                    value={sk.maharashtra_overall_score == null ? "—" : fmt(sk.maharashtra_overall_score)}
+                    sub="Avg unit overall score · statewide"
+                    accent
+                    testId="ov-det-kpi-state-mh-score"
+                    formula={{
+                      description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
+                      expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
+                      example: sk.maharashtra_overall_score == null
+                        ? "No scored units"
+                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
+                    }}
+                  />
+                  <Kpi
+                    label="Unit Improved"
+                    value={sk.units_improved == null ? "—" : fmtInt(sk.units_improved)}
+                    sub={
+                      sk.scored_unit_count == null
+                        ? "Units above Maharashtra score"
+                        : `${fmtInt(sk.units_improved)} of ${fmtInt(sk.scored_unit_count)} scored units`
+                    }
+                    testId="ov-det-kpi-state-units-improved"
+                    hoverUnits={stateImprovedList}
+                    hoverTitle="Unit Improved · Statewide"
+                    formula={{
+                      description: "Count of statewide units whose overall score is strictly greater than the Maharashtra Overall Score.",
+                      expression: "Count(unit overall score > Maharashtra Overall Score)",
+                      example: sk.maharashtra_overall_score == null
+                        ? "No statewide score"
+                        : `${fmtInt(sk.units_improved)} units > ${fmt(sk.maharashtra_overall_score)}`,
+                    }}
+                  />
+                </motion.div>
+              </div>
+
+              {showSelection && (
+                <div>
+                  <KpiRowLabel>{selectionHeader}</KpiRowLabel>
+                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                    <Kpi
+                      label="Trial cases"
+                      value={fmtInt(k.latest_trials)}
+                      sub={`Base period ${fmtInt(k.base_trials)}`}
+                      tone="latest"
+                      testId="ov-det-kpi-sel-trials"
+                      formula={{
+                        description: "Latest-period trial cases (large) vs base-period trial cases (subtitle) for the current unit/range selection.",
+                        expression: "Latest Σ trial · Base Σ trial",
+                        example: `Latest ${fmtInt(k.latest_trials)} · Base ${fmtInt(k.base_trials)}`,
+                      }}
+                    />
+                    <Kpi
+                      label="Convicted cases"
+                      value={fmtInt(k.latest_convicted)}
+                      sub={`Base period ${fmtInt(k.base_convicted)}`}
+                      tone="latest"
+                      testId="ov-det-kpi-sel-convicted"
+                      formula={{
+                        description: "Latest-period convicted cases (large) vs base-period convicted cases (subtitle) for the current unit/range selection.",
+                        expression: "Latest Σ convicted · Base Σ convicted",
+                        example: `Latest ${fmtInt(k.latest_convicted)} · Base ${fmtInt(k.base_convicted)}`,
+                      }}
+                    />
+                    <Kpi
+                      label={isSingle ? "Unit conviction rate" : "Selection conviction rate"}
+                      value={`${fmt(k.latest_rate)}%`}
+                      sub={`Base period ${fmt(k.base_rate)}%`}
+                      accent
+                      tone="latest"
+                      testId="ov-det-kpi-sel-rate"
+                      formula={{
+                        description: "Selection latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100.",
+                        expression: "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100",
+                        example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_convicted)} ÷ ${fmtInt(k.base_trials)})`,
+                      }}
+                    />
+                    <Kpi
+                      label="Change in conviction rate"
+                      value={<Delta value={k.improvement} />}
+                      sub={`Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
+                      testId="ov-det-kpi-sel-change"
+                      formula={{
+                        description: "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest. pp = percentage points.",
+                        expression: "Latest − Base · Gap = Selection − State",
+                        example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
+                      }}
+                    />
+                    <Kpi
+                      label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
+                      value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
+                      sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
+                      accent
+                      testId="ov-det-kpi-sel-score"
+                      formula={{
+                        description: isSingle
+                          ? "Overall score for the selected unit."
+                          : "Mean of unit overall scores across scored units in the current selection.",
+                        expression: isSingle
+                          ? "Unit overall score"
+                          : "Avg(unit overall score in selection)",
+                        example: k.selection_overall_score == null
+                          ? "No scored units in selection"
+                          : `Overall = ${fmt(k.selection_overall_score)}`,
+                      }}
+                    />
+                    <Kpi
+                      label="Unit Improved"
+                      value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
+                      sub={
+                        k.scored_unit_count == null
+                          ? "Units above Maharashtra score"
+                          : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
+                      }
+                      testId="ov-det-kpi-sel-units-improved"
+                      hoverUnits={unitsImprovedList}
+                      hoverTitle="Unit Improved · Selection"
+                      formula={{
+                        description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
+                        expression: "Count(unit overall score > Maharashtra Overall Score)",
+                        example: k.maharashtra_overall_score == null
+                          ? "No statewide score"
+                          : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
+                      }}
+                    />
+                  </motion.div>
+                </div>
+              )}
+            </div>
 
             {(dashRows.length > 0 || rangeDashRows.length > 0) && (
               <div className="mt-4">
@@ -394,29 +527,14 @@ export default function ConvictionDetailedOverview({
               </div>
             )}
 
-            {includedRows(dashRows).length > 0 && (
-              <div className="mt-4" data-testid="ov-det-conviction-unit-charts">
-                <ChartsPanel
-                  domain="conviction"
-                  rows={includedRows(dashRows)}
-                  onSelectUnit={onToggleUnit}
-                  filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
-                  maharashtraScore={k.maharashtra_overall_score}
-                  hideGroupSwitch
-                  testId="ov-det-chart-panel-conviction"
-                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
-                />
-              </div>
-            )}
-
             <div className="grid grid-cols-1 gap-4 mt-4">
               <ConvictionHierarchyCompareChart
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}
-                maharashtraScore={k.maharashtra_overall_score}
-                maharashtraRate={isAll ? k.latest_rate : (d.state_rate ?? null)}
-                maharashtraChange={isAll ? k.improvement : null}
+                maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                maharashtraRate={sk.latest_rate ?? d.state_rate ?? null}
+                maharashtraChange={sk.improvement ?? null}
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
                 onToggleUnit={onToggleUnit}
@@ -503,63 +621,21 @@ export default function ConvictionDetailedOverview({
               </Panel>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title="Unit, Range And Statewide Conviction Rates"
-                    explainId="comparison"
-                    testId="ov-det-chart-comparison-info"
-                  />
-                }
-                subtitle="Base Vs Latest For The Current Selection"
-                testId="ov-det-chart-comparison"
-              >
-                <div style={{ height: Math.max(224, Math.min(480, 36 + comparison.length * 44)) }}>
-                  <ResponsiveContainer>
-                    <BarChart data={comparison} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                      <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" />
-                      <YAxis type="category" dataKey="label" width={130} tick={{ fill: EXEC.tick, fontSize: 10 }} />
-                      <Tooltip content={<TipBox unit="%" />} />
-                      <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="latest_rate" name="Latest" fill={EXEC.primary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">Comparisons use the same case type and period selections.</p>
-              </Panel>
+            {includedRows(dashRows).length > 0 && (
+              <div className="mt-4" data-testid="ov-det-conviction-unit-charts">
+                <ChartsPanel
+                  domain="conviction"
+                  rows={includedRows(dashRows)}
+                  onSelectUnit={onToggleUnit}
+                  filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
+                  maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                  hideGroupSwitch
+                  testId="ov-det-chart-panel-conviction"
+                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
+                />
+              </div>
+            )}
 
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title={isAll ? "Statewide Conviction Rates By Type" : "Conviction Rates By Type"}
-                    explainId="courts"
-                    testId="ov-det-chart-courts-info"
-                  />
-                }
-                subtitle={isAll ? "JMFC and Session across all units" : "JMFC and Session for the current selection"}
-                testId="ov-det-chart-courts"
-              >
-                <div className="h-56">
-                  <ResponsiveContainer>
-                    <BarChart data={courtRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="type" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} />
-                      <Tooltip content={<TipBox unit="%" />} />
-                      <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="latest_rate" name="Latest" fill={EXEC.primary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-2">
-                  Latest trials{(d.court_rates || []).map((c) => ` · ${c.type} ${fmtInt(c.latest_trials)}`).join("") || " —"}
-                </p>
-              </Panel>
-            </div>
           </>
         )}
       </div>
