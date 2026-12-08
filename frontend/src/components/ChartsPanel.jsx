@@ -247,7 +247,6 @@ const CHARTS = {
   ],
   training: [
     { id: "rates", label: "Base Vs Latest %", title: "Base And Latest % People Trained", unit: "%", keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]] },
-    { id: "rank", label: "Rank", title: "Training Rank By Marks", unit: "rank (1 = best)", keys: [["rank", "Rank"]], rank: true },
     { id: "headcount", label: "Headcount", title: "Base Vs Latest Unit Headcount", unit: "people", keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]] },
     { id: "trained", label: "People Trained", title: "Base Vs Latest People Trained", unit: "people", keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]] },
   ],
