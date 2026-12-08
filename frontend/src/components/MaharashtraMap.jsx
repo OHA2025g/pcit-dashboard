@@ -442,7 +442,8 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
     latestRate = la > 0 ? (100 * lk) / la : null;
   }
 
-  const cat = districtCategory(scored);
+  // Statewide card badge should reflect the average score band, not the modal unit category.
+  const cat = overall != null ? performerFromScore(overall) : districtCategory(scored);
 
   return {
     unit: "Maharashtra (statewide)",
@@ -628,7 +629,7 @@ function DomainSnapshotCard({ domainKey, row, trendValues }) {
   }
   return (
     <div
-      className="rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5"
+      className="rounded-sm border border-slate-200 bg-white px-2.5 py-2 shadow-sm shadow-slate-900/5"
       data-testid={`map-domain-card-${domainKey}`}
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -636,9 +637,9 @@ function DomainSnapshotCard({ domainKey, row, trendValues }) {
         {row?.category ? <CategoryBadge value={row.category} /> : null}
       </div>
       {missing ? (
-        <div className="text-xs text-slate-400 mt-1.5">No matching unit</div>
+        <div className="text-xs text-slate-400 mt-1">No matching unit</div>
       ) : (
-        <div className="mt-1.5 space-y-1">
+        <div className="mt-1 space-y-0.5">
           <div className="flex items-center justify-between gap-2">
             <DomainSparkline
               values={trendValues}
@@ -676,9 +677,9 @@ function UnitDomainRadar({ snapshots }) {
     return <div className="text-xs text-slate-400 py-6 text-center">No domain scores for this unit</div>;
   }
   return (
-    <div className="h-[230px] w-full" data-testid="map-unit-radar">
+    <div className="h-[200px] w-full" data-testid="map-unit-radar">
       <ResponsiveContainer>
-        <RadarChart data={data} cx="50%" cy="52%" outerRadius="62%">
+        <RadarChart data={data} cx="50%" cy="52%" outerRadius="58%">
           <PolarGrid stroke={CHART.grid} />
           <PolarAngleAxis
             dataKey="subject"
@@ -1341,7 +1342,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
               <UnitDomainRadar snapshots={domainSnapshots} />
             </div>
 
-            <div className="space-y-2" data-testid="map-domain-cards">
+            <div className="space-y-1.5" data-testid="map-domain-cards">
               <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
                 {detailMode === "unit" ? "Domain scores" : "Statewide Project Performance Score"}
               </div>
