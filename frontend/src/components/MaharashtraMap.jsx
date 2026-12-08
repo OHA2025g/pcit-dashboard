@@ -219,10 +219,10 @@ function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
               type="button"
               title={`${label}${r.overall_score != null ? ` · ${fmt(r.overall_score, 1)}` : ""}${r.rank ? ` · #${r.rank}` : ""}`}
               onClick={() => onPick(r)}
-              className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-1 rounded-sm px-0.5 py-px text-left ${MAP_PANEL_ITEM} transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : "font-normal"}`}
+              className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 rounded-sm px-0.5 py-px text-left ${MAP_PANEL_ITEM} transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : "font-normal"}`}
               data-testid={`${testId}-${slug(r.unit)}`}
             >
-              <span className="font-num text-slate-400 tabular-nums">#{r.rank}</span>
+              <span className="font-num shrink-0 text-slate-400 tabular-nums">#{r.rank}</span>
               <span className="truncate">{label}</span>
               <span className="inline-flex shrink-0 items-center gap-1">
                 <span
