@@ -1426,7 +1426,17 @@ function renderChartGrid(chartDefs, props) {
   );
 }
 
-export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, maharashtraScore, chartVariant }) {
+export default function ChartsPanel({
+  domain,
+  rows,
+  onSelectUnit,
+  filterLabel,
+  maharashtraScore,
+  chartVariant,
+  footnote,
+  hideGroupSwitch = false,
+  testId,
+}) {
   const [groupBy, setGroupBy] = useState("unit");
   const defs = useMemo(() => {
     if (domain === "training" && chartVariant === "firing") return CHARTS.firing || [];
@@ -1448,9 +1458,12 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, m
     filterLabel,
     maharashtraScore,
   };
+  const note = footnote ?? (byRange
+    ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
+    : "Click a bar or point to open that unit's worked score explanation. The ranking table below is the accessible table equivalent.");
 
   return (
-    <div className="space-y-4" data-testid={`chart-panel-${domain}`}>
+    <div className="space-y-4" data-testid={testId || `chart-panel-${domain}`}>
       {pinnedRangeDefs.length > 0 && (
         <div className="space-y-3" data-testid="chart-pinned-range">
           <div>
@@ -1472,7 +1485,7 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, m
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {hasRanges && (
+          {hasRanges && !hideGroupSwitch && (
             <PillSwitch
               value={groupBy}
               onChange={setGroupBy}
@@ -1487,11 +1500,7 @@ export default function ChartsPanel({ domain, rows, onSelectUnit, filterLabel, m
 
       {renderChartGrid(unitDefs, cardProps)}
 
-      <p className="text-[11px] text-slate-500">
-        {byRange
-          ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
-          : "Click a bar or point to open that unit's worked score explanation. The ranking table below is the accessible table equivalent."}
-      </p>
+      {note ? <p className="text-[11px] text-slate-500">{note}</p> : null}
     </div>
   );
 }

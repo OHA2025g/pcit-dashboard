@@ -10,6 +10,7 @@ import ChartExplainButton from "@/components/ChartExplainButton";
 import FilterBar from "@/components/FilterBar";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
+import ChartsPanel from "@/components/ChartsPanel";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
@@ -19,7 +20,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
-import { unitsAboveOverallScore } from "@/lib/kpiUnits";
+import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -389,6 +390,21 @@ export default function ConvictionDetailedOverview({
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
+                />
+              </div>
+            )}
+
+            {includedRows(dashRows).length > 0 && (
+              <div className="mt-4" data-testid="ov-det-conviction-unit-charts">
+                <ChartsPanel
+                  domain="conviction"
+                  rows={includedRows(dashRows)}
+                  onSelectUnit={onToggleUnit}
+                  filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
+                  maharashtraScore={k.maharashtra_overall_score}
+                  hideGroupSwitch
+                  testId="ov-det-chart-panel-conviction"
+                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
                 />
               </div>
             )}
