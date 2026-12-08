@@ -1,23 +1,47 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ClipboardCheck,
   Copy,
   Download,
   ExternalLink,
+  ImagePlus,
+  LayoutDashboard,
   Link2,
+  ListChecks,
+  Loader2,
   RotateCcw,
   Search,
+  Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Panel } from "@/components/Primitives";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import UatTrackerDashboard from "@/components/UatTrackerDashboard";
+import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { UAT_CASES, UAT_SECTIONS, UAT_STATUSES } from "@/data/uatCases";
-
-const STORAGE_KEY = "pcit.uat.results.v1";
+import { UAT_CASES, UAT_SECTIONS, UAT_STATUSES, UAT_TABS } from "@/data/uatCases";
+import { UAT_TESTERS, testerFromMe, testerName } from "@/data/uatTesters";
+import {
+  UAT_EVIDENCE_LIMITS,
+  addScreenshot,
+  clearCaseScreenshots,
+  clearTesterScreenshots,
+  compressImageFile,
+  exportEvidenceBundle,
+  listScreenshots,
+  removeScreenshot,
+} from "@/lib/uatEvidence";
+import {
+  getEntry,
+  mergeTesterCases,
+  setEntry,
+  summarizeTester,
+} from "@/lib/uatResults";
 
 const STATUS_META = {
   untested: { label: "Untested", cls: "border-slate-200 bg-slate-50 text-slate-600" },
@@ -32,57 +56,298 @@ const PRIORITY_CLS = {
   P2: "border-slate-300 bg-slate-50 text-slate-700",
 };
 
-function loadResults() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+function CaseScreenshots({ testerId, caseId, required, hint, onCountChange }) {
+  const inputRef = useRef(null);
+  const [shots, setShots] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(null);
 
-function emptyResult() {
-  return { status: "untested", notes: "", updatedAt: null };
+  const refresh = useCallback(async () => {
+    if (!testerId) {
+      setShots([]);
+      onCountChange?.(caseId, 0);
+      return;
+    }
+    try {
+      const rows = await listScreenshots(testerId, caseId);
+      setShots(rows);
+      onCountChange?.(caseId, rows.length);
+    } catch {
+      setShots([]);
+      onCountChange?.(caseId, 0);
+    }
+  }, [testerId, caseId, onCountChange]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const onPick = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length || !testerId) return;
+    setBusy(true);
+    try {
+      for (const file of files) {
+        // eslint-disable-next-line no-await-in-loop
+        const compressed = await compressImageFile(file);
+        // eslint-disable-next-line no-await-in-loop
+        await addScreenshot(testerId, caseId, compressed);
+      }
+      await refresh();
+      toast.success(files.length === 1 ? "Screenshot attached" : `${files.length} screenshots attached`);
+    } catch (err) {
+      toast.error(err?.message || "Could not attach screenshot");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onRemove = async (shotId) => {
+    try {
+      await removeScreenshot(testerId, caseId, shotId);
+      if (preview?.id === shotId) setPreview(null);
+      await refresh();
+    } catch (err) {
+      toast.error(err?.message || "Could not remove screenshot");
+    }
+  };
+
+  return (
+    <div className="rounded-sm border border-slate-200 bg-slate-50/60 p-2.5 space-y-2" data-testid={`uat-evidence-${caseId}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">
+            Screenshots {required ? <span className="text-rose-700">· required</span> : null}
+          </div>
+          {hint ? <p className="text-[11px] text-slate-600 mt-0.5">{hint}</p> : null}
+          <p className="text-[10px] text-slate-500 mt-0.5">
+            Up to {UAT_EVIDENCE_LIMITS.maxPerCase} images · stored for your login only
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+            className="hidden"
+            onChange={onPick}
+            data-testid={`uat-evidence-input-${caseId}`}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-sm h-8"
+            disabled={busy || !testerId}
+            onClick={() => inputRef.current?.click()}
+            data-testid={`uat-evidence-attach-${caseId}`}
+          >
+            {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 mr-1.5" />}
+            Attach
+          </Button>
+          {shots.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="rounded-sm h-8 text-rose-700"
+              onClick={async () => {
+                if (!window.confirm("Clear screenshots for this case?")) return;
+                await clearCaseScreenshots(testerId, caseId);
+                await refresh();
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+      </div>
+      {shots.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {shots.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="relative group h-16 w-24 rounded-sm overflow-hidden border border-slate-200 bg-white"
+              onClick={() => setPreview(s)}
+              data-testid={`uat-evidence-thumb-${caseId}-${s.id}`}
+            >
+              <img src={s.dataUrl} alt={s.name} className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      {preview && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          role="dialog"
+          onClick={() => setPreview(null)}
+        >
+          <div className="relative max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="absolute -top-10 right-0 text-white"
+              onClick={() => setPreview(null)}
+            >
+              <X className="h-6 w-6" />
+            </button>
+            <img src={preview.dataUrl} alt={preview.name} className="w-full max-h-[80vh] object-contain rounded-sm bg-black" />
+            <div className="mt-2 flex justify-between text-xs text-white/90">
+              <span>{preview.name}</span>
+              <button type="button" className="underline" onClick={() => onRemove(preview.id)}>Remove</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function UatPage() {
-  const [results, setResults] = useState(() => loadResults());
+  const api = useApi();
+  const { me } = useMe();
+  const myTester = testerFromMe(me);
+  const activeTesterId = myTester?.id || null;
+  const isAdmin = me?.role === "admin";
+  const canMark = Boolean(activeTesterId);
+  const canViewAll = canMark || isAdmin;
+
+  const [results, setResults] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [savingIds, setSavingIds] = useState({});
+  const [view, setView] = useState("cases");
+  const [focusTesterId, setFocusTesterId] = useState(null);
+  const [activeTab, setActiveTab] = useState(UAT_TABS[0].id);
   const [section, setSection] = useState("All");
   const [priority, setPriority] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [evidenceOnly, setEvidenceOnly] = useState(false);
   const [query, setQuery] = useState("");
-  const [tester, setTester] = useState(() => localStorage.getItem("pcit.uat.tester") || "");
+  const [shotCounts, setShotCounts] = useState({});
+  const [focusCaseId, setFocusCaseId] = useState(null);
+  const notesTimers = useRef({});
+
+  const refreshResults = useCallback(async () => {
+    if (!me) return;
+    setLoading(true);
+    setLoadError(null);
+    try {
+      if (canViewAll) {
+        const data = await api("get", "/uat/results/all");
+        setResults(data.results || {});
+      } else if (activeTesterId) {
+        const data = await api("get", "/uat/results");
+        setResults(mergeTesterCases({}, data.tester_id, data.cases));
+      } else {
+        setResults({});
+      }
+    } catch (e) {
+      setLoadError(errMsg(e));
+      setResults({});
+    } finally {
+      setLoading(false);
+    }
+  }, [api, me, canViewAll, activeTesterId]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
-  }, [results]);
+    refreshResults();
+  }, [refreshResults]);
 
   useEffect(() => {
-    localStorage.setItem("pcit.uat.tester", tester);
-  }, [tester]);
+    if (activeTesterId) setFocusTesterId(activeTesterId);
+  }, [activeTesterId]);
 
-  const updateCase = useCallback((id, patch) => {
-    setResults((prev) => {
-      const current = prev[id] || emptyResult();
-      return {
-        ...prev,
-        [id]: {
-          ...current,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        },
-      };
-    });
+  const onShotCountChange = useCallback((caseId, n) => {
+    setShotCounts((prev) => (prev[caseId] === n ? prev : { ...prev, [caseId]: n }));
   }, []);
+
+  useEffect(() => {
+    if (!activeTesterId) {
+      setShotCounts({});
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const next = {};
+      await Promise.all(
+        UAT_CASES.filter((c) => c.evidence).map(async (c) => {
+          try {
+            const rows = await listScreenshots(activeTesterId, c.id);
+            next[c.id] = rows.length;
+          } catch {
+            next[c.id] = 0;
+          }
+        }),
+      );
+      if (!cancelled) setShotCounts(next);
+    })();
+    return () => { cancelled = true; };
+  }, [activeTesterId]);
+
+  const persistCase = useCallback(async (caseId, entry) => {
+    if (!canMark) return;
+    setSavingIds((prev) => ({ ...prev, [caseId]: true }));
+    try {
+      const saved = await api("put", `/uat/results/${encodeURIComponent(caseId)}`, {
+        data: { status: entry.status, notes: entry.notes || "" },
+      });
+      setResults((prev) => setEntry(prev, caseId, activeTesterId, {
+        status: saved.status,
+        notes: saved.notes,
+        updatedAt: saved.updatedAt,
+      }));
+    } catch (e) {
+      toast.error(errMsg(e));
+      await refreshResults();
+    } finally {
+      setSavingIds((prev) => {
+        const next = { ...prev };
+        delete next[caseId];
+        return next;
+      });
+    }
+  }, [api, canMark, activeTesterId, refreshResults]);
+
+  const updateCase = useCallback((id, patch, { debounceNotes = false } = {}) => {
+    if (!canMark || !activeTesterId) {
+      toast.error("Sign in as Nikita, Vishal, or Abhijan to mark cases.");
+      return;
+    }
+    setResults((prev) => {
+      const next = setEntry(prev, id, activeTesterId, patch);
+      const entry = getEntry(next, id, activeTesterId);
+      if (debounceNotes && Object.prototype.hasOwnProperty.call(patch, "notes")) {
+        if (notesTimers.current[id]) window.clearTimeout(notesTimers.current[id]);
+        notesTimers.current[id] = window.setTimeout(() => {
+          persistCase(id, entry);
+        }, 450);
+      } else {
+        if (notesTimers.current[id]) window.clearTimeout(notesTimers.current[id]);
+        persistCase(id, entry);
+      }
+      return next;
+    });
+  }, [canMark, activeTesterId, persistCase]);
+
+  const tabSections = useMemo(() => {
+    const set = new Set(
+      UAT_CASES.filter((c) => c.tab === activeTab).map((c) => c.section),
+    );
+    return UAT_SECTIONS.filter((s) => set.has(s));
+  }, [activeTab]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const tid = activeTesterId;
     return UAT_CASES.filter((c) => {
+      if (c.tab !== activeTab) return false;
       if (section !== "All" && c.section !== section) return false;
       if (priority !== "All" && c.priority !== priority) return false;
-      const st = (results[c.id] || emptyResult()).status;
+      if (evidenceOnly && !c.evidence) return false;
+      const st = tid ? getEntry(results, c.id, tid).status : "untested";
       if (statusFilter !== "All" && st !== statusFilter) return false;
       if (!q) return true;
       return [c.id, c.title, c.area, c.steps, c.expected, c.section]
@@ -90,17 +355,49 @@ export default function UatPage() {
         .toLowerCase()
         .includes(q);
     });
-  }, [section, priority, statusFilter, query, results]);
+  }, [activeTab, section, priority, statusFilter, evidenceOnly, query, results, activeTesterId]);
+
+  const tabStats = useMemo(() => {
+    const byTab = Object.fromEntries(UAT_TABS.map((t) => [t.id, {
+      total: 0, pass: 0, fail: 0, blocked: 0, untested: 0, p0Open: 0, evidenceMissing: 0,
+    }]));
+    for (const c of UAT_CASES) {
+      const bucket = byTab[c.tab] || byTab.overview;
+      const st = activeTesterId ? getEntry(results, c.id, activeTesterId).status : "untested";
+      bucket.total += 1;
+      bucket[st] += 1;
+      if (c.priority === "P0" && st !== "pass") bucket.p0Open += 1;
+      if (c.evidence && !(shotCounts[c.id] > 0)) bucket.evidenceMissing += 1;
+    }
+    return byTab;
+  }, [results, shotCounts, activeTesterId]);
+
+  const activeSummary = useMemo(
+    () => (activeTesterId ? summarizeTester(results, activeTesterId) : summarizeTester({}, "nikita")),
+    [results, activeTesterId],
+  );
 
   const counts = useMemo(() => {
-    const out = { total: UAT_CASES.length, untested: 0, pass: 0, fail: 0, blocked: 0, p0Open: 0 };
+    const out = {
+      total: UAT_CASES.length,
+      untested: activeTesterId ? activeSummary.untested : UAT_CASES.length,
+      pass: activeTesterId ? activeSummary.pass : 0,
+      fail: activeTesterId ? activeSummary.fail : 0,
+      blocked: activeTesterId ? activeSummary.blocked : 0,
+      p0Open: activeTesterId ? activeSummary.p0Open : UAT_CASES.filter((c) => c.priority === "P0").length,
+      evidenceCases: UAT_CASES.filter((c) => c.evidence).length,
+      evidenceMissing: 0,
+    };
     for (const c of UAT_CASES) {
-      const st = (results[c.id] || emptyResult()).status;
-      out[st] += 1;
-      if (c.priority === "P0" && st !== "pass") out.p0Open += 1;
+      if (c.evidence && !(shotCounts[c.id] > 0)) out.evidenceMissing += 1;
     }
     return out;
-  }, [results]);
+  }, [activeSummary, shotCounts, activeTesterId]);
+
+  const onTabChange = (next) => {
+    setActiveTab(next);
+    setSection("All");
+  };
 
   const pageUrl = typeof window !== "undefined" ? `${window.location.origin}/uat` : "/uat";
 
@@ -113,31 +410,88 @@ export default function UatPage() {
     }
   };
 
-  const exportJson = () => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      tester: tester || null,
-      environment: pageUrl.replace(/\/uat$/, ""),
-      summary: counts,
-      cases: UAT_CASES.map((c) => ({
-        ...c,
-        result: results[c.id] || emptyResult(),
-      })),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `pcit-uat-results-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    toast.success("Results exported");
+  const exportJson = async () => {
+    try {
+      const evidenceIds = UAT_CASES.filter((c) => c.evidence).map((c) => c.id);
+      const evidence = activeTesterId
+        ? await exportEvidenceBundle(activeTesterId, evidenceIds)
+        : {};
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        exportedBy: me?.email || null,
+        activeTester: activeTesterId ? testerName(activeTesterId) : null,
+        testers: UAT_TESTERS,
+        environment: pageUrl.replace(/\/uat$/, ""),
+        summaryByTester: Object.fromEntries(
+          UAT_TESTERS.map((t) => [t.id, summarizeTester(results, t.id)]),
+        ),
+        cases: UAT_CASES.map((c) => ({
+          ...c,
+          resultsByTester: Object.fromEntries(
+            UAT_TESTERS.map((t) => [t.id, getEntry(results, c.id, t.id)]),
+          ),
+          screenshots: (evidence[c.id] || []).map(({ id, name, addedAt, width, height, bytes, dataUrl }) => ({
+            id, name, addedAt, width, height, bytes, dataUrl,
+          })),
+        })),
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `pcit-uat-results-${activeTesterId || "all"}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast.success("Results + screenshots exported");
+    } catch (err) {
+      toast.error(err?.message || "Export failed");
+    }
   };
 
-  const resetAll = () => {
-    if (!window.confirm("Clear all local UAT results on this browser?")) return;
-    setResults({});
-    toast.success("UAT results cleared");
+  const resetMine = async () => {
+    if (!canMark) {
+      toast.error("Sign in as a UAT tester to reset your results.");
+      return;
+    }
+    if (!window.confirm(`Clear ${testerName(activeTesterId)}'s UAT marks and screenshots? Other testers are unaffected.`)) return;
+    try {
+      await api("delete", "/uat/results", { params: { scope: "mine" } });
+      await clearTesterScreenshots(activeTesterId);
+      setShotCounts({});
+      await refreshResults();
+      toast.success(`${testerName(activeTesterId)}'s UAT results cleared`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
   };
+
+  const jumpToCase = (finding) => {
+    setView("cases");
+    setFocusTesterId(finding.testerId);
+    setActiveTab(finding.tab || UAT_TABS[0].id);
+    setSection("All");
+    setStatusFilter("All");
+    setEvidenceOnly(false);
+    setQuery(finding.caseId);
+    setFocusCaseId(finding.caseId);
+    toast.message(`Showing ${finding.caseId} (${finding.testerName})`);
+  };
+
+  useEffect(() => {
+    if (!focusCaseId || view !== "cases") return undefined;
+    const el = document.querySelector(`[data-testid="uat-case-${focusCaseId}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = window.setTimeout(() => setFocusCaseId(null), 1200);
+    return () => window.clearTimeout(t);
+  }, [focusCaseId, view, filtered]);
+
+  if (!me) {
+    return (
+      <div className="py-16 text-center text-sm text-slate-600" data-testid="uat-loading-me">
+        <Loader2 className="h-5 w-5 animate-spin inline-block mr-2" />
+        Loading session…
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5" data-testid="uat-page">
@@ -145,13 +499,13 @@ export default function UatPage() {
         <div className="min-w-0">
           <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold flex items-center gap-1.5">
             <ClipboardCheck className="h-3.5 w-3.5" />
-            Internal UAT · Link-only
+            Internal UAT · Separate logins
           </div>
           <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900 mt-1">
             UAT Test Cases
           </h1>
-          <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
-            Overview, Conviction, 60-90 Charge Sheet, and all 6 forms. This page is not listed in the sidebar — share the URL with testers only.
+          <p className="text-sm text-slate-600 mt-1.5 max-w-3xl">
+            Nikita, Vishal, and Abhijan each sign in with their own account. Results are saved on the server under that login only.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -161,175 +515,392 @@ export default function UatPage() {
           <Button type="button" variant="outline" className="rounded-sm h-9" onClick={exportJson} data-testid="uat-export">
             <Download className="h-4 w-4 mr-1.5" />Export JSON
           </Button>
-          <Button type="button" variant="outline" className="rounded-sm h-9 text-rose-700 hover:text-rose-800" onClick={resetAll} data-testid="uat-reset">
-            <RotateCcw className="h-4 w-4 mr-1.5" />Reset
+          <Button type="button" variant="outline" className="rounded-sm h-9 text-rose-700 hover:text-rose-800" onClick={resetMine} data-testid="uat-reset">
+            <RotateCcw className="h-4 w-4 mr-1.5" />Reset my results
           </Button>
         </div>
       </div>
 
-      <div className="surface-panel rounded-sm px-3 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3" data-testid="uat-link-banner">
-        <Link2 className="h-4 w-4 text-teal-700 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-[0.14em] text-slate-500 font-semibold">Direct access URL</div>
-          <code className="text-xs sm:text-sm text-slate-800 break-all font-num">{pageUrl}</code>
-        </div>
-        <Input
-          value={tester}
-          onChange={(e) => setTester(e.target.value)}
-          placeholder="Tester name"
-          className="rounded-sm h-9 max-w-xs"
-          data-testid="uat-tester-name"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" data-testid="uat-summary">
-        {[
-          { label: "Total", value: counts.total, cls: "text-slate-900" },
-          { label: "Pass", value: counts.pass, cls: "text-emerald-700" },
-          { label: "Fail", value: counts.fail, cls: "text-rose-700" },
-          { label: "Blocked", value: counts.blocked, cls: "text-amber-800" },
-          { label: "Untested", value: counts.untested, cls: "text-slate-600" },
-          { label: "P0 open", value: counts.p0Open, cls: counts.p0Open ? "text-rose-700" : "text-emerald-700" },
-        ].map((s) => (
-          <div key={s.label} className="surface-panel rounded-sm px-3 py-2.5">
-            <div className={cn("font-display text-2xl font-bold tracking-tight font-num", s.cls)}>{s.value}</div>
-            <div className="text-[10px] uppercase tracking-[0.14em] text-slate-500 font-semibold mt-0.5">{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      <Panel
-        title="Case register"
-        subtitle={`${filtered.length} of ${UAT_CASES.length} shown · results saved in this browser only`}
-        testId="uat-register"
-        right={(
-          <div className="flex flex-wrap gap-2 items-center">
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search cases"
-                className="rounded-sm h-8 pl-8 w-[160px] sm:w-[200px]"
-                data-testid="uat-search"
-              />
+      <div className="surface-panel rounded-sm px-3 sm:px-4 py-3 space-y-3" data-testid="uat-tester-bar">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+          <Link2 className="h-4 w-4 text-teal-700 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] uppercase tracking-[0.14em] text-slate-500 font-semibold">Signed in as</div>
+            <div className="text-sm text-slate-900 font-semibold">
+              {me.name || me.email}
+              <span className="text-slate-500 font-normal"> · {me.email}</span>
+              {myTester ? (
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-teal-200 bg-teal-50 text-teal-900 text-[10px] uppercase tracking-[0.12em] font-semibold">
+                  UAT · {myTester.name}
+                </span>
+              ) : isAdmin ? (
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-slate-200 bg-slate-50 text-slate-700 text-[10px] uppercase tracking-[0.12em] font-semibold">
+                  Admin · tracker view
+                </span>
+              ) : (
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-amber-200 bg-amber-50 text-amber-900 text-[10px] uppercase tracking-[0.12em] font-semibold">
+                  Not a UAT tester login
+                </span>
+              )}
             </div>
-            <select
-              value={section}
-              onChange={(e) => setSection(e.target.value)}
-              className="h-8 rounded-sm border border-slate-200 bg-white text-xs px-2"
-              data-testid="uat-filter-section"
-            >
-              <option value="All">All sections</option>
-              {UAT_SECTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-              className="h-8 rounded-sm border border-slate-200 bg-white text-xs px-2"
-              data-testid="uat-filter-priority"
-            >
-              <option value="All">All priorities</option>
-              <option value="P0">P0</option>
-              <option value="P1">P1</option>
-              <option value="P2">P2</option>
-            </select>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-8 rounded-sm border border-slate-200 bg-white text-xs px-2"
-              data-testid="uat-filter-status"
-            >
-              <option value="All">All statuses</option>
-              {UAT_STATUSES.map((s) => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
-            </select>
           </div>
-        )}
-      >
-        <div className="space-y-3">
-          {filtered.length === 0 && (
-            <p className="text-sm text-slate-500 py-6 text-center">No cases match the current filters.</p>
-          )}
-          {filtered.map((c) => {
-            const result = results[c.id] || emptyResult();
-            return (
-              <article
-                key={c.id}
-                className="rounded-sm border border-slate-200/90 bg-white/70 p-3 sm:p-4 space-y-3"
-                data-testid={`uat-case-${c.id}`}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-num text-xs font-bold text-brand-navy">{c.id}</span>
-                      <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", PRIORITY_CLS[c.priority])}>
-                        {c.priority}
-                      </span>
-                      <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">
-                        {c.section} · {c.area}
-                      </span>
-                      <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_META[result.status].cls)}>
-                        {STATUS_META[result.status].label}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-sm sm:text-[15px] font-semibold text-slate-900 tracking-tight">
-                      {c.title}
-                    </h3>
-                    <p className="text-xs text-slate-600"><span className="font-semibold text-slate-700">Steps:</span> {c.steps}</p>
-                    <p className="text-xs text-slate-600"><span className="font-semibold text-slate-700">Expected:</span> {c.expected}</p>
-                  </div>
-                  {c.href && (
-                    <Button asChild variant="outline" size="sm" className="rounded-sm h-8 shrink-0">
-                      <Link to={c.href} target="_blank" rel="noreferrer" data-testid={`uat-open-${c.id}`}>
-                        <ExternalLink className="h-3.5 w-3.5 mr-1.5" />Open target
-                      </Link>
-                    </Button>
-                  )}
-                </div>
-
-                <div className="flex flex-col lg:flex-row gap-2 lg:items-start">
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Status for ${c.id}`}>
-                    {UAT_STATUSES.map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => updateCase(c.id, { status: st })}
-                        className={cn(
-                          "px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors",
-                          result.status === st
-                            ? STATUS_META[st].cls
-                            : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50",
-                        )}
-                        data-testid={`uat-status-${c.id}-${st}`}
-                      >
-                        {STATUS_META[st].label}
-                      </button>
-                    ))}
-                  </div>
-                  <Textarea
-                    value={result.notes || ""}
-                    onChange={(e) => updateCase(c.id, { notes: e.target.value, status: result.status })}
-                    placeholder="Actual result / evidence notes"
-                    rows={2}
-                    className="rounded-sm text-xs min-h-[64px] flex-1"
-                    data-testid={`uat-notes-${c.id}`}
-                  />
-                </div>
-              </article>
-            );
-          })}
         </div>
-      </Panel>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {UAT_TESTERS.map((t) => (
+            <div
+              key={t.id}
+              className={cn(
+                "rounded-sm border px-3 py-2 text-xs",
+                activeTesterId === t.id
+                  ? "border-teal-600 bg-teal-50/80"
+                  : "border-slate-200 bg-white",
+              )}
+              data-testid={`uat-login-card-${t.id}`}
+            >
+              <div className="font-semibold text-slate-900">{t.name}</div>
+              <div className="font-num text-slate-600 break-all mt-0.5">{t.email}</div>
+              {activeTesterId === t.id ? (
+                <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-teal-800 mt-1">Your session</div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setView("cases")}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border text-xs font-semibold",
+              view === "cases"
+                ? "border-brand-navy bg-brand-navy text-white"
+                : "border-slate-200 bg-white text-slate-600",
+            )}
+            data-testid="uat-view-cases"
+          >
+            <ListChecks className="h-3.5 w-3.5" />
+            Test cases
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("tracker")}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border text-xs font-semibold",
+              view === "tracker"
+                ? "border-brand-navy bg-brand-navy text-white"
+                : "border-slate-200 bg-white text-slate-600",
+            )}
+            data-testid="uat-view-tracker"
+          >
+            <LayoutDashboard className="h-3.5 w-3.5" />
+            Tracker dashboard
+          </button>
+        </div>
+      </div>
 
-      <Panel title="Sign-off checklist" subtitle="Release gate before production sign-off" testId="uat-signoff">
-        <ul className="text-sm text-slate-700 space-y-1.5 list-disc pl-5">
-          <li>All <b>P0</b> cases Pass ({counts.p0Open === 0 ? "done" : `${counts.p0Open} still open`})</li>
-          <li>No open Blocked on filters or form submit</li>
-          <li>Each of 6 forms: successful submit + edit + clear once</li>
-          <li>Conviction &amp; 60-90: Overview charts and Unit Level Table Maharashtra Score verified</li>
-          <li>Evidence pack attached (screenshots / export JSON)</li>
-        </ul>
-      </Panel>
+      {!canMark && !isAdmin && (
+        <div className="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="uat-wrong-login">
+          Sign out and sign in as <b>nikita@pcit.uat</b>, <b>vishal@pcit.uat</b>, or <b>abhijan@pcit.uat</b> to mark cases. Passwords are in the UAT doc.
+        </div>
+      )}
+
+      {loadError && (
+        <div className="rounded-sm border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+          Could not load UAT results: {loadError}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-12 text-center text-sm text-slate-600">
+          <Loader2 className="h-5 w-5 animate-spin inline-block mr-2" />
+          Loading UAT results…
+        </div>
+      ) : view === "tracker" ? (
+        canViewAll ? (
+          <UatTrackerDashboard
+            results={results}
+            activeTesterId={focusTesterId || activeTesterId}
+            onSelectTester={setFocusTesterId}
+            onJumpToCase={jumpToCase}
+          />
+        ) : (
+          <div className="rounded-sm border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-600">
+            Tracker requires a UAT tester or admin login.
+          </div>
+        )
+      ) : (
+        <>
+          {!canMark ? (
+            <div className="rounded-sm border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-600">
+              {isAdmin
+                ? "Admin accounts can open the Tracker dashboard. Switch to a tester login to mark Pass/Fail."
+                : "Use one of the three UAT tester accounts to mark cases."}
+              {isAdmin && (
+                <div className="mt-3">
+                  <Button type="button" className="rounded-sm h-9" onClick={() => setView("tracker")}>
+                    Open tracker dashboard
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5" data-testid="uat-summary">
+                {[
+                  { label: `${testerName(activeTesterId)} total`, value: counts.total, cls: "text-slate-900" },
+                  { label: "Pass", value: counts.pass, cls: "text-emerald-700" },
+                  { label: "Fail", value: counts.fail, cls: "text-rose-700" },
+                  { label: "Blocked", value: counts.blocked, cls: "text-amber-800" },
+                  { label: "Untested", value: counts.untested, cls: "text-slate-600" },
+                  { label: "P0 open", value: counts.p0Open, cls: counts.p0Open ? "text-rose-700" : "text-emerald-700" },
+                  { label: "Shots missing", value: counts.evidenceMissing, cls: counts.evidenceMissing ? "text-amber-800" : "text-emerald-700" },
+                ].map((s) => (
+                  <div key={s.label} className="surface-panel rounded-sm px-3 py-2.5">
+                    <div className={cn("font-display text-2xl font-bold tracking-tight font-num", s.cls)}>{s.value}</div>
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-slate-500 font-semibold mt-0.5">{s.label}</div>
+                  </div>
+                ))}
+              </div>
+
+              <Panel
+                title={`Case register · ${testerName(activeTesterId)}`}
+                subtitle="Marks sync to the server for your login only — other testers cannot overwrite them"
+                testId="uat-register"
+              >
+                <Tabs value={activeTab} onValueChange={onTabChange} data-testid="uat-domain-tabs">
+                  <TabsList className="rounded-sm bg-slate-100 h-auto p-1 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1 w-full mb-3">
+                    {UAT_TABS.map((t) => {
+                      const st = tabStats[t.id] || {};
+                      return (
+                        <TabsTrigger
+                          key={t.id}
+                          value={t.id}
+                          className="rounded-sm px-2 py-1.5 text-xs sm:text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm flex flex-col gap-0.5"
+                          data-testid={`uat-tab-${t.id}`}
+                        >
+                          <span>{t.label}</span>
+                          <span className="font-num text-[10px] text-slate-500">
+                            {st.pass || 0}/{st.total || 0}
+                            {st.evidenceMissing ? ` · ${st.evidenceMissing} shots` : ""}
+                          </span>
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
+
+                  {UAT_TABS.map((t) => (
+                    <TabsContent key={t.id} value={t.id} className="mt-0 focus-visible:ring-0 space-y-3">
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <div className="relative">
+                          <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <Input
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder={`Search ${t.label}`}
+                            className="rounded-sm h-8 pl-8 w-[160px] sm:w-[200px]"
+                            data-testid="uat-search"
+                          />
+                        </div>
+                        <select
+                          value={section}
+                          onChange={(e) => setSection(e.target.value)}
+                          className="h-8 rounded-sm border border-slate-200 bg-white text-xs px-2"
+                          data-testid="uat-filter-section"
+                        >
+                          <option value="All">All subsections</option>
+                          {tabSections.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                        <select
+                          value={priority}
+                          onChange={(e) => setPriority(e.target.value)}
+                          className="h-8 rounded-sm border border-slate-200 bg-white text-xs px-2"
+                          data-testid="uat-filter-priority"
+                        >
+                          <option value="All">All priorities</option>
+                          <option value="P0">P0</option>
+                          <option value="P1">P1</option>
+                          <option value="P2">P2</option>
+                        </select>
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="h-8 rounded-sm border border-slate-200 bg-white text-xs px-2"
+                          data-testid="uat-filter-status"
+                        >
+                          <option value="All">All statuses</option>
+                          {UAT_STATUSES.map((s) => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
+                        </select>
+                        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 font-semibold px-2 h-8 rounded-sm border border-slate-200 bg-white">
+                          <input
+                            type="checkbox"
+                            checked={evidenceOnly}
+                            onChange={(e) => setEvidenceOnly(e.target.checked)}
+                            data-testid="uat-filter-evidence"
+                          />
+                          Screenshot cases
+                        </label>
+                      </div>
+
+                      {t.id === activeTab && filtered.length === 0 && (
+                        <p className="text-sm text-slate-500 py-6 text-center">No cases match the current filters in {t.label}.</p>
+                      )}
+                      {t.id === activeTab && filtered.map((c) => {
+                        const result = getEntry(results, c.id, activeTesterId);
+                        const shotN = shotCounts[c.id] || 0;
+                        const others = UAT_TESTERS.filter((x) => x.id !== activeTesterId)
+                          .map((x) => ({ ...x, entry: getEntry(results, c.id, x.id) }))
+                          .filter((x) => x.entry.status !== "untested");
+                        return (
+                          <article
+                            key={c.id}
+                            className={cn(
+                              "rounded-sm border border-slate-200/90 bg-white/70 p-3 sm:p-4 space-y-3",
+                              focusCaseId === c.id && "ring-2 ring-teal-600/40",
+                            )}
+                            data-testid={`uat-case-${c.id}`}
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-num text-xs font-bold text-brand-navy">{c.id}</span>
+                                  <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", PRIORITY_CLS[c.priority])}>
+                                    {c.priority}
+                                  </span>
+                                  <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">
+                                    {c.section} · {c.area}
+                                  </span>
+                                  <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_META[result.status].cls)}>
+                                    {STATUS_META[result.status].label} · {testerName(activeTesterId)}
+                                    {savingIds[c.id] ? " · saving…" : ""}
+                                  </span>
+                                  {c.evidence && (
+                                    <span className={cn(
+                                      "inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold",
+                                      shotN > 0
+                                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                        : "border-amber-200 bg-amber-50 text-amber-900",
+                                    )}
+                                    >
+                                      {shotN > 0 ? `${shotN} shot${shotN === 1 ? "" : "s"}` : "Screenshot needed"}
+                                    </span>
+                                  )}
+                                </div>
+                                <h3 className="font-display text-sm sm:text-[15px] font-semibold text-slate-900 tracking-tight">
+                                  {c.title}
+                                </h3>
+                                <p className="text-xs text-slate-600 whitespace-pre-wrap"><span className="font-semibold text-slate-700">Steps:</span> {c.steps}</p>
+                                <p className="text-xs text-slate-600 whitespace-pre-wrap"><span className="font-semibold text-slate-700">Expected:</span> {c.expected}</p>
+                                {others.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1">
+                                    {others.map((o) => (
+                                      <span
+                                        key={o.id}
+                                        className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_META[o.entry.status].cls)}
+                                        title={o.entry.notes || undefined}
+                                      >
+                                        {o.name}: {STATUS_META[o.entry.status].label}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              {c.href && (
+                                <Button asChild variant="outline" size="sm" className="rounded-sm h-8 shrink-0">
+                                  <Link to={c.href} target="_blank" rel="noreferrer" data-testid={`uat-open-${c.id}`}>
+                                    <ExternalLink className="h-3.5 w-3.5 mr-1.5" />Open target
+                                  </Link>
+                                </Button>
+                              )}
+                            </div>
+
+                            <div className="flex flex-col lg:flex-row gap-2 lg:items-start">
+                              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Status for ${c.id}`}>
+                                {UAT_STATUSES.map((st) => (
+                                  <button
+                                    key={st}
+                                    type="button"
+                                    onClick={() => updateCase(c.id, { status: st })}
+                                    className={cn(
+                                      "px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors",
+                                      result.status === st
+                                        ? STATUS_META[st].cls
+                                        : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50",
+                                    )}
+                                    data-testid={`uat-status-${c.id}-${st}`}
+                                  >
+                                    {STATUS_META[st].label}
+                                  </button>
+                                ))}
+                              </div>
+                              <Textarea
+                                value={result.notes || ""}
+                                onChange={(e) => updateCase(c.id, { notes: e.target.value, status: result.status }, { debounceNotes: true })}
+                                placeholder={`Findings / notes as ${testerName(activeTesterId)}`}
+                                rows={2}
+                                className="rounded-sm text-xs min-h-[64px] flex-1"
+                                data-testid={`uat-notes-${c.id}`}
+                              />
+                            </div>
+
+                            {c.evidence && (
+                              <CaseScreenshots
+                                testerId={activeTesterId}
+                                caseId={c.id}
+                                required
+                                hint={c.evidenceHint || "Attach screenshots of the KPI cards / graph for this case."}
+                                onCountChange={onShotCountChange}
+                              />
+                            )}
+                          </article>
+                        );
+                      })}
+                    </TabsContent>
+                  ))}
+                </Tabs>
+              </Panel>
+
+              <Panel title="Sign-off checklist" subtitle="Release gate before production sign-off" testId="uat-signoff">
+                <ul className="text-sm text-slate-700 space-y-1.5 list-disc pl-5">
+                  <li>Logged in as <b>{testerName(activeTesterId)}</b>: all P0 Pass ({counts.p0Open === 0 ? "done" : `${counts.p0Open} still open`})</li>
+                  <li>Screenshot evidence attached on KPI/graph cases ({counts.evidenceMissing === 0 ? "done" : `${counts.evidenceMissing} missing`})</li>
+                  <li>Use <b>Tracker dashboard</b> to compare Nikita / Vishal / Abhijan coverage and findings</li>
+                  <li>Export JSON downloaded as evidence pack</li>
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-sm h-8"
+                    onClick={() => setView("tracker")}
+                  >
+                    Open tracker dashboard
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-sm h-8"
+                    onClick={() => {
+                      const missing = UAT_CASES.filter((c) => c.evidence && !(shotCounts[c.id] > 0));
+                      if (!missing.length) {
+                        toast.success("All evidence cases have screenshots");
+                        return;
+                      }
+                      setEvidenceOnly(true);
+                      setStatusFilter("All");
+                      setSection("All");
+                      setActiveTab(missing[0]?.tab || UAT_TABS[0].id);
+                      toast.message(`${missing.length} cases still need screenshots`);
+                    }}
+                  >
+                    Show cases missing screenshots
+                  </Button>
+                </div>
+              </Panel>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -27,7 +27,10 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 try:
-    from backend.auth import auth_router, bind_auth, bootstrap_admin, require_user
+    from backend.auth import auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password
+    from backend.uat import (
+        UAT_STATUSES, bootstrap_uat_testers, load_all_nested, load_tester_cases, roster_public, tester_id_of,
+    )
     from backend.scoring import (
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
@@ -48,7 +51,10 @@ try:
         PORTAL_TIMELINESS_DEFAULT_LATEST_LABEL,
     )
 except ModuleNotFoundError:
-    from auth import auth_router, bind_auth, bootstrap_admin, require_user
+    from auth import auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password
+    from uat import (
+        UAT_STATUSES, bootstrap_uat_testers, load_all_nested, load_tester_cases, roster_public, tester_id_of,
+    )
     from emailer import send_email
     from reports import build_section, render_pdf, render_email, render_explain_email
     from scoring import (
@@ -96,6 +102,14 @@ INDEXES: dict[str, list[IndexModel]] = {
             unique=True,
         ),
         IndexModel([("env", ASCENDING), ("month", ASCENDING)], name="env_month"),
+    ],
+    "uat_results": [
+        IndexModel(
+            [("env", ASCENDING), ("tester_id", ASCENDING), ("case_id", ASCENDING)],
+            name="env_tester_case",
+            unique=True,
+        ),
+        IndexModel([("env", ASCENDING), ("tester_id", ASCENDING)], name="env_tester"),
     ],
 }
 
@@ -799,7 +813,100 @@ async def me(member: dict = Depends(current_member)):
     out = {k: member.get(k) for k in ("user_id", "email", "name", "role", "range")}
     if out.get("range"):
         out["range"] = _normalize_range(out["range"])
+    tid = tester_id_of(member)
+    if tid:
+        out["uat_tester_id"] = tid
     return out
+
+
+class UatCaseResultIn(BaseModel):
+    status: str
+    notes: str = ""
+
+
+@api_router.get("/uat/testers")
+async def uat_testers(member: dict = Depends(viewer)):
+    mine = tester_id_of(member)
+    return {
+        "testers": roster_public(),
+        "active_tester_id": mine,
+        "is_admin": member.get("role") == "admin",
+        "can_mark": bool(mine),
+        "can_view_all": bool(mine) or member.get("role") == "admin",
+    }
+
+
+@api_router.get("/uat/results")
+async def uat_my_results(member: dict = Depends(viewer)):
+    tid = tester_id_of(member)
+    if not tid:
+        raise HTTPException(
+            status_code=403,
+            detail="Sign in as Nikita, Vishal, or Abhijan to load your UAT results.",
+        )
+    return {"tester_id": tid, "cases": await load_tester_cases(db, ENV, tid)}
+
+
+@api_router.get("/uat/results/all")
+async def uat_all_results(member: dict = Depends(viewer)):
+    if not (tester_id_of(member) or member.get("role") == "admin"):
+        raise HTTPException(status_code=403, detail="UAT testers or admin only")
+    return {"testers": roster_public(), "results": await load_all_nested(db, ENV)}
+
+
+@api_router.put("/uat/results/{case_id}")
+async def uat_put_result(case_id: str, body: UatCaseResultIn, member: dict = Depends(viewer)):
+    tid = tester_id_of(member)
+    if not tid:
+        raise HTTPException(
+            status_code=403,
+            detail="Only Nikita, Vishal, or Abhijan can mark UAT cases on their own login.",
+        )
+    case_id = (case_id or "").strip()
+    if not case_id or len(case_id) > 64:
+        raise HTTPException(status_code=400, detail="Invalid case id")
+    status = (body.status or "").strip().lower()
+    if status not in UAT_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    notes = (body.notes or "")[:4000]
+    ts = now_iso()
+    await db.uat_results.update_one(
+        {"env": ENV, "tester_id": tid, "case_id": case_id},
+        {
+            "$set": {
+                "env": ENV,
+                "tester_id": tid,
+                "case_id": case_id,
+                "status": status,
+                "notes": notes,
+                "updated_at": ts,
+                "updated_by": member.get("user_id"),
+                "updated_email": member.get("email"),
+            }
+        },
+        upsert=True,
+    )
+    return {"case_id": case_id, "tester_id": tid, "status": status, "notes": notes, "updatedAt": ts}
+
+
+@api_router.delete("/uat/results")
+async def uat_clear_results(
+    member: dict = Depends(viewer),
+    scope: str = Query("mine"),
+):
+    scope = (scope or "mine").strip().lower()
+    if scope not in ("mine", "all"):
+        raise HTTPException(status_code=400, detail="scope must be mine or all")
+    tid = tester_id_of(member)
+    if scope == "all":
+        if member.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Admin only")
+        res = await db.uat_results.delete_many({"env": ENV})
+        return {"deleted": res.deleted_count, "scope": "all"}
+    if not tid:
+        raise HTTPException(status_code=403, detail="UAT tester login required")
+    res = await db.uat_results.delete_many({"env": ENV, "tester_id": tid})
+    return {"deleted": res.deleted_count, "scope": "mine", "tester_id": tid}
 
 
 @api_router.get("/meta")
@@ -3022,6 +3129,18 @@ async def startup():
     admin_id = await bootstrap_admin()
     if admin_id:
         logger.info("Bootstrapped admin account %s", admin_id)
+    try:
+        uat_ids = await bootstrap_uat_testers(
+            db=db,
+            env=ENV,
+            now_iso=now_iso,
+            hash_password=hash_password,
+            verify_password=verify_password,
+        )
+        if uat_ids:
+            logger.info("Bootstrapped %d UAT tester account(s)", len(uat_ids))
+    except Exception as exc:
+        logger.error("UAT tester bootstrap failed: %s", exc)
     await seed_datasets()
     await ensure_conviction_monthly_dataset()
     await ensure_timeliness_monthly_dataset()

@@ -1,120 +1,133 @@
-# PCIT Dashboard — UAT Test Cases
+# PCIT Dashboard — UAT (Graphs + KPI Cards × Filters)
 
-**Interactive page (link-only, not in sidebar):** https://pcit.agrayianailabs.com/uat  
+**Interactive page (link-only):** https://pcit.agrayianailabs.com/uat  
 **Environment:** https://pcit.agrayianailabs.com  
-**Scope:** Overview · Conviction · 60-90 Charge Sheet · All 6 Forms  
-**Priority:** P0 = must pass for release · P1 = high · P2 = medium  
+**Source of truth for case text:** `frontend/src/data/uatCases.js` (rendered on `/uat`)
 
-Open https://pcit.agrayianailabs.com/uat — if you are logged out you will be asked to sign in with your portal account, then returned to `/uat`. Results can be marked Pass / Fail / Blocked on the page (saved in the browser) or recorded here with evidence.
+`/uat` is divided into **7 tabs**: Overview · Conviction · Chargesheet · 112 · HSP · Cyber · Training.  
 
----
+### Tester logins (separate accounts)
 
-## 1. Overview Section
+Each tester signs in on the normal portal login. Results are stored on the server under that account — they cannot overwrite each other.
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| OV-01 | P0 | Load | Overview page loads without error | Open `/overview`. Wait for loaders. | Page renders; no error banner; period controls + Map available. |
-| OV-02 | P0 | Period filters | Base → Latest updates cards/map | Change Base and Latest; ensure Latest stays after Base. | Cards/map refresh; invalid Latest blocked or corrected. |
-| OV-03 | P1 | Map | Maharashtra map shows categories | Open Map tab; hover/click a unit if interactive. | Category colours + legend; no crash on missing geometry. |
-| OV-04 | P0 | DISHA cards | DISHA score cards show summaries | Inspect Overview DISHA cards. | Numeric scores/rates or —; no NaN. |
-| OV-05 | P1 | Navigation | Open domain dashboard from Overview | Click Open dashboard for Conviction / 60-90 if shown. | Navigates to `/conviction` or `/timeliness`. |
+| Tester | Email | Password (default) |
+|--------|-------|--------------------|
+| Nikita | `nikita@pcit.uat` | `Nikita@UAT2026` |
+| Vishal | `vishal@pcit.uat` | `Vishal@UAT2026` |
+| Abhijan | `abhijan@pcit.uat` | `Abhijan@UAT2026` |
 
----
+Accounts are bootstrapped on API startup as **State viewers** (full dashboard access for testing). Override passwords via `UAT_NIKITA_PASSWORD` / `UAT_VISHAL_PASSWORD` / `UAT_ABHIJAN_PASSWORD` or shared `UAT_TESTER_PASSWORD` in `backend/.env`.
 
-## 2. Conviction Section (`/conviction`)
+**Tracker dashboard** on `/uat` (testers + admin) shows who tested what, domain coverage, fail/blocked findings, and recent activity.
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| CV-01 | P0 | Tabs | Tabs switch correctly | Overview → Unit level details → Unit Level Table. | Correct content each tab; shared FilterBar stays. |
-| CV-02 | P0 | Filters | Type / periods / unit / range / category | Change JMFC/Session/Both, Base/Latest, unit, range; Reset. | KPIs/charts reload; Reset restores defaults. |
-| CV-03 | P0 | Overview KPIs | Detailed overview KPI cards | Verify Latest-vs-Base style KPIs + MH score + units improved. | Values populate; formula popovers work. |
-| CV-04 | P0 | Overview charts | Rate trend & comparison charts | Toggle Month/Quarter if present; select units/ranges. | Charts render; Base/Latest bands behind series; MH benchmark when selection active. |
-| CV-05 | P1 | Dashboard panels | Top/Bottom, categories, Range Comparison | Check panels + orange MH tick on Range Comparison. | Updates with filters; MH score in footer. |
-| CV-06 | P0 | Unit level details | Overall rank combo chart | Confirm category bars + score area + legend below. | Dual-axis combo; click unit opens explain when supported. |
-| CV-07 | P0 | Unit Level Table | Columns + Maharashtra Score | Confirm MH Score before Overall Score; sort/search. | No Volatility/Workload; MH Score = statewide mean. |
-| CV-08 | P1 | Same period | Base = Latest warning | Set Base = Latest. | Warning shown; improvement zero/flat. |
+Mark Pass / Fail / Blocked inside each tab while signed in as that tester. Screenshots attach under **your** login only (browser storage; included in **Export JSON**).
+
+### Current UX
+
+Primary domains show **{Domain} Dashboard** + **Unit Level Table** only (Unit Level Details hidden). Charts and dual Statewide/Selection KPI rows live on Dashboard. ANTF still has Unit Level Details.
 
 ---
 
-## 3. 60-90 Days Charge Sheet (`/timeliness`)
+## Evidence (screenshots)
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| TM-01 | P0 | Tabs | Timeliness tabs | Overview / Unit level details / Unit Level Table. | All load; Overview has own filters. |
-| TM-02 | P0 | Filters | 60 / 90 / Both type | Switch Case type across tabs. | Data recomputes; subtitles show type. |
-| TM-03 | P0 | Overview KPIs | Six Latest-vs-Base KPIs | Registered, Within, rate, Change, MH Score, Units Improved. | Coherent with filters; formulas open. |
-| TM-04 | P0 | Rate chart | Within-Time/Beyond + Month/Quarter | Toggle both switches; select units/ranges. | Series update; Month/Quarter on right; MH dotted orange with selection; bands behind lines. |
-| TM-05 | P0 | Volumes chart | Full-width volumes + bands | Month/Quarter toggle; inspect Base/Latest bands. | Full row width; bars visible through bands; quarterly aggregates correct. |
-| TM-06 | P0 | Comparison & top scores | Within counts + MH line | Select units/ranges; check comparison + top scores MH line. | Unclubbed within counts; top scores follow range/unit range; MH line at statewide score. |
-| TM-07 | P0 | Unit charts | Rank / Pending switch | Switch Overall rank ↔ Pending on clubbed card. | Full-width card; rank = bars+area; pending = base/latest %; legend under pending. |
-| TM-08 | P0 | Unit Level Table | Timeliness columns | Confirm no Volatility/Workload; MH Score before Overall. | Beyond/pending columns present; sort/search work. |
-| TM-09 | P1 | Removed charts | Volatility & overall-score line gone | Scan Unit level details for removed charts. | Volatility line and standalone overall-score line absent. |
+| Rule | Detail |
+|------|--------|
+| Who | Every case flagged **Screenshot needed** (KPI + graph cases) |
+| How | On `/uat` → **Attach** under the case (PNG/JPG/WebP, multi-select) |
+| Limit | Up to 8 images per case; auto-compressed |
+| Persist | IndexedDB in this browser; survives reload |
+| Export | **Export JSON** embeds screenshot data URLs for the evidence pack |
+| Gate | Sign-off tracks **Shots missing** |
 
 ---
 
-## 4. All 6 Forms (`/forms`)
+## Filter matrix to exercise (every domain)
 
-### 4.0 Common
+For each domain Dashboard, run KPI cases that cover:
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FM-00 | P0 | Landing | Forms hub lists all 6 | Open `/forms`; open each card. | Conviction, 60-90 Charge Sheet, Cyber Crime, Anti-Narcotics, Training & Firing, Deradicalization - ATS. |
-| FM-01 | P0 | Validation | Range/Unit/Month required | Submit empty form. | Blocked with clear required-field errors. |
-| FM-02 | P1 | Draft | Autosave + Clear | Partial fill, leave/return; Clear. | Draft restores; Clear empties editable fields. |
-| FM-03 | P0 | Lock | Submitted month locks | Submit → reload → edit without Edit. | Locked until Edit; update overwrites same month. |
+| Filter mode | What to set |
+|-------------|-------------|
+| Statewide | Range + Unit cleared |
+| Each type value | Conviction: JMFC / Session / Both · Timeliness: 60 / 90 / Both · Training: Training / Firing / Combined |
+| Range = Commissionerates | Must show **Commissionerates** (not Total Commrs.) |
+| Other range | e.g. Nagpur Range |
+| Single unit | Parent range auto-fills; last card = Rank |
+| Multi unit/range | Selection labels; Best/worst rank when applicable |
+| Rank category | Top / Good / … |
+| Comparison | Base vs Latest and Selected period |
+| Period grain | Monthly ↔ Quarterly (where available) |
 
-### 4.1 Conviction — `/forms/conviction`
+Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FC-01 | P0 | Fields | JMFC + Sessions entry | Enter trials/convictions; submit. | Convictions ≤ trials; exclusion help visible; success toast. |
-| FC-02 | P1 | Clear | Clear resets inputs | Fill both courts → Clear. | Numeric fields reset per form policy. |
+---
 
-### 4.2 60-90 Days Charge Sheet — `/forms/chargesheet`
+## KPI cards to verify (exact labels)
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FS-01 | P0 | Fields | 60 & 90 day counts | Enter registered/within/beyond/pending for both bands; submit. | Both bands save; edit/delete month works. |
-| FS-02 | P0 | Validation | Count consistency | Enter inconsistent totals. | Error before submit; fix allows submit. |
+### Conviction
+**Statewide:** Trial cases · Convicted cases · Statewide Conviction Rate · Change in conviction rate · Maharashtra Overall Score · Unit Improved  
+**Selection:** Trial cases · Convicted cases · Unit/Selection conviction rate · Change · Unit/Selection Overall Score · Rank / Best·worst / Unit Improved
 
-### 4.3 Cyber Crime — `/forms/cybercrime`
+### 60-90 Charge Sheet
+**Statewide:** Registered cases · Charge-sheeted within time · Statewide within-time rate · Change · Maharashtra Overall Score · Unit Improved  
+**Selection:** same volumes + Unit/Selection within-time rate · Change · Overall Score · Rank signal
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FY-01 | P0 | Fields | Fraud type rows | Enter registered/detected/freeze/recovery; submit. | Validation for negatives; month locks after submit. |
+### 112
+**Statewide:** Actionable calls · Average response time · Closed within 100m · Time improvement · Maharashtra Score · Unit Faster  
+**Selection:** same + Unit/Selection Overall Score · Rank signal
 
-### 4.4 Anti-Narcotics — `/forms/anti-narcotics`
+### HSP
+**Statewide:** Total accidents · Fatalities · People injured · Fatalities per 100 accidents · Maharashtra Overall Score · Units with fewer fatalities  
+**Selection:** volumes + Unit/Selection fatalities per 100 · Overall Score · Rank signal
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FA-01 | P0 | Meeting + MoM | NCORD + MoM ≤ 3 days | Meeting yes + dates within window; submit. | Auto score; out-of-window MoM flagged. |
-| FA-02 | P1 | No meeting | Meeting not conducted | Select not conducted; submit if allowed. | Dependent dates disabled; valid path. |
+### Cyber Crime
+**Statewide:** Registered cases · Detection % · Freeze % · Recovery % · Maharashtra score · Units with higher detection  
+**Selection:** same rates + Overall Score · Rank signal
 
-### 4.5 Training & Firing — `/forms/training`
+### Training
+**Training type:** Officers · Completed Training · % Training Completed · Target · Gap · Maharashtra score · Units on track  
+**Firing type:** Officers · Completed Firing · % Firing Completed · Still to Complete · Best/Lowest · Maharashtra score · Units Above State Rate  
+**Combined:** Training % · Firing % · Training Score · Firing Score · Combined Score · Best Unit · Units Above State Rate
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FT-01 | P0 | Targets | Cumulative vs Overall target | Set month + counts; read both targets. | Cumulative ≈ monthIdx/12×100; Overall = 100% year-end; not stuck identical incorrectly. |
-| FT-02 | P2 | Info | Target info buttons | Click info on target controls. | Explainers open; inputs usable. |
+### ANTF (Overview)
+Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improvement · Units needing attention · Maharashtra Overall Score · Units improved
 
-### 4.6 Deradicalization - ATS — `/forms/deradicalization`
+---
 
-| ID | Pri | Area | Title | Steps | Expected |
-|----|-----|------|-------|-------|----------|
-| FD-01 | P0 | Fields | NATGRID + ATC/ATB | Enter access counts + meeting fields; submit. | Count coherence validated; Clear resets; submit persists. |
+## Graphs to verify (screenshot each)
+
+| Domain | Graphs |
+|--------|--------|
+| Home `/` | District-Wise map · DISHA cards |
+| Conviction | Top/Bottom · Category · Range Comparison · Hierarchy · Rate trend · Improvement/Rates · Overall Rank |
+| 60-90 | Snapshot trio · Hierarchy · Within/Beyond trend · Volumes · Improvement/Rates · Rank/Pending |
+| 112 | Snapshot trio · Hierarchy · Response time · Call volumes · Improvement tabs · Rank/Components |
+| HSP | Snapshot trio · Hierarchy · Accidents/Fatalities/Injured · Accidents\|Fatalities club · Perf+fatality |
+| Cyber | Snapshot trio · Hierarchy · Detection/Freeze/Recovery trend · Rates club · Overall Score (last) |
+| Training | Snapshot trio · Hierarchy · Training trend · Headcount club · Firing Completion/Remaining · Every unit / Vs target (last) |
+| ANTF | Overview hierarchy + meetings trend · Unit Level Details cards |
+
+---
+
+## Forms
+
+Common: hub lists 6 · validation · draft · lock  
+Per form: Conviction · Chargesheet · Cyber · Anti-Narcotics · Training · Deradicalization (see `/uat` for steps)
 
 ---
 
 ## Sign-off checklist
 
-1. All **P0** cases Pass  
-2. No open **Blocked** on filters or form submit  
-3. Each of 6 forms: successful **submit + edit + clear** once  
-4. Conviction & 60-90: Overview charts + Unit Level Table **Maharashtra Score** verified  
-5. Evidence pack attached (screenshots / short notes)
+1. All **P0** Pass  
+2. Screenshots attached on all evidence cases (**Shots missing = 0**)  
+3. Commissionerates alias verified  
+4. Dual Statewide + Selection KPI rows verified under range/unit filters  
+5. Each of 6 forms: submit + edit + clear once  
+6. **Export JSON** saved as evidence pack  
 
-| Role | Name | Date | Result |
-|------|------|------|--------|
-| Tester | | | |
-| Reviewer | | | |
-| Sign-off | | | |
+| Role | Name | Login | Date | Result |
+|------|------|-------|------|--------|
+| Tester | Nikita | nikita@pcit.uat | | |
+| Tester | Vishal | vishal@pcit.uat | | |
+| Tester | Abhijan | abhijan@pcit.uat | | |
+| Reviewer | | | | |
+| Sign-off | | | | |

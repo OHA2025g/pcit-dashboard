@@ -5,9 +5,34 @@ import { Panel, CategoryBadge, Delta } from "@/components/Primitives";
 import ExportMenu from "@/components/ExportMenu";
 import { fmt, fmtInt, fmtDuration, slug } from "@/lib/format";
 
+/** Domains that show statewide MH score immediately before the unit overall/final score. */
+const MH_SCORE_TABLE_DOMAINS = new Set([
+  "conviction",
+  "timeliness",
+  "emergency112",
+  "hsp",
+  "cybercrime",
+  "training",
+]);
+
+const MH_SCORE_COL = { key: "maharashtra_score", label: "Maharashtra Score" };
+
+/** Insert Maharashtra Score immediately before overall_score when present. */
+function withMaharashtraBeforeOverall(cols, domain) {
+  if (!MH_SCORE_TABLE_DOMAINS.has(domain)) return cols;
+  const out = [];
+  for (const col of cols) {
+    if (col.key === "overall_score") out.push(MH_SCORE_COL);
+    if (col.key === "maharashtra_score") continue; // avoid duplicates
+    out.push(col);
+  }
+  return out;
+}
+
 export const tableColumns = (domain, labels, type) => {
+  let cols;
   if (domain === "emergency112") {
-    return [
+    cols = [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "District" },
       { key: "base_total_sec", label: "Base Response Time" },
@@ -24,14 +49,12 @@ export const tableColumns = (domain, labels, type) => {
       { key: "pct_improvement", label: "100m Improvement (pp)" },
       { key: "performance_score", label: "Period Performance" },
       { key: "improvement_score", label: "Final Improvement" },
-      { key: "maharashtra_score", label: "Maharashtra Score" },
       { key: "overall_score", label: "Final Score" },
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
     ];
-  }
-  if (domain === "training" && type === "Firing") {
-    return [
+  } else if (domain === "training" && type === "Firing") {
+    cols = [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
       { key: "latest_den", label: "Strength" },
@@ -42,9 +65,8 @@ export const tableColumns = (domain, labels, type) => {
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
     ];
-  }
-  if (domain === "training") {
-    return [
+  } else if (domain === "training") {
+    cols = [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
       { key: "base_den", label: "Base Headcount" },
@@ -58,9 +80,8 @@ export const tableColumns = (domain, labels, type) => {
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
     ];
-  }
-  if (domain === "antf") {
-    return [
+  } else if (domain === "antf") {
+    cols = [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
       { key: "base_meetings", label: "Base Meetings" },
@@ -73,9 +94,8 @@ export const tableColumns = (domain, labels, type) => {
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
     ];
-  }
-  if (domain === "hsp") {
-    return [
+  } else if (domain === "hsp") {
+    cols = [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
       { key: "base_accidents", label: "Base Accidents" },
@@ -92,9 +112,8 @@ export const tableColumns = (domain, labels, type) => {
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
     ];
-  }
-  if (domain === "cybercrime") {
-    return [
+  } else if (domain === "cybercrime") {
+    cols = [
       { key: "rank", label: "Rank" },
       { key: "unit", label: "Unit" },
       { key: "range", label: "Range" },
@@ -108,32 +127,31 @@ export const tableColumns = (domain, labels, type) => {
       { key: "category", label: "Category" },
       { key: "rank_movement", label: "Rank Move" },
     ];
+  } else {
+    cols = [
+      { key: "rank", label: "Rank" },
+      { key: "unit", label: "Unit" },
+      { key: "range", label: "Range" },
+      { key: "base_den", label: `Base ${labels.den}` },
+      { key: "base_num", label: `Base ${labels.num}` },
+      { key: "base_rate", label: "Base Rate %" },
+      { key: "latest_den", label: `Latest ${labels.den}` },
+      { key: "latest_num", label: `Latest ${labels.num}` },
+      { key: "latest_rate", label: "Latest Rate %" },
+      { key: "improvement", label: "Improvement (pp)" },
+      ...(domain === "timeliness"
+        ? [{ key: "base_beyond_rate", label: "Base Beyond %" }, { key: "latest_beyond_rate", label: "Latest Beyond %" }, { key: "latest_beyond", label: "Latest Beyond-Time" },
+           { key: "latest_pending", label: "Latest Pending" }, { key: "latest_pending_rate", label: "Pending %" }]
+        : [{ key: "latest_acquittal_rate", label: "Acquittal %" }]),
+      { key: "rank_movement", label: "Rank Move" },
+      { key: "performance_score", label: "Performance Score" },
+      { key: "improvement_marks", label: "Imp. Marks" },
+      { key: "improvement_score", label: "Imp. Score" },
+      { key: "overall_score", label: "Overall Score" },
+      { key: "category", label: "Rank Category" },
+    ];
   }
-  return [
-    { key: "rank", label: "Rank" },
-    { key: "unit", label: "Unit" },
-    { key: "range", label: "Range" },
-    { key: "base_den", label: `Base ${labels.den}` },
-    { key: "base_num", label: `Base ${labels.num}` },
-    { key: "base_rate", label: "Base Rate %" },
-    { key: "latest_den", label: `Latest ${labels.den}` },
-    { key: "latest_num", label: `Latest ${labels.num}` },
-    { key: "latest_rate", label: "Latest Rate %" },
-    { key: "improvement", label: "Improvement (pp)" },
-    ...(domain === "timeliness"
-      ? [{ key: "base_beyond_rate", label: "Base Beyond %" }, { key: "latest_beyond_rate", label: "Latest Beyond %" }, { key: "latest_beyond", label: "Latest Beyond-Time" },
-         { key: "latest_pending", label: "Latest Pending" }, { key: "latest_pending_rate", label: "Pending %" }]
-      : [{ key: "latest_acquittal_rate", label: "Acquittal %" }]),
-    { key: "rank_movement", label: "Rank Move" },
-    { key: "performance_score", label: "Performance Score" },
-    { key: "improvement_marks", label: "Imp. Marks" },
-    { key: "improvement_score", label: "Imp. Score" },
-    ...(domain === "conviction" || domain === "timeliness"
-      ? [{ key: "maharashtra_score", label: "Maharashtra Score" }]
-      : []),
-    { key: "overall_score", label: "Overall Score" },
-    { key: "category", label: "Rank Category" },
-  ];
+  return withMaharashtraBeforeOverall(cols, domain);
 };
 
 const NUM_INT = ["base_den", "base_num", "latest_den", "latest_num", "latest_beyond", "latest_pending", "improvement_marks", "improvement_score", "meetings", "base_meetings", "latest_meetings", "mom_uploaded", "meeting_marks", "upload_marks", "marks", "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured", "accident_improvement_marks", "killed_improvement_marks", "latest_registered", "base_registered", "latest_detected", "base_detected"];
@@ -159,13 +177,10 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
   }, [rows]);
   const filtered = scopedRows.length !== (rows || []).length;
   const view = useMemo(() => {
+    const injectMh = MH_SCORE_TABLE_DOMAINS.has(domain);
     const list = scopedRows
       .filter((r) => r.unit.toLowerCase().includes(q.toLowerCase()) || (r.range || "").toLowerCase().includes(q.toLowerCase()))
-      .map((r) => (
-        domain === "conviction" || domain === "timeliness" || domain === "emergency112"
-          ? { ...r, maharashtra_score: maharashtraScore }
-          : r
-      ));
+      .map((r) => (injectMh ? { ...r, maharashtra_score: maharashtraScore } : r));
     return [...list].sort((a, b) => {
       const x = a[sort.key], y = b[sort.key];
       if (x === null || x === undefined) return 1;
