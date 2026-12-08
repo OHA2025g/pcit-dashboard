@@ -16,6 +16,7 @@ import TimelinessExecutiveOverview from "@/components/TimelinessExecutiveOvervie
 import Emergency112ExecutiveOverview from "@/components/Emergency112ExecutiveOverview";
 import HspExecutiveOverview from "@/components/HspExecutiveOverview";
 import { fadeUp, staggerContainer, staggerFast } from "@/lib/motion";
+import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
 
 // Domain executives kept for DomainBlock/API; temporarily omitted from Overview tabs (Map only).
 const DOMAIN_ORDER = [];
@@ -401,6 +402,14 @@ export default function Overview() {
             />
           )}
           <OverviewNonSubmissionDefaulters />
+          {!isOverviewDeferredPanelsVisible() && (
+            <p
+              className="mt-6 text-[9px] leading-relaxed text-slate-400 max-w-3xl"
+              data-testid="overview-deferred-panels-disclaimer"
+            >
+              Disclaimer: The State Composite trend chart and Form Non-submission defaulters panel will appear automatically from 1 April 2027.
+            </p>
+          )}
         </div>
       </motion.div>
 
