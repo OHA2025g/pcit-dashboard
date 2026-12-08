@@ -268,7 +268,11 @@ async def logout(request: Request):
 
 
 async def bootstrap_admin() -> Optional[str]:
-    """Ensure ADMIN_EMAIL exists with a password so Docker/local can sign in."""
+    """Ensure ADMIN_EMAIL exists with a password so Docker/local can sign in.
+
+    Re-applies ADMIN_PASSWORD when the stored hash is missing or no longer matches,
+    so rotating the env var restores admin login after restart.
+    """
     password = os.environ.get("ADMIN_PASSWORD", "").strip()
     emails = list(admin_emails())
     if not password or not emails:
@@ -279,7 +283,8 @@ async def bootstrap_admin() -> Optional[str]:
     existing = await _db.users.find_one({"email": email})
     if existing:
         updates = {"role": "admin", "env": _env}
-        if not existing.get("password_hash"):
+        stored = existing.get("password_hash") or ""
+        if not stored or not verify_password(password, stored):
             updates["password_hash"] = hash_password(password)
         await _db.users.update_one({"user_id": existing["user_id"]}, {"$set": updates})
         return existing["user_id"]
