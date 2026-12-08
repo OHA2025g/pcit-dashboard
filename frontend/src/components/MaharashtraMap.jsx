@@ -10,8 +10,6 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import OverviewStateTrend from "@/components/OverviewStateTrend";
 import geo from "@/data/maharashtra-districts.json";
-import tahasils from "@/data/maharashtra-tahasils.json";
-
 /** Domains fetched for map coloring / side panel. */
 const DOMAIN_OPTIONS = [
   { key: "conviction", label: "Conviction" },
@@ -964,15 +962,6 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
     return m;
   }, []);
 
-  const tahasilByDistrict = useMemo(() => {
-    const m = {};
-    (tahasils || []).forEach((d) => {
-      m[districtKey(d.name)] = d.tahasil || [];
-      if (d.name === "Mumbai Suburban") m.mumbai = d.tahasil || [];
-    });
-    return m;
-  }, []);
-
   const { project, geomPath } = useMemo(
     () => projectFactory(geo.features || [], size.w, size.h),
     [size.w, size.h],
@@ -1046,15 +1035,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
 
   const rankLists = useMemo(() => rankExtremes(rows), [rows]);
 
-  const selectedInfo = selected
-    ? {
-        ...selected,
-        tahasil:
-          tahasilByDistrict[districtKey(selected.district)]
-          || tahasilByDistrict[districtKey(selected.district === "Mumbai" ? "Mumbai Suburban" : selected.district)]
-          || [],
-      }
-    : null;
+  const selectedInfo = selected || null;
 
   const filterWindow = useMemo(
     () => ({ base: trendBase || null, latest: trendLatest || null }),
@@ -1355,22 +1336,6 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
               ))}
             </div>
 
-            {detailMode === "unit" && (
-              <div>
-                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1.5">
-                  District tahasils ({selectedInfo.tahasil.length})
-                </div>
-                <div className="max-h-[140px] overflow-auto space-y-1 pr-1">
-                  {selectedInfo.tahasil.length === 0 ? (
-                    <div className="text-xs text-slate-500">No tahasil list for this district in the gist.</div>
-                  ) : (
-                    selectedInfo.tahasil.map((t) => (
-                      <div key={t} className="text-xs text-slate-700 border-b border-slate-100 py-1">{t}</div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </Panel>
       </div>
