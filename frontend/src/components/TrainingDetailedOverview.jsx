@@ -15,6 +15,7 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { countUnitsOnTrack, trainingPeriodTargetPct } from "@/lib/trainingForm";
 
 const TREND_OPTS = [
   { id: "monthly", label: "Month" },
@@ -172,6 +173,19 @@ export default function TrainingDetailedOverview() {
   const rateExplain = resolveOverviewChartExplain("training_rate", firing ? "Firing completion" : "Training rate");
   const scored = fmtInt(k.scored_unit_count);
   const top = k.top_unit ? `#1 ${k.top_unit}` : "";
+  const combined = f.type === "Combined";
+  const targetPct = trainingPeriodTargetPct(f.latest);
+  const gap = (k.latest_rate != null && targetPct != null) ? (k.latest_rate - targetPct) : null;
+  const stillToTrain = (k.latest_den != null && k.latest_num != null && targetPct != null)
+    ? Math.max(0, Math.round((targetPct / 100) * k.latest_den - k.latest_num))
+    : null;
+  const onTrack = countUnitsOnTrack(dashRows.length ? dashRows : [], targetPct);
+  const targetSub = targetPct == null ? f.latest : `100% a year · pro-rated for ${f.latest}`;
+  const kpiGridClass = firing
+    ? "xl:grid-cols-5"
+    : combined
+      ? "xl:grid-cols-4"
+      : "xl:grid-cols-7";
 
   return (
     <div data-testid="training-detailed-overview">
@@ -187,7 +201,7 @@ export default function TrainingDetailedOverview() {
         <div className="flex items-center gap-2 text-slate-500 py-10 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating…</div>
       ) : (
         <>
-          <div className={`mt-4 grid grid-cols-1 sm:grid-cols-2 ${firing ? "xl:grid-cols-5" : "xl:grid-cols-4"} gap-3`} data-testid="training-overview-kpis">
+          <div className={`mt-4 grid grid-cols-1 sm:grid-cols-2 ${kpiGridClass} gap-3`} data-testid="training-overview-kpis">
             {firing ? (
               <>
                 <Kpi testId="training-ov-strength" tone="latest" label="Strength" value={fmtInt(k.latest_den)} sub={f.latest} />
@@ -196,7 +210,7 @@ export default function TrainingDetailedOverview() {
                 <Kpi testId="training-ov-rate" tone="latest" label="Completion %" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
                 <Kpi testId="training-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
               </>
-            ) : (
+            ) : combined ? (
               <>
                 <Kpi testId="training-ov-base-den" label="Base approved" value={fmtInt(k.base_den)} sub={f.base} />
                 <Kpi testId="training-ov-latest-den" label="Latest approved" value={fmtInt(k.latest_den)} sub={f.latest} />
@@ -207,6 +221,16 @@ export default function TrainingDetailedOverview() {
                 <Kpi testId="training-ov-improvement" label="Improvement" value={<Delta value={k.improvement} />} sub="Latest − base % trained" />
                 <Kpi testId="training-ov-improved" label="Units improved" value={fmtInt(k.units_improved)} sub={`${fmtInt(k.units_compared)} compared`} />
                 <Kpi testId="training-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored · marks × 10${top ? ` · ${top}` : ""}`} accent />
+              </>
+            ) : (
+              <>
+                <Kpi testId="training-ov-officers" tone="latest" label="Total Officers and Men" value={fmtInt(k.latest_den)} sub={f.latest} />
+                <Kpi testId="training-ov-completed" tone="latest" label="Completed Training" value={fmtInt(k.latest_num)} sub={f.latest} />
+                <Kpi testId="training-ov-rate" tone="latest" label="% Training Completed" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
+                <Kpi testId="training-ov-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
+                <Kpi testId="training-ov-gap" label="Gap to target" value={<Delta value={gap} />} sub={stillToTrain == null ? f.latest : `Still to train: ${fmtInt(stillToTrain)}`} />
+                <Kpi testId="training-ov-score" label="Maharashtra score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
+                <Kpi testId="training-ov-on-track" label="Units on track" value={`${fmtInt(onTrack.onTrack)} / ${fmtInt(onTrack.pool)}`} sub="At or above the period target" />
               </>
             )}
           </div>

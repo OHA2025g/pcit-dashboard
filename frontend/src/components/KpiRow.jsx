@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Kpi, Delta } from "@/components/Primitives";
 import { fmt, fmtInt, fmtDuration } from "@/lib/format";
 import { staggerFast } from "@/lib/motion";
+import { countUnitsOnTrack, trainingPeriodTargetPct } from "@/lib/trainingForm";
 
 function listLabel(v) {
   if (Array.isArray(v)) return v.length ? (v.length <= 2 ? v.join(", ") : `${v[0]} +${v.length - 1}`) : null;
@@ -394,8 +395,23 @@ export default function KpiRow({ domain, data, f, labels, included }) {
 
   if (domain === "training") {
     const firing = f.type === "Firing";
+    const combined = f.type === "Combined";
     const selHead = selectionHeaderLabel(f, sel);
     const scoreSub = `${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`;
+    const targetPct = trainingPeriodTargetPct(f.latest);
+    const stateGap = (s.latest_rate != null && targetPct != null) ? (s.latest_rate - targetPct) : null;
+    const stateStill = (s.latest_den != null && s.latest_num != null && targetPct != null)
+      ? Math.max(0, Math.round((targetPct / 100) * s.latest_den - s.latest_num))
+      : null;
+    const stateOnTrack = countUnitsOnTrack(allRows, targetPct);
+    const selGap = (sel.latest_rate != null && targetPct != null) ? (sel.latest_rate - targetPct) : null;
+    const selStill = (sel.latest_den != null && sel.latest_num != null && targetPct != null)
+      ? Math.max(0, Math.round((targetPct / 100) * sel.latest_den - sel.latest_num))
+      : null;
+    const selOnTrack = countUnitsOnTrack(included, targetPct);
+    const targetSub = targetPct == null
+      ? f.latest
+      : `100% a year · pro-rated for ${f.latest}`;
     return (
       <div className="space-y-5">
         <div>
@@ -408,7 +424,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi testId="kpi-latest-rate" label="Completion %" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
               <Kpi testId="kpi-mh-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
             </motion.div>
-          ) : (
+          ) : combined ? (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
               <Kpi testId="kpi-base-den" label="Base approved" value={fmtInt(s.base_den)} sub={f.base} />
               <Kpi testId="kpi-base-num" label="Base attendances" value={fmtInt(s.base_num)} sub={f.base} />
@@ -418,6 +434,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi testId="kpi-latest-rate" label="Latest % trained" value={`${fmt(s.latest_rate)}%`} sub={f.latest} />
               <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} />} sub="Latest − base % trained" />
               <Kpi testId="kpi-mh-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
+            </motion.div>
+          ) : (
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+              <Kpi testId="kpi-latest-den" label="Total Officers and Men" value={fmtInt(s.latest_den)} sub={f.latest} />
+              <Kpi testId="kpi-latest-num" label="Completed Training" value={fmtInt(s.latest_num)} sub={f.latest} />
+              <Kpi testId="kpi-latest-rate" label="% Training Completed" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
+              <Kpi testId="kpi-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
+              <Kpi testId="kpi-gap" label="Gap to target" value={<Delta value={stateGap} />} sub={stateStill == null ? f.latest : `Still to train: ${fmtInt(stateStill)}`} />
+              <Kpi testId="kpi-mh-score" label="Maharashtra score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
+              <Kpi testId="kpi-on-track" label="Units on track" value={`${fmtInt(stateOnTrack.onTrack)} / ${fmtInt(stateOnTrack.pool)}`} sub="At or above the period target" />
             </motion.div>
           )}
         </div>
@@ -432,7 +458,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi testId="kpi-sel-latest-rate" label="Completion %" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
                 <Kpi testId="kpi-avg-score" label="Avg overall" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
               </motion.div>
-            ) : (
+            ) : combined ? (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
                 <Kpi testId="kpi-sel-base-den" label="Base approved" value={fmtInt(sel.base_den)} sub={f.base} />
                 <Kpi testId="kpi-sel-base-num" label="Base attendances" value={fmtInt(sel.base_num)} sub={f.base} />
@@ -442,6 +468,16 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi testId="kpi-sel-latest-rate" label="Latest % trained" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} />
                 <Kpi testId="kpi-sel-improvement" label="Improvement" value={<Delta value={sel.improvement} />} sub="Latest − base % trained" />
                 <Kpi testId="kpi-avg-score" label="Avg overall" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+              </motion.div>
+            ) : (
+              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
+                <Kpi testId="kpi-sel-latest-den" label="Total Officers and Men" value={fmtInt(sel.latest_den)} sub={f.latest} />
+                <Kpi testId="kpi-sel-latest-num" label="Completed Training" value={fmtInt(sel.latest_num)} sub={f.latest} />
+                <Kpi testId="kpi-sel-latest-rate" label="% Training Completed" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
+                <Kpi testId="kpi-sel-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
+                <Kpi testId="kpi-sel-gap" label="Gap to target" value={<Delta value={selGap} />} sub={selStill == null ? f.latest : `Still to train: ${fmtInt(selStill)}`} />
+                <Kpi testId="kpi-avg-score" label="Maharashtra score" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+                <Kpi testId="kpi-sel-on-track" label="Units on track" value={`${fmtInt(selOnTrack.onTrack)} / ${fmtInt(selOnTrack.pool)}`} sub="At or above the period target" />
               </motion.div>
             )}
           </div>
