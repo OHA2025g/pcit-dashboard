@@ -135,6 +135,9 @@ def list_grain_periods(monthly_periods: list, grain: str) -> list:
 
 # Portal-wide default: Base is ~6 months before Latest.
 DEFAULT_BASE_LAG_MONTHS = 6
+# Preferred landing window for monthly views across all sections.
+PORTAL_DEFAULT_BASE_LABEL = "Jan 2026"
+PORTAL_DEFAULT_LATEST_LABEL = "Aug 2026"
 
 
 def _default_base_steps(grain: str | None) -> int:
@@ -168,18 +171,46 @@ def infer_period_grain(periods: list) -> str:
     return "monthly"
 
 
+def _preferred_monthly_window(periods: list):
+    """Return Jan 2026 → Aug 2026 when present; otherwise a best-effort monthly window."""
+    if not periods:
+        return None, None
+    has_base = PORTAL_DEFAULT_BASE_LABEL in periods
+    has_latest = PORTAL_DEFAULT_LATEST_LABEL in periods
+    if has_base and has_latest:
+        bi = periods.index(PORTAL_DEFAULT_BASE_LABEL)
+        li = periods.index(PORTAL_DEFAULT_LATEST_LABEL)
+        if bi <= li:
+            return PORTAL_DEFAULT_BASE_LABEL, PORTAL_DEFAULT_LATEST_LABEL
+    if has_latest:
+        li = periods.index(PORTAL_DEFAULT_LATEST_LABEL)
+        bi = max(0, li - _default_base_steps("monthly"))
+        return periods[bi], PORTAL_DEFAULT_LATEST_LABEL
+    if has_base:
+        bi = periods.index(PORTAL_DEFAULT_BASE_LABEL)
+        latest = periods[-1]
+        if periods.index(latest) >= bi:
+            return PORTAL_DEFAULT_BASE_LABEL, latest
+    return None, None
+
+
 def default_grain_window(periods: list, grain: str | None = None):
     """
     Default Base → Latest window for filters across the portal.
 
-    Latest is the last available period; Base is ~6 months earlier (or the earliest
-    period when history is shorter). Non-monthly grains use an equivalent step count.
+    Monthly views prefer Jan 2026 → Aug 2026 when those labels exist. Otherwise Latest is
+    the last available period and Base is ~6 months earlier (or the earliest period when
+    history is shorter). Non-monthly grains use an equivalent step count.
     """
     if not periods:
         return None, None
     if len(periods) == 1:
         return periods[0], periods[0]
     g = normalize_grain(grain) if grain else infer_period_grain(periods)
+    if g == "monthly":
+        preferred = _preferred_monthly_window(periods)
+        if preferred[0] and preferred[1]:
+            return preferred
     steps = _default_base_steps(g)
     latest = periods[-1]
     base_idx = max(0, len(periods) - 1 - steps)
@@ -220,11 +251,16 @@ def cybercrime_default_grain() -> str:
 
 def default_cybercrime_window(periods: list, grain: str | None = None):
     """
-    Cyber Crime default window: prefer YoY same bucket (HTML v5), else portal 6-month lag.
+    Cyber Crime default window: monthly prefers Jan 2026 → Aug 2026; else YoY same bucket,
+    else portal 6-month lag.
     """
     g = normalize_grain(grain) if grain else cybercrime_default_grain()
     if not periods:
         return None, None
+    if g == "monthly":
+        preferred = _preferred_monthly_window(periods)
+        if preferred[0] and preferred[1]:
+            return preferred
     latest = periods[-1]
     prior = prior_year_period(latest)
     if prior and prior in periods:

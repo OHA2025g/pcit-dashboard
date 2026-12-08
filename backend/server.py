@@ -43,7 +43,7 @@ try:
         resolve_cybercrime_facts, cybercrime_default_grain, cybercrime_grain_meta,
         default_cybercrime_window,
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
-        default_grain_window,
+        default_grain_window, infer_period_grain,
     )
 except ModuleNotFoundError:
     from auth import auth_router, bind_auth, bootstrap_admin, require_user
@@ -62,7 +62,7 @@ except ModuleNotFoundError:
         resolve_cybercrime_facts, cybercrime_default_grain, cybercrime_grain_meta,
         default_cybercrime_window,
         hsp_source_kind, hsp_default_grain, hsp_grain_options, list_grain_periods,
-        default_grain_window,
+        default_grain_window, infer_period_grain,
     )
 
 mongo_url = os.environ['MONGO_URL']
@@ -538,9 +538,14 @@ def trim_trailing_incomplete_periods(data: dict, type_: str, periods: list) -> l
 
 
 def default_timeliness_window(data: dict, type_: str, periods: list):
-    """Default base/latest for 60-90, skipping trailing months with no within-time filings."""
+    """Default base/latest for 60-90; monthly prefers Jan 2026 → Aug 2026 when available."""
+    g = infer_period_grain(periods or [])
+    if g == "monthly":
+        db, dl = default_grain_window(periods or [], "monthly")
+        if db and dl:
+            return db, dl
     usable = trim_trailing_incomplete_periods(data, type_, periods)
-    return default_grain_window(usable if usable else periods)
+    return default_grain_window(usable if usable else periods, g)
 
 
 def clamp_timeliness_window(data: dict, type_: str, periods: list, base: str, latest: str):
@@ -1928,20 +1933,21 @@ async def overview(
             periods_f = out[key].get("periods") or []
             if not periods_f:
                 continue
+            g_fb = "monthly" if conviction_is_monthly(periods_f) else infer_period_grain(periods_f)
             db, dl = out[key].get("base"), out[key].get("latest")
             if not db or not dl:
-                db, dl = default_grain_window(periods_f, "half_yearly")
+                db, dl = default_grain_window(periods_f, g_fb)
             filter_meta = {
-                "period_grain_options": [{"id": "half_yearly", "label": GRAIN_LABELS["half_yearly"]}],
+                "period_grain_options": [{"id": g_fb, "label": GRAIN_LABELS.get(g_fb, g_fb)}],
                 "period_grains": {
-                    "half_yearly": {
-                        "label": GRAIN_LABELS["half_yearly"],
+                    g_fb: {
+                        "label": GRAIN_LABELS.get(g_fb, g_fb),
                         "periods": periods_f,
                         "default_base": db,
                         "default_latest": dl,
                     },
                 },
-                "default_period_grain": "half_yearly",
+                "default_period_grain": g_fb,
                 "periods": periods_f,
                 "default_base": db,
                 "default_latest": dl,
