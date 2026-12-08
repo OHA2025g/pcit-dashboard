@@ -1677,9 +1677,28 @@ async def training_detailed_view(
             row["score_model"] = "combined"
         scored = [r for r in rows if r.get("overall_score") is not None]
         if scored and detailed.get("kpis") is not None:
-            detailed["kpis"]["maharashtra_overall_score"] = sum(r["overall_score"] for r in scored) / len(scored)
+            kpis = detailed["kpis"]
+            kpis["maharashtra_overall_score"] = sum(r["overall_score"] for r in scored) / len(scored)
+            tr = [r["training_rate"] for r in scored if r.get("training_rate") is not None]
+            fr = [r["firing_rate"] for r in scored if r.get("firing_rate") is not None]
+            ts = [r["training_score"] for r in scored if r.get("training_score") is not None]
+            fs = [r["firing_score"] for r in scored if r.get("firing_score") is not None]
+            kpis["training_rate"] = sum(tr) / len(tr) if tr else None
+            kpis["firing_rate"] = sum(fr) / len(fr) if fr else None
+            kpis["training_score"] = sum(ts) / len(ts) if ts else None
+            kpis["firing_score"] = sum(fs) / len(fs) if fs else None
+            best = min(scored, key=lambda r: r.get("rank") or 10**9)
+            kpis["top_unit"] = best.get("unit")
+            kpis["top_rank"] = best.get("rank")
+            kpis["top_overall_score"] = best.get("overall_score")
+            mh = kpis["maharashtra_overall_score"]
+            kpis["units_above_state"] = sum(1 for r in scored if (r.get("overall_score") or 0) > mh)
+            kpis["scored_unit_count"] = len(scored)
         detailed["firing"] = False
         detailed["combined"] = True
+        detailed["firing_period"] = fire_period
+        detailed["training_weight"] = _cohort.get("training_weight", 0.5)
+        detailed["firing_weight"] = _cohort.get("firing_weight", 0.5)
     else:
         entry = data.get("Training") or data.get(type_) or {"facts": {}, "units": []}
         grain_norm = normalize_grain(grain) if any(parse_month_period(p) for p in (ds.get("periods") or [])) else "monthly"

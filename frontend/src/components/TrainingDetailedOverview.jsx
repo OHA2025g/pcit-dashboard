@@ -189,9 +189,13 @@ export default function TrainingDetailedOverview() {
     ? Math.max(0, Math.round(k.latest_den - k.latest_num))
     : (k.latest_beyond ?? null);
   const firingAboveState = firingPool.filter((r) => k.latest_rate != null && r.latest_rate > k.latest_rate).length;
-  const kpiGridClass = firing || !combined
-    ? "xl:grid-cols-7"
-    : "xl:grid-cols-4";
+  const tw = Math.round(((payload?.detailed?.training_weight ?? 0.5) * 100));
+  const fw = Math.round(((payload?.detailed?.firing_weight ?? (1 - (payload?.detailed?.training_weight ?? 0.5))) * 100));
+  const combinedBestUnit = k.top_unit || null;
+  const combinedAbove = k.units_above_state;
+  const combinedPoolN = k.scored_unit_count;
+  const firePeriodLabel = payload?.detailed?.firing_period || "YTD";
+  const kpiGridClass = "xl:grid-cols-7";
 
   return (
     <div data-testid="training-detailed-overview">
@@ -227,15 +231,18 @@ export default function TrainingDetailedOverview() {
               </>
             ) : combined ? (
               <>
-                <Kpi testId="training-ov-base-den" label="Base approved" value={fmtInt(k.base_den)} sub={f.base} />
-                <Kpi testId="training-ov-latest-den" label="Latest approved" value={fmtInt(k.latest_den)} sub={f.latest} />
-                <Kpi testId="training-ov-base-num" label="Base attendances" value={fmtInt(k.base_num)} sub={f.base} />
-                <Kpi testId="training-ov-latest-num" label="Latest attendances" value={fmtInt(k.latest_num)} sub={f.latest} />
-                <Kpi testId="training-ov-base-rate" label="Base % trained" value={`${fmt(k.base_rate)}%`} sub={f.base} />
-                <Kpi testId="training-ov-latest-rate" label="Latest % trained" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
-                <Kpi testId="training-ov-improvement" label="Improvement" value={<Delta value={k.improvement} />} sub="Latest − base % trained" />
-                <Kpi testId="training-ov-improved" label="Units improved" value={fmtInt(k.units_improved)} sub={`${fmtInt(k.units_compared)} compared`} />
-                <Kpi testId="training-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored · marks × 10${top ? ` · ${top}` : ""}`} accent />
+                <Kpi testId="training-ov-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(k.training_rate ?? k.latest_rate)}%`} sub={`${f.base} → ${f.latest}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
+                <Kpi testId="training-ov-fire-pct" tone="latest" label="Firing: % Completed" value={`${fmt(k.firing_rate)}%`} sub={firePeriodLabel} accent />
+                <Kpi testId="training-ov-train-score" label="Training Score" value={fmt(k.training_score)} sub={`Weight ${tw}%`} />
+                <Kpi testId="training-ov-fire-score" label="Firing Score" value={fmt(k.firing_score)} sub={`Weight ${fw}%`} />
+                <Kpi testId="training-ov-score" label="Maharashtra Combined Score" value={fmt(k.maharashtra_overall_score)} sub={`${scored} scored`} accent />
+                <Kpi
+                  testId="training-ov-best-unit"
+                  label="Best Unit"
+                  value={<span className="text-base leading-snug">{combinedBestUnit || "—"}</span>}
+                  sub={k.top_overall_score != null ? `Combined ${fmt(k.top_overall_score)}` : (top || f.latest)}
+                />
+                <Kpi testId="training-ov-above-state" label="Units Above State Rate" value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPoolN)}`} sub="Combined score higher than Maharashtra" />
               </>
             ) : (
               <>

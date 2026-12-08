@@ -428,6 +428,27 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       ? Math.max(0, Math.round(sel.latest_den - sel.latest_num))
       : (sel.latest_beyond ?? null);
     const selFiringAboveState = selFiringPool.filter((r) => sel.latest_rate != null && r.latest_rate > sel.latest_rate).length;
+    const meanField = (rows, key) => {
+      const vals = (rows || []).map((r) => r?.[key]).filter((v) => v != null && !Number.isNaN(Number(v)));
+      if (!vals.length) return null;
+      return vals.reduce((a, b) => a + Number(b), 0) / vals.length;
+    };
+    const combinedPool = allRows.filter((r) => r?.overall_score != null);
+    const combinedTrainPct = meanField(combinedPool, "training_rate") ?? s.latest_rate;
+    const combinedFirePct = meanField(combinedPool, "firing_rate");
+    const combinedTrainScore = meanField(combinedPool, "training_score");
+    const combinedFireScore = meanField(combinedPool, "firing_score");
+    const combinedBest = [...combinedPool].sort((a, b) => (a.rank || 9999) - (b.rank || 9999))[0] || null;
+    const combinedAbove = combinedPool.filter((r) => s.avg_overall_score != null && r.overall_score > s.avg_overall_score).length;
+    const tw = Math.round(((data?.cohort?.training_weight ?? 0.5) * 100));
+    const fw = 100 - tw;
+    const selCombinedPool = included.filter((r) => r?.overall_score != null);
+    const selCombinedTrainPct = meanField(selCombinedPool, "training_rate") ?? sel.latest_rate;
+    const selCombinedFirePct = meanField(selCombinedPool, "firing_rate");
+    const selCombinedTrainScore = meanField(selCombinedPool, "training_score");
+    const selCombinedFireScore = meanField(selCombinedPool, "firing_score");
+    const selCombinedBest = [...selCombinedPool].sort((a, b) => (a.rank || 9999) - (b.rank || 9999))[0] || null;
+    const selCombinedAbove = selCombinedPool.filter((r) => sel.avg_overall_score != null && r.overall_score > sel.avg_overall_score).length;
     return (
       <div className="space-y-5">
         <div>
@@ -450,15 +471,19 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi testId="kpi-above-state" label="Units Above State Rate" value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`} sub="% completed higher than Maharashtra" />
             </motion.div>
           ) : combined ? (
-            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-row">
-              <Kpi testId="kpi-base-den" label="Base approved" value={fmtInt(s.base_den)} sub={f.base} />
-              <Kpi testId="kpi-base-num" label="Base attendances" value={fmtInt(s.base_num)} sub={f.base} />
-              <Kpi testId="kpi-base-rate" label="Base % trained" value={`${fmt(s.base_rate)}%`} sub={f.base} />
-              <Kpi testId="kpi-latest-den" label="Latest approved" value={fmtInt(s.latest_den)} sub={f.latest} />
-              <Kpi testId="kpi-latest-num" label="Latest attendances" value={fmtInt(s.latest_num)} sub={f.latest} />
-              <Kpi testId="kpi-latest-rate" label="Latest % trained" value={`${fmt(s.latest_rate)}%`} sub={f.latest} />
-              <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} />} sub="Latest − base % trained" />
-              <Kpi testId="kpi-mh-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
+            <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
+              <Kpi testId="kpi-train-pct" label="Training: % Trained" value={`${fmt(combinedTrainPct)}%`} sub={`${f.base} → ${f.latest}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
+              <Kpi testId="kpi-fire-pct" label="Firing: % Completed" value={`${fmt(combinedFirePct)}%`} sub="YTD firing" accent />
+              <Kpi testId="kpi-train-score" label="Training Score" value={fmt(combinedTrainScore)} sub={`Weight ${tw}%`} />
+              <Kpi testId="kpi-fire-score" label="Firing Score" value={fmt(combinedFireScore)} sub={`Weight ${fw}%`} />
+              <Kpi testId="kpi-mh-score" label="Maharashtra Combined Score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
+              <Kpi
+                testId="kpi-best-unit"
+                label="Best Unit"
+                value={<span className="text-base leading-snug">{combinedBest?.unit || "—"}</span>}
+                sub={combinedBest ? `Combined ${fmt(combinedBest.overall_score)}${combinedBest.range ? ` · ${combinedBest.range}` : ""}` : f.latest}
+              />
+              <Kpi testId="kpi-above-state" label="Units Above State Rate" value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPool.length)}`} sub="Combined score higher than Maharashtra" />
             </motion.div>
           ) : (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-row">
@@ -493,15 +518,19 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi testId="kpi-sel-above-state" label="Units Above State Rate" value={`${fmtInt(selFiringAboveState)} / ${fmtInt(selFiringPool.length)}`} sub="% completed higher than selection rate" />
               </motion.div>
             ) : combined ? (
-              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3" data-testid="kpi-unit-row">
-                <Kpi testId="kpi-sel-base-den" label="Base approved" value={fmtInt(sel.base_den)} sub={f.base} />
-                <Kpi testId="kpi-sel-base-num" label="Base attendances" value={fmtInt(sel.base_num)} sub={f.base} />
-                <Kpi testId="kpi-sel-base-rate" label="Base % trained" value={`${fmt(sel.base_rate)}%`} sub={f.base} />
-                <Kpi testId="kpi-sel-latest-den" label="Latest approved" value={fmtInt(sel.latest_den)} sub={f.latest} />
-                <Kpi testId="kpi-sel-latest-num" label="Latest attendances" value={fmtInt(sel.latest_num)} sub={f.latest} />
-                <Kpi testId="kpi-sel-latest-rate" label="Latest % trained" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} />
-                <Kpi testId="kpi-sel-improvement" label="Improvement" value={<Delta value={sel.improvement} />} sub="Latest − base % trained" />
-                <Kpi testId="kpi-avg-score" label="Avg overall" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+              <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
+                <Kpi testId="kpi-sel-train-pct" label="Training: % Trained" value={`${fmt(selCombinedTrainPct)}%`} sub={`${f.base} → ${f.latest}`} />
+                <Kpi testId="kpi-sel-fire-pct" label="Firing: % Completed" value={`${fmt(selCombinedFirePct)}%`} sub="YTD firing" accent />
+                <Kpi testId="kpi-sel-train-score" label="Training Score" value={fmt(selCombinedTrainScore)} sub={`Weight ${tw}%`} />
+                <Kpi testId="kpi-sel-fire-score" label="Firing Score" value={fmt(selCombinedFireScore)} sub={`Weight ${fw}%`} />
+                <Kpi testId="kpi-avg-score" label="Maharashtra Combined Score" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
+                <Kpi
+                  testId="kpi-sel-best-unit"
+                  label="Best Unit"
+                  value={<span className="text-base leading-snug">{selCombinedBest?.unit || "—"}</span>}
+                  sub={selCombinedBest ? `Combined ${fmt(selCombinedBest.overall_score)}` : f.latest}
+                />
+                <Kpi testId="kpi-sel-above-state" label="Units Above State Rate" value={`${fmtInt(selCombinedAbove)} / ${fmtInt(selCombinedPool.length)}`} sub="Combined score higher than selection average" />
               </motion.div>
             ) : (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3" data-testid="kpi-unit-row">
