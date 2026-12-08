@@ -3335,16 +3335,34 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
         count_rows = [r for r in count_rows if r.get("range") in sel_ranges]
     if category != "All":
         count_rows = [r for r in count_rows if r.get("category") == category]
-    comparable_fatality_rows = [
-        r for r in count_rows
-        if r.get("base_killed") is not None and r.get("latest_killed") is not None
-    ]
-    units_fewer_fatalities = sum(
-        1 for r in comparable_fatality_rows
-        if (r.get("latest_killed") or 0) < (r.get("base_killed") or 0)
-    )
-    units_compared = len(comparable_fatality_rows)
+    has_selection = bool(sel_units or sel_ranges)
+
+    def _fewer_fatalities_bucket(src_rows):
+        comparable = [
+            r for r in src_rows
+            if r.get("base_killed") is not None and r.get("latest_killed") is not None
+        ]
+        names = sorted(
+            r["unit"] for r in comparable
+            if (r.get("latest_killed") or 0) < (r.get("base_killed") or 0)
+        )
+        return names, len(comparable)
+
+    state_fewer_names, state_units_compared = _fewer_fatalities_bucket(rows)
+    focus_fewer_names, units_compared = _fewer_fatalities_bucket(count_rows)
+    state_units_fewer_fatalities = len(state_fewer_names)
+    units_fewer_fatalities = len(focus_fewer_names)
     mh_overall = state.get("avg_overall_score")
+    scored_focus = [r for r in count_rows if r.get("overall_score") is not None]
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
+    )
+    state_fatality_per_100 = rate(state_lk, state_la)
+    state_base_fatality_per_100 = rate(state_bk, state_ba)
+    state_accidents_pct_change = _pct_change(state_la, state_ba)
+    state_killed_pct_change = _pct_change(state_lk, state_bk)
+    state_injured_pct_change = _pct_change(state_li, state_bi)
 
     dp = policy.get("hsp") or DEFAULT_POLICY["hsp"]
     w = float(dp.get("perf_weight", 0.7))
@@ -3380,10 +3398,40 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
         },
     ]
 
+    state_kpis = {
+        "latest_accidents": state_la,
+        "base_accidents": state_ba,
+        "accidents_pct_change": state_accidents_pct_change,
+        "latest_killed": state_lk,
+        "base_killed": state_bk,
+        "killed_pct_change": state_killed_pct_change,
+        "latest_injured": state_li,
+        "base_injured": state_bi,
+        "injured_pct_change": state_injured_pct_change,
+        "fatality_per_100": state_fatality_per_100,
+        "base_fatality_per_100": state_base_fatality_per_100,
+        "rank": None,
+        "category": None,
+        "overall_score": None,
+        "maharashtra_overall_score": mh_overall,
+        "selection_overall_score": mh_overall,
+        "units_fewer_fatalities": state_units_fewer_fatalities,
+        "units_fewer_fatalities_names": state_fewer_names,
+        "units_compared": state_units_compared,
+        "scored_unit_count": sum(1 for r in rows if r.get("rank") is not None),
+    }
+
     return {
-        "unit": unit_label if all_units else ",".join(sel_units),
+        "unit": (
+            "All" if all_units
+            else (",".join(sel_units) if sel_units else ",".join(
+                _display_range(r) or r for r in sel_ranges
+            ))
+        ),
         "units_selected": sel_units,
-        "selection_mode": "single" if single_unit else ("all" if all_units else "multi"),
+        "selection_mode": (
+            "single" if single_unit else ("all" if not has_selection else "multi")
+        ),
         "range": unit_range,
         "type": type_,
         "base": base,
@@ -3410,10 +3458,13 @@ def hsp_detailed(data, periods, policy, unit, type_, base, latest, range_filter=
             "category": unit_category,
             "overall_score": overall,
             "maharashtra_overall_score": mh_overall,
+            "selection_overall_score": overall if single_unit else selection_avg_score,
             "units_fewer_fatalities": units_fewer_fatalities,
+            "units_fewer_fatalities_names": focus_fewer_names,
             "units_compared": units_compared,
             "scored_unit_count": sum(1 for r in count_rows if r.get("rank") is not None),
         },
+        "state_kpis": state_kpis,
         "unit_trend": unit_trend,
         "trend_series": trend_series,
         "outcomes": outcomes,

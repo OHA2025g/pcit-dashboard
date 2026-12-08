@@ -298,20 +298,13 @@ export default function DomainDashboard({ domain }) {
         </Tabs>
       ) : domain === "hsp" ? (
         <Tabs defaultValue="overview" className="mt-2" data-testid="hsp-section-tabs">
-          <TabsList className="rounded-sm bg-slate-100 h-auto p-1 grid grid-cols-1 sm:grid-cols-3 gap-1 w-full mb-4">
+          <TabsList className="rounded-sm bg-slate-100 h-auto p-1 grid grid-cols-1 sm:grid-cols-2 gap-1 w-full mb-4">
             <TabsTrigger
               value="overview"
               className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
               data-testid="hsp-tab-overview"
             >
-              Overview
-            </TabsTrigger>
-            <TabsTrigger
-              value="rankings"
-              className="rounded-sm px-3 py-1.5 text-sm w-full justify-center data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-sm"
-              data-testid="hsp-tab-rankings"
-            >
-              Unit Level Details
+              HSP Dashboard
             </TabsTrigger>
             <TabsTrigger
               value="score-table"
@@ -323,22 +316,6 @@ export default function DomainDashboard({ domain }) {
           </TabsList>
           <TabsContent value="overview" className="mt-0 focus-visible:ring-0">
             <HspDetailedOverview />
-          </TabsContent>
-          <TabsContent value="rankings" className="mt-0 focus-visible:ring-0">
-            <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
-            {samePeriod && <div className="mt-4 flex items-center gap-2 text-xs bg-teal-50 border border-teal-200 text-teal-800 px-3 py-2 rounded-sm" data-testid="same-period-warning"><Info className="h-4 w-4" />Base and latest period are the same — improvement will be zero.</div>}
-            {meta.scope_range && <div className="mt-4 text-xs text-slate-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-sm" data-testid="scope-notice">Showing units of <b>{meta.scope_range}</b> only. Ranks and scores are computed against the full statewide cohort.</div>}
-            {!data ? <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Calculating scores…</div> : (
-              <div className="space-y-5 mt-5">
-                <KpiRow domain={domain} data={data} f={f} labels={labels} included={included} />
-                <ChartsPanel
-                  domain={domain}
-                  rows={included}
-                  onSelectUnit={setExplainUnit}
-                  filterLabel={`${f.base} → ${f.latest}`}
-                />
-              </div>
-            )}
           </TabsContent>
           <TabsContent value="score-table" className="mt-0 focus-visible:ring-0">
             <FilterBar meta={meta} f={f} set={setF} onReset={() => setF(initial(meta))} unitCategories={unitCategories} />
