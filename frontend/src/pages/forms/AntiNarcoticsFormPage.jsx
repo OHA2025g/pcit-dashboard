@@ -722,7 +722,9 @@ export default function AntiNarcoticsFormPage() {
         {!unit ? (
           <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <p className="sm:hidden text-[11px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
+            <div className="table-scroll">
             <table className="w-full text-xs min-w-[1280px]">
               <thead>
                 <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
@@ -817,6 +819,7 @@ export default function AntiNarcoticsFormPage() {
               )}
             </table>
           </div>
+          </>
         )}
       </section>
 

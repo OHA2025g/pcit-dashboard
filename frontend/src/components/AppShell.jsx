@@ -11,6 +11,7 @@ import { ROLE_LABELS } from "@/lib/format";
 import { LOGOUT } from "@/constants/testIds/auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useIsMobileNav } from "@/hooks/useMediaQuery";
 
 const NAV_HIDDEN = new Set(["/antf"]);
 const NAV_ALL = [
@@ -45,20 +46,6 @@ const FORMS_SECTION = {
 
 const SIDEBAR_EXPANDED = 208;
 const SIDEBAR_COLLAPSED = 64;
-const MOBILE_BP = 768;
-
-function useIsMobile() {
-  const [mobile, setMobile] = useState(() => (
-    typeof window !== "undefined" ? window.innerWidth < MOBILE_BP : false
-  ));
-  useEffect(() => {
-    const onResize = () => setMobile(window.innerWidth < MOBILE_BP);
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-  return mobile;
-}
 
 const PendingScreen = ({ me }) => (
   <div className="max-w-xl mx-auto mt-10 sm:mt-24 surface-panel p-6 sm:p-10 rounded-sm rise" data-testid="pending-approval-screen">
@@ -111,9 +98,9 @@ export default function AppShell() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const isMobile = useIsMobile();
+  const isMobile = useIsMobileNav();
   const [drawerOpen, setDrawerOpen] = useState(() => (
-    typeof window !== "undefined" ? window.innerWidth >= MOBILE_BP : true
+    typeof window !== "undefined" ? !window.matchMedia("(max-width: 1023px)").matches : true
   ));
   const [formsOpen, setFormsOpen] = useState(true);
 
@@ -268,9 +255,9 @@ export default function AppShell() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-clip">
+    <div className="min-h-dvh flex flex-col overflow-x-clip">
       <header
-        className="bg-brand-chrome text-white sticky top-0 z-40 border-b border-slate-800 relative overflow-hidden"
+        className="bg-brand-chrome text-white sticky top-0 z-40 border-b border-slate-800 relative overflow-hidden pt-[env(safe-area-inset-top)]"
         data-testid="app-header"
       >
         <div className="absolute inset-0 grid-texture opacity-40 pointer-events-none" />
@@ -334,7 +321,7 @@ export default function AppShell() {
             initial={false}
             animate={{ width: drawerOpen ? SIDEBAR_EXPANDED : SIDEBAR_COLLAPSED }}
             transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            className="shrink-0 overflow-hidden border-r border-slate-800 sticky top-14 h-[calc(100vh-3.5rem)]"
+            className="shrink-0 overflow-hidden border-r border-slate-800 sticky top-[calc(3.5rem+env(safe-area-inset-top))] h-[calc(100dvh-3.5rem-env(safe-area-inset-top))]"
             data-testid="app-sidebar"
             data-collapsed={!drawerOpen || undefined}
           >
@@ -351,7 +338,7 @@ export default function AppShell() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 top-14 z-40 bg-slate-950/50 backdrop-blur-[2px]"
+                className="fixed inset-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-40 bg-slate-950/50 backdrop-blur-[2px]"
                 onClick={() => setDrawerOpen(false)}
                 data-testid="nav-drawer-backdrop"
               />
@@ -361,7 +348,7 @@ export default function AppShell() {
                 animate={{ x: 0 }}
                 exit={{ x: -SIDEBAR_EXPANDED }}
                 transition={{ type: "spring", stiffness: 380, damping: 36 }}
-                className="fixed left-0 top-14 bottom-0 z-50 w-[min(100vw-3rem,208px)] shadow-2xl border-r border-slate-800"
+                className="fixed left-0 top-[calc(3.5rem+env(safe-area-inset-top))] bottom-0 z-50 w-[min(100vw-3rem,240px)] max-w-[85vw] shadow-2xl border-r border-slate-800 pb-[env(safe-area-inset-bottom)]"
                 data-testid="app-sidebar"
                 data-mobile="true"
               >
@@ -373,7 +360,7 @@ export default function AppShell() {
 
         <div className="flex-1 min-w-0 flex flex-col">
           <div className="h-2 sm:h-3 bg-gradient-to-b from-brand-chrome/10 to-transparent pointer-events-none" />
-          <main className="px-3 sm:px-4 md:px-8 pb-8 md:pb-10 max-w-[1600px] w-full mx-auto flex-1 min-w-0">
+          <main className="px-3 sm:px-4 md:px-6 lg:px-8 pb-[max(2rem,env(safe-area-inset-bottom))] md:pb-[max(2.5rem,env(safe-area-inset-bottom))] max-w-[1600px] w-full mx-auto flex-1 min-w-0 overflow-x-clip">
             {error && <div className="text-rose-700 text-sm" data-testid="me-error">{error}</div>}
             {!me && !error && (
               <div className="flex items-center gap-2 text-slate-500 mt-20 justify-center">

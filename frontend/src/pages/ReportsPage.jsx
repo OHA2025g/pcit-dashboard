@@ -81,7 +81,7 @@ export default function ReportsPage() {
       <div className={`grid grid-cols-1 ${me.role === "admin" ? "lg:grid-cols-[380px_1fr]" : ""} gap-5`}>
         {me.role === "admin" && data.settings && <Settings settings={data.settings} onSaved={load} />}
         <Panel title="Report History" subtitle={`${data.reports.length} report(s)`}>
-          <div className="overflow-x-auto -mx-5 -mb-5">
+          <div className="table-scroll -mx-5 -mb-5">
             <table className="w-full text-sm" data-testid="reports-table">
               <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Report", "Created", "Trigger", "Email Delivery", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
               <tbody>

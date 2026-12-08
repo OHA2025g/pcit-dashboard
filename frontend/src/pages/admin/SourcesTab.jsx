@@ -37,7 +37,7 @@ export default function SourcesTab() {
   const setSchedule = async (s, schedule) => { await api("patch", `/sources/${s.id}`, { data: { schedule } }); toast.success(schedule === "daily" ? "Daily auto-sync on" : "Switched to manual sync"); load(); };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-5">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,380px)_1fr] gap-5">
       <Panel title="Connect An Authorised Source API" subtitle="Read-only JSON endpoint; Sync creates a new dataset version">
         <div className="space-y-3">
           <Input placeholder="Source name (e.g. CCTNS aggregate feed)" value={form.name} onChange={set("name")} className="rounded-sm" data-testid="source-name-input" />

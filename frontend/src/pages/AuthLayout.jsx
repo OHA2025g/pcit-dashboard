@@ -4,8 +4,8 @@ import { softScale, staggerContainer, fadeUp } from "@/lib/motion";
 
 export default function AuthLayout({ children }) {
   return (
-    <div className="min-h-screen flex bg-background">
-      <aside className="hidden lg:flex relative w-[46%] bg-brand-chrome text-white overflow-hidden" data-testid="auth-side-panel">
+    <div className="min-h-dvh flex bg-background">
+      <aside className="hidden lg:flex relative w-[42%] xl:w-[46%] bg-brand-chrome text-white overflow-hidden" data-testid="auth-side-panel">
         <div className="absolute inset-0 bg-gradient-to-br from-[#0B1220] via-[#0E1A2B] to-[#0F3D5E]" />
         <div className="absolute inset-0 grid-texture grid-texture-animated opacity-70" />
         <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-teal-500/10 blur-3xl" />
@@ -45,7 +45,7 @@ export default function AuthLayout({ children }) {
           </div>
         </div>
       </aside>
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 min-w-0" data-testid="auth-form-area">
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 min-w-0 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]" data-testid="auth-form-area">
         <div className="lg:hidden flex items-center gap-2.5 mb-6 w-full max-w-sm" data-testid="auth-mobile-brand">
           <img src="/maharashtra-police-logo.png" alt="Maharashtra Police" className="h-9 w-9 rounded-full object-cover shrink-0" />
           <div>

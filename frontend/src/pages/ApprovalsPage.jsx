@@ -104,7 +104,7 @@ export default function ApprovalsPage() {
         <Panel testId="no-pending-proposal"><div className="flex items-center gap-3 text-sm text-slate-600"><Stamp className="h-5 w-5 text-emerald-600" />Nothing waiting for approval. Live scoring policy is v{data.policy.version}.</div></Panel>
       ) : (
         <Panel testId="pending-proposal" title="Pending Change" subtitle={`Proposed by ${p.proposed_by} · ${fmtDate(p.proposed_at)}${p.note ? ` · "${p.note}"` : ""}`}>
-          <div className="-mx-5 border-y border-slate-100 overflow-x-auto"><Diff current={data.policy} proposed={p.policy} /></div>
+          <div className="-mx-5 border-y border-slate-100 table-scroll"><Diff current={data.policy} proposed={p.policy} /></div>
           {canDecide ? (
             <div className="flex flex-wrap gap-2 mt-4">
               <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Comment (required to reject)" className="rounded-sm max-w-md" data-testid="approval-reason-input" />
@@ -117,7 +117,7 @@ export default function ApprovalsPage() {
         </Panel>
       )}
       <Panel title="Decision History" subtitle="Last 30 proposals">
-        <div className="overflow-x-auto -mx-5 -mb-5">
+        <div className="table-scroll -mx-5 -mb-5">
           <table className="w-full text-sm" data-testid="proposals-table">
             <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Proposed", "By", "Note", "Status", "Decided By", "Comment"].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
             <tbody>

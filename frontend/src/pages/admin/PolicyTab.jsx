@@ -19,16 +19,18 @@ const DomainEditor = ({ name, dp, onChange }) => {
       <div className="mt-6 text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Improvement bands (evaluated top to bottom, in pp)</div>
       <div className="space-y-2">
         {dp.bands.map((b, i) => (
-          <div key={i} className="grid grid-cols-[auto_80px_90px_auto_80px_auto] items-center gap-2 text-sm">
-            <span className="text-slate-500 text-xs">If improvement</span>
-            <select value={b.op} onChange={(e) => setBand(i, "op", e.target.value)} className="h-8 border rounded-sm px-2 text-sm bg-white" data-testid={`band-op-${name}-${i}`}><option>{"<"}</option><option>{"<="}</option></select>
-            <Input type="number" value={b.value} onChange={(e) => setBand(i, "value", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`band-value-${name}-${i}`} />
-            <span className="text-slate-500 text-xs">→ marks</span>
-            <Input type="number" value={b.marks} onChange={(e) => setBand(i, "marks", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`band-marks-${name}-${i}`} />
-            <button onClick={() => onChange({ ...dp, bands: dp.bands.filter((_, j) => j !== i) })} className="text-slate-400 hover:text-rose-600" data-testid={`band-remove-${name}-${i}`}><Trash2 className="h-4 w-4" /></button>
+          <div key={i} className="row-scroll">
+            <div className="grid grid-cols-[auto_72px_80px_auto_72px_auto] sm:grid-cols-[auto_80px_90px_auto_80px_auto] items-center gap-2 text-sm min-w-[28rem]">
+              <span className="text-slate-500 text-xs whitespace-nowrap">If improvement</span>
+              <select value={b.op} onChange={(e) => setBand(i, "op", e.target.value)} className="h-8 border rounded-sm px-2 text-sm bg-white" data-testid={`band-op-${name}-${i}`}><option>{"<"}</option><option>{"<="}</option></select>
+              <Input type="number" value={b.value} onChange={(e) => setBand(i, "value", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`band-value-${name}-${i}`} />
+              <span className="text-slate-500 text-xs whitespace-nowrap">→ marks</span>
+              <Input type="number" value={b.marks} onChange={(e) => setBand(i, "marks", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`band-marks-${name}-${i}`} />
+              <button onClick={() => onChange({ ...dp, bands: dp.bands.filter((_, j) => j !== i) })} className="text-slate-400 hover:text-rose-600" data-testid={`band-remove-${name}-${i}`}><Trash2 className="h-4 w-4" /></button>
+            </div>
           </div>
         ))}
-        <div className="grid grid-cols-[auto_80px] items-center gap-2 text-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)_80px] items-center gap-2 text-sm">
           <span className="text-slate-500 text-xs">Otherwise → marks</span>
           <Input type="number" value={dp.default_marks} onChange={(e) => onChange({ ...dp, default_marks: num(e.target.value) })} className="h-8 rounded-sm font-num" data-testid={`band-default-${name}`} />
         </div>
@@ -46,15 +48,17 @@ const TrainingRankingEditor = ({ dp, onChange }) => {
       <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Ranking bands (% Trained → marks)</div>
       <div className="space-y-2 mb-5">
         {(dp.ranking_bands || []).map((b, i) => (
-          <div key={i} className="grid grid-cols-[auto_80px_auto_80px_auto] items-center gap-2 text-sm">
-            <span className="text-slate-500 text-xs">If % ≥</span>
-            <Input type="number" value={b.min_pct} onChange={(e) => setBand(i, "min_pct", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`training-band-pct-${i}`} />
-            <span className="text-slate-500 text-xs">→ marks</span>
-            <Input type="number" value={b.marks} onChange={(e) => setBand(i, "marks", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`training-band-marks-${i}`} />
-            <button onClick={() => onChange({ ...dp, ranking_bands: dp.ranking_bands.filter((_, j) => j !== i) })} className="text-slate-400 hover:text-rose-600" data-testid={`training-band-remove-${i}`}><Trash2 className="h-4 w-4" /></button>
+          <div key={i} className="row-scroll">
+            <div className="grid grid-cols-[auto_80px_auto_80px_auto] items-center gap-2 text-sm min-w-[22rem]">
+              <span className="text-slate-500 text-xs whitespace-nowrap">If % ≥</span>
+              <Input type="number" value={b.min_pct} onChange={(e) => setBand(i, "min_pct", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`training-band-pct-${i}`} />
+              <span className="text-slate-500 text-xs whitespace-nowrap">→ marks</span>
+              <Input type="number" value={b.marks} onChange={(e) => setBand(i, "marks", num(e.target.value))} className="h-8 rounded-sm font-num" data-testid={`training-band-marks-${i}`} />
+              <button onClick={() => onChange({ ...dp, ranking_bands: dp.ranking_bands.filter((_, j) => j !== i) })} className="text-slate-400 hover:text-rose-600" data-testid={`training-band-remove-${i}`}><Trash2 className="h-4 w-4" /></button>
+            </div>
           </div>
         ))}
-        <div className="grid grid-cols-[auto_80px] items-center gap-2 text-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)_80px] items-center gap-2 text-sm">
           <span className="text-slate-500 text-xs">Otherwise → marks</span>
           <Input type="number" value={dp.default_marks ?? 0} onChange={(e) => onChange({ ...dp, default_marks: num(e.target.value) })} className="h-8 rounded-sm font-num" data-testid="training-band-default" />
         </div>

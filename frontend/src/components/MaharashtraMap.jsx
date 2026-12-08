@@ -1122,7 +1122,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
 
       {error && <div className="text-sm text-rose-700" data-testid="map-error">{error}</div>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] gap-4 items-start">
         <div className="min-w-0 space-y-4">
         <Panel
           title="District-Wise Details"

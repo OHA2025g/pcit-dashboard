@@ -38,7 +38,7 @@ export default function DataTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-5">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,360px)_1fr] gap-5">
       <Panel title="Upload A Newer Workbook" subtitle="Same layout as the Conviction or 60/90 Day workbook">
         <button onClick={() => input.current.click()} disabled={busy} data-testid="upload-dropzone"
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); upload(e.dataTransfer.files[0]); }}
@@ -51,7 +51,7 @@ export default function DataTab() {
         <p className="text-xs text-slate-500 mt-4 leading-relaxed">A new upload becomes the active dataset for its domain. Earlier versions are kept and can be re-activated at any time.</p>
       </Panel>
       <Panel title="Dataset Versions" subtitle={`${list.length} versions`}>
-        <div className="overflow-x-auto -mx-5 -mb-5">
+        <div className="table-scroll -mx-5 -mb-5">
           <table className="w-full text-sm" data-testid="datasets-table">
             <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Domain", "File / Source", "Periods", "Records", "Uploaded", "Issues", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
             <tbody>

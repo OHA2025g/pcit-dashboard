@@ -158,13 +158,13 @@ export default function DomainDashboard({ domain }) {
 
   return (
     <div data-testid={`dashboard-${domain}`}>
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900" data-testid="dashboard-title">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900" data-testid="dashboard-title">
             {`${String(labels.label || "").replace(/\s*Performance\s*$/i, "").trim()} Performance`}
           </h1>
         </div>
-        <div className="flex items-start sm:items-center gap-2 text-xs text-slate-600 surface-panel px-3 py-2 rounded-sm max-w-full" data-testid="dataset-status">
+        <div className="flex items-start sm:items-center gap-2 text-xs text-slate-600 surface-panel px-3 py-2 rounded-sm w-full sm:w-auto max-w-full" data-testid="dataset-status">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-emerald-50 text-emerald-700 shrink-0">
             <Database className="h-3.5 w-3.5" />
           </span>

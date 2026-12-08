@@ -78,13 +78,13 @@ export default function OverviewPeriodFilters({
       <div className={gridClass}>
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Comparison</div>
-          <div className="inline-flex h-9 w-full sm:w-auto items-center rounded-sm border border-slate-200 bg-white p-0.5">
+          <div className="seg-control h-9 items-center rounded-sm border border-slate-200 bg-white p-0.5">
             <button
               type="button"
               data-testid="overview-comparison-base-latest"
               onClick={() => onComparisonChange("base_vs_latest")}
               className={cn(
-                "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+                "h-8 px-2.5 sm:px-3 rounded-sm text-[13px] sm:text-sm whitespace-nowrap transition-colors",
                 comparison === "base_vs_latest"
                   ? "bg-brand-chrome text-white font-semibold shadow-sm"
                   : "text-slate-600 hover:text-slate-900",
@@ -97,7 +97,7 @@ export default function OverviewPeriodFilters({
               data-testid="overview-comparison-selected"
               onClick={() => onComparisonChange("selected")}
               className={cn(
-                "h-8 px-3 rounded-sm text-sm whitespace-nowrap transition-colors",
+                "h-8 px-2.5 sm:px-3 rounded-sm text-[13px] sm:text-sm whitespace-nowrap transition-colors",
                 comparison === "selected"
                   ? "bg-brand-chrome text-white font-semibold shadow-sm"
                   : "text-slate-600 hover:text-slate-900",

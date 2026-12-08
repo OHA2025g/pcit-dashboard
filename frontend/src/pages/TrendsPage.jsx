@@ -107,8 +107,9 @@ export default function TrendsPage() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <div className="overflow-x-auto mt-4 -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
-              <table className="w-full min-w-[960px] text-sm" data-testid="trend-table">
+            <p className="sm:hidden text-[11px] text-slate-500 mt-3">Swipe horizontally to see all columns.</p>
+            <div className="table-scroll mt-2 sm:mt-4 -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
+              <table className="w-full min-w-[720px] sm:min-w-[960px] text-sm" data-testid="trend-table">
                 <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{cols.map((c) => <th key={c.key} className="text-left px-3 sm:px-4 py-2 whitespace-nowrap">{c.label}</th>)}</tr></thead>
                 <tbody>{data.points.map((p) => <tr key={p.period} className="border-t border-slate-100">{cols.map((c) => <td key={c.key} className="px-3 sm:px-4 py-2 font-num text-xs whitespace-nowrap">{c.key === "period" ? p.period : fmt(p[c.key])}</td>)}</tr>)}</tbody>
               </table>

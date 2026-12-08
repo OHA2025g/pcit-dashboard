@@ -220,8 +220,9 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
         </div>
       }
     >
-      <div className="overflow-x-auto overflow-y-auto max-h-[min(70vh,640px)] -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
-        <table className="w-full min-w-[720px] text-[12.5px]" data-testid="ranking-table">
+      <p className="sm:hidden text-[11px] text-slate-500 mb-2 -mt-1">Swipe horizontally to see all columns.</p>
+      <div className="table-scroll overflow-y-auto max-h-[min(70vh,640px)] -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
+        <table className="w-full min-w-[640px] sm:min-w-[720px] text-[12px] sm:text-[12.5px]" data-testid="ranking-table">
           <thead className="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 shadow-[0_1px_0_0_rgb(241,245,249)]">
             <tr>
               {cols.map((c) => (

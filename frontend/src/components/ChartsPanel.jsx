@@ -9,6 +9,7 @@ import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
+import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
 const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
@@ -461,22 +462,29 @@ function aggregateByRange(rows) {
 
 
 /** Fit every unit label without skipping ticks or scrolling the chart. */
-function categoryAxisProps(count) {
+function categoryAxisProps(count, narrow = false) {
+  if (narrow) {
+    if (count <= 10) return { angle: -45, fontSize: 9, height: 78 };
+    if (count <= 20) return { angle: -60, fontSize: 8, height: 100 };
+    return { angle: -90, fontSize: 7, height: 130 };
+  }
   if (count <= 14) return { angle: -35, fontSize: 10, height: 72 };
   if (count <= 28) return { angle: -55, fontSize: 9, height: 100 };
   return { angle: -90, fontSize: 8, height: 140 };
 }
 
-function labelColumnWidth(rows) {
+function labelColumnWidth(rows, narrow = false) {
   const longest = rows.reduce((m, r) => Math.max(m, String(r.unit || "").length), 0);
-  return Math.min(200, Math.max(96, Math.ceil(longest * 6.6)));
+  const max = narrow ? 120 : 200;
+  const min = narrow ? 72 : 96;
+  return Math.min(max, Math.max(min, Math.ceil(longest * (narrow ? 5.5 : 6.6))));
 }
 
-function chartBodyHeight(count, geometry) {
-  if (geometry === "quadrant") return 480;
-  if (geometry === "horizontal") return Math.max(320, count * 18);
-  const axis = categoryAxisProps(count).height;
-  return 220 + axis;
+function chartBodyHeight(count, geometry, narrow = false) {
+  if (geometry === "quadrant") return narrow ? 360 : 480;
+  if (geometry === "horizontal") return Math.max(narrow ? 280 : 320, count * (narrow ? 16 : 18));
+  const axis = categoryAxisProps(count, narrow).height;
+  return (narrow ? 200 : 220) + axis;
 }
 
 /** Category distribution legend (optional area series for rank/score combo charts). */
@@ -606,7 +614,8 @@ function withRankBarHeights(rows, rankKey = "rank") {
 }
 
 function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) {
-  const axis = categoryAxisProps(data.length);
+  const narrow = useIsNarrow();
+  const axis = categoryAxisProps(data.length, narrow);
   const rankKey = c.keys?.[0]?.[0] || "rank";
   // flip180: reverse categories + Y so signed/favourable bars rise from the bottom.
   // barFromBottom / rank: plot inverted rank heights so rank 1 is the tallest bar.
@@ -726,7 +735,8 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
 
 /** Dual-axis combo: bars on left axis + area on right axis (e.g. rank + overall score). */
 function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
-  const axis = categoryAxisProps(data.length);
+  const narrow = useIsNarrow();
+  const axis = categoryAxisProps(data.length, narrow);
   const [barKey, barName] = c.keys[0] || ["rank", "Overall rank"];
   const [areaKey, areaName] = c.areaKey || ["overall_score", "Overall score"];
   // Rank charts: invert bar height so rank 1 is tallest; Ranking / A–Z sort stays left→right.
@@ -825,8 +835,9 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
 }
 
 function HorizontalBarChart({ data, c, byRange, onSelectUnit }) {
-  const yWidth = labelColumnWidth(data);
-  const fontSize = data.length > 36 ? 9 : 10;
+  const narrow = useIsNarrow();
+  const yWidth = labelColumnWidth(data, narrow);
+  const fontSize = narrow ? (data.length > 28 ? 8 : 9) : (data.length > 36 ? 9 : 10);
   return (
     <BarChart
       data={data}
@@ -873,7 +884,8 @@ function HorizontalBarChart({ data, c, byRange, onSelectUnit }) {
 }
 
 function LinePlotChart({ data, c, byRange, onSelectUnit }) {
-  const axis = categoryAxisProps(data.length);
+  const narrow = useIsNarrow();
+  const axis = categoryAxisProps(data.length, narrow);
   return (
     <LineChart
       data={data}
@@ -916,7 +928,8 @@ function LinePlotChart({ data, c, byRange, onSelectUnit }) {
 }
 
 function AreaPlotChart({ data, c, byRange, onSelectUnit }) {
-  const axis = categoryAxisProps(data.length);
+  const narrow = useIsNarrow();
+  const axis = categoryAxisProps(data.length, narrow);
   // 180° flip vs inverted rank bars: units right→left, Y normal (0 at bottom, area fills upward)
   const plotData = useMemo(() => [...data].reverse(), [data]);
   return (
@@ -980,7 +993,8 @@ function DotPlotChart({ data, c, byRange, onSelectUnit }) {
     })),
     [data, primaryKey],
   );
-  const axis = categoryAxisProps(scatterData.length);
+  const narrow = useIsNarrow();
+  const axis = categoryAxisProps(scatterData.length, narrow);
 
   return (
     <ScatterChart
@@ -1198,6 +1212,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
 }
 
 function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSelectUnit, filterLabel, domain, maharashtraScore }) {
+  const narrow = useIsNarrow();
   const tabOptions = chartDef.tabs || null;
   const [tabId, setTabId] = useState(tabOptions?.[0]?.id || null);
   const activeDef = useMemo(() => {
@@ -1274,7 +1289,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
     : `${activeDef.title} by ${cardByRange ? "range" : "unit"}`;
   const explain = useMemo(() => resolveChartExplain(domain, activeDef), [domain, activeDef]);
   const countLabel = cardByRange ? `${data.length} ranges` : `${data.length} units`;
-  const height = chartBodyHeight(data.length, activeGeometry);
+  const height = chartBodyHeight(data.length, activeGeometry, narrow);
   const mhTick = activeDef.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
 
   let chart;
@@ -1401,9 +1416,9 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
 
 function renderChartGrid(chartDefs, props) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
       {chartDefs.map((chartDef) => (
-        <div key={chartDef.id} className={chartDef.tabs || chartDef.wide ? "lg:col-span-2" : undefined}>
+        <div key={chartDef.id} className={chartDef.tabs || chartDef.wide ? "md:col-span-2" : undefined}>
           <ChartCard chartDef={chartDef} {...props} />
         </div>
       ))}

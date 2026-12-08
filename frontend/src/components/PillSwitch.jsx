@@ -39,7 +39,7 @@ export default function PillSwitch({ value, onChange, options, testId, ariaLabel
             data-testid={`${testId}-${opt.id}`}
             aria-pressed={active}
             onClick={() => onChange(opt.id)}
-            className={`relative z-[2] min-w-[3.75rem] px-3 py-1.5 text-[13px] leading-none transition-colors ${
+            className={`relative z-[2] min-w-0 sm:min-w-[3.75rem] px-2 sm:px-3 py-1.5 text-[12px] sm:text-[13px] leading-tight sm:leading-none truncate transition-colors ${
               active ? "text-slate-900 font-semibold" : "text-slate-500 font-medium hover:text-slate-700"
             }`}
           >

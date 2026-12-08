@@ -100,7 +100,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     )}
     <div
       className={cn(
-        "kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-none whitespace-nowrap",
+        "kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-snug sm:leading-none truncate",
         formula ? "pr-7" : "pr-0",
       )}
       title={typeof label === "string" ? label : undefined}

@@ -6,6 +6,8 @@
 
 html {
     overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 body {
@@ -14,6 +16,12 @@ body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
+    min-height: 100dvh;
+}
+
+#root {
+    min-height: 100dvh;
+    min-width: 0;
 }
 
 .font-display { font-family: 'Sora', sans-serif; }
@@ -204,9 +212,46 @@ body {
     }
 }
 
+/* Phones + tablets: denser charts, safer touch scrolling */
+@media (max-width: 1023px) {
+    .recharts-wrapper,
+    .recharts-surface {
+        max-width: 100%;
+    }
+}
+
 .table-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+/* Dense admin / form band editors that exceed phone width */
+.row-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+/* Comparison / segmented controls: share width on narrow screens */
+.seg-control {
+    display: inline-flex;
+    width: 100%;
+    max-width: 100%;
+}
+@media (min-width: 640px) {
+    .seg-control {
+        width: auto;
+    }
+}
+.seg-control > button {
+    flex: 1 1 0;
+    min-width: 0;
+}
+@media (min-width: 640px) {
+    .seg-control > button {
+        flex: 0 0 auto;
+    }
 }
 
 @layer base {

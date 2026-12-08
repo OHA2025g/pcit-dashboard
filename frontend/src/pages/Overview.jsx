@@ -39,14 +39,14 @@ const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
 
 const DomainBlock = ({ domain, d }) => (
   <motion.section variants={fadeUp} className="space-y-4" data-testid={`overview-${domain}`}>
-    <div className="flex items-end justify-between gap-4">
-      <div>
-        <h2 className="font-display text-xl font-semibold text-slate-900 tracking-tight">{TITLES[domain]}</h2>
-        <p className="text-xs text-slate-500 mt-0.5">{d.type} · {d.base} → {d.latest} · data as of {fmtDate(d.as_of)}</p>
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
+      <div className="min-w-0">
+        <h2 className="font-display text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">{TITLES[domain]}</h2>
+        <p className="text-xs text-slate-500 mt-0.5 break-words">{d.type} · {d.base} → {d.latest} · data as of {fmtDate(d.as_of)}</p>
       </div>
       <Link
         to={`/${DOMAIN_PATH[domain] || domain}`}
-        className="group text-sm text-brand-navy hover:text-teal-700 inline-flex items-center gap-1.5 font-medium transition-colors"
+        className="group text-sm text-brand-navy hover:text-teal-700 inline-flex items-center gap-1.5 font-medium transition-colors shrink-0"
         data-testid={`overview-open-${domain}`}
       >
         Open dashboard

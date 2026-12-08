@@ -10,6 +10,7 @@ import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
 import { shortPeriod } from "@/lib/periodFilters";
 import { trainingPeriodTargetPct } from "@/lib/trainingForm";
 import { isRangeSelected } from "@/lib/rangeUnitFilters";
+import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 const MH = { stroke: "#E07B12", dash: "6 4" };
 const TARGET = { stroke: "#178A3C", dash: "6 4" };
@@ -42,14 +43,19 @@ const RR_OPTS = [
   { id: "unit", label: "Units" },
 ];
 
-function categoryAxisProps(count) {
+function categoryAxisProps(count, narrow = false) {
+  if (narrow) {
+    if (count <= 10) return { angle: -45, fontSize: 9, height: 78 };
+    if (count <= 20) return { angle: -60, fontSize: 8, height: 100 };
+    return { angle: -90, fontSize: 7, height: 120 };
+  }
   if (count <= 14) return { angle: -35, fontSize: 10, height: 72 };
   if (count <= 28) return { angle: -55, fontSize: 9, height: 100 };
   return { angle: -60, fontSize: 8, height: 110 };
 }
 
-function chartHeight(count) {
-  return 220 + categoryAxisProps(count).height;
+function chartHeight(count, narrow = false) {
+  return (narrow ? 200 : 220) + categoryAxisProps(count, narrow).height;
 }
 
 function shortRangeLabel(name) {
@@ -158,6 +164,7 @@ export default function TrainingUnitLevelCharts({
   const [view, setView] = useState("ranked");
   const [unitMetric, setUnitMetric] = useState("score");
   const [rrMode, setRrMode] = useState("range");
+  const narrow = useIsNarrow();
 
   const activeUnitMetric = metricOpts.some((o) => o.id === unitMetric)
     ? unitMetric
@@ -247,8 +254,8 @@ export default function TrainingUnitLevelCharts({
       }));
   }, [rows, rrMode, selectedUnits, selectedRanges]);
 
-  const unitAxis = categoryAxisProps(unitBarRows.length);
-  const rateAxis = categoryAxisProps(rateRows.length);
+  const unitAxis = categoryAxisProps(unitBarRows.length, narrow);
+  const rateAxis = categoryAxisProps(rateRows.length, narrow);
   const isRateMetric = activeUnitMetric === "rate";
   const useRelativeScore = !isRateMetric;
   const mhUnitRef = (() => {
@@ -325,7 +332,7 @@ export default function TrainingUnitLevelCharts({
     : `${rateScope} · sorted high → low · click to select/deselect`;
 
   const headerRight = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2 w-full">
       <PillSwitch
         value={view}
         onChange={setView}
@@ -370,7 +377,7 @@ export default function TrainingUnitLevelCharts({
               No scored units match the current filters.
             </div>
           ) : (
-            <div className="w-full min-w-0" style={{ height: chartHeight(unitBarRows.length) }}>
+            <div className="w-full min-w-0" style={{ height: chartHeight(unitBarRows.length, narrow) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={unitBarRows}
@@ -465,7 +472,7 @@ export default function TrainingUnitLevelCharts({
               No rate data for the current filters.
             </div>
           ) : (
-            <div className="w-full min-w-0" style={{ height: chartHeight(rateRows.length) }}>
+            <div className="w-full min-w-0" style={{ height: chartHeight(rateRows.length, narrow) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={rateRows}
