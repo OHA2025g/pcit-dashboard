@@ -15,6 +15,7 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { unitNamesFromRows } from "@/lib/kpiUnits";
 
 const TREND_OPTS = [
   { id: "monthly", label: "Month" },
@@ -149,6 +150,10 @@ export default function AntfDetailedOverview() {
 
   const d = payload?.detailed;
   const k = d?.kpis || {};
+  const unitsImprovedList = unitNamesFromRows(
+    dashRows,
+    (r) => r.improvement != null && Number(r.improvement) > 0,
+  );
   const trend = trendGran === "quarterly"
     ? rollQuarterMeetings(monthlyTrend)
     : monthlyTrend.map((p) => ({ ...p, label: String(p.period || "").replace(/20(\d{2})/, "$1") }));
@@ -183,16 +188,8 @@ export default function AntfDetailedOverview() {
               label="Units improved"
               value={fmtInt(k.units_improved)}
               sub={`${fmtInt(k.units_compared)} compared`}
-              hoverList={{
-                title: "Units improved (meetings)",
-                items: (dashRows || [])
-                  .filter((r) => r?.unit && r.improvement != null && r.improvement > 0)
-                  .sort((a, b) => (b.improvement || 0) - (a.improvement || 0))
-                  .map((r) => ({
-                    label: r.unit,
-                    meta: `+${fmtInt(r.improvement)}`,
-                  })),
-              }}
+              hoverUnits={unitsImprovedList}
+              hoverTitle="Units improved"
             />
             <Kpi testId="antf-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score, 1)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
           </div>

@@ -16,6 +16,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { countUnitsOnTrack, trainingPeriodTargetPct } from "@/lib/trainingForm";
+import { unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
 const TREND_OPTS = [
   { id: "monthly", label: "Month" },
@@ -188,22 +189,21 @@ export default function TrainingDetailedOverview() {
   const firingStill = (k.latest_den != null && k.latest_num != null)
     ? Math.max(0, Math.round(k.latest_den - k.latest_num))
     : (k.latest_beyond ?? null);
-  const firingAboveRows = firingPool
-    .filter((r) => k.latest_rate != null && r.latest_rate > k.latest_rate)
-    .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
-  const firingAboveState = firingAboveRows.length;
+  const firingAboveStateList = unitNamesFromRows(
+    firingPool,
+    (r) => k.latest_rate != null && Number(r.latest_rate) > Number(k.latest_rate),
+  );
+  const firingAboveState = firingAboveStateList.length;
   const tw = Math.round(((payload?.detailed?.training_weight ?? 0.5) * 100));
   const fw = Math.round(((payload?.detailed?.firing_weight ?? (1 - (payload?.detailed?.training_weight ?? 0.5))) * 100));
   const combinedBestUnit = k.top_unit || null;
   const combinedAbove = k.units_above_state;
+  const combinedAboveList = unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
   const combinedPoolN = k.scored_unit_count;
-  const mhScore = k.maharashtra_overall_score;
-  const combinedAboveRows = (dashRows || [])
-    .filter((r) => r?.unit && r.overall_score != null && mhScore != null && r.overall_score > mhScore)
-    .sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
-  const onTrackRows = (dashRows || [])
-    .filter((r) => r?.unit && r.included !== false && r.latest_rate != null && targetPct != null && r.latest_rate >= targetPct)
-    .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
+  const onTrackList = unitNamesFromRows(
+    dashRows,
+    (r) => targetPct != null && r.latest_rate != null && Number(r.latest_rate) >= Number(targetPct),
+  );
   const firePeriodLabel = payload?.detailed?.firing_period || "YTD";
   const kpiGridClass = "xl:grid-cols-7";
 
@@ -242,10 +242,8 @@ export default function TrainingDetailedOverview() {
                   label="Units Above State Rate"
                   value={`${fmtInt(firingAboveState)} / ${fmtInt(firingPool.length)}`}
                   sub="% completed higher than Maharashtra"
-                  hoverList={{
-                    title: "Above Maharashtra rate",
-                    items: firingAboveRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
-                  }}
+                  hoverUnits={firingAboveStateList}
+                  hoverTitle="Units Above State Rate"
                 />
               </>
             ) : combined ? (
@@ -266,10 +264,8 @@ export default function TrainingDetailedOverview() {
                   label="Units Above State Rate"
                   value={`${fmtInt(combinedAbove)} / ${fmtInt(combinedPoolN)}`}
                   sub="Combined score higher than Maharashtra"
-                  hoverList={{
-                    title: "Above Maharashtra score",
-                    items: combinedAboveRows.map((r) => ({ label: r.unit, meta: fmt(r.overall_score) })),
-                  }}
+                  hoverUnits={combinedAboveList}
+                  hoverTitle="Units Above State Rate"
                 />
               </>
             ) : (
@@ -285,10 +281,8 @@ export default function TrainingDetailedOverview() {
                   label="Units on track"
                   value={`${fmtInt(onTrack.onTrack)} / ${fmtInt(onTrack.pool)}`}
                   sub="At or above the period target"
-                  hoverList={{
-                    title: "On track vs period target",
-                    items: onTrackRows.map((r) => ({ label: r.unit, meta: `${fmt(r.latest_rate)}%` })),
-                  }}
+                  hoverUnits={onTrackList}
+                  hoverTitle="Units on track"
                 />
               </>
             )}

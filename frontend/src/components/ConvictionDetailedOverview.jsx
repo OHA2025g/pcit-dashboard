@@ -19,6 +19,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { unitsAboveOverallScore } from "@/lib/kpiUnits";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const explain = resolveOverviewChartExplain(explainId, title);
@@ -197,6 +198,7 @@ export default function ConvictionDetailedOverview({
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const unitsImprovedList = unitsAboveOverallScore(dashRows, k.maharashtra_overall_score);
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
@@ -368,18 +370,8 @@ export default function ConvictionDetailedOverview({
                     : `${fmtInt(k.units_improved)} of ${fmtInt(k.scored_unit_count)} scored units`
                 }
                 testId="ov-det-kpi-units-improved"
-                hoverList={{
-                  title: "Units above Maharashtra score",
-                  items: (dashRows || [])
-                    .filter((r) => (
-                      r?.unit
-                      && r.overall_score != null
-                      && k.maharashtra_overall_score != null
-                      && r.overall_score > k.maharashtra_overall_score
-                    ))
-                    .sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0))
-                    .map((r) => ({ label: r.unit, meta: fmt(r.overall_score) })),
-                }}
+                hoverUnits={unitsImprovedList}
+                hoverTitle="Unit Improved"
                 formula={{
                   description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
                   expression: "Count(unit overall score > Maharashtra Overall Score)",

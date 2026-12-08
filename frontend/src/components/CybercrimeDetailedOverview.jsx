@@ -19,6 +19,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { unitNamesFromRows } from "@/lib/kpiUnits";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "detection", label: "Detection %" },
@@ -236,6 +237,12 @@ export default function CybercrimeDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const unitsImprovedList = unitNamesFromRows(
+    dashRows,
+    (r) => r.base_detection_pct != null
+      && r.latest_detection_pct != null
+      && Number(r.latest_detection_pct) > Number(r.base_detection_pct),
+  );
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
@@ -451,29 +458,8 @@ export default function CybercrimeDetailedOverview() {
                     : `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} compared units`
                 }
                 testId="cyber-det-kpi-improved"
-                hoverList={{
-                  title: "Higher detection vs base",
-                  items: (dashRows || [])
-                    .filter((r) => {
-                      const base = r?.base_detection_pct ?? r?.base_rate;
-                      const latest = r?.latest_detection_pct ?? r?.latest_rate;
-                      return r?.unit && base != null && latest != null && latest > base;
-                    })
-                    .sort((a, b) => {
-                      const da = (a.latest_detection_pct ?? a.latest_rate ?? 0) - (a.base_detection_pct ?? a.base_rate ?? 0);
-                      const db = (b.latest_detection_pct ?? b.latest_rate ?? 0) - (b.base_detection_pct ?? b.base_rate ?? 0);
-                      return db - da;
-                    })
-                    .map((r) => {
-                      const base = r.base_detection_pct ?? r.base_rate;
-                      const latest = r.latest_detection_pct ?? r.latest_rate;
-                      const delta = latest - base;
-                      return {
-                        label: r.unit,
-                        meta: `${fmt(latest)}% (${delta >= 0 ? "+" : ""}${fmt(delta)})`,
-                      };
-                    }),
-                }}
+                hoverUnits={unitsImprovedList}
+                hoverTitle="Units with higher detection"
                 formula={{
                   description: "Count of units in the current selection whose latest detection % is strictly greater than base detection %.",
                   expression: "Count(latest detection % > base detection %)",

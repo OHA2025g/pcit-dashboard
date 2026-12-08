@@ -19,6 +19,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { unitNamesFromRows } from "@/lib/kpiUnits";
 
 const TREND_GRAN_OPTS = [
   { id: "monthly", label: "Month" },
@@ -238,6 +239,10 @@ export default function Emergency112DetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const unitsFasterList = unitNamesFromRows(
+    dashRows,
+    (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0,
+  );
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
@@ -432,22 +437,8 @@ export default function Emergency112DetailedOverview() {
                     : `${fmtInt(k.units_faster)} of ${fmtInt(k.scored_unit_count)} units · slower ${fmtInt(k.units_slower ?? 0)}`
                 }
                 testId="112-det-kpi-units-faster"
-                hoverList={{
-                  title: "Faster response vs base",
-                  items: (dashRows || [])
-                    .filter((r) => (
-                      r?.unit
-                      && r.time_improvement_pct != null
-                      && r.base_total_sec != null
-                      && r.latest_total_sec != null
-                      && r.time_improvement_pct > 0
-                    ))
-                    .sort((a, b) => (b.time_improvement_pct || 0) - (a.time_improvement_pct || 0))
-                    .map((r) => ({
-                      label: r.unit,
-                      meta: `+${fmt(r.time_improvement_pct)}%`,
-                    })),
-                }}
+                hoverUnits={unitsFasterList}
+                hoverTitle="Unit Faster"
                 formula={{
                   description: "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base.",
                   expression: "Count(time improvement % > 0)",

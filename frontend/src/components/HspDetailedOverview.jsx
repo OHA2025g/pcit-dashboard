@@ -19,6 +19,7 @@ import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { unitNamesFromRows } from "@/lib/kpiUnits";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "accidents", label: "Accidents" },
@@ -232,6 +233,12 @@ export default function HspDetailedOverview() {
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
+  const unitsFewerFatalitiesList = unitNamesFromRows(
+    dashRows,
+    (r) => r.base_killed != null
+      && r.latest_killed != null
+      && Number(r.latest_killed) < Number(r.base_killed),
+  );
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
     .filter((s) => s?.key);
   const hasOverlaySeries = trendSeries.length > 0;
@@ -427,21 +434,8 @@ export default function HspDetailedOverview() {
                     : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} compared units`
                 }
                 testId="hsp-det-kpi-fewer-fatalities"
-                hoverList={{
-                  title: "Fewer fatalities vs base",
-                  items: (dashRows || [])
-                    .filter((r) => (
-                      r?.unit
-                      && r.base_killed != null
-                      && r.latest_killed != null
-                      && r.latest_killed < r.base_killed
-                    ))
-                    .sort((a, b) => (a.latest_killed - a.base_killed) - (b.latest_killed - b.base_killed))
-                    .map((r) => ({
-                      label: r.unit,
-                      meta: `${fmtInt(r.latest_killed)} ← ${fmtInt(r.base_killed)}`,
-                    })),
-                }}
+                hoverUnits={unitsFewerFatalitiesList}
+                hoverTitle="Units with fewer fatalities"
                 formula={{
                   description: "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities.",
                   expression: "Count(latest fatalities < base fatalities)",
