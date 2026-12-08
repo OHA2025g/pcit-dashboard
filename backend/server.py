@@ -1678,24 +1678,84 @@ async def training_detailed_view(
             row["firing_rate"] = src.get("firing_rate")
             row["score_model"] = "combined"
         scored = [r for r in rows if r.get("overall_score") is not None]
+        sel_units = set(detailed.get("units_selected") or [])
+        sel_ranges = set(detailed.get("ranges_selected") or [])
+        focus_scored = scored
+        if sel_units or sel_ranges:
+            focus_scored = [
+                r for r in scored
+                if (not sel_units or r.get("unit") in sel_units)
+                and (not sel_ranges or r.get("range") in sel_ranges)
+            ]
+
+        def _combined_kpi_fields(src):
+            tr = [r["training_rate"] for r in src if r.get("training_rate") is not None]
+            fr = [r["firing_rate"] for r in src if r.get("firing_rate") is not None]
+            ts = [r["training_score"] for r in src if r.get("training_score") is not None]
+            fs = [r["firing_score"] for r in src if r.get("firing_score") is not None]
+            best = min(src, key=lambda r: r.get("rank") or 10**9) if src else None
+            avg_overall = (sum(r["overall_score"] for r in src) / len(src)) if src else None
+            return {
+                "training_rate": sum(tr) / len(tr) if tr else None,
+                "firing_rate": sum(fr) / len(fr) if fr else None,
+                "training_score": sum(ts) / len(ts) if ts else None,
+                "firing_score": sum(fs) / len(fs) if fs else None,
+                "top_unit": best.get("unit") if best else None,
+                "top_rank": best.get("rank") if best else None,
+                "top_overall_score": best.get("overall_score") if best else None,
+                "avg_overall": avg_overall,
+                "scored_unit_count": len(src),
+            }
+
         if scored and detailed.get("kpis") is not None:
             kpis = detailed["kpis"]
-            kpis["maharashtra_overall_score"] = sum(r["overall_score"] for r in scored) / len(scored)
-            tr = [r["training_rate"] for r in scored if r.get("training_rate") is not None]
-            fr = [r["firing_rate"] for r in scored if r.get("firing_rate") is not None]
-            ts = [r["training_score"] for r in scored if r.get("training_score") is not None]
-            fs = [r["firing_score"] for r in scored if r.get("firing_score") is not None]
-            kpis["training_rate"] = sum(tr) / len(tr) if tr else None
-            kpis["firing_rate"] = sum(fr) / len(fr) if fr else None
-            kpis["training_score"] = sum(ts) / len(ts) if ts else None
-            kpis["firing_score"] = sum(fs) / len(fs) if fs else None
-            best = min(scored, key=lambda r: r.get("rank") or 10**9)
-            kpis["top_unit"] = best.get("unit")
-            kpis["top_rank"] = best.get("rank")
-            kpis["top_overall_score"] = best.get("overall_score")
-            mh = kpis["maharashtra_overall_score"]
-            kpis["units_above_state"] = sum(1 for r in scored if (r.get("overall_score") or 0) > mh)
-            kpis["scored_unit_count"] = len(scored)
+            state_fields = _combined_kpi_fields(scored)
+            focus_fields = _combined_kpi_fields(focus_scored)
+            mh = state_fields["avg_overall"]
+            kpis["maharashtra_overall_score"] = mh
+            kpis["training_rate"] = focus_fields["training_rate"]
+            kpis["firing_rate"] = focus_fields["firing_rate"]
+            kpis["training_score"] = focus_fields["training_score"]
+            kpis["firing_score"] = focus_fields["firing_score"]
+            kpis["top_unit"] = focus_fields["top_unit"]
+            kpis["top_rank"] = focus_fields["top_rank"]
+            kpis["top_overall_score"] = focus_fields["top_overall_score"]
+            kpis["selection_overall_score"] = focus_fields["avg_overall"]
+            kpis["units_above_state"] = sum(
+                1 for r in focus_scored if mh is not None and (r.get("overall_score") or 0) > mh
+            )
+            kpis["units_above_state_names"] = sorted(
+                r["unit"] for r in focus_scored
+                if mh is not None and (r.get("overall_score") or 0) > mh
+            )
+            kpis["scored_unit_count"] = focus_fields["scored_unit_count"]
+            if len(sel_units) == 1 and not sel_ranges:
+                one = next((r for r in focus_scored if r.get("unit") in sel_units), None)
+                kpis["rank"] = one.get("rank") if one else None
+                kpis["selection_overall_score"] = one.get("overall_score") if one else focus_fields["avg_overall"]
+
+            state_kpis = dict(detailed.get("state_kpis") or {})
+            state_kpis.update({
+                "maharashtra_overall_score": mh,
+                "selection_overall_score": mh,
+                "training_rate": state_fields["training_rate"],
+                "firing_rate": state_fields["firing_rate"],
+                "training_score": state_fields["training_score"],
+                "firing_score": state_fields["firing_score"],
+                "top_unit": state_fields["top_unit"],
+                "top_rank": state_fields["top_rank"],
+                "top_overall_score": state_fields["top_overall_score"],
+                "units_above_state": sum(
+                    1 for r in scored if mh is not None and (r.get("overall_score") or 0) > mh
+                ),
+                "units_above_state_names": sorted(
+                    r["unit"] for r in scored
+                    if mh is not None and (r.get("overall_score") or 0) > mh
+                ),
+                "scored_unit_count": state_fields["scored_unit_count"],
+                "rank": None,
+            })
+            detailed["state_kpis"] = state_kpis
         detailed["firing"] = False
         detailed["combined"] = True
         detailed["firing_period"] = fire_period

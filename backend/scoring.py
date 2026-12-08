@@ -665,8 +665,6 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
     sel_totals = totals("training", selected)
     focus_pairs = [(r["unit"], r.get("range") or "") for r in selected]
     all_pairs = [(u, rng) for u, rng in units]
-    improved = sum(1 for r in selected if r.get("improvement") is not None and r["improvement"] > 0)
-    compared = sum(1 for r in selected if r.get("improvement") is not None)
     ranked = [r for r in selected if r.get("rank") is not None]
     top = min(ranked, key=lambda r: r["rank"]) if ranked else None
     # Overview trend overlays: one line per selected unit + parent/selected ranges.
@@ -708,10 +706,53 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
             point[f"{key}_num"] = s_num
             point[f"{key}_beyond"] = s_beyond
         unit_trend.append(point)
+    has_selection = bool(sel_units or sel_ranges)
     selection_mode = (
-        "all" if not filtered
-        else ("single" if len(sel_units) == 1 and not sel_ranges else "multi")
+        "single" if len(sel_units) == 1 and not sel_ranges
+        else ("all" if not has_selection else "multi")
     )
+    single_unit = len(sel_units) == 1 and not sel_ranges
+    single_row = next((r for r in selected if r.get("unit") == sel_units[0]), None) if single_unit else None
+
+    def _improved_bucket(src_rows):
+        comparable = [r for r in src_rows if r.get("improvement") is not None]
+        names = sorted(r["unit"] for r in comparable if (r.get("improvement") or 0) > 0)
+        return names, len(comparable)
+
+    state_improved_names, state_compared = _improved_bucket(rows)
+    focus_improved_names, focus_compared = _improved_bucket(selected)
+    mh_overall = state_totals.get("avg_overall_score")
+    scored_focus = [r for r in selected if r.get("overall_score") is not None]
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
+    )
+    state_ranked = [r for r in rows if r.get("rank") is not None]
+    state_top = min(state_ranked, key=lambda r: r["rank"]) if state_ranked else None
+
+    state_kpis = {
+        "base_den": state_totals.get("base_den"),
+        "base_num": state_totals.get("base_num"),
+        "latest_den": state_totals.get("latest_den"),
+        "latest_num": state_totals.get("latest_num"),
+        "latest_beyond": state_totals.get("latest_beyond"),
+        "base_rate": state_totals.get("base_rate"),
+        "latest_rate": state_totals.get("latest_rate"),
+        "improvement": state_totals.get("improvement"),
+        "avg_marks": state_totals.get("avg_marks"),
+        "selection_score": mh_overall,
+        "selection_overall_score": mh_overall,
+        "maharashtra_overall_score": mh_overall,
+        "units_improved": len(state_improved_names),
+        "units_improved_names": state_improved_names,
+        "units_compared": state_compared,
+        "scored_unit_count": state_totals.get("scored_count"),
+        "unit_count": state_totals.get("unit_count"),
+        "top_unit": state_top["unit"] if state_top else None,
+        "top_rank": state_top["rank"] if state_top else None,
+        "rank": None,
+    }
+
     return {
         "type": type_,
         "firing": firing,
@@ -733,14 +774,21 @@ def training_detailed(data, periods, policy, unit, type_, base, latest, range_, 
             "improvement": sel_totals.get("improvement"),
             "avg_marks": sel_totals.get("avg_marks"),
             "selection_score": sel_totals.get("avg_overall_score"),
-            "maharashtra_overall_score": state_totals.get("avg_overall_score"),
-            "units_improved": improved,
-            "units_compared": compared,
+            "selection_overall_score": (
+                single_row.get("overall_score") if single_unit and single_row
+                else selection_avg_score
+            ),
+            "maharashtra_overall_score": mh_overall,
+            "units_improved": len(focus_improved_names),
+            "units_improved_names": focus_improved_names,
+            "units_compared": focus_compared,
             "scored_unit_count": sel_totals.get("scored_count"),
             "unit_count": sel_totals.get("unit_count"),
             "top_unit": top["unit"] if top else None,
             "top_rank": top["rank"] if top else None,
+            "rank": single_row.get("rank") if single_unit and single_row else None,
         },
+        "state_kpis": state_kpis,
         "unit_trend": unit_trend,
         "state_trend": _training_trend(facts, all_pairs, periods),
         "trend_series": trend_series,
