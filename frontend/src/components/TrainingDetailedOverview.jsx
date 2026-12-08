@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -273,10 +273,6 @@ export default function TrainingDetailedOverview() {
       : (isQuarterly
         ? (isAll ? "Quarterly statewide attendances ÷ approved strength · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
         : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Monthly attendances ÷ approved strength · shaded = Base / Latest")));
-  const bars = [...dashRows]
-    .filter((r) => r.included !== false && r.latest_rate != null)
-    .sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0))
-    .map((r) => ({ unit: r.unit, rate: r.latest_rate, completed: r.latest_num, remaining: r.latest_beyond }));
   const rateExplain = resolveOverviewChartExplain("training_rate", firing ? "Firing completion" : "Training rate");
   const scoredState = fmtInt(sk.scored_unit_count);
   const scoredSel = fmtInt(k.scored_unit_count);
@@ -629,28 +625,20 @@ export default function TrainingDetailedOverview() {
               onToggleRange={onToggleRange}
             />
 
-            <Panel
-              title={(
-                <span className="inline-flex items-center gap-2 min-w-0">
-                  <span>{rateChartTitle}</span>
-                  {rateExplain && <ChartExplainButton explain={rateExplain} testId="training-trend-info" />}
-                </span>
-              )}
-              subtitle={rateSubtitle}
-              right={firing ? null : <PillSwitch value={trendGran} onChange={setTrendGran} options={TREND_OPTS} testId="training-trend-grain" />}
-              testId="training-trend-chart"
-            >
-              <div className={firing ? "h-80" : "h-72"}>
-                <ResponsiveContainer width="100%" height="100%">
-                  {firing ? (
-                    <BarChart data={bars} margin={{ top: 8, right: 8, left: 0, bottom: 48 }}>
-                      <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="unit" tick={{ fill: CHART.tick, fontSize: 10 }} interval={0} angle={-40} textAnchor="end" height={70} />
-                      <YAxis tick={{ fill: CHART.tick, fontSize: 11 }} width={40} unit="%" />
-                      <Tooltip content={<TipBox />} />
-                      <Bar dataKey="rate" name="Completion %" fill={CHART.navy} />
-                    </BarChart>
-                  ) : (
+            {!firing && (
+              <Panel
+                title={(
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <span>{rateChartTitle}</span>
+                    {rateExplain && <ChartExplainButton explain={rateExplain} testId="training-trend-info" />}
+                  </span>
+                )}
+                subtitle={rateSubtitle}
+                right={<PillSwitch value={trendGran} onChange={setTrendGran} options={TREND_OPTS} testId="training-trend-grain" />}
+                testId="training-trend-chart"
+              >
+                <div className="h-72">
+                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
@@ -722,10 +710,10 @@ export default function TrainingDetailedOverview() {
                         </>
                       )}
                     </LineChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            </Panel>
+                  </ResponsiveContainer>
+                </div>
+              </Panel>
+            )}
           </div>
 
           {includedRows(dashRows).length > 0 && (

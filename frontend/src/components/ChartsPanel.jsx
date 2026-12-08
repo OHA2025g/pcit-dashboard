@@ -277,7 +277,30 @@ const CHARTS = {
     },
   ],
   firing: [
-    { id: "remaining", label: "Completed / Remaining", title: "Completed Firing And Remaining", unit: "officers", keys: [["latest_num", "Completed"], ["latest_beyond", "Remaining"]], wide: true },
+    {
+      id: "completion_remaining",
+      label: "Completion / Remaining",
+      wide: true,
+      tabs: [
+        {
+          id: "completion",
+          label: "Completion %",
+          title: "Completion %",
+          unit: "%",
+          keys: [["latest_rate", "Completion %"]],
+          sort: true,
+          forceGeometry: "bar",
+        },
+        {
+          id: "remaining",
+          label: "Completed / Remaining",
+          title: "Completed Firing And Remaining",
+          unit: "officers",
+          keys: [["latest_num", "Completed"], ["latest_beyond", "Remaining"]],
+          forceGeometry: "bar",
+        },
+      ],
+    },
   ],
   antf: [
     { id: "meetings", label: "Meetings", title: "Base Vs Latest Meetings", unit: "meetings", keys: [["base_meetings", "Base Meetings"], ["latest_meetings", "Latest Meetings"]], wide: true },
