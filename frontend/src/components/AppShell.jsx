@@ -12,7 +12,7 @@ import { LOGOUT } from "@/constants/testIds/auth";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const NAV_HIDDEN = new Set();
+const NAV_HIDDEN = new Set(["/antf"]);
 const NAV_ALL = [
   { to: "/", label: "Overview", icon: LayoutGrid, end: true, id: "nav-overview" },
   { to: "/conviction", label: "Conviction", icon: Scale, id: "nav-conviction" },
