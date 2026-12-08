@@ -183,6 +183,7 @@ export default function AntfDetailedOverview() {
             <Kpi testId="antf-ov-marks" label="Total marks" value={fmtInt(k.total_marks)} sub={d?.mom_scored ? "Meetings×3 + MoM×2" : "Meetings×3"} accent />
             <Kpi testId="antf-ov-improvement" label="Improvement" value={<Delta value={k.improvement} suffix="" />} sub="Latest − base meetings" />
             <Kpi testId="antf-ov-attention" label="Units needing attention" value={fmtInt(k.units_needing_attention)} sub="Needs Improvement + Low" />
+            <Kpi testId="antf-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score, 1)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
             <Kpi
               testId="antf-ov-improved"
               label="Units improved"
@@ -190,8 +191,12 @@ export default function AntfDetailedOverview() {
               sub={`${fmtInt(k.units_compared)} compared`}
               hoverUnits={unitsImprovedList}
               hoverTitle="Units improved"
+              formula={{
+                description: "Count of units in the current selection whose meeting count improved versus the base period.",
+                expression: "Count(latest meetings − base meetings > 0)",
+                example: `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} compared units`,
+              }}
             />
-            <Kpi testId="antf-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score, 1)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
           </div>
 
           {(dashRows.length > 0 || rangeDashRows.length > 0) && (

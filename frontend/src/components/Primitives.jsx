@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
 import { motion } from "framer-motion";
 import { CATEGORY_STYLES } from "@/lib/format";
@@ -40,8 +41,38 @@ export const Panel = ({ title, subtitle, right, children, className = "", bodyCl
   </motion.section>
 );
 
+/** Dark unit-list tip — same look as category-distribution legend hover. */
+function KpiUnitsTooltip({ title, units, testId, style, onMouseEnter, onMouseLeave }) {
+  return (
+    <div
+      className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800 w-max min-w-[12rem] max-w-[260px] max-h-56 overflow-y-auto"
+      style={style}
+      data-testid={testId}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      <div className="font-semibold mb-1.5 text-slate-200">
+        {title}{" "}
+        <span className="font-num text-slate-400">({units.length})</span>
+      </div>
+      {units.length ? (
+        <ul className="space-y-0.5">
+          {units.map((u) => (
+            <li key={u} className="text-slate-300 leading-snug whitespace-nowrap">{u}</li>
+          ))}
+        </ul>
+      ) : (
+        <div className="text-slate-500">No units listed</div>
+      )}
+    </div>
+  );
+}
+
 export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUnits, hoverTitle }) => {
+  const cardRef = useRef(null);
+  const closeTimer = useRef(null);
   const [unitsOpen, setUnitsOpen] = useState(false);
+  const [tipPos, setTipPos] = useState(null);
   const isBase = tone === "base" || (typeof testId === "string" && /(^|-)base(-|$)/.test(testId));
   const isLatest = tone === "latest" || (typeof testId === "string" && /(^|-)latest(-|$)/.test(testId));
   const isChange =
@@ -49,15 +80,66 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     (typeof testId === "string" && /(^|-)(improvement|improv|time-imp|pct-imp)(-|$)/.test(testId));
   const units = Array.isArray(hoverUnits) ? hoverUnits : [];
   const showUnitList = units.length > 0;
+
+  const openUnits = () => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setUnitsOpen(true);
+  };
+  const scheduleCloseUnits = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setUnitsOpen(false), 120);
+  };
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!unitsOpen || !showUnitList || !cardRef.current) {
+      setTipPos(null);
+      return undefined;
+    }
+    const place = () => {
+      const r = cardRef.current.getBoundingClientRect();
+      const tipWidth = Math.min(260, Math.max(192, r.width));
+      const left = Math.min(
+        Math.max(8, r.left),
+        window.innerWidth - tipWidth - 8,
+      );
+      const spaceBelow = window.innerHeight - r.bottom;
+      const placeAbove = spaceBelow < 180 && r.top > spaceBelow;
+      setTipPos({
+        position: "fixed",
+        left,
+        width: tipWidth,
+        zIndex: 80,
+        ...(placeAbove
+          ? { bottom: window.innerHeight - r.top + 6, top: "auto" }
+          : { top: r.bottom + 6, bottom: "auto" }),
+      });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [unitsOpen, showUnitList, units.length]);
+
   return (
   <motion.div
+    ref={cardRef}
     variants={fadeUp}
     initial="hidden"
     whileInView="show"
     viewport={{ once: true, margin: "-20px" }}
     data-testid={testId}
-    onMouseEnter={showUnitList ? () => setUnitsOpen(true) : undefined}
-    onMouseLeave={showUnitList ? () => setUnitsOpen(false) : undefined}
+    onMouseEnter={showUnitList ? openUnits : undefined}
+    onMouseLeave={showUnitList ? scheduleCloseUnits : undefined}
     className={cn(
       "surface-panel rounded-sm px-2.5 py-3 sm:px-3 sm:py-3.5 relative overflow-visible h-full flex flex-col transition-shadow duration-200 hover:shadow-md hover:shadow-slate-900/5 min-w-0",
       accent && !isBase && !isLatest && !isChange && "kpi-accent-rail",
@@ -109,21 +191,16 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     </div>
     <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-tight min-h-[1.75rem] sm:min-h-8 flex items-end min-w-0">{value}</div>
     <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug">{sub || "\u00A0"}</div>
-    {showUnitList && unitsOpen && (
-      <div
-        className="absolute left-0 top-full mt-1.5 z-40 w-max min-w-[12rem] max-w-[260px] rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800 max-h-56 overflow-y-auto"
-        data-testid={testId ? `${testId}-units` : "kpi-units-tooltip"}
-      >
-        <div className="font-semibold mb-1.5 text-slate-200">
-          {hoverTitle || label}{" "}
-          <span className="font-num text-slate-400">({units.length})</span>
-        </div>
-        <ul className="space-y-0.5">
-          {units.map((u) => (
-            <li key={u} className="text-slate-300 leading-snug whitespace-nowrap">{u}</li>
-          ))}
-        </ul>
-      </div>
+    {showUnitList && unitsOpen && tipPos && typeof document !== "undefined" && createPortal(
+      <KpiUnitsTooltip
+        title={hoverTitle || label}
+        units={units}
+        testId={testId ? `${testId}-units` : "kpi-units-tooltip"}
+        style={tipPos}
+        onMouseEnter={openUnits}
+        onMouseLeave={scheduleCloseUnits}
+      />,
+      document.body,
     )}
   </motion.div>
   );
