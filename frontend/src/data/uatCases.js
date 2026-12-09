@@ -501,8 +501,8 @@ export const UAT_CASES = [
     section: "Conviction — Graphs",
     area: "Overall Rank",
     title: "Conviction Overall Rank by unit",
-    steps: "Toggle Ranking|A–Z. Screenshot combo chart.",
-    expected: "Category bars + score area; click filters.",
+    steps: "Toggle Score | Rate | Change. On Score, also toggle Ranking|A–Z. Screenshot each metric once.",
+    expected: "Score = rank+score combo; Rate = conviction % bars by category; Change = pp bars (signed).",
     href: "/conviction",
   }),
   c({
