@@ -7,9 +7,9 @@ import PillSwitch from "@/components/PillSwitch";
 import {
   aggregateByRange,
   pp,
-  rowAccidentFatalityReduction,
+  rowAccidentReduction,
+  rowFatalityReduction,
   reductionPct,
-  accidentFatalityReductionPct,
 } from "@/lib/convictionNewDashboard";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
 import { isRangeSelected } from "@/lib/rangeUnitFilters";
@@ -22,7 +22,10 @@ const DEFAULT_METRIC_OPTS = [
 ];
 
 const TIME_IMP_METRIC = { id: "time_imp", label: "Time Improvement" };
-const REDUCTION_METRIC = { id: "reduction", label: "Accident & Fatality reduction" };
+const ACCIDENT_REDUCTION_METRIC = { id: "acc_reduction", label: "Accident Reduction" };
+const FATALITY_REDUCTION_METRIC = { id: "fatality_reduction", label: "Fatality Reduction" };
+const HSP_REDUCTION_METRICS = [ACCIDENT_REDUCTION_METRIC, FATALITY_REDUCTION_METRIC];
+const COMPARE_METRIC_IDS = new Set(["change", "time_imp", "acc_reduction", "fatality_reduction"]);
 
 const COLORS = {
   unit: "#0F3D5E",
@@ -31,7 +34,7 @@ const COLORS = {
 };
 
 function isSignedMetric(metric) {
-  return metric === "change" || metric === "time_imp" || metric === "reduction";
+  return COMPARE_METRIC_IDS.has(metric);
 }
 
 function metricOf(row, metric) {
@@ -39,7 +42,8 @@ function metricOf(row, metric) {
   if (metric === "rate") return row.latest_rate;
   if (metric === "change") return row.improvement;
   if (metric === "time_imp") return row.time_improvement_pct;
-  if (metric === "reduction") return rowAccidentFatalityReduction(row);
+  if (metric === "acc_reduction") return rowAccidentReduction(row);
+  if (metric === "fatality_reduction") return rowFatalityReduction(row);
   return row.overall_score;
 }
 
@@ -47,7 +51,7 @@ function formatMetric(v, metric) {
   if (v == null || Number.isNaN(Number(v))) return "—";
   if (metric === "rate") return `${Number(v).toFixed(1)}%`;
   if (metric === "change") return pp(v);
-  if (metric === "time_imp" || metric === "reduction") {
+  if (metric === "time_imp" || metric === "acc_reduction" || metric === "fatality_reduction") {
     const n = Number(v);
     const sign = n > 0 ? "+" : "";
     return `${sign}${n.toFixed(1)}%`;
@@ -122,7 +126,8 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraRate = null,
   maharashtraChange = null,
   maharashtraTimeImprovement = null,
-  maharashtraReduction = null,
+  maharashtraAccidentReduction = null,
+  maharashtraFatalityReduction = null,
   includeTimeImprovement = false,
   includeAccidentFatalityReduction = false,
   hideChange = false,
@@ -134,7 +139,7 @@ export default function ConvictionHierarchyCompareChart({
   onToggleRange = null,
 }) {
   const [metric, setMetric] = useState("score");
-  const needsCompare = metric === "change" || metric === "time_imp" || metric === "reduction";
+  const needsCompare = COMPARE_METRIC_IDS.has(metric);
   const safeMetric = !compareMode && needsCompare ? "score" : metric;
   const metricOptsBase = [
     ...DEFAULT_METRIC_OPTS
@@ -143,11 +148,11 @@ export default function ConvictionHierarchyCompareChart({
         o.id === "rate" ? { ...o, label: rateMetricLabel } : o
       )),
     ...(includeTimeImprovement ? [TIME_IMP_METRIC] : []),
-    ...(includeAccidentFatalityReduction ? [REDUCTION_METRIC] : []),
+    ...(includeAccidentFatalityReduction ? HSP_REDUCTION_METRICS : []),
   ];
   const metricOpts = compareMode
     ? metricOptsBase
-    : metricOptsBase.filter((o) => o.id !== "change" && o.id !== "time_imp" && o.id !== "reduction");
+    : metricOptsBase.filter((o) => !COMPARE_METRIC_IDS.has(o.id));
 
   const included = useMemo(
     () => (rows || []).filter((r) => r.included !== false),
@@ -181,8 +186,6 @@ export default function ConvictionHierarchyCompareChart({
     const latestRate = latestDen ? (100 * latestNum) / latestDen : null;
     const avgBase = baseSecs.length ? baseSecs.reduce((a, b) => a + b, 0) / baseSecs.length : null;
     const avgLatest = latestSecs.length ? latestSecs.reduce((a, b) => a + b, 0) / latestSecs.length : null;
-    const accRed = reductionPct(baseDen, latestDen);
-    const killRed = reductionPct(baseNum, latestNum);
     return {
       score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       rate: latestRate,
@@ -191,7 +194,8 @@ export default function ConvictionHierarchyCompareChart({
         avgBase != null && avgLatest != null && avgBase
           ? ((avgBase - avgLatest) / avgBase) * 100
           : null,
-      reduction: accidentFatalityReductionPct(accRed, killRed),
+      acc_reduction: reductionPct(baseDen, latestDen),
+      fatality_reduction: reductionPct(baseNum, latestNum),
     };
   }, [included]);
 
@@ -199,14 +203,18 @@ export default function ConvictionHierarchyCompareChart({
     if (safeMetric === "rate") return maharashtraRate ?? derivedState.rate;
     if (safeMetric === "change") return maharashtraChange ?? derivedState.change;
     if (safeMetric === "time_imp") return maharashtraTimeImprovement ?? derivedState.time_imp;
-    if (safeMetric === "reduction") return maharashtraReduction ?? derivedState.reduction;
+    if (safeMetric === "acc_reduction") return maharashtraAccidentReduction ?? derivedState.acc_reduction;
+    if (safeMetric === "fatality_reduction") {
+      return maharashtraFatalityReduction ?? derivedState.fatality_reduction;
+    }
     return maharashtraScore ?? derivedState.score;
   }, [
     safeMetric,
     maharashtraRate,
     maharashtraChange,
     maharashtraTimeImprovement,
-    maharashtraReduction,
+    maharashtraAccidentReduction,
+    maharashtraFatalityReduction,
     maharashtraScore,
     derivedState,
   ]);
@@ -254,7 +262,8 @@ export default function ConvictionHierarchyCompareChart({
   if (safeMetric === "rate") metricLabel = rateAxisLabel;
   else if (safeMetric === "change") metricLabel = "Change (pp)";
   else if (safeMetric === "time_imp") metricLabel = "response time improvement vs base (% faster)";
-  else if (safeMetric === "reduction") metricLabel = "Accident & Fatality reduction vs base (%)";
+  else if (safeMetric === "acc_reduction") metricLabel = "Accident reduction vs base (%)";
+  else if (safeMetric === "fatality_reduction") metricLabel = "Fatality reduction vs base (%)";
 
   const title = mode === "unit" ? "Unit Vs Its Range Vs Maharashtra" : "Range Vs Maharashtra";
   const subtitle = [

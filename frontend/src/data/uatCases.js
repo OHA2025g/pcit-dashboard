@@ -848,8 +848,8 @@ export const UAT_CASES = [
     section: "HSP — Graphs",
     area: "Hierarchy",
     title: "Hierarchy Fatality Rate / Accident & Fatality reduction",
-    steps: "Toggle Overall Score | Fatality Rate | Accident & Fatality reduction. Screenshot each.",
-    expected: "Redraws; Change (pp) absent; click-to-filter.",
+    steps: "Toggle Overall Score | Fatality Rate | Accident Reduction | Fatality Reduction. Screenshot each.",
+    expected: "Redraws separately; Change (pp) absent; click-to-filter.",
     href: "/hsp",
   }),
   graphCase({

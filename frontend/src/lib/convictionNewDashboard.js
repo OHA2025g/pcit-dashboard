@@ -138,19 +138,29 @@ export function accidentFatalityReductionPct(
   return parts.reduce((sum, v, i) => sum + v * weights[i], 0) / wSum;
 }
 
+export function rowAccidentReduction(row) {
+  if (!row) return null;
+  if (row.accident_reduction_pct != null && Number.isFinite(Number(row.accident_reduction_pct))) {
+    return Number(row.accident_reduction_pct);
+  }
+  return reductionPct(row.base_accidents ?? row.base_den, row.latest_accidents ?? row.latest_den);
+}
+
+export function rowFatalityReduction(row) {
+  if (!row) return null;
+  if (row.killed_reduction_pct != null && Number.isFinite(Number(row.killed_reduction_pct))) {
+    return Number(row.killed_reduction_pct);
+  }
+  return reductionPct(row.base_killed ?? row.base_num, row.latest_killed ?? row.latest_num);
+}
+
 export function rowAccidentFatalityReduction(row) {
   if (!row) return null;
   if (row.accident_fatality_reduction_pct != null
     && Number.isFinite(Number(row.accident_fatality_reduction_pct))) {
     return Number(row.accident_fatality_reduction_pct);
   }
-  const acc = row.accident_reduction_pct != null
-    ? Number(row.accident_reduction_pct)
-    : reductionPct(row.base_accidents ?? row.base_den, row.latest_accidents ?? row.latest_den);
-  const kill = row.killed_reduction_pct != null
-    ? Number(row.killed_reduction_pct)
-    : reductionPct(row.base_killed ?? row.base_num, row.latest_killed ?? row.latest_num);
-  return accidentFatalityReductionPct(acc, kill);
+  return accidentFatalityReductionPct(rowAccidentReduction(row), rowFatalityReduction(row));
 }
 
 export function aggregateByRange(rows) {
