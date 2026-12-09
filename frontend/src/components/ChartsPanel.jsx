@@ -199,7 +199,7 @@ const CHARTS = {
   timeliness: [
     {
       id: "filing_status",
-      label: "Filing Status",
+      label: "Filing Status / Improvement",
       wide: true,
       tabs: [
         {
@@ -252,16 +252,22 @@ const CHARTS = {
           sortKey: "latest_rate",
           yDomain: [0, 100],
         },
+        {
+          id: "improvement",
+          label: "Improvement",
+          title: "Within-Time Improvement",
+          titleByScope: (scope) => `Within-Time Improvement by ${scope}`,
+          scopeToggle: true,
+          scopeDefault: "unit",
+          unit: "pp",
+          keys: [["improvement", "Improvement (pp)"]],
+          forceGeometry: "bar",
+          signed: true,
+          sortDesc: true,
+          sortKey: "improvement",
+          mhRef: "change",
+        },
       ],
-    },
-    {
-      id: "improvement_rates",
-      label: "Within-Time Improvement",
-      title: "Within-Time Improvement",
-      unit: "pp",
-      keys: [["improvement", "Improvement (pp)"]],
-      signed: true,
-      wide: true,
     },
     {
       id: "rank_pending",

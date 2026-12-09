@@ -633,19 +633,10 @@ export const UAT_CASES = [
   graphCase({
     id: "TM-G05",
     section: "60-90 — Graphs",
-    area: "Filing status",
-    title: "In-time % | Beyond time % | Status mix by range",
-    steps: "Screenshot In-time %, Beyond time %, and Status mix. Toggle Ranges|Units once. Confirm chart sits above Within-Time Improvement.",
-    expected: "Base vs latest bars (or stacked mix); MH dashed line on rate views; Ranges default.",
-    href: "/timeliness",
-  }),
-  graphCase({
-    id: "TM-G05b",
-    section: "60-90 — Graphs",
-    area: "Improvement",
-    title: "Within-Time Improvement by unit",
-    steps: "Screenshot improvement chart below filing-status chart.",
-    expected: "Signed pp bars; click filters.",
+    area: "Filing status / Improvement",
+    title: "In-time % | Beyond time % | Status mix | Improvement",
+    steps: "Screenshot each of the four clubbed tabs. Toggle Ranges|Units on In-time % and Improvement.",
+    expected: "One chart: rate/mix views default Ranges; Improvement defaults Units with signed pp bars.",
     href: "/timeliness",
   }),
   graphCase({
