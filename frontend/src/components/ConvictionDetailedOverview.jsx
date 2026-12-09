@@ -18,7 +18,7 @@ import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, sliceTrendByWindow } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
@@ -303,16 +303,20 @@ export default function ConvictionDetailedOverview({
   const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
   const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
   const seriesKeys = trendSeries.map((s) => s.key);
-  const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
+  const filterBase = f.base || d?.base;
+  const filterLatest = f.latest || d?.latest;
+  const monthlyTrendFull = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
+  // X-axis follows top filter Base→Latest (Selected period = single point window).
+  const monthlyTrend = sliceTrendByWindow(monthlyTrendFull, filterBase, filterLatest);
   const trend = trendGran === "quarterly"
     ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
     : monthlyTrend;
   const isQuarterly = trendGran === "quarterly";
   const axisPeriods = trend.map((p) => p.label || p.period);
   // Bands follow filter Base/Latest (any grain); trend series stays monthly/quarterly.
-  const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: false });
-  const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: false });
+  const baseShade = showBaseCompare ? shadeBounds(axisPeriods, filterBase, { shorten: false }) : null;
+  const latestShade = shadeBounds(axisPeriods, filterLatest, { shorten: false });
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const trendAxis = {
     interval: 0,
@@ -343,10 +347,13 @@ export default function ConvictionDetailedOverview({
       : hasRangeSeries
         ? "Range And Maharashtra Conviction Rates"
         : "Unit And Maharashtra Conviction Rates";
+  const windowLabel = showBaseCompare && filterBase && filterLatest && filterBase !== filterLatest
+    ? `${filterBase} → ${filterLatest}`
+    : (filterLatest || filterBase || "selected period");
   const rateSubtitleMulti = hasOverlaySeries
     ? (isQuarterly
-      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
-      : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${windowLabel}`
+      : `Monthly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${windowLabel}`)
     : null;
   const trendGranControl = (
     <PillSwitch
@@ -359,8 +366,8 @@ export default function ConvictionDetailedOverview({
     />
   );
   const rateSubtitle = rateSubtitleMulti || (isQuarterly
-    ? (isAll ? "Quarterly statewide trend · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
-    : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Every available month for the current selection · shaded = Base / Latest"));
+    ? (isAll ? `Quarterly statewide trend · ${windowLabel}` : `Quarterly trend for the current selection · ${windowLabel}`)
+    : (isAll ? `Monthly statewide trend · ${windowLabel}` : `Monthly trend for the current selection · ${windowLabel}`));
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">

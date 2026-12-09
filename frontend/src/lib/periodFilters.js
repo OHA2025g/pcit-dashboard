@@ -394,3 +394,40 @@ export function shadeBounds(trendPeriods, filterLabel, { shorten = true } = {}) 
   const label = shorten ? shortPeriod : (p) => p;
   return { x1: label(hits[0]), x2: label(hits[hits.length - 1]) };
 }
+
+/**
+ * Keep trend points that fall inside the filter Base→Latest window.
+ * Grain-aware via periodSpan (month / quarter / half / year / YTD).
+ * Falls back to exact period-label index match when spans are unavailable.
+ */
+export function sliceTrendByWindow(points, baseLabel, latestLabel) {
+  const list = points || [];
+  if (!list.length) return [];
+  if (!baseLabel && !latestLabel) return list;
+
+  const baseSpan = periodSpan(baseLabel);
+  const latestSpan = periodSpan(latestLabel);
+  if (baseSpan || latestSpan) {
+    const windowStart = Math.min(
+      baseSpan?.start ?? latestSpan.start,
+      latestSpan?.start ?? baseSpan.start,
+    );
+    const windowEnd = Math.max(
+      baseSpan?.end ?? latestSpan.end,
+      latestSpan?.end ?? baseSpan.end,
+    );
+    const hits = list.filter((p) => {
+      const span = periodSpan(p.period || p.label);
+      return span && span.start <= windowEnd && span.end >= windowStart;
+    });
+    if (hits.length) return hits;
+  }
+
+  const labels = list.map((p) => p.period || p.label);
+  let lo = baseLabel ? labels.indexOf(baseLabel) : 0;
+  let hi = latestLabel ? labels.indexOf(latestLabel) : labels.length - 1;
+  if (lo < 0) lo = 0;
+  if (hi < 0) hi = labels.length - 1;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  return list.slice(lo, hi + 1);
+}

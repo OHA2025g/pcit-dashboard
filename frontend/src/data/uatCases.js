@@ -483,8 +483,8 @@ export const UAT_CASES = [
     section: "Conviction — Graphs",
     area: "Rate trend",
     title: "Conviction rate trend Month/Quarter",
-    steps: "Toggle Month|Quarter; select unit then range. Screenshot with selection overlay.",
-    expected: "MH overlays; Base/Latest bands; no NaN.",
+    steps: "Change Base and Latest (or Selected period). Toggle Month|Quarter; select unit then range. Screenshot with selection overlay.",
+    expected: "X-axis follows top filter dates (Base→Latest window). MH overlays; Base/Latest bands when comparing; no NaN.",
     href: "/conviction",
   }),
   graphCase({
