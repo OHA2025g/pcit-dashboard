@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,6 +56,111 @@ const PRIORITY_CLS = {
   P1: "border-sky-300 bg-sky-50 text-sky-800",
   P2: "border-slate-300 bg-slate-50 text-slate-700",
 };
+
+/** Split case.steps into numbered guide lines (sentences / newlines / bullets). */
+export function splitUatGuideSteps(steps) {
+  if (!steps || typeof steps !== "string") return [];
+  const protectedText = steps
+    .replace(/\b(e\.g|i\.e|vs|etc|pp)\./gi, (m) => m.replace(/\./g, "\u0001"))
+    .replace(/(\d)\.(\d)/g, "$1\u0001$2");
+
+  const chunks = [];
+  for (const rawLine of protectedText.split(/\n+/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const bullet = line.match(/^(?:[•\-*]|\d+[.)])\s+(.*)$/);
+    if (bullet) {
+      chunks.push(bullet[1].trim());
+      continue;
+    }
+    const sentences = line
+      .split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    chunks.push(...(sentences.length ? sentences : [line]));
+  }
+
+  return chunks
+    .map((s) => s.replace(/\u0001/g, ".").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
+function buildUatGuide(c) {
+  const fromSteps = Array.isArray(c.guide) && c.guide.length
+    ? c.guide.map((s) => String(s).trim()).filter(Boolean)
+    : splitUatGuideSteps(c.steps);
+
+  const guide = [...fromSteps];
+  if (c.href) {
+    const openHint = `Open the target page (${c.href}) in a new tab if it is not already open.`;
+    const alreadyMentionsOpen = guide.some((s) => /open\s+\//i.test(s) || /open target/i.test(s));
+    if (!alreadyMentionsOpen) guide.unshift(openHint);
+  }
+  if (c.evidence) {
+    const shotHint = c.evidenceHint
+      ? `Attach screenshot evidence: ${c.evidenceHint}`
+      : "Attach screenshot evidence under this case (PNG/JPG/WebP).";
+    if (!guide.some((s) => /screenshot|attach/i.test(s))) guide.push(shotHint);
+  }
+  guide.push("Compare what you see with Expected below, then mark Pass / Fail / Blocked and add notes.");
+  return guide;
+}
+
+function UatCaseGuide({ c }) {
+  const steps = useMemo(() => buildUatGuide(c), [c]);
+  const expectedLines = useMemo(() => {
+    if (!c.expected) return [];
+    return String(c.expected)
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }, [c.expected]);
+
+  return (
+    <Accordion type="single" collapsible className="w-full rounded-sm border border-slate-200 bg-slate-50/70 px-2.5">
+      <AccordionItem value="guide" className="border-0">
+        <AccordionTrigger
+          className="py-2.5 text-xs font-semibold text-slate-800 hover:no-underline"
+          data-testid={`uat-guide-trigger-${c.id}`}
+        >
+          <span className="inline-flex items-center gap-2">
+            <ListChecks className="h-3.5 w-3.5 text-teal-700 shrink-0" />
+            How to perform this UAT test
+            <span className="font-num text-[10px] font-bold text-slate-500">
+              {steps.length} step{steps.length === 1 ? "" : "s"}
+            </span>
+          </span>
+        </AccordionTrigger>
+        <AccordionContent className="pb-3" data-testid={`uat-guide-${c.id}`}>
+          <ol className="space-y-2 list-none m-0 p-0">
+            {steps.map((step, i) => (
+              <li key={`${c.id}-step-${i}`} className="flex gap-2.5 text-xs text-slate-700">
+                <span className="font-num shrink-0 mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-brand-navy text-[10px] font-bold text-white px-1">
+                  {i + 1}
+                </span>
+                <span className="leading-relaxed pt-0.5">{step}</span>
+              </li>
+            ))}
+          </ol>
+          {expectedLines.length > 0 && (
+            <div className="mt-3 rounded-sm border border-emerald-200/80 bg-emerald-50/50 px-2.5 py-2 space-y-1">
+              <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-emerald-800">
+                Expected result
+              </div>
+              <ul className="space-y-1 m-0 pl-0 list-none">
+                {expectedLines.map((line, i) => (
+                  <li key={`${c.id}-exp-${i}`} className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                    {line.startsWith("•") ? line : `• ${line}`}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
 
 function CaseScreenshots({ testerId, caseId, required, hint, onCountChange }) {
   const inputRef = useRef(null);
@@ -787,8 +893,7 @@ export default function UatPage() {
                                 <h3 className="font-display text-sm sm:text-[15px] font-semibold text-slate-900 tracking-tight">
                                   {c.title}
                                 </h3>
-                                <p className="text-xs text-slate-600 whitespace-pre-wrap"><span className="font-semibold text-slate-700">Steps:</span> {c.steps}</p>
-                                <p className="text-xs text-slate-600 whitespace-pre-wrap"><span className="font-semibold text-slate-700">Expected:</span> {c.expected}</p>
+                                <UatCaseGuide c={c} />
                                 {others.length > 0 && (
                                   <div className="flex flex-wrap gap-1.5 pt-1">
                                     {others.map((o) => (

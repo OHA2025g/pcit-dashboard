@@ -22,6 +22,8 @@ Accounts are bootstrapped on API startup as **State viewers** (full dashboard ac
 
 Mark Pass / Fail / Blocked inside each tab while signed in as that tester. Screenshots attach under **your** login only (browser storage; included in **Export JSON**).
 
+Each case has a **How to perform this UAT test** accordion with numbered steps and the expected result.
+
 ### Current UX
 
 Primary domains show **{Domain} Dashboard** + **Unit Level Table** only (Unit Level Details hidden). Charts and dual Statewide/Selection KPI rows live on Dashboard. ANTF still has Unit Level Details.
