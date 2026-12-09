@@ -390,7 +390,7 @@ export default function Emergency112DetailedOverview() {
         ? "Range And Maharashtra Response Time"
         : "Unit And Maharashtra Response Time")
     : isAll
-      ? "Maharashtra Response Time (Minutes)"
+      ? "Response time trend (mm:ss)"
       : "Unit And Maharashtra Response Time";
   const timeSubtitle = hasOverlaySeries
     ? (isQuarterly
@@ -698,7 +698,13 @@ export default function Emergency112DetailedOverview() {
                 selectedRanges={selectedRangeList(f)}
                 maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                 maharashtraRate={null}
-                maharashtraChange={sk.time_improvement_pct ?? null}
+                maharashtraChange={
+                  sk.latest_closure_rate != null && sk.base_closure_rate != null
+                    ? sk.latest_closure_rate - sk.base_closure_rate
+                    : null
+                }
+                maharashtraTimeImprovement={sk.time_improvement_pct ?? null}
+                includeTimeImprovement
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
                 rateMetricLabel="Response Rate"

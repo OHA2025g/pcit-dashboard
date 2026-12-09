@@ -119,6 +119,8 @@ export function aggregateByRange(rows) {
         latest_den: 0,
         latest_num: 0,
         scores: [],
+        baseSecs: [],
+        latestSecs: [],
       };
     }
     const b = map[key];
@@ -128,18 +130,38 @@ export function aggregateByRange(rows) {
     b.latest_den += r.latest_den || 0;
     b.latest_num += r.latest_num || 0;
     if (r.overall_score != null) b.scores.push(r.overall_score);
+    if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) {
+      b.baseSecs.push(Number(r.base_total_sec));
+    }
+    if (r.latest_total_sec != null && Number.isFinite(Number(r.latest_total_sec))) {
+      b.latestSecs.push(Number(r.latest_total_sec));
+    }
   }
-  return Object.values(map).map((b) => ({
-    range: b.range,
-    unit_count: b.unit_count,
-    base_rate: rate(b.base_num, b.base_den),
-    latest_rate: rate(b.latest_num, b.latest_den),
-    improvement:
-      rate(b.latest_num, b.latest_den) != null && rate(b.base_num, b.base_den) != null
-        ? rate(b.latest_num, b.latest_den) - rate(b.base_num, b.base_den)
-        : null,
-    overall_score: b.scores.length ? b.scores.reduce((a, x) => a + x, 0) / b.scores.length : null,
-  }));
+  return Object.values(map).map((b) => {
+    const avgBase = b.baseSecs.length
+      ? b.baseSecs.reduce((a, x) => a + x, 0) / b.baseSecs.length
+      : null;
+    const avgLatest = b.latestSecs.length
+      ? b.latestSecs.reduce((a, x) => a + x, 0) / b.latestSecs.length
+      : null;
+    return {
+      range: b.range,
+      unit_count: b.unit_count,
+      base_rate: rate(b.base_num, b.base_den),
+      latest_rate: rate(b.latest_num, b.latest_den),
+      improvement:
+        rate(b.latest_num, b.latest_den) != null && rate(b.base_num, b.base_den) != null
+          ? rate(b.latest_num, b.latest_den) - rate(b.base_num, b.base_den)
+          : null,
+      overall_score: b.scores.length ? b.scores.reduce((a, x) => a + x, 0) / b.scores.length : null,
+      base_total_sec: avgBase,
+      latest_total_sec: avgLatest,
+      time_improvement_pct:
+        avgBase != null && avgLatest != null && avgBase
+          ? ((avgBase - avgLatest) / avgBase) * 100
+          : null,
+    };
+  });
 }
 
 export function pp(v) {

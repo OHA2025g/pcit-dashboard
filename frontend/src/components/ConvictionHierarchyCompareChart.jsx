@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, Cell,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, Cell, ReferenceLine,
 } from "recharts";
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
@@ -15,16 +15,23 @@ const DEFAULT_METRIC_OPTS = [
   { id: "change", label: "Change (pp)" },
 ];
 
+const TIME_IMP_METRIC = { id: "time_imp", label: "Time Improvement" };
+
 const COLORS = {
   unit: "#0F3D5E",
   range: "#5B7C99",
   maharashtra: "#EA580C",
 };
 
+function isSignedMetric(metric) {
+  return metric === "change" || metric === "time_imp";
+}
+
 function metricOf(row, metric) {
   if (!row) return null;
   if (metric === "rate") return row.latest_rate;
   if (metric === "change") return row.improvement;
+  if (metric === "time_imp") return row.time_improvement_pct;
   return row.overall_score;
 }
 
@@ -32,6 +39,11 @@ function formatMetric(v, metric) {
   if (v == null || Number.isNaN(Number(v))) return "—";
   if (metric === "rate") return `${Number(v).toFixed(1)}%`;
   if (metric === "change") return pp(v);
+  if (metric === "time_imp") {
+    const n = Number(v);
+    const sign = n > 0 ? "+" : "";
+    return `${sign}${n.toFixed(1)}%`;
+  }
   return Number(v).toFixed(1);
 }
 
@@ -44,10 +56,10 @@ function yDomain(metric, rows, keys) {
     }
   }
   if (!vals.length) {
-    if (metric === "change") return [-10, 10];
+    if (isSignedMetric(metric)) return [-10, 10];
     return [0, 100];
   }
-  if (metric === "change") {
+  if (isSignedMetric(metric)) {
     const lo = Math.min(...vals, 0);
     const hi = Math.max(...vals, 0);
     const pad = Math.max(2, (hi - lo) * 0.15);
@@ -101,6 +113,8 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraScore = null,
   maharashtraRate = null,
   maharashtraChange = null,
+  maharashtraTimeImprovement = null,
+  includeTimeImprovement = false,
   compareMode = true,
   periodLabel = "",
   rateMetricLabel = "Conviction Rate",
@@ -109,11 +123,17 @@ export default function ConvictionHierarchyCompareChart({
   onToggleRange = null,
 }) {
   const [metric, setMetric] = useState("score");
-  const safeMetric = !compareMode && metric === "change" ? "score" : metric;
-  const metricOptsBase = DEFAULT_METRIC_OPTS.map((o) => (
-    o.id === "rate" ? { ...o, label: rateMetricLabel } : o
-  ));
-  const metricOpts = compareMode ? metricOptsBase : metricOptsBase.filter((o) => o.id !== "change");
+  const needsCompare = metric === "change" || metric === "time_imp";
+  const safeMetric = !compareMode && needsCompare ? "score" : metric;
+  const metricOptsBase = [
+    ...DEFAULT_METRIC_OPTS.map((o) => (
+      o.id === "rate" ? { ...o, label: rateMetricLabel } : o
+    )),
+    ...(includeTimeImprovement ? [TIME_IMP_METRIC] : []),
+  ];
+  const metricOpts = compareMode
+    ? metricOptsBase
+    : metricOptsBase.filter((o) => o.id !== "change" && o.id !== "time_imp");
 
   const included = useMemo(
     () => (rows || []).filter((r) => r.included !== false),
@@ -132,27 +152,45 @@ export default function ConvictionHierarchyCompareChart({
     let latestDen = 0;
     let latestNum = 0;
     const scores = [];
+    const baseSecs = [];
+    const latestSecs = [];
     included.forEach((r) => {
       baseDen += r.base_den || 0;
       baseNum += r.base_num || 0;
       latestDen += r.latest_den || 0;
       latestNum += r.latest_num || 0;
       if (r.overall_score != null && Number.isFinite(Number(r.overall_score))) scores.push(Number(r.overall_score));
+      if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) baseSecs.push(Number(r.base_total_sec));
+      if (r.latest_total_sec != null && Number.isFinite(Number(r.latest_total_sec))) latestSecs.push(Number(r.latest_total_sec));
     });
     const baseRate = baseDen ? (100 * baseNum) / baseDen : null;
     const latestRate = latestDen ? (100 * latestNum) / latestDen : null;
+    const avgBase = baseSecs.length ? baseSecs.reduce((a, b) => a + b, 0) / baseSecs.length : null;
+    const avgLatest = latestSecs.length ? latestSecs.reduce((a, b) => a + b, 0) / latestSecs.length : null;
     return {
       score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       rate: latestRate,
       change: latestRate != null && baseRate != null ? latestRate - baseRate : null,
+      time_imp:
+        avgBase != null && avgLatest != null && avgBase
+          ? ((avgBase - avgLatest) / avgBase) * 100
+          : null,
     };
   }, [included]);
 
   const mahValue = useMemo(() => {
     if (safeMetric === "rate") return maharashtraRate ?? derivedState.rate;
     if (safeMetric === "change") return maharashtraChange ?? derivedState.change;
+    if (safeMetric === "time_imp") return maharashtraTimeImprovement ?? derivedState.time_imp;
     return maharashtraScore ?? derivedState.score;
-  }, [safeMetric, maharashtraRate, maharashtraChange, maharashtraScore, derivedState]);
+  }, [
+    safeMetric,
+    maharashtraRate,
+    maharashtraChange,
+    maharashtraTimeImprovement,
+    maharashtraScore,
+    derivedState,
+  ]);
 
   const unitsSelected = (selectedUnits || []).length > 0;
   const mode = unitsSelected ? "unit" : "range";
@@ -193,11 +231,10 @@ export default function ConvictionHierarchyCompareChart({
   const keys = mode === "unit" ? ["unit", "its_range", "maharashtra"] : ["range", "maharashtra"];
   const domain = yDomain(safeMetric, chartRows, keys);
 
-  const metricLabel = safeMetric === "rate"
-    ? rateAxisLabel
-    : safeMetric === "change"
-      ? "Change (pp)"
-      : "Overall Score (0–100)";
+  let metricLabel = "Overall Score (0–100)";
+  if (safeMetric === "rate") metricLabel = rateAxisLabel;
+  else if (safeMetric === "change") metricLabel = "Change (pp)";
+  else if (safeMetric === "time_imp") metricLabel = "response time improvement vs base (% faster)";
 
   const title = mode === "unit" ? "Unit Vs Its Range Vs Maharashtra" : "Range Vs Maharashtra";
   const subtitle = [
@@ -260,6 +297,9 @@ export default function ConvictionHierarchyCompareChart({
               />
               <Tooltip content={<Tip metric={safeMetric} />} />
               <Legend content={<OrderedLegend />} />
+              {isSignedMetric(safeMetric) ? (
+                <ReferenceLine y={0} stroke="#334155" strokeDasharray="3 3" />
+              ) : null}
               {mode === "unit" ? (
                 <>
                   <Bar
