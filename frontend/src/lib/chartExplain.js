@@ -178,20 +178,18 @@ const EXPLAIN = {
     "reduction% = 100 × (base − latest) ÷ base\nInjured is shown for context and is not scored.",
     "Base 100 fatalities, latest 80 → +20% fatality reduction.",
   ),
+  accidents_ranked: explain(
+    "Latest-period accident counts, ranked low → high (fewer is better). Bar colour is overall score category.",
+    "latest_accidents from the HSP workbook",
+  ),
+  fatality_reduction: explain(
+    "Percent fewer fatalities vs the base period. Positive = improvement; sorted high → low.",
+    "fatality_reduction% = 100 × (base_killed − latest_killed) ÷ base_killed",
+    "Base 100, latest 80 → +20%.",
+  ),
 };
 
 const DOMAIN_OVERRIDES = {
-  "hsp:perf_fatality": explain(
-    "Bars show fatalities per 100 accidents (lower is better), coloured by Category Distribution from fatality ranking. The area overlay is Final Performance (accidents 30% + fatalities 70%).",
-    "fatality_per_100 = 100 × latest_fatalities ÷ latest_accidents\nperformance_score = 0.3 × accident_perf + 0.7 × fatalities_perf\nCategory by fatality rank (Conviction bands): 1–10 Top · 11–20 Good · 21–30 Moderate · 31–40 Needs Improvement · else Low",
-    "Lowest fatality rate = rank 1 = Top Performer (dark green bar).",
-    [
-      "Bars = fatalities / 100 accidents (left axis); area = Final Performance 0–100 (right axis).",
-      "Category Distribution follows the HSP rank table on Fatalities/100 ranking, not overall score rank.",
-      "Use Ranking to order best→worst fatality rate, or A to Z for unit name.",
-      "Click a category chip to hide/show that band.",
-    ],
-  ),
   "training:score": explain(
     "Training score is Ranking marks scaled to 0–100. Firing score is the completion percentage.",
     "Training: overall_score = marks × 10\nFiring: overall_score = 100 × completed ÷ strength",

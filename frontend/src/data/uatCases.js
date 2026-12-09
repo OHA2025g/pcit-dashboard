@@ -873,10 +873,10 @@ export const UAT_CASES = [
   graphCase({
     id: "HSP-G05",
     section: "HSP — Graphs",
-    area: "Perf + fatality",
-    title: "Fatalities Per 100 Accidents And Final Performance",
-    steps: "Screenshot unit chart.",
-    expected: "Category colours; click filters; no NaN.",
+    area: "Every unit ranked",
+    title: "Every unit, ranked — Score | Fatalities/100 | Accidents | Fatality reduction",
+    steps: "Scroll to last Unit Chart. Toggle each tab. Screenshot Score.",
+    expected: "Last chart; category colours on Score/rate/accidents; signed Fatality reduction; MH line.",
     href: "/hsp",
   }),
   c({
