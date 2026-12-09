@@ -745,19 +745,10 @@ export const UAT_CASES = [
   graphCase({
     id: "E112-G03",
     section: "112 — Graphs",
-    area: "Time trend",
-    title: "Response time | ≤100m % trend · Month/Quarter",
-    steps: "Toggle Response time and ≤100m %. Screenshot both with Month and once with Quarter.",
-    expected: "One clubbed chart; titles switch; mm:ss vs % axis; MH/Unit overlays; bands.",
-    href: "/112",
-  }),
-  graphCase({
-    id: "E112-G04",
-    section: "112 — Graphs",
-    area: "Volumes",
-    title: "Call Volumes Month/Quarter",
-    steps: "Screenshot volumes card.",
-    expected: "Statewide vs Unit titles; no NaN.",
+    area: "Time / closure / volumes trend",
+    title: "Response time | ≤100m % | Volumes · Month/Quarter",
+    steps: "Toggle Response time, ≤100m %, and Volumes. Screenshot each. Toggle Month/Quarter once.",
+    expected: "One clubbed chart; line for time/≤100m, bars for Volumes; titles switch; bands; no NaN.",
     href: "/112",
   }),
   graphCase({

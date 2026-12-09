@@ -30,6 +30,7 @@ const TREND_GRAN_OPTS = [
 const TIME_TREND_VIEW_OPTS = [
   { id: "time", label: "Response time" },
   { id: "closure", label: "≤100m %" },
+  { id: "volumes", label: "Volumes" },
 ];
 
 /** Distinct strokes for selected unit / range response-time lines. */
@@ -197,6 +198,7 @@ export default function Emergency112DetailedOverview() {
   const [trendGran, setTrendGran] = useState("monthly");
   const [timeTrendView, setTimeTrendView] = useState("time");
   const showClosureTrend = timeTrendView === "closure";
+  const showVolumesTrend = timeTrendView === "volumes";
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -404,8 +406,19 @@ export default function Emergency112DetailedOverview() {
     return [Math.max(0, Math.floor((lo - pad) * 10) / 10), Math.ceil((hi + pad) * 10) / 10];
   })();
   const showMhBenchmark = !isAll || hasOverlaySeries;
-  const timeChartTitle = showClosureTrend
-    ? (hasOverlaySeries
+  const volumesTitle = isAll
+    ? "Statewide Call Volumes"
+    : isSingle
+      ? "Unit Call Volumes"
+      : "Selection Call Volumes";
+  const volumesSubtitle = isQuarterly
+    ? "Actionable and responded counts by quarter · shaded = Base / Latest"
+    : "Actionable and responded counts for every available month · shaded = Base / Latest";
+  let timeChartTitle;
+  if (showVolumesTrend) {
+    timeChartTitle = volumesTitle;
+  } else if (showClosureTrend) {
+    timeChartTitle = hasOverlaySeries
       ? (hasRangeSeries && hasUnitSeries
         ? "Unit, Range And Maharashtra Closures Within 100m"
         : hasRangeSeries
@@ -413,8 +426,9 @@ export default function Emergency112DetailedOverview() {
           : "Unit And Maharashtra Closures Within 100m")
       : isAll
         ? "Closures within 100m trend"
-        : "Unit And Maharashtra Closures Within 100m")
-    : (hasOverlaySeries
+        : "Unit And Maharashtra Closures Within 100m";
+  } else {
+    timeChartTitle = hasOverlaySeries
       ? (hasRangeSeries && hasUnitSeries
         ? "Unit, Range And Maharashtra Response Time"
         : hasRangeSeries
@@ -422,9 +436,13 @@ export default function Emergency112DetailedOverview() {
           : "Unit And Maharashtra Response Time")
       : isAll
         ? "Response time trend (mm:ss)"
-        : "Unit And Maharashtra Response Time");
-  const timeSubtitle = showClosureTrend
-    ? (hasOverlaySeries
+        : "Unit And Maharashtra Response Time";
+  }
+  let timeSubtitle;
+  if (showVolumesTrend) {
+    timeSubtitle = volumesSubtitle;
+  } else if (showClosureTrend) {
+    timeSubtitle = hasOverlaySeries
       ? (isQuarterly
         ? `Quarterly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
         : `Monthly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
@@ -434,8 +452,9 @@ export default function Emergency112DetailedOverview() {
           : "Selected unit/range vs statewide · quarterly ≤100m % · shaded = Base / Latest · orange = Maharashtra")
         : (isAll
           ? "Every available month statewide · ≤100m % · shaded = Base / Latest"
-          : "Selected unit/range vs statewide · monthly ≤100m % · shaded = Base / Latest · orange = Maharashtra"))
-    : (hasOverlaySeries
+          : "Selected unit/range vs statewide · monthly ≤100m % · shaded = Base / Latest · orange = Maharashtra");
+  } else {
+    timeSubtitle = hasOverlaySeries
       ? (isQuarterly
         ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
         : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
@@ -445,15 +464,8 @@ export default function Emergency112DetailedOverview() {
           : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
         : (isAll
           ? "Every available month statewide · shaded = Base / Latest"
-          : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra"));
-  const volumesTitle = isAll
-    ? "Statewide Call Volumes"
-    : isSingle
-      ? "Unit Call Volumes"
-      : "Selection Call Volumes";
-  const volumesSubtitle = isQuarterly
-    ? "Actionable and responded counts by quarter · shaded = Base / Latest"
-    : "Actionable and responded counts for every available month · shaded = Base / Latest";
+          : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
+  }
   const trendGranControl = (
     <PillSwitch
       value={trendGran}
@@ -472,7 +484,7 @@ export default function Emergency112DetailedOverview() {
         options={TIME_TREND_VIEW_OPTS}
         testId="112-det-time-trend-view"
         ariaLabel="Trend metric"
-        cols={2}
+        cols={3}
       />
       {trendGranControl}
     </div>
@@ -779,7 +791,7 @@ export default function Emergency112DetailedOverview() {
                 title={
                   <OverviewChartTitle
                     title={timeChartTitle}
-                    explainId="rates"
+                    explainId={showVolumesTrend ? "volumes" : "rates"}
                     testId="112-det-chart-time-info"
                   />
                 }
@@ -788,64 +800,38 @@ export default function Emergency112DetailedOverview() {
                 testId="112-det-chart-time"
               >
                 <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      key={`time-trend-${timeTrendView}-${trendGran}`}
-                      data={timeTrend}
-                      margin={{ top: 18, right: 12, left: 0, bottom: 8 }}
-                    >
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" {...timeAxis} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit={timeAxisUnit} width={48} domain={activeYDomain} />
-                      <Tooltip content={<TipBox unit={timeTooltipUnit} />} />
-                      {periodBands}
-                      <Legend content={showMhBenchmark ? <MhCompareLegend /> : <OrderedLegend />} />
-                      {hasOverlaySeries ? (
-                        <>
-                          <Line
-                            type="monotone"
-                            dataKey={mhTimeKey}
-                            name="Maharashtra"
-                            stroke={MH_TREND.stroke}
-                            strokeWidth={2.75}
-                            strokeDasharray={MH_TREND.dash}
-                            dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
-                            connectNulls
-                            isAnimationActive
-                            animationDuration={CHART.animationDuration}
-                          />
-                          {trendSeries.map((series, idx) => {
-                            const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
-                            return (
-                              <Line
-                                key={`${series.key}-${timeTrendView}`}
-                                type="monotone"
-                                dataKey={seriesTimeKey(series.key)}
-                                name={series.label || series.id || series.key}
-                                stroke={color}
-                                strokeWidth={2.25}
-                                dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
-                                connectNulls
-                                isAnimationActive
-                                animationDuration={CHART.animationDuration}
-                              />
-                            );
-                          })}
-                        </>
-                      ) : (
-                        <>
-                          <Line
-                            type="monotone"
-                            dataKey={primaryTimeKey}
-                            name={rateLineName}
-                            stroke={EXEC.line}
-                            strokeWidth={2.5}
-                            dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
-                            connectNulls
-                            isAnimationActive
-                            animationDuration={CHART.animationDuration}
-                          />
-                          {showMhBenchmark && (
+                  {showVolumesTrend ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        key={`volumes-trend-${trendGran}`}
+                        data={timeTrend}
+                        margin={{ top: 18, right: 12, left: 0, bottom: 8 }}
+                      >
+                        <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                        <XAxis dataKey="label" {...timeAxis} />
+                        <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={56} />
+                        <Tooltip content={<TipBox />} />
+                        {periodBands}
+                        <Legend content={<OrderedLegend />} />
+                        <Bar dataKey="actionable" name="Actionable" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                        <Bar dataKey="responded" name="Responded" fill={EXEC.responded} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        key={`time-trend-${timeTrendView}-${trendGran}`}
+                        data={timeTrend}
+                        margin={{ top: 18, right: 12, left: 0, bottom: 8 }}
+                      >
+                        <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                        <XAxis dataKey="label" {...timeAxis} />
+                        <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit={timeAxisUnit} width={48} domain={activeYDomain} />
+                        <Tooltip content={<TipBox unit={timeTooltipUnit} />} />
+                        {periodBands}
+                        <Legend content={showMhBenchmark ? <MhCompareLegend /> : <OrderedLegend />} />
+                        {hasOverlaySeries ? (
+                          <>
                             <Line
                               type="monotone"
                               dataKey={mhTimeKey}
@@ -858,48 +844,56 @@ export default function Emergency112DetailedOverview() {
                               isAnimationActive
                               animationDuration={CHART.animationDuration}
                             />
-                          )}
-                        </>
-                      )}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                title={
-                  <OverviewChartTitle
-                    title={volumesTitle}
-                    explainId="volumes"
-                    testId="112-det-chart-volumes-info"
-                  />
-                }
-                subtitle={volumesSubtitle}
-                right={(
-                  <PillSwitch
-                    value={trendGran}
-                    onChange={setTrendGran}
-                    options={TREND_GRAN_OPTS}
-                    testId="112-det-volumes-trend-gran"
-                    ariaLabel="Trend grain"
-                    cols={2}
-                  />
-                )}
-                testId="112-det-chart-volumes"
-              >
-                <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={timeTrend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" {...timeAxis} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={56} />
-                      <Tooltip content={<TipBox />} />
-                      {periodBands}
-                      <Legend content={<OrderedLegend />} />
-                      <Bar dataKey="actionable" name="Actionable" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="responded" name="Responded" fill={EXEC.responded} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                            {trendSeries.map((series, idx) => {
+                              const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                              return (
+                                <Line
+                                  key={`${series.key}-${timeTrendView}`}
+                                  type="monotone"
+                                  dataKey={seriesTimeKey(series.key)}
+                                  name={series.label || series.id || series.key}
+                                  stroke={color}
+                                  strokeWidth={2.25}
+                                  dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                                  connectNulls
+                                  isAnimationActive
+                                  animationDuration={CHART.animationDuration}
+                                />
+                              );
+                            })}
+                          </>
+                        ) : (
+                          <>
+                            <Line
+                              type="monotone"
+                              dataKey={primaryTimeKey}
+                              name={rateLineName}
+                              stroke={EXEC.line}
+                              strokeWidth={2.5}
+                              dot={{ r: 3, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                              connectNulls
+                              isAnimationActive
+                              animationDuration={CHART.animationDuration}
+                            />
+                            {showMhBenchmark && (
+                              <Line
+                                type="monotone"
+                                dataKey={mhTimeKey}
+                                name="Maharashtra"
+                                stroke={MH_TREND.stroke}
+                                strokeWidth={2.75}
+                                strokeDasharray={MH_TREND.dash}
+                                dot={{ r: 3, fill: "#fff", stroke: MH_TREND.stroke, strokeWidth: 2 }}
+                                connectNulls
+                                isAnimationActive
+                                animationDuration={CHART.animationDuration}
+                              />
+                            )}
+                          </>
+                        )}
+                      </LineChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </Panel>
             </div>
