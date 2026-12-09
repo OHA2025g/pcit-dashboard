@@ -248,6 +248,7 @@ export default function ConvictionDetailedOverview({
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
@@ -386,7 +387,8 @@ export default function ConvictionDetailedOverview({
           <>
             <p className="text-xs text-slate-500 mb-3">
               {unitSummary} · {rangeSummary} · {categorySummary} · {d.type} ·{" "}
-              {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · {d.base} → {d.latest}
+              {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} ·{" "}
+              {showBaseCompare ? `${d.base} → ${d.latest}` : (d.latest || d.base)}
             </p>
 
             <div className="space-y-4">
@@ -396,40 +398,55 @@ export default function ConvictionDetailedOverview({
                   <Kpi
                     label="Trial cases"
                     value={fmtInt(sk.latest_trials)}
-                    sub={`Base period ${fmtInt(sk.base_trials)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_trials)}` : undefined}
                     tone="latest"
                     testId="ov-det-kpi-state-trials"
                     formula={{
-                      description: "Statewide latest-period trial cases (large) vs base-period trial cases (subtitle).",
-                      expression: "Latest Σ trial · Base Σ trial",
-                      example: `Latest ${fmtInt(sk.latest_trials)} · Base ${fmtInt(sk.base_trials)}`,
+                      description: showBaseCompare
+                        ? "Statewide latest-period trial cases (large) vs base-period trial cases (subtitle)."
+                        : "Statewide trial cases for the selected period.",
+                      expression: showBaseCompare ? "Latest Σ trial · Base Σ trial" : "Σ trial",
+                      example: showBaseCompare
+                        ? `Latest ${fmtInt(sk.latest_trials)} · Base ${fmtInt(sk.base_trials)}`
+                        : `${fmtInt(sk.latest_trials)}`,
                     }}
                   />
                   <Kpi
                     label="Convicted cases"
                     value={fmtInt(sk.latest_convicted)}
-                    sub={`Base period ${fmtInt(sk.base_convicted)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_convicted)}` : undefined}
                     tone="latest"
                     testId="ov-det-kpi-state-convicted"
                     formula={{
-                      description: "Statewide latest-period convicted cases (large) vs base-period convicted cases (subtitle).",
-                      expression: "Latest Σ convicted · Base Σ convicted",
-                      example: `Latest ${fmtInt(sk.latest_convicted)} · Base ${fmtInt(sk.base_convicted)}`,
+                      description: showBaseCompare
+                        ? "Statewide latest-period convicted cases (large) vs base-period convicted cases (subtitle)."
+                        : "Statewide convicted cases for the selected period.",
+                      expression: showBaseCompare ? "Latest Σ convicted · Base Σ convicted" : "Σ convicted",
+                      example: showBaseCompare
+                        ? `Latest ${fmtInt(sk.latest_convicted)} · Base ${fmtInt(sk.base_convicted)}`
+                        : `${fmtInt(sk.latest_convicted)}`,
                     }}
                   />
                   <Kpi
                     label="Statewide Conviction Rate"
                     value={`${fmt(sk.latest_rate)}%`}
-                    sub={`Base period ${fmt(sk.base_rate)}%`}
+                    sub={showBaseCompare ? `Base period ${fmt(sk.base_rate)}%` : undefined}
                     accent
                     tone="latest"
                     testId="ov-det-kpi-state-rate"
                     formula={{
-                      description: "Statewide latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100.",
-                      expression: "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100",
-                      example: `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_convicted)} ÷ ${fmtInt(sk.base_trials)})`,
+                      description: showBaseCompare
+                        ? "Statewide latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100."
+                        : "Statewide conviction rate for the selected period. Rate = convicted ÷ trial × 100.",
+                      expression: showBaseCompare
+                        ? "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100"
+                        : "(Convicted ÷ Trial) × 100",
+                      example: showBaseCompare
+                        ? `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_convicted)} ÷ ${fmtInt(sk.base_trials)})`
+                        : `${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)})`,
                     }}
                   />
+                  {showBaseCompare && (
                   <Kpi
                     label="Change in conviction rate"
                     value={<Delta value={sk.improvement} />}
@@ -441,6 +458,7 @@ export default function ConvictionDetailedOverview({
                       example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
                     }}
                   />
+                  )}
                   <Kpi
                     label="Maharashtra Overall Score"
                     value={sk.maharashtra_overall_score == null ? "—" : fmt(sk.maharashtra_overall_score)}
@@ -484,40 +502,55 @@ export default function ConvictionDetailedOverview({
                     <Kpi
                       label="Trial cases"
                       value={fmtInt(k.latest_trials)}
-                      sub={`Base period ${fmtInt(k.base_trials)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_trials)}` : undefined}
                       tone="latest"
                       testId="ov-det-kpi-sel-trials"
                       formula={{
-                        description: "Latest-period trial cases (large) vs base-period trial cases (subtitle) for the current unit/range selection.",
-                        expression: "Latest Σ trial · Base Σ trial",
-                        example: `Latest ${fmtInt(k.latest_trials)} · Base ${fmtInt(k.base_trials)}`,
+                        description: showBaseCompare
+                          ? "Latest-period trial cases (large) vs base-period trial cases (subtitle) for the current unit/range selection."
+                          : "Trial cases for the selected period and unit/range selection.",
+                        expression: showBaseCompare ? "Latest Σ trial · Base Σ trial" : "Σ trial",
+                        example: showBaseCompare
+                          ? `Latest ${fmtInt(k.latest_trials)} · Base ${fmtInt(k.base_trials)}`
+                          : `${fmtInt(k.latest_trials)}`,
                       }}
                     />
                     <Kpi
                       label="Convicted cases"
                       value={fmtInt(k.latest_convicted)}
-                      sub={`Base period ${fmtInt(k.base_convicted)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_convicted)}` : undefined}
                       tone="latest"
                       testId="ov-det-kpi-sel-convicted"
                       formula={{
-                        description: "Latest-period convicted cases (large) vs base-period convicted cases (subtitle) for the current unit/range selection.",
-                        expression: "Latest Σ convicted · Base Σ convicted",
-                        example: `Latest ${fmtInt(k.latest_convicted)} · Base ${fmtInt(k.base_convicted)}`,
+                        description: showBaseCompare
+                          ? "Latest-period convicted cases (large) vs base-period convicted cases (subtitle) for the current unit/range selection."
+                          : "Convicted cases for the selected period and unit/range selection.",
+                        expression: showBaseCompare ? "Latest Σ convicted · Base Σ convicted" : "Σ convicted",
+                        example: showBaseCompare
+                          ? `Latest ${fmtInt(k.latest_convicted)} · Base ${fmtInt(k.base_convicted)}`
+                          : `${fmtInt(k.latest_convicted)}`,
                       }}
                     />
                     <Kpi
                       label={isSingle ? "Unit conviction rate" : "Selection conviction rate"}
                       value={`${fmt(k.latest_rate)}%`}
-                      sub={`Base period ${fmt(k.base_rate)}%`}
+                      sub={showBaseCompare ? `Base period ${fmt(k.base_rate)}%` : undefined}
                       accent
                       tone="latest"
                       testId="ov-det-kpi-sel-rate"
                       formula={{
-                        description: "Selection latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100.",
-                        expression: "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100",
-                        example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_convicted)} ÷ ${fmtInt(k.base_trials)})`,
+                        description: showBaseCompare
+                          ? "Selection latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100."
+                          : "Selection conviction rate for the selected period. Rate = convicted ÷ trial × 100.",
+                        expression: showBaseCompare
+                          ? "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100"
+                          : "(Convicted ÷ Trial) × 100",
+                        example: showBaseCompare
+                          ? `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_convicted)} ÷ ${fmtInt(k.base_trials)})`
+                          : `${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)})`,
                       }}
                     />
+                    {showBaseCompare && (
                     <Kpi
                       label="Change in conviction rate"
                       value={<Delta value={k.improvement} />}
@@ -529,6 +562,7 @@ export default function ConvictionDetailedOverview({
                         example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
                       }}
                     />
+                    )}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                       value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}

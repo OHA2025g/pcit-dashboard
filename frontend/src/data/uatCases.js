@@ -424,9 +424,9 @@ export const UAT_CASES = [
     area: "Selected period",
     title: "KPI cards — Comparison = Selected period",
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
-    statewideCards: CONV_STATE,
-    selectionCards: CONV_SEL,
-    extraExpected: "Base and Latest align to the same period; change ≈ 0 / flat; no crash.",
+    statewideCards: CONV_STATE.filter((l) => l !== "Change in conviction rate"),
+    selectionCards: CONV_SEL.filter((l) => l !== "Change in conviction rate"),
+    extraExpected: "Change in conviction rate KPI is hidden. Trial/Convicted/Rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
   kpiCase({
     id: "CV-K10",
