@@ -957,9 +957,9 @@ export const UAT_CASES = [
     id: "CY-G02",
     section: "Cyber Crime — Graphs",
     area: "Hierarchy",
-    title: "Hierarchy Detection Rate",
-    steps: "Toggle metrics; screenshot.",
-    expected: "Redraws; click-to-filter.",
+    title: "Hierarchy Score | Detection | Frozen | Recovered",
+    steps: "Toggle Score | Detection Rate | Frozen | Recovered. Screenshot each. Confirm Change (pp) absent.",
+    expected: "Redraws; Change (pp) gone; click-to-filter.",
     href: "/cybercrime",
   }),
   graphCase({

@@ -744,10 +744,14 @@ export default function CybercrimeDetailedOverview() {
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}
                 maharashtraScore={k.maharashtra_overall_score}
-                maharashtraRate={k.latest_detection_pct}
-                maharashtraChange={null}
+                maharashtraRate={sk.latest_detection_pct ?? k.latest_detection_pct}
+                maharashtraFreeze={sk.latest_freeze_pct ?? k.latest_freeze_pct}
+                maharashtraRecovery={sk.latest_recovery_pct ?? k.latest_recovery_pct}
+                hideChange
+                includeCyberRates
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                scoreMetricLabel="Score"
                 rateMetricLabel="Detection Rate"
                 rateAxisLabel="Detection %"
                 onToggleUnit={onToggleUnit}

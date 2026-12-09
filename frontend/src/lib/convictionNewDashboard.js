@@ -175,6 +175,12 @@ export function aggregateByRange(rows) {
         base_num: 0,
         latest_den: 0,
         latest_num: 0,
+        base_fraud_amt: 0,
+        latest_fraud_amt: 0,
+        base_freeze_amt: 0,
+        latest_freeze_amt: 0,
+        base_recover_amt: 0,
+        latest_recover_amt: 0,
         scores: [],
         baseSecs: [],
         latestSecs: [],
@@ -186,6 +192,12 @@ export function aggregateByRange(rows) {
     b.base_num += r.base_num || 0;
     b.latest_den += r.latest_den || 0;
     b.latest_num += r.latest_num || 0;
+    b.base_fraud_amt += Number(r.base_fraud_amt) || 0;
+    b.latest_fraud_amt += Number(r.latest_fraud_amt) || 0;
+    b.base_freeze_amt += Number(r.base_freeze_amt) || 0;
+    b.latest_freeze_amt += Number(r.latest_freeze_amt) || 0;
+    b.base_recover_amt += Number(r.base_recover_amt) || 0;
+    b.latest_recover_amt += Number(r.latest_recover_amt) || 0;
     if (r.overall_score != null) b.scores.push(r.overall_score);
     if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) {
       b.baseSecs.push(Number(r.base_total_sec));
@@ -225,6 +237,10 @@ export function aggregateByRange(rows) {
         accident_reduction_pct,
         killed_reduction_pct,
       ),
+      base_freeze_pct: rate(b.base_freeze_amt, b.base_fraud_amt),
+      latest_freeze_pct: rate(b.latest_freeze_amt, b.latest_fraud_amt),
+      base_recovery_pct: rate(b.base_recover_amt, b.base_fraud_amt),
+      latest_recovery_pct: rate(b.latest_recover_amt, b.latest_fraud_amt),
     };
   });
 }
