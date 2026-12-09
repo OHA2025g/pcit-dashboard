@@ -426,11 +426,10 @@ export const UAT_CASES = [
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
     statewideCards: [
       ...CONV_STATE.filter((l) => l !== "Change in conviction rate"),
-      "Best Unit",
-      "Lowest Unit",
+      "Best / Lowest unit",
     ],
     selectionCards: CONV_SEL.filter((l) => l !== "Change in conviction rate"),
-    extraExpected: "Change in conviction rate KPI is hidden. Best Unit and Lowest Unit cards show (rate · range). Trial/Convicted/Rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+    extraExpected: "Change in conviction rate KPI is hidden. One Best / Lowest unit card shows both extremes. Trial/Convicted/Rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
   kpiCase({
     id: "CV-K10",
