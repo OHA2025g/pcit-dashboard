@@ -146,8 +146,9 @@ const CHARTS = {
           scopeDefault: "range",
           unit: "%",
           keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]],
+          mhRef: "rate",
         },
-        { id: "improvement", label: "Improvement", title: "Conviction Improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true },
+        { id: "improvement", label: "Improvement", title: "Conviction Improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true, mhRef: "change" },
       ],
     },
     {
@@ -166,6 +167,7 @@ const CHARTS = {
           sortAlpha: true,
           forceGeometry: "barArea",
           barFromBottom: true,
+          mhRef: "score",
         },
         {
           id: "rate",
@@ -176,6 +178,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           colorByCategory: true,
+          mhRef: "rate",
           tooltipExtras: [["overall_score", "Overall Score"], ["category", "Category"]],
         },
         {
@@ -187,6 +190,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           signed: true,
+          mhRef: "change",
           tooltipExtras: [["latest_rate", "Conviction Rate %"], ["overall_score", "Overall Score"]],
         },
       ],
@@ -645,6 +649,46 @@ function mhScoreTick(maharashtraScore) {
   return Math.max(0, Math.min(100, Number(maharashtraScore)));
 }
 
+function mhRefTick(kind, { score, rate, change } = {}) {
+  if (kind === "score") return mhScoreTick(score);
+  if (kind === "rate") {
+    const n = Number(rate);
+    return Number.isFinite(n) ? n : null;
+  }
+  if (kind === "change") {
+    const n = Number(change);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function mhRefLabel(kind) {
+  if (kind === "rate") return "Maharashtra rate";
+  if (kind === "change") return "Maharashtra change";
+  return "Maharashtra score";
+}
+
+function MhReferenceLine({ y, yAxisId }) {
+  if (y == null || !Number.isFinite(Number(y))) return null;
+  return (
+    <ReferenceLine
+      yAxisId={yAxisId}
+      y={Number(y)}
+      stroke={MH_SCORE_LINE.stroke}
+      strokeWidth={2}
+      strokeDasharray={MH_SCORE_LINE.dash}
+      ifOverflow="extendDomain"
+      label={{
+        value: "MH",
+        position: "insideTopRight",
+        fill: MH_SCORE_LINE.stroke,
+        fontSize: 10,
+        fontWeight: 700,
+      }}
+    />
+  );
+}
+
 /** Rank 1 (best) → tallest bar; keep true rank on the row for tooltips/labels. */
 function withRankBarHeights(rows, rankKey = "rank") {
   const ranks = (rows || [])
@@ -665,7 +709,7 @@ function withRankBarHeights(rows, rankKey = "rank") {
   };
 }
 
-function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) {
+function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
   const narrow = useIsNarrow();
   const axis = categoryAxisProps(data.length, narrow);
   const rankKey = c.keys?.[0]?.[0] || "rank";
@@ -685,7 +729,6 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
   }, [rankedRows, c.flip180, c.barFromBottom, c.rank, c.stack, c.keys]);
   // After inverted heights, keep Y normal (0 at bottom) so the tallest bar = best rank.
   const yReversed = !!c.flip180;
-  const mhTick = c.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
   const stackId = c.stack ? "components" : undefined;
   const lastKeyIdx = (c.keys?.length || 0) - 1;
   return (
@@ -765,28 +808,13 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, maharashtraScore }) 
           ) : null}
         </Bar>
       ))}
-      {mhTick != null && (
-        <ReferenceLine
-          y={mhTick}
-          stroke={MH_SCORE_LINE.stroke}
-          strokeWidth={2}
-          strokeDasharray={MH_SCORE_LINE.dash}
-          ifOverflow="extendDomain"
-          label={{
-            value: "MH",
-            position: "insideTopRight",
-            fill: MH_SCORE_LINE.stroke,
-            fontSize: 10,
-            fontWeight: 700,
-          }}
-        />
-      )}
+      <MhReferenceLine y={mhTick} />
     </BarChart>
   );
 }
 
 /** Dual-axis combo: bars on left axis + area on right axis (e.g. rank + overall score). */
-function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
+function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
   const narrow = useIsNarrow();
   const axis = categoryAxisProps(data.length, narrow);
   const [barKey, barName] = c.keys[0] || ["rank", "Overall rank"];
@@ -882,6 +910,7 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit }) {
         animationDuration={CHART.animationDuration}
         connectNulls={false}
       />
+      <MhReferenceLine y={mhTick} yAxisId="right" />
     </ComposedChart>
   );
 }
@@ -1263,7 +1292,20 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   return base;
 }
 
-function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSelectUnit, filterLabel, domain, maharashtraScore }) {
+function ChartCard({
+  chartDef,
+  rows,
+  groupBy,
+  hasRanges,
+  geometry,
+  byRange,
+  onSelectUnit,
+  filterLabel,
+  domain,
+  maharashtraScore,
+  maharashtraRate,
+  maharashtraChange,
+}) {
   const narrow = useIsNarrow();
   const tabOptions = chartDef.tabs || null;
   const [tabId, setTabId] = useState(tabOptions?.[0]?.id || null);
@@ -1353,7 +1395,12 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   const explain = useMemo(() => resolveChartExplain(domain, activeDef), [domain, activeDef]);
   const countLabel = cardByRange ? `${data.length} ranges` : `${data.length} units`;
   const height = chartBodyHeight(data.length, activeGeometry, narrow);
-  const mhTick = activeDef.mhScoreLine ? mhScoreTick(maharashtraScore) : null;
+  const mhKind = activeDef.mhRef || (activeDef.mhScoreLine ? "score" : null);
+  const mhTick = mhRefTick(mhKind, {
+    score: maharashtraScore,
+    rate: maharashtraRate,
+    change: maharashtraChange,
+  });
 
   let chart;
   if (data.length === 0) {
@@ -1367,7 +1414,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   } else if (activeGeometry === "area") {
     chart = <AreaPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else if (activeGeometry === "barArea") {
-    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
+    chart = <ComboBarAreaChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} mhTick={mhTick} />;
   } else if (activeGeometry === "dots") {
     chart = <DotPlotChart data={data} c={activeDef} byRange={cardByRange} onSelectUnit={onSelectUnit} />;
   } else {
@@ -1377,7 +1424,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
         c={activeDef}
         byRange={cardByRange}
         onSelectUnit={onSelectUnit}
-        maharashtraScore={maharashtraScore}
+        mhTick={mhTick}
       />
     );
   }
@@ -1476,10 +1523,18 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
               testId={`chart-category-legend-${chartDef.id}`}
             />
           ) : null}
-          {activeDef.mhScoreLine ? (
+          {mhKind ? (
             <p className="pt-1 text-[11px] text-slate-500" data-testid="chart-mh-score-line-note">
-              Orange dashed line = Maharashtra score{" "}
-              <span className="font-bold text-slate-800">{mhTick == null ? "—" : fmt(mhTick, 1)}</span>
+              Orange dashed line = {mhRefLabel(mhKind)}{" "}
+              <span className="font-bold text-slate-800">
+                {mhTick == null
+                  ? "—"
+                  : mhKind === "change"
+                    ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)} pp`
+                    : mhKind === "rate"
+                      ? `${fmt(mhTick, 1)}%`
+                      : fmt(mhTick, 1)}
+              </span>
             </p>
           ) : null}
         </div>
@@ -1506,6 +1561,8 @@ export default function ChartsPanel({
   onSelectUnit,
   filterLabel,
   maharashtraScore,
+  maharashtraRate,
+  maharashtraChange,
   chartVariant,
   footnote,
   hideGroupSwitch = false,
@@ -1538,6 +1595,8 @@ export default function ChartsPanel({
     onSelectUnit,
     filterLabel,
     maharashtraScore,
+    maharashtraRate,
+    maharashtraChange,
   };
   const note = footnote ?? (byRange
     ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
