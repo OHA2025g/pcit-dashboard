@@ -829,7 +829,6 @@ export default function CybercrimeDetailedOverview() {
                   filterLabel={`${f.base} → ${f.latest}`}
                   maharashtraScore={k.maharashtra_overall_score}
                   includeChartIds={["rates", "score"]}
-                  hideGroupSwitch
                   testId="cyber-det-chart-panel"
                   footnote="Click a bar to select or deselect that unit in the filters."
                 />

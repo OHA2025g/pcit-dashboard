@@ -729,7 +729,6 @@ export default function TrainingDetailedOverview() {
                     ? `Combined · ${f.base} → ${f.latest}`
                     : `Training · ${f.base} → ${f.latest}`}
                 maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
-                hideGroupSwitch
                 testId="training-det-chart-panel"
                 footnote="Click a bar to select or deselect that unit in the filters."
               />

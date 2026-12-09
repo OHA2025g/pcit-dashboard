@@ -785,7 +785,6 @@ export default function HspDetailedOverview() {
                   onSelectUnit={onToggleUnit}
                   filterLabel={`${f.base} → ${f.latest}`}
                   maharashtraScore={k.maharashtra_overall_score}
-                  hideGroupSwitch
                   testId="hsp-det-chart-panel-hsp"
                   footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
                 />

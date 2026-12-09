@@ -344,12 +344,31 @@ const CHARTS = {
   emergency112: [
     {
       id: "improvement_tabs",
-      label: "Improvements",
+      label: "Response / ≤100m / Components",
+      wide: true,
       tabs: [
-        { id: "time_imp", label: "Response-Time", title: "Response-Time Improvement % (Faster Is Positive)", unit: "%", keys: [["time_improvement_pct", "Time Improvement %"]], signed: true },
+        {
+          id: "response_time",
+          label: "Response time",
+          title: "Avg response time by range: base vs latest",
+          titleByScope: (scope) => `Avg response time by ${scope}: base vs latest`,
+          scopeToggle: true,
+          scopeDefault: "range",
+          unit: "mm:ss · lower is better · best first",
+          keys: [
+            ["base_total_sec", "Base"],
+            ["latest_total_sec", "Latest"],
+          ],
+          durationAxis: true,
+          forceGeometry: "bar",
+          sortAsc: true,
+          sortKey: "latest_total_sec",
+          mhRef: "time",
+          tooltipExtras: [["time_improvement_pct", "Time improvement %", "%"]],
+        },
         {
           id: "closed_100m",
-          label: "≤100m Calls",
+          label: "≤100m %",
           title: "Calls Closed Within 100 Meters",
           unit: "events",
           keys: [
@@ -357,34 +376,23 @@ const CHARTS = {
             ["latest_num", "Latest ≤100m"],
           ],
           sortAlpha: true,
-        },
-      ],
-    },
-    {
-      id: "rank_components",
-      label: "Rank / Time Components",
-      tabs: [
-        {
-          id: "rank",
-          label: "Overall Rank",
-          title: "112 Overall Rank",
-          unit: "rank (1 = best) · score 0–100",
-          keys: [["rank", "Overall Rank"]],
-          areaKey: ["overall_score", "Overall Score"],
-          rank: true,
-          sortAlpha: true,
-          forceGeometry: "barArea",
-          barFromBottom: true,
+          tooltipExtras: [
+            ["base_rate", "Base ≤100m %", "%"],
+            ["latest_rate", "Latest ≤100m %", "%"],
+          ],
         },
         {
           id: "components",
-          label: "Time Components",
-          title: "Response Time Components",
-          unit: "mm:ss (lower is better) · latest · avg per responded call · fastest first",
+          label: "Time components",
+          title: "Response time components",
+          titleByScope: (scope) => `Response time components by ${scope}`,
+          scopeToggle: true,
+          scopeDefault: "range",
+          unit: "mm:ss · avg per responded call · fastest first",
           keys: [
-            ["latest_co_sec", "CO (Call Handling)"],
-            ["latest_do_sec", "DO (Dispatch)"],
-            ["latest_mdt_sec", "MDT (Travel To Scene)"],
+            ["latest_co_sec", "CO (call handling)"],
+            ["latest_do_sec", "DO (dispatch)"],
+            ["latest_mdt_sec", "MDT (travel to scene)"],
           ],
           keyColors: COMP_STACK_COLORS,
           stack: true,
@@ -394,6 +402,19 @@ const CHARTS = {
           sortTotalAsc: true,
         },
       ],
+    },
+    {
+      id: "rank_components",
+      label: "Overall Rank",
+      wide: true,
+      title: "112 Overall Rank",
+      unit: "rank (1 = best) · score 0–100",
+      keys: [["rank", "Overall Rank"]],
+      areaKey: ["overall_score", "Overall Score"],
+      rank: true,
+      sortAlpha: true,
+      forceGeometry: "barArea",
+      barFromBottom: true,
     },
   ],
   training: [
@@ -555,7 +576,6 @@ const CHARTS = {
 const SUM_KEYS = new Set([
   "base_den", "base_num", "latest_den", "latest_num",
   "base_beyond", "latest_beyond", "base_pending", "latest_pending",
-  "base_total_sec", "latest_total_sec",
   "meetings", "mom_uploaded", "marks", "meeting_marks", "upload_marks",
   "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured",
   "workload_share",
@@ -567,6 +587,7 @@ const AVG_KEYS = new Set([
   "time_improvement_pct", "pct_improvement", "beyond_change",
   "accident_perf_score", "killed_perf_score",
   "accident_improvement_marks", "killed_improvement_marks",
+  "base_total_sec", "latest_total_sec",
   "base_co_sec", "latest_co_sec", "base_do_sec", "latest_do_sec", "base_mdt_sec", "latest_mdt_sec",
 ]);
 
@@ -722,9 +743,10 @@ function SeriesKeysLegend({ keys, colors }) {
   );
 }
 
-function DurationTipBox({ active, payload, label }) {
+function DurationTipBox({ active, payload, label, showTotal = true, extras = [] }) {
   if (!active || !payload?.length) return null;
   const total = payload.reduce((s, p) => s + (Number(p.value) || 0), 0);
+  const row = payload[0]?.payload;
   return (
     <div className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800">
       <div className="font-semibold mb-1 text-slate-200">{label}</div>
@@ -735,10 +757,29 @@ function DurationTipBox({ active, payload, label }) {
           <span className="font-semibold">{fmtDuration(p.value)}</span>
         </div>
       ))}
-      <div className="font-num flex items-center gap-2 mt-1 pt-1 border-t border-slate-700">
-        <span className="text-slate-400">Total:</span>
-        <span className="font-semibold">{fmtDuration(total)}</span>
-      </div>
+      {showTotal ? (
+        <div className="font-num flex items-center gap-2 mt-1 pt-1 border-t border-slate-700">
+          <span className="text-slate-400">Total:</span>
+          <span className="font-semibold">{fmtDuration(total)}</span>
+        </div>
+      ) : null}
+      {(extras || []).map((extra) => {
+        const [key, name, suffix = ""] = extra || [];
+        if (!key) return null;
+        const v = row?.[key];
+        const display = v == null || v === undefined
+          ? "—"
+          : (typeof v === "number" || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)))
+            ? `${fmt(v)}${suffix}`
+            : String(v));
+        return (
+          <div key={key} className="font-num flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full shrink-0 bg-slate-500" />
+            <span className="text-slate-400">{name}:</span>
+            <span className="font-semibold">{display}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -757,7 +798,7 @@ function mhScoreTick(maharashtraScore) {
   return Math.max(0, Math.min(100, Number(maharashtraScore)));
 }
 
-function mhRefTick(kind, { score, rate, beyond, change } = {}) {
+function mhRefTick(kind, { score, rate, beyond, change, time } = {}) {
   if (kind === "score") return mhScoreTick(score);
   if (kind === "rate") {
     const n = Number(rate);
@@ -771,6 +812,10 @@ function mhRefTick(kind, { score, rate, beyond, change } = {}) {
     const n = Number(change);
     return Number.isFinite(n) ? n : null;
   }
+  if (kind === "time") {
+    const n = Number(time);
+    return Number.isFinite(n) ? n : null;
+  }
   return null;
 }
 
@@ -778,6 +823,7 @@ function mhRefLabel(kind) {
   if (kind === "rate") return "Maharashtra in-time %";
   if (kind === "beyond") return "Maharashtra beyond-time %";
   if (kind === "change") return "Maharashtra change";
+  if (kind === "time") return "Maharashtra latest";
   return "Maharashtra score";
 }
 
@@ -879,7 +925,13 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
       <Tooltip
         content={
           c.durationAxis
-            ? <DurationTipBox />
+            ? ((tipProps) => (
+              <DurationTipBox
+                {...tipProps}
+                showTotal={!!c.stack}
+                extras={c.tooltipExtras || []}
+              />
+            ))
             : ((tipProps) => (
               <TipBox
                 {...tipProps}
@@ -1419,6 +1471,7 @@ function ChartCard({
   maharashtraRate,
   maharashtraBeyondRate,
   maharashtraChange,
+  maharashtraTime,
 }) {
   const narrow = useIsNarrow();
   const tabOptions = chartDef.tabs || null;
@@ -1515,6 +1568,7 @@ function ChartCard({
     rate: maharashtraRate,
     beyond: maharashtraBeyondRate,
     change: maharashtraChange,
+    time: maharashtraTime,
   });
 
   let chart;
@@ -1646,9 +1700,11 @@ function ChartCard({
                   ? "—"
                   : mhKind === "change"
                     ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)} pp`
-                    : (mhKind === "rate" || mhKind === "beyond")
-                      ? `${fmt(mhTick, 1)}%`
-                      : fmt(mhTick, 1)}
+                    : mhKind === "time"
+                      ? fmtDuration(mhTick)
+                      : (mhKind === "rate" || mhKind === "beyond")
+                        ? `${fmt(mhTick, 1)}%`
+                        : fmt(mhTick, 1)}
               </span>
             </p>
           ) : null}
@@ -1679,6 +1735,7 @@ export default function ChartsPanel({
   maharashtraRate,
   maharashtraBeyondRate,
   maharashtraChange,
+  maharashtraTime,
   chartVariant,
   footnote,
   hideGroupSwitch = false,
@@ -1714,6 +1771,7 @@ export default function ChartsPanel({
     maharashtraRate,
     maharashtraBeyondRate,
     maharashtraChange,
+    maharashtraTime,
   };
   const note = footnote ?? (byRange
     ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."

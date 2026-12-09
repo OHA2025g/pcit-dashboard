@@ -835,7 +835,6 @@ export default function TimelinessDetailedOverview() {
                   maharashtraRate={sk.latest_rate ?? d.state_rate ?? k.latest_rate ?? null}
                   maharashtraBeyondRate={sk.latest_beyond_rate ?? k.latest_beyond_rate ?? null}
                   maharashtraChange={sk.improvement ?? k.improvement ?? null}
-                  hideGroupSwitch
                   testId="tim-det-chart-panel-timeliness"
                   footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
                 />
