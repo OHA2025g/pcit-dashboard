@@ -198,12 +198,70 @@ const CHARTS = {
   ],
   timeliness: [
     {
-      id: "improvement_rates",
-      label: "Improvement / Rates",
+      id: "filing_status",
+      label: "Filing Status",
+      wide: true,
       tabs: [
-        { id: "improvement", label: "Improvement", title: "Within-Time Improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true },
-        { id: "rates", label: "Base Vs Latest", title: "Within-Time Base And Latest Rates", unit: "%", keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]] },
+        {
+          id: "intime",
+          label: "In-time %",
+          title: "In-time % by range: base vs latest",
+          titleByScope: (scope) => `In-time % by ${scope}: base vs latest`,
+          scopeToggle: true,
+          scopeDefault: "range",
+          unit: "%",
+          keys: [["base_rate", "Base"], ["latest_rate", "Latest"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_rate",
+          yDomain: [0, 100],
+          mhRef: "rate",
+        },
+        {
+          id: "beyond",
+          label: "Beyond time %",
+          title: "Beyond-time % by range: base vs latest",
+          titleByScope: (scope) => `Beyond-time % by ${scope}: base vs latest`,
+          scopeToggle: true,
+          scopeDefault: "range",
+          unit: "% · lower is better",
+          keys: [["base_beyond_rate", "Base"], ["latest_beyond_rate", "Latest"]],
+          forceGeometry: "bar",
+          sortAsc: true,
+          sortKey: "latest_beyond_rate",
+          yDomain: [0, 100],
+          mhRef: "beyond",
+        },
+        {
+          id: "mix",
+          label: "Status mix",
+          title: "Filing status mix by range",
+          titleByScope: (scope) => `Filing status mix by ${scope}`,
+          scopeToggle: true,
+          scopeDefault: "range",
+          unit: "% of registered · latest",
+          keys: [
+            ["latest_rate", "Within time"],
+            ["latest_beyond_rate", "Beyond time"],
+            ["latest_pending_rate", "Pending"],
+          ],
+          keyColors: ["#1d6f6a", "#b3261e", "#b9c3ce"],
+          stack: true,
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_rate",
+          yDomain: [0, 100],
+        },
       ],
+    },
+    {
+      id: "improvement_rates",
+      label: "Within-Time Improvement",
+      title: "Within-Time Improvement",
+      unit: "pp",
+      keys: [["improvement", "Improvement (pp)"]],
+      signed: true,
+      wide: true,
     },
     {
       id: "rank_pending",
@@ -649,10 +707,14 @@ function mhScoreTick(maharashtraScore) {
   return Math.max(0, Math.min(100, Number(maharashtraScore)));
 }
 
-function mhRefTick(kind, { score, rate, change } = {}) {
+function mhRefTick(kind, { score, rate, beyond, change } = {}) {
   if (kind === "score") return mhScoreTick(score);
   if (kind === "rate") {
     const n = Number(rate);
+    return Number.isFinite(n) ? n : null;
+  }
+  if (kind === "beyond") {
+    const n = Number(beyond);
     return Number.isFinite(n) ? n : null;
   }
   if (kind === "change") {
@@ -663,7 +725,8 @@ function mhRefTick(kind, { score, rate, change } = {}) {
 }
 
 function mhRefLabel(kind) {
-  if (kind === "rate") return "Maharashtra rate";
+  if (kind === "rate") return "Maharashtra in-time %";
+  if (kind === "beyond") return "Maharashtra beyond-time %";
   if (kind === "change") return "Maharashtra change";
   return "Maharashtra score";
 }
@@ -1267,7 +1330,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   if (chartDef.sortAlpha) {
     base = [...base].sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
   } else if (chartDef.sortAsc || chartDef.sortDesc) {
-    const key = chartDef.keys?.[0]?.[0];
+    const key = chartDef.sortKey || chartDef.keys?.[0]?.[0];
     const dir = chartDef.sortAsc ? 1 : -1;
     base = [...base].sort((a, b) => {
       const av = key == null ? null : a[key];
@@ -1304,6 +1367,7 @@ function ChartCard({
   domain,
   maharashtraScore,
   maharashtraRate,
+  maharashtraBeyondRate,
   maharashtraChange,
 }) {
   const narrow = useIsNarrow();
@@ -1399,6 +1463,7 @@ function ChartCard({
   const mhTick = mhRefTick(mhKind, {
     score: maharashtraScore,
     rate: maharashtraRate,
+    beyond: maharashtraBeyondRate,
     change: maharashtraChange,
   });
 
@@ -1531,7 +1596,7 @@ function ChartCard({
                   ? "—"
                   : mhKind === "change"
                     ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)} pp`
-                    : mhKind === "rate"
+                    : (mhKind === "rate" || mhKind === "beyond")
                       ? `${fmt(mhTick, 1)}%`
                       : fmt(mhTick, 1)}
               </span>
@@ -1562,6 +1627,7 @@ export default function ChartsPanel({
   filterLabel,
   maharashtraScore,
   maharashtraRate,
+  maharashtraBeyondRate,
   maharashtraChange,
   chartVariant,
   footnote,
@@ -1596,6 +1662,7 @@ export default function ChartsPanel({
     filterLabel,
     maharashtraScore,
     maharashtraRate,
+    maharashtraBeyondRate,
     maharashtraChange,
   };
   const note = footnote ?? (byRange
