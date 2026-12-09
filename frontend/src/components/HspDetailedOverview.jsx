@@ -791,8 +791,9 @@ export default function HspDetailedOverview() {
                   onSelectUnit={onToggleUnit}
                   filterLabel={`${f.base} → ${f.latest}`}
                   maharashtraScore={k.maharashtra_overall_score}
+                  maharashtraRate={sk.fatality_per_100}
                   testId="hsp-det-chart-panel-hsp"
-                  footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
+                  footnote="Fatalities/100 accidents = fatalities ÷ accidents × 100 (lower is better). Reduction = % fewer vs base (positive = improvement). Click a bar to select or deselect that unit."
                 />
               </div>
             )}

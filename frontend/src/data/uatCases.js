@@ -865,9 +865,9 @@ export const UAT_CASES = [
     id: "HSP-G04",
     section: "HSP — Graphs",
     area: "Accidents/Fatalities",
-    title: "Base Vs Latest Accidents | Fatalities",
-    steps: "Screenshot both clubbed tabs.",
-    expected: "by unit titles; click filters.",
+    title: "Base Vs Latest Accidents | Fatalities | Fatalities/100 | Reduction",
+    steps: "Toggle Accidents | Fatalities | Fatalities / 100 acc. | Reduction vs base. Screenshot each.",
+    expected: "Clubbed unit/range chart; MH line on Fatalities/100; reduction signed bars.",
     href: "/hsp",
   }),
   graphCase({

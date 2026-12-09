@@ -558,6 +558,36 @@ const CHARTS = {
           forceGeometry: "bar",
           sortAlpha: true,
         },
+        {
+          id: "fatality_rate",
+          label: "Fatalities / 100 acc.",
+          title: "Fatalities per 100 accidents: base vs latest",
+          titleByScope: (scope) => `Fatalities per 100 accidents by ${scope}: base vs latest`,
+          unit: "lower is better · best first",
+          keys: [["base_rate", "Base"], ["latest_rate", "Latest"]],
+          forceGeometry: "bar",
+          sortAsc: true,
+          sortKey: "latest_rate",
+          mhRef: "rate",
+        },
+        {
+          id: "reduction",
+          label: "Reduction vs base",
+          title: "Reduction vs base",
+          titleByScope: (scope) => `Reduction vs base by ${scope} (%)`,
+          unit: "positive = fewer than base",
+          keys: [
+            ["killed_reduction_pct", "Fatalities"],
+            ["accident_reduction_pct", "Accidents"],
+            ["injured_reduction_pct", "Injured (not scored)"],
+          ],
+          keyColors: ["#b3261e", "#12385c", "#a9bccf"],
+          keepSeriesColors: true,
+          forceGeometry: "bar",
+          signed: true,
+          sortDesc: true,
+          sortKey: "killed_reduction_pct",
+        },
       ],
     },
     {
@@ -654,6 +684,36 @@ function rate(num, den) {
   return den ? (100 * num) / den : null;
 }
 
+/** % reduction vs base (positive = fewer events). */
+function reductionPct(base, latest) {
+  if (base == null || base === 0 || latest == null) return null;
+  const b = Number(base);
+  const l = Number(latest);
+  if (!Number.isFinite(b) || !Number.isFinite(l) || b === 0) return null;
+  return (100 * (b - l)) / b;
+}
+
+function withHspReductions(row) {
+  if (!row) return row;
+  const out = { ...row };
+  if (out.accident_reduction_pct == null) {
+    out.accident_reduction_pct = reductionPct(
+      out.base_accidents ?? out.base_den,
+      out.latest_accidents ?? out.latest_den,
+    );
+  }
+  if (out.killed_reduction_pct == null) {
+    out.killed_reduction_pct = reductionPct(
+      out.base_killed ?? out.base_num,
+      out.latest_killed ?? out.latest_num,
+    );
+  }
+  if (out.injured_reduction_pct == null) {
+    out.injured_reduction_pct = reductionPct(out.base_injured, out.latest_injured);
+  }
+  return out;
+}
+
 function signedFill(value, invert) {
   if (value == null || Number.isNaN(value)) return CHART.navySoft;
   const good = invert ? value <= 0 : value >= 0;
@@ -718,6 +778,15 @@ function aggregateByRange(rows) {
     if (out.base_beyond_rate != null && out.latest_beyond_rate != null) {
       out.beyond_change = out.latest_beyond_rate - out.base_beyond_rate;
     }
+    out.accident_reduction_pct = reductionPct(
+      out.base_accidents ?? out.base_den,
+      out.latest_accidents ?? out.latest_den,
+    );
+    out.killed_reduction_pct = reductionPct(
+      out.base_killed ?? out.base_num,
+      out.latest_killed ?? out.latest_num,
+    );
+    out.injured_reduction_pct = reductionPct(out.base_injured, out.latest_injured);
     return out;
   });
 }
@@ -1049,7 +1118,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
               }
             />
           ))}
-          {c.signed && !c.colorByCategory && plotData.map((r) => (
+          {c.signed && !c.colorByCategory && !c.keepSeriesColors && plotData.map((r) => (
             <Cell key={r.unit} fill={signedFill(r[k], c.invert)} />
           ))}
           {c.stackLabels && i === lastKeyIdx ? (
@@ -1527,6 +1596,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   if (!base.length) base = (rows || []).filter((r) => r?.included !== false);
   const useRange = chartDef.forceRange ? hasRanges : (groupBy === "range" && hasRanges);
   if (useRange) base = aggregateByRange(base);
+  else base = base.map(withHspReductions);
   if (chartDef.sortAlpha) {
     base = [...base].sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
   } else if (chartDef.sortAsc || chartDef.sortDesc) {

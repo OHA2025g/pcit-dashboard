@@ -168,6 +168,16 @@ const EXPLAIN = {
     "Total fatalities in base vs latest periods. Lower is better.",
     "Counts from the HSP workbook for each period.",
   ),
+  fatality_rate: explain(
+    "Fatalities per 100 accidents in base vs latest. Lower is better; sorted best first.",
+    "fatality_per_100 = 100 × fatalities ÷ accidents\n(range view recomputes from summed counts)",
+    "20 fatalities in 50 accidents → 40.0 per 100 accidents.",
+  ),
+  reduction: explain(
+    "Percent fewer accidents, fatalities, and injured vs the base period. Positive = improvement.",
+    "reduction% = 100 × (base − latest) ÷ base\nInjured is shown for context and is not scored.",
+    "Base 100 fatalities, latest 80 → +20% fatality reduction.",
+  ),
 };
 
 const DOMAIN_OVERRIDES = {
