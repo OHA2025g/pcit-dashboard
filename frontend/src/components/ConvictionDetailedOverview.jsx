@@ -112,6 +112,24 @@ function RankMoveMark({ value }) {
   return <span className="text-slate-500 font-semibold">=</span>;
 }
 
+/** Highest / lowest conviction-rate units for Selected period KPI cards. */
+function bestLowestByRate(rows) {
+  const scored = (rows || []).filter((r) => r?.latest_rate != null && !Number.isNaN(Number(r.latest_rate)));
+  if (!scored.length) return { best: null, lowest: null };
+  const sorted = [...scored].sort(
+    (a, b) => Number(b.latest_rate) - Number(a.latest_rate)
+      || String(a.unit || "").localeCompare(String(b.unit || "")),
+  );
+  return { best: sorted[0], lowest: sorted[sorted.length - 1] };
+}
+
+function unitRateSub(row) {
+  if (!row) return undefined;
+  const rate = row.latest_rate == null ? "—" : `${fmt(row.latest_rate)}%`;
+  const range = row.range || "";
+  return range ? `${rate} · ${range}` : rate;
+}
+
 const KpiRowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
     <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
@@ -255,6 +273,8 @@ export default function ConvictionDetailedOverview({
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
+  const stateBestLowest = bestLowestByRate(dashRows);
+  const selectionBestLowest = bestLowestByRate(includedRows(dashRows));
   const stateImprovedList = Array.isArray(sk.units_improved_names) && sk.units_improved_names.length
     ? sk.units_improved_names
     : unitsAboveOverallScore(dashRows, sk.maharashtra_overall_score ?? k.maharashtra_overall_score);
@@ -453,7 +473,7 @@ export default function ConvictionDetailedOverview({
                         : `${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)})`,
                     }}
                   />
-                  {showBaseCompare && (
+                  {showBaseCompare ? (
                   <Kpi
                     label="Change in conviction rate"
                     value={<Delta value={sk.improvement} />}
@@ -465,6 +485,35 @@ export default function ConvictionDetailedOverview({
                       example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
                     }}
                   />
+                  ) : (
+                  <>
+                    <Kpi
+                      label="Best Unit"
+                      value={<span className="text-base sm:text-lg leading-snug">{stateBestLowest.best?.unit || "—"}</span>}
+                      sub={unitRateSub(stateBestLowest.best)}
+                      testId="ov-det-kpi-state-best-unit"
+                      formula={{
+                        description: "Unit with the highest conviction rate in the selected period (statewide).",
+                        expression: "argmax(unit conviction rate)",
+                        example: stateBestLowest.best
+                          ? `${stateBestLowest.best.unit} · ${fmt(stateBestLowest.best.latest_rate)}%`
+                          : "No units with rate",
+                      }}
+                    />
+                    <Kpi
+                      label="Lowest Unit"
+                      value={<span className="text-base sm:text-lg leading-snug">{stateBestLowest.lowest?.unit || "—"}</span>}
+                      sub={unitRateSub(stateBestLowest.lowest)}
+                      testId="ov-det-kpi-state-lowest-unit"
+                      formula={{
+                        description: "Unit with the lowest conviction rate in the selected period (statewide).",
+                        expression: "argmin(unit conviction rate)",
+                        example: stateBestLowest.lowest
+                          ? `${stateBestLowest.lowest.unit} · ${fmt(stateBestLowest.lowest.latest_rate)}%`
+                          : "No units with rate",
+                      }}
+                    />
+                  </>
                   )}
                   <Kpi
                     label="Maharashtra Overall Score"
@@ -557,7 +606,7 @@ export default function ConvictionDetailedOverview({
                           : `${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)})`,
                       }}
                     />
-                    {showBaseCompare && (
+                    {showBaseCompare ? (
                     <Kpi
                       label="Change in conviction rate"
                       value={<Delta value={k.improvement} />}
@@ -569,7 +618,36 @@ export default function ConvictionDetailedOverview({
                         example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
                       }}
                     />
-                    )}
+                    ) : selectedUnitCount !== 1 ? (
+                    <>
+                      <Kpi
+                        label="Best Unit"
+                        value={<span className="text-base sm:text-lg leading-snug">{selectionBestLowest.best?.unit || "—"}</span>}
+                        sub={unitRateSub(selectionBestLowest.best)}
+                        testId="ov-det-kpi-sel-best-unit"
+                        formula={{
+                          description: "Unit with the highest conviction rate in the selected period within the current selection.",
+                          expression: "argmax(unit conviction rate in selection)",
+                          example: selectionBestLowest.best
+                            ? `${selectionBestLowest.best.unit} · ${fmt(selectionBestLowest.best.latest_rate)}%`
+                            : "No units with rate",
+                        }}
+                      />
+                      <Kpi
+                        label="Lowest Unit"
+                        value={<span className="text-base sm:text-lg leading-snug">{selectionBestLowest.lowest?.unit || "—"}</span>}
+                        sub={unitRateSub(selectionBestLowest.lowest)}
+                        testId="ov-det-kpi-sel-lowest-unit"
+                        formula={{
+                          description: "Unit with the lowest conviction rate in the selected period within the current selection.",
+                          expression: "argmin(unit conviction rate in selection)",
+                          example: selectionBestLowest.lowest
+                            ? `${selectionBestLowest.lowest.unit} · ${fmt(selectionBestLowest.lowest.latest_rate)}%`
+                            : "No units with rate",
+                        }}
+                      />
+                    </>
+                    ) : null}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                       value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
