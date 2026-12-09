@@ -276,6 +276,7 @@ export default function TimelinessDetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
@@ -459,7 +460,8 @@ export default function TimelinessDetailedOverview() {
             <p className="text-xs text-slate-500 mb-3">
               {unitSummary} · {rangeSummary} · {categorySummary} · {d.type}
               {" · "}
-              {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} · {d.base} → {d.latest}
+              {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"} ·{" "}
+              {showBaseCompare ? `${d.base} → ${d.latest}` : (d.latest || d.base)}
             </p>
 
             <div className="space-y-4">
@@ -469,7 +471,7 @@ export default function TimelinessDetailedOverview() {
                   <Kpi
                     label="Registered cases"
                     value={fmtInt(sk.latest_registered)}
-                    sub={`Base period ${fmtInt(sk.base_registered)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_registered)}` : undefined}
                     tone="latest"
                     testId="tim-det-kpi-state-registered"
                     formula={{
@@ -481,7 +483,7 @@ export default function TimelinessDetailedOverview() {
                   <Kpi
                     label="Charge-sheeted within time"
                     value={fmtInt(sk.latest_within)}
-                    sub={`Base period ${fmtInt(sk.base_within)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_within)}` : undefined}
                     tone="latest"
                     testId="tim-det-kpi-state-within"
                     formula={{
@@ -493,7 +495,7 @@ export default function TimelinessDetailedOverview() {
                   <Kpi
                     label="Statewide within-time rate"
                     value={`${fmt(sk.latest_rate)}%`}
-                    sub={`Base period ${fmt(sk.base_rate)}%`}
+                    sub={showBaseCompare ? `Base period ${fmt(sk.base_rate)}%` : undefined}
                     accent
                     tone="latest"
                     testId="tim-det-kpi-state-rate"
@@ -503,6 +505,7 @@ export default function TimelinessDetailedOverview() {
                       example: `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_within)} ÷ ${fmtInt(sk.latest_registered)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_within)} ÷ ${fmtInt(sk.base_registered)})`,
                     }}
                   />
+                  {showBaseCompare && (
                   <Kpi
                     label="Change in within-time rate"
                     value={<Delta value={sk.improvement} />}
@@ -514,6 +517,7 @@ export default function TimelinessDetailedOverview() {
                       example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
                     }}
                   />
+                  )}
                   <Kpi
                     label="Maharashtra Overall Score"
                     value={sk.maharashtra_overall_score == null ? "—" : fmt(sk.maharashtra_overall_score)}
@@ -557,7 +561,7 @@ export default function TimelinessDetailedOverview() {
                     <Kpi
                       label="Registered cases"
                       value={fmtInt(k.latest_registered)}
-                      sub={`Base period ${fmtInt(k.base_registered)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_registered)}` : undefined}
                       tone="latest"
                       testId="tim-det-kpi-sel-registered"
                       formula={{
@@ -569,7 +573,7 @@ export default function TimelinessDetailedOverview() {
                     <Kpi
                       label="Charge-sheeted within time"
                       value={fmtInt(k.latest_within)}
-                      sub={`Base period ${fmtInt(k.base_within)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_within)}` : undefined}
                       tone="latest"
                       testId="tim-det-kpi-sel-within"
                       formula={{
@@ -581,7 +585,7 @@ export default function TimelinessDetailedOverview() {
                     <Kpi
                       label={isSingle ? "Unit within-time rate" : "Selection within-time rate"}
                       value={`${fmt(k.latest_rate)}%`}
-                      sub={`Base period ${fmt(k.base_rate)}%`}
+                      sub={showBaseCompare ? `Base period ${fmt(k.base_rate)}%` : undefined}
                       accent
                       tone="latest"
                       testId="tim-det-kpi-sel-rate"
@@ -591,6 +595,7 @@ export default function TimelinessDetailedOverview() {
                         example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
                       }}
                     />
+                    {showBaseCompare && (
                     <Kpi
                       label="Change in within-time rate"
                       value={<Delta value={k.improvement} />}
@@ -602,6 +607,7 @@ export default function TimelinessDetailedOverview() {
                         example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
                       }}
                     />
+                    )}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                       value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}

@@ -150,6 +150,7 @@ export default function AntfDetailedOverview() {
 
   const d = payload?.detailed;
   const k = d?.kpis || {};
+  const showBaseCompare = f?.comparison !== "selected";
   const unitsImprovedList = unitNamesFromRows(
     dashRows,
     (r) => r.improvement != null && Number(r.improvement) > 0,
@@ -177,26 +178,38 @@ export default function AntfDetailedOverview() {
       ) : (
         <>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" data-testid="antf-overview-kpis">
-            <Kpi testId="antf-ov-base-meetings" label="Base meetings" value={fmtInt(k.base_meetings)} sub={f.base} />
-            <Kpi testId="antf-ov-latest-meetings" label="Latest meetings" value={fmtInt(k.latest_meetings)} sub={f.latest} accent />
+            {showBaseCompare && (
+              <Kpi testId="antf-ov-base-meetings" label="Base meetings" value={fmtInt(k.base_meetings)} sub={f.base} />
+            )}
+            <Kpi
+              testId="antf-ov-latest-meetings"
+              label={showBaseCompare ? "Latest meetings" : "Meetings"}
+              value={fmtInt(k.latest_meetings)}
+              sub={f.latest}
+              accent
+            />
             <Kpi testId="antf-ov-mom" label="MoM uploaded (YTD)" value={fmtInt(k.mom_uploaded)} sub={momNote} />
             <Kpi testId="antf-ov-marks" label="Total marks" value={fmtInt(k.total_marks)} sub={d?.mom_scored ? "Meetings×3 + MoM×2" : "Meetings×3"} accent />
-            <Kpi testId="antf-ov-improvement" label="Improvement" value={<Delta value={k.improvement} suffix="" />} sub="Latest − base meetings" />
+            {showBaseCompare && (
+              <Kpi testId="antf-ov-improvement" label="Improvement" value={<Delta value={k.improvement} suffix="" />} sub="Latest − base meetings" />
+            )}
             <Kpi testId="antf-ov-attention" label="Units needing attention" value={fmtInt(k.units_needing_attention)} sub="Needs Improvement + Low" />
             <Kpi testId="antf-ov-score" label="Maharashtra Overall Score" value={fmt(k.maharashtra_overall_score, 1)} sub={`${scored} scored${top ? ` · ${top}` : ""}`} accent />
-            <Kpi
-              testId="antf-ov-improved"
-              label="Units improved"
-              value={fmtInt(k.units_improved)}
-              sub={`${fmtInt(k.units_compared)} compared`}
-              hoverUnits={unitsImprovedList}
-              hoverTitle="Units improved"
-              formula={{
-                description: "Count of units in the current selection whose meeting count improved versus the base period.",
-                expression: "Count(latest meetings − base meetings > 0)",
-                example: `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} compared units`,
-              }}
-            />
+            {showBaseCompare && (
+              <Kpi
+                testId="antf-ov-improved"
+                label="Units improved"
+                value={fmtInt(k.units_improved)}
+                sub={`${fmtInt(k.units_compared)} compared`}
+                hoverUnits={unitsImprovedList}
+                hoverTitle="Units improved"
+                formula={{
+                  description: "Count of units in the current selection whose meeting count improved versus the base period.",
+                  expression: "Count(latest meetings − base meetings > 0)",
+                  example: `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} compared units`,
+                }}
+              />
+            )}
           </div>
 
           {(dashRows.length > 0 || rangeDashRows.length > 0) && (
@@ -218,8 +231,8 @@ export default function AntfDetailedOverview() {
               maharashtraScore={k.maharashtra_overall_score}
               maharashtraRate={null}
               maharashtraChange={k.improvement}
-              compareMode={f.base !== f.latest}
-              periodLabel={`${f.base} → ${f.latest}`}
+              compareMode={showBaseCompare && f.base !== f.latest}
+              periodLabel={showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}
               rateMetricLabel="Meetings"
               rateAxisLabel="Meetings"
               onToggleUnit={onToggleUnit}

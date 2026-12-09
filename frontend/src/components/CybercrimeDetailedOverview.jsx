@@ -289,6 +289,7 @@ export default function CybercrimeDetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
@@ -461,7 +462,7 @@ export default function CybercrimeDetailedOverview() {
               {" · "}
               {meta.period_grains?.[f.period_grain || meta.default_period_grain || "monthly"]?.label || "Monthly"}
               {" · "}
-              {d.base} → {d.latest}
+              {showBaseCompare ? `${d.base} → ${d.latest}` : (d.latest || d.base)}
             </p>
 
             <div className="space-y-4">
@@ -471,7 +472,7 @@ export default function CybercrimeDetailedOverview() {
                   <Kpi
                     label="Registered cases"
                     value={fmtInt(sk.latest_registered)}
-                    sub={`Base period ${fmtInt(sk.base_registered)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_registered)}` : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-registered"
                     formula={{
@@ -483,7 +484,9 @@ export default function CybercrimeDetailedOverview() {
                   <Kpi
                     label="Detection %"
                     value={sk.latest_detection_pct == null ? "—" : `${fmt(sk.latest_detection_pct)}%`}
-                    sub={`Base ${sk.base_detection_pct == null ? "—" : `${fmt(sk.base_detection_pct)}%`} · Detected ${fmtInt(sk.latest_detected)}`}
+                    sub={showBaseCompare
+                      ? `Base ${sk.base_detection_pct == null ? "—" : `${fmt(sk.base_detection_pct)}%`} · Detected ${fmtInt(sk.latest_detected)}`
+                      : `Detected ${fmtInt(sk.latest_detected)}`}
                     tone="latest"
                     testId="cyber-det-kpi-state-detection"
                     formula={{
@@ -502,7 +505,9 @@ export default function CybercrimeDetailedOverview() {
                         </span>
                       )
                     }
-                    sub={`Base ${sk.base_freeze_pct == null ? "—" : `${fmt(sk.base_freeze_pct)}%`}${sk.base_freeze_amt == null ? "" : ` · ${fmtInr(sk.base_freeze_amt)}`}`}
+                    sub={showBaseCompare
+                      ? `Base ${sk.base_freeze_pct == null ? "—" : `${fmt(sk.base_freeze_pct)}%`}${sk.base_freeze_amt == null ? "" : ` · ${fmtInr(sk.base_freeze_amt)}`}`
+                      : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-freeze"
                     formula={{
@@ -523,7 +528,9 @@ export default function CybercrimeDetailedOverview() {
                         </span>
                       )
                     }
-                    sub={`Base ${sk.base_recovery_pct == null ? "—" : `${fmt(sk.base_recovery_pct)}%`}${sk.base_recover_amt == null ? "" : ` · ${fmtInr(sk.base_recover_amt)}`}`}
+                    sub={showBaseCompare
+                      ? `Base ${sk.base_recovery_pct == null ? "—" : `${fmt(sk.base_recovery_pct)}%`}${sk.base_recover_amt == null ? "" : ` · ${fmtInr(sk.base_recover_amt)}`}`
+                      : undefined}
                     accent
                     tone="latest"
                     testId="cyber-det-kpi-state-recovery"
@@ -549,6 +556,7 @@ export default function CybercrimeDetailedOverview() {
                         : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
                     }}
                   />
+                  {showBaseCompare && (
                   <Kpi
                     label="Units with higher detection"
                     value={sk.units_improved == null ? "—" : fmtInt(sk.units_improved)}
@@ -568,6 +576,7 @@ export default function CybercrimeDetailedOverview() {
                         : `${fmtInt(sk.units_improved)} of ${fmtInt(sk.units_compared)} units`,
                     }}
                   />
+                  )}
                 </motion.div>
               </div>
 
@@ -578,7 +587,7 @@ export default function CybercrimeDetailedOverview() {
                     <Kpi
                       label="Registered cases"
                       value={fmtInt(k.latest_registered)}
-                      sub={`Base period ${fmtInt(k.base_registered)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_registered)}` : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-registered"
                       formula={{
@@ -590,7 +599,9 @@ export default function CybercrimeDetailedOverview() {
                     <Kpi
                       label="Detection %"
                       value={k.latest_detection_pct == null ? "—" : `${fmt(k.latest_detection_pct)}%`}
-                      sub={`Base ${k.base_detection_pct == null ? "—" : `${fmt(k.base_detection_pct)}%`} · Detected ${fmtInt(k.latest_detected)}`}
+                      sub={showBaseCompare
+                        ? `Base ${k.base_detection_pct == null ? "—" : `${fmt(k.base_detection_pct)}%`} · Detected ${fmtInt(k.latest_detected)}`
+                        : `Detected ${fmtInt(k.latest_detected)}`}
                       tone="latest"
                       testId="cyber-det-kpi-sel-detection"
                       formula={{
@@ -609,7 +620,9 @@ export default function CybercrimeDetailedOverview() {
                           </span>
                         )
                       }
-                      sub={`Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}${k.base_freeze_amt == null ? "" : ` · ${fmtInr(k.base_freeze_amt)}`}`}
+                      sub={showBaseCompare
+                        ? `Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}${k.base_freeze_amt == null ? "" : ` · ${fmtInr(k.base_freeze_amt)}`}`
+                        : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-freeze"
                       formula={{
@@ -630,7 +643,9 @@ export default function CybercrimeDetailedOverview() {
                           </span>
                         )
                       }
-                      sub={`Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}${k.base_recover_amt == null ? "" : ` · ${fmtInr(k.base_recover_amt)}`}`}
+                      sub={showBaseCompare
+                        ? `Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}${k.base_recover_amt == null ? "" : ` · ${fmtInr(k.base_recover_amt)}`}`
+                        : undefined}
                       accent
                       tone="latest"
                       testId="cyber-det-kpi-sel-recovery"
@@ -701,7 +716,7 @@ export default function CybercrimeDetailedOverview() {
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
                       />
-                    ) : (
+                    ) : showBaseCompare ? (
                       <Kpi
                         label="Units with higher detection"
                         value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
@@ -721,7 +736,7 @@ export default function CybercrimeDetailedOverview() {
                             : `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} units`,
                         }}
                       />
-                    )}
+                    ) : null}
                   </motion.div>
                 </div>
               )}

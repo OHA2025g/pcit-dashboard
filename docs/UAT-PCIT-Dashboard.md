@@ -58,7 +58,7 @@ For each domain Dashboard, run KPI cases that cover:
 | Single unit | Parent range auto-fills; last card = Rank |
 | Multi unit/range | Selection labels; Best/worst rank when applicable |
 | Rank category | Top / Good / … |
-| Comparison | Base vs Latest and Selected period |
+| Comparison | Base vs Latest and Selected period (Selected period: no Base period KPI subtitles / Change / Improvement / base-only cards) |
 | Period grain | Monthly ↔ Quarterly (where available) |
 
 Screenshot **both** Statewide and Selection KPI rows when a selection is active.
@@ -93,7 +93,8 @@ Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 **Combined:** Training % · Firing % · Training Score · Firing Score · Combined Score · Best Unit · Units Above State Rate
 
 ### ANTF (Overview)
-Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improvement · Units needing attention · Maharashtra Overall Score · Units improved
+Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improvement · Units needing attention · Maharashtra Overall Score · Units improved  
+*(Selected period: hide Base meetings, Improvement, Units improved)*
 
 ---
 

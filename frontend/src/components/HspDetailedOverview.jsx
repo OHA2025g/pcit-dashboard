@@ -287,6 +287,7 @@ export default function HspDetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
@@ -457,7 +458,8 @@ export default function HspDetailedOverview() {
         {d && (
           <>
             <p className="text-xs text-slate-500 mb-3">
-              {unitSummary} · {rangeSummary} · {categorySummary} · {d.base} → {d.latest}
+              {unitSummary} · {rangeSummary} · {categorySummary} ·{" "}
+              {showBaseCompare ? `${d.base} → ${d.latest}` : (d.latest || d.base)}
             </p>
 
             <div className="space-y-4">
@@ -467,7 +469,7 @@ export default function HspDetailedOverview() {
                   <Kpi
                     label="Total accidents"
                     value={fmtInt(sk.latest_accidents)}
-                    sub={`Base period ${fmtInt(sk.base_accidents)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_accidents)}` : undefined}
                     tone="latest"
                     testId="hsp-det-kpi-state-accidents"
                     formula={{
@@ -479,7 +481,7 @@ export default function HspDetailedOverview() {
                   <Kpi
                     label="Fatalities"
                     value={fmtInt(sk.latest_killed)}
-                    sub={`Base period ${fmtInt(sk.base_killed)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_killed)}` : undefined}
                     tone="latest"
                     testId="hsp-det-kpi-state-killed"
                     formula={{
@@ -491,7 +493,7 @@ export default function HspDetailedOverview() {
                   <Kpi
                     label="People injured"
                     value={fmtInt(sk.latest_injured)}
-                    sub={`Base period ${fmtInt(sk.base_injured)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_injured)}` : undefined}
                     tone="latest"
                     testId="hsp-det-kpi-state-injured"
                     formula={{
@@ -503,7 +505,7 @@ export default function HspDetailedOverview() {
                   <Kpi
                     label="Fatalities per 100 accidents"
                     value={fmt(sk.fatality_per_100, 1)}
-                    sub={`Base period ${fmt(sk.base_fatality_per_100, 1)}`}
+                    sub={showBaseCompare ? `Base period ${fmt(sk.base_fatality_per_100, 1)}` : undefined}
                     accent
                     tone="latest"
                     testId="hsp-det-kpi-state-severity"
@@ -527,6 +529,7 @@ export default function HspDetailedOverview() {
                         : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
                     }}
                   />
+                  {showBaseCompare && (
                   <Kpi
                     label="Units with fewer fatalities"
                     value={sk.units_fewer_fatalities == null ? "—" : fmtInt(sk.units_fewer_fatalities)}
@@ -546,6 +549,7 @@ export default function HspDetailedOverview() {
                         : `${fmtInt(sk.units_fewer_fatalities)} of ${fmtInt(sk.units_compared)} units`,
                     }}
                   />
+                  )}
                 </motion.div>
               </div>
 
@@ -556,7 +560,7 @@ export default function HspDetailedOverview() {
                     <Kpi
                       label="Total accidents"
                       value={fmtInt(k.latest_accidents)}
-                      sub={`Base period ${fmtInt(k.base_accidents)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_accidents)}` : undefined}
                       tone="latest"
                       testId="hsp-det-kpi-sel-accidents"
                       formula={{
@@ -568,7 +572,7 @@ export default function HspDetailedOverview() {
                     <Kpi
                       label="Fatalities"
                       value={fmtInt(k.latest_killed)}
-                      sub={`Base period ${fmtInt(k.base_killed)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_killed)}` : undefined}
                       tone="latest"
                       testId="hsp-det-kpi-sel-killed"
                       formula={{
@@ -580,7 +584,7 @@ export default function HspDetailedOverview() {
                     <Kpi
                       label="People injured"
                       value={fmtInt(k.latest_injured)}
-                      sub={`Base period ${fmtInt(k.base_injured)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_injured)}` : undefined}
                       tone="latest"
                       testId="hsp-det-kpi-sel-injured"
                       formula={{
@@ -592,7 +596,7 @@ export default function HspDetailedOverview() {
                     <Kpi
                       label={isSingle ? "Unit fatalities per 100 accidents" : "Selection fatalities per 100 accidents"}
                       value={fmt(k.fatality_per_100, 1)}
-                      sub={`Base period ${fmt(k.base_fatality_per_100, 1)}`}
+                      sub={showBaseCompare ? `Base period ${fmt(k.base_fatality_per_100, 1)}` : undefined}
                       accent
                       tone="latest"
                       testId="hsp-det-kpi-sel-severity"
@@ -661,7 +665,7 @@ export default function HspDetailedOverview() {
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
                       />
-                    ) : (
+                    ) : showBaseCompare ? (
                       <Kpi
                         label="Units with fewer fatalities"
                         value={k.units_fewer_fatalities == null ? "—" : fmtInt(k.units_fewer_fatalities)}
@@ -681,7 +685,7 @@ export default function HspDetailedOverview() {
                             : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} units`,
                         }}
                       />
-                    )}
+                    ) : null}
                   </motion.div>
                 </div>
               )}

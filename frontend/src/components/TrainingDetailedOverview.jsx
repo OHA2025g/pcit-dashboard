@@ -228,6 +228,7 @@ export default function TrainingDetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isAll = mode === "all";
   const isSingle = mode === "single";
+  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
   const trendSeries = (trendSeriesMeta.length ? trendSeriesMeta : (d?.trend_series || []))
@@ -551,7 +552,7 @@ export default function TrainingDetailedOverview() {
                   </>
                 ) : combined ? (
                   <>
-                    <Kpi testId="training-ov-state-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(sk.training_rate ?? sk.latest_rate)}%`} sub={`${f.base} → ${f.latest}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
+                    <Kpi testId="training-ov-state-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(sk.training_rate ?? sk.latest_rate)}%`} sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
                     <Kpi testId="training-ov-state-fire-pct" tone="latest" label="Firing: % Completed" value={`${fmt(sk.firing_rate)}%`} sub={firePeriodLabel} accent />
                     <Kpi testId="training-ov-state-train-score" label="Training Score" value={fmt(sk.training_score)} sub={`Weight ${tw}%`} />
                     <Kpi testId="training-ov-state-fire-score" label="Firing Score" value={fmt(sk.firing_score)} sub={`Weight ${fw}%`} />
@@ -621,7 +622,7 @@ export default function TrainingDetailedOverview() {
                     </>
                   ) : combined ? (
                     <>
-                      <Kpi testId="training-ov-sel-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(k.training_rate ?? k.latest_rate)}%`} sub={`${f.base} → ${f.latest}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
+                      <Kpi testId="training-ov-sel-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(k.training_rate ?? k.latest_rate)}%`} sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
                       <Kpi testId="training-ov-sel-fire-pct" tone="latest" label="Firing: % Completed" value={`${fmt(k.firing_rate)}%`} sub={firePeriodLabel} accent />
                       <Kpi testId="training-ov-sel-train-score" label="Training Score" value={fmt(k.training_score)} sub={`Weight ${tw}%`} />
                       <Kpi testId="training-ov-sel-fire-score" label="Firing Score" value={fmt(k.firing_score)} sub={`Weight ${fw}%`} />
@@ -681,8 +682,8 @@ export default function TrainingDetailedOverview() {
               maharashtraScore={k.maharashtra_overall_score}
               maharashtraRate={k.latest_rate}
               maharashtraChange={firing ? null : k.improvement}
-              compareMode={!firing && f.base !== f.latest}
-              periodLabel={firing ? (f.latest || "") : `${f.base} → ${f.latest}`}
+              compareMode={showBaseCompare && !firing && f.base !== f.latest}
+              periodLabel={firing ? (f.latest || "") : (showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || ""))}
               rateMetricLabel={firing ? "Completion %" : "% trained"}
               rateAxisLabel={firing ? "Completion %" : "% trained"}
               onToggleUnit={onToggleUnit}

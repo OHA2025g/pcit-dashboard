@@ -292,6 +292,7 @@ export default function Emergency112DetailedOverview() {
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
+  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
@@ -522,7 +523,7 @@ export default function Emergency112DetailedOverview() {
               {" · "}
               {meta.period_grains?.[f.period_grain || "monthly"]?.label || "Monthly"}
               {" · "}
-              {d.base} → {d.latest}
+              {showBaseCompare ? `${d.base} → ${d.latest}` : (d.latest || d.base)}
             </p>
 
             <div className="space-y-4">
@@ -532,7 +533,7 @@ export default function Emergency112DetailedOverview() {
                   <Kpi
                     label="Actionable calls"
                     value={fmtInt(sk.latest_actionable)}
-                    sub={`Base period ${fmtInt(sk.base_actionable)}`}
+                    sub={showBaseCompare ? `Base period ${fmtInt(sk.base_actionable)}` : undefined}
                     tone="latest"
                     testId="112-det-kpi-state-actionable"
                     formula={{
@@ -544,7 +545,7 @@ export default function Emergency112DetailedOverview() {
                   <Kpi
                     label="Average response time"
                     value={fmtDuration(sk.latest_mean_sec)}
-                    sub={`Base period ${fmtDuration(sk.base_mean_sec)}`}
+                    sub={showBaseCompare ? `Base period ${fmtDuration(sk.base_mean_sec)}` : undefined}
                     accent
                     tone="latest"
                     testId="112-det-kpi-state-time"
@@ -557,7 +558,7 @@ export default function Emergency112DetailedOverview() {
                   <Kpi
                     label="Closed within 100m"
                     value={`${fmt(sk.latest_closure_rate)}%`}
-                    sub={`Base period ${fmt(sk.base_closure_rate)}%`}
+                    sub={showBaseCompare ? `Base period ${fmt(sk.base_closure_rate)}%` : undefined}
                     tone="latest"
                     testId="112-det-kpi-state-closure"
                     formula={{
@@ -566,6 +567,7 @@ export default function Emergency112DetailedOverview() {
                       example: `Latest ${fmt(sk.latest_closure_rate)}% (${fmtInt(sk.latest_closed_100m)} ÷ ${fmtInt(sk.latest_actionable)}) · Base ${fmt(sk.base_closure_rate)}% (${fmtInt(sk.base_closed_100m)} ÷ ${fmtInt(sk.base_actionable)})`,
                     }}
                   />
+                  {showBaseCompare && (
                   <Kpi
                     label="Time improvement"
                     value={<Delta value={sk.time_improvement_pct} suffix="%" />}
@@ -579,6 +581,7 @@ export default function Emergency112DetailedOverview() {
                         : `(${fmtDuration(sk.base_mean_sec)} − ${fmtDuration(sk.latest_mean_sec)}) ÷ base = ${fmt(sk.time_improvement_pct)}%`,
                     }}
                   />
+                  )}
                   <Kpi
                     label="Maharashtra Score"
                     value={sk.maharashtra_overall_score == null ? "—" : fmt(sk.maharashtra_overall_score)}
@@ -593,6 +596,7 @@ export default function Emergency112DetailedOverview() {
                         : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
                     }}
                   />
+                  {showBaseCompare && (
                   <Kpi
                     label="Unit Faster"
                     value={sk.units_faster == null ? "—" : fmtInt(sk.units_faster)}
@@ -612,6 +616,7 @@ export default function Emergency112DetailedOverview() {
                         : `${fmtInt(sk.units_faster)} faster · ${fmtInt(sk.units_slower ?? 0)} slower of ${fmtInt(sk.scored_unit_count)}`,
                     }}
                   />
+                  )}
                 </motion.div>
               </div>
 
@@ -622,7 +627,7 @@ export default function Emergency112DetailedOverview() {
                     <Kpi
                       label="Actionable calls"
                       value={fmtInt(k.latest_actionable)}
-                      sub={`Base period ${fmtInt(k.base_actionable)}`}
+                      sub={showBaseCompare ? `Base period ${fmtInt(k.base_actionable)}` : undefined}
                       tone="latest"
                       testId="112-det-kpi-sel-actionable"
                       formula={{
@@ -634,7 +639,7 @@ export default function Emergency112DetailedOverview() {
                     <Kpi
                       label="Average response time"
                       value={fmtDuration(k.latest_mean_sec)}
-                      sub={`Base period ${fmtDuration(k.base_mean_sec)}`}
+                      sub={showBaseCompare ? `Base period ${fmtDuration(k.base_mean_sec)}` : undefined}
                       accent
                       tone="latest"
                       testId="112-det-kpi-sel-time"
@@ -647,7 +652,7 @@ export default function Emergency112DetailedOverview() {
                     <Kpi
                       label="Closed within 100m"
                       value={`${fmt(k.latest_closure_rate)}%`}
-                      sub={`Base period ${fmt(k.base_closure_rate)}%`}
+                      sub={showBaseCompare ? `Base period ${fmt(k.base_closure_rate)}%` : undefined}
                       tone="latest"
                       testId="112-det-kpi-sel-closure"
                       formula={{
@@ -656,19 +661,21 @@ export default function Emergency112DetailedOverview() {
                         example: `Latest ${fmt(k.latest_closure_rate)}% (${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) · Base ${fmt(k.base_closure_rate)}% (${fmtInt(k.base_closed_100m)} ÷ ${fmtInt(k.base_actionable)})`,
                       }}
                     />
-                    <Kpi
-                      label="Time improvement"
-                      value={<Delta value={k.time_improvement_pct} suffix="%" />}
-                      sub="Faster vs base (response time)"
-                      testId="112-det-kpi-sel-time-imp"
-                      formula={{
-                        description: "Percent reduction in selection average response time from base to latest. Positive = faster.",
-                        expression: "(Base time − Latest time) ÷ Base time × 100",
-                        example: k.time_improvement_pct == null
-                          ? "No base/latest time"
-                          : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
-                      }}
-                    />
+                    {showBaseCompare && (
+                      <Kpi
+                        label="Time improvement"
+                        value={<Delta value={k.time_improvement_pct} suffix="%" />}
+                        sub="Faster vs base (response time)"
+                        testId="112-det-kpi-sel-time-imp"
+                        formula={{
+                          description: "Percent reduction in selection average response time from base to latest. Positive = faster.",
+                          expression: "(Base time − Latest time) ÷ Base time × 100",
+                          example: k.time_improvement_pct == null
+                            ? "No base/latest time"
+                            : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
+                        }}
+                      />
+                    )}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                       value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
@@ -728,7 +735,7 @@ export default function Emergency112DetailedOverview() {
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
                       />
-                    ) : (
+                    ) : showBaseCompare ? (
                       <Kpi
                         label="Unit Faster"
                         value={k.units_faster == null ? "—" : fmtInt(k.units_faster)}
@@ -748,7 +755,7 @@ export default function Emergency112DetailedOverview() {
                             : `${fmtInt(k.units_faster)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(k.scored_unit_count)}`,
                         }}
                       />
-                    )}
+                    ) : null}
                   </motion.div>
                 </div>
               )}

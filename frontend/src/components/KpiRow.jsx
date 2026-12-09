@@ -164,6 +164,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
   const rankMoveScope = showSelection
     ? (singleUnit ? selectedUnits[0] : (singleRangeName || `${fmtInt(included.length)} selected units`))
     : scope;
+  const showBaseCompare = f?.comparison !== "selected";
 
   if (domain === "antf") {
     const selHead = selectionHeaderLabel(f, sel);
@@ -174,11 +175,15 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <RowLabel>{scope}</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
-            <Kpi testId="kpi-base-meetings" label="Base meetings" value={fmtInt(s.base_den)} sub={f.base} />
-            <Kpi testId="kpi-latest-meetings" label="Latest meetings" value={fmtInt(s.latest_den ?? s.total_meetings)} sub={f.latest} accent />
+            {showBaseCompare && (
+              <Kpi testId="kpi-base-meetings" label="Base meetings" value={fmtInt(s.base_den)} sub={f.base} />
+            )}
+            <Kpi testId="kpi-latest-meetings" label={showBaseCompare ? "Latest meetings" : "Meetings"} value={fmtInt(s.latest_den ?? s.total_meetings)} sub={f.latest} accent />
             <Kpi testId="kpi-mom-uploaded" label="MoM uploaded (YTD)" value={fmtInt(s.total_mom_uploaded)} sub="Jan–Oct NCORD total" />
             <Kpi testId="kpi-total-marks" label="Total marks" value={fmtInt(s.total_marks)} sub={marksSub} accent />
-            <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} suffix="" />} sub="Latest − base meetings" />
+            {showBaseCompare && (
+              <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} suffix="" />} sub="Latest − base meetings" />
+            )}
             <Kpi testId="kpi-mh-score" label="Maharashtra Overall Score" value={fmt(s.avg_overall_score ?? s.avg_marks, 1)} sub={`${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} scored`} accent />
           </motion.div>
         </div>
@@ -186,11 +191,15 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <div>
             <RowLabel>{selHead}</RowLabel>
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[repeat(6,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-              <Kpi testId="kpi-sel-base-meetings" label="Base meetings" value={fmtInt(sel.base_den)} sub={f.base} />
-              <Kpi testId="kpi-sel-latest-meetings" label="Latest meetings" value={fmtInt(sel.latest_den ?? sel.total_meetings)} sub={f.latest} accent />
+              {showBaseCompare && (
+                <Kpi testId="kpi-sel-base-meetings" label="Base meetings" value={fmtInt(sel.base_den)} sub={f.base} />
+              )}
+              <Kpi testId="kpi-sel-latest-meetings" label={showBaseCompare ? "Latest meetings" : "Meetings"} value={fmtInt(sel.latest_den ?? sel.total_meetings)} sub={f.latest} accent />
               <Kpi testId="kpi-sel-mom" label="MoM uploaded (YTD)" value={fmtInt(sel.total_mom_uploaded)} sub="Jan–Oct NCORD total" />
               <Kpi testId="kpi-sel-marks" label="Total marks" value={fmtInt(sel.total_marks)} sub={marksSub} accent />
-              <Kpi testId="kpi-sel-improvement" label="Improvement" value={<Delta value={sel.improvement} suffix="" />} sub="Latest − base meetings" />
+              {showBaseCompare && (
+                <Kpi testId="kpi-sel-improvement" label="Improvement" value={<Delta value={sel.improvement} suffix="" />} sub="Latest − base meetings" />
+              )}
               <Kpi testId="kpi-avg-score" label="Avg overall" value={fmt(sel.avg_overall_score ?? sel.avg_marks, 1)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
             </motion.div>
           </div>
@@ -209,23 +218,29 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <RowLabel>Statewide</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
-            <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} />
-            <Kpi testId="kpi-base-killed" label={`${scope} base fatalities`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} />
-            <Kpi testId="kpi-base-injured" label={`${scope} base injured`} value={fmtInt(s.base_injured)} sub={f.base} />
-            <Kpi testId="kpi-latest-accidents" label={`${scope} latest accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent />
-            <Kpi testId="kpi-latest-killed" label={`${scope} latest fatalities`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent />
-            <Kpi testId="kpi-latest-injured" label={`${scope} latest injured`} value={fmtInt(s.total_injured)} sub={f.latest} accent />
-            <Kpi
-              testId="kpi-improvement"
-              label="Improvement"
-              value={<Delta value={s.improvement} invert />}
-              sub="Latest − base fatality rate"
-              formula={{
-                description: "Change in statewide fatalities per accident between latest and base periods. Lower fatality rate is better, so a drop shows as an improvement.",
-                expression: "Latest fatality rate − Base fatality rate",
-                example: `${fmt(latestFatalityRate)}% − ${fmt(baseFatalityRate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}`,
-              }}
-            />
+            {showBaseCompare && (
+              <>
+                <Kpi testId="kpi-base-accidents" label={`${scope} base accidents`} value={fmtInt(s.base_accidents ?? s.base_den)} sub={f.base} />
+                <Kpi testId="kpi-base-killed" label={`${scope} base fatalities`} value={fmtInt(s.base_killed ?? s.base_num)} sub={f.base} />
+                <Kpi testId="kpi-base-injured" label={`${scope} base injured`} value={fmtInt(s.base_injured)} sub={f.base} />
+              </>
+            )}
+            <Kpi testId="kpi-latest-accidents" label={showBaseCompare ? `${scope} latest accidents` : `${scope} accidents`} value={fmtInt(s.total_accidents ?? s.latest_den)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-killed" label={showBaseCompare ? `${scope} latest fatalities` : `${scope} fatalities`} value={fmtInt(s.total_killed ?? s.latest_num)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-injured" label={showBaseCompare ? `${scope} latest injured` : `${scope} injured`} value={fmtInt(s.total_injured)} sub={f.latest} accent />
+            {showBaseCompare && (
+              <Kpi
+                testId="kpi-improvement"
+                label="Improvement"
+                value={<Delta value={s.improvement} invert />}
+                sub="Latest − base fatality rate"
+                formula={{
+                  description: "Change in statewide fatalities per accident between latest and base periods. Lower fatality rate is better, so a drop shows as an improvement.",
+                  expression: "Latest fatality rate − Base fatality rate",
+                  example: `${fmt(latestFatalityRate)}% − ${fmt(baseFatalityRate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}`,
+                }}
+              />
+            )}
             <Kpi
               testId="kpi-mh-overall-score"
               label="Maharashtra Overall Score"
@@ -246,23 +261,29 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <div>
             <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-              <Kpi testId="kpi-unit-base-accidents" label="Base accidents" value={fmtInt(sel.base_accidents ?? sel.base_den)} sub={f.base} />
-              <Kpi testId="kpi-unit-base-killed" label="Base fatalities" value={fmtInt(sel.base_killed ?? sel.base_num)} sub={f.base} />
-              <Kpi testId="kpi-unit-base-injured" label="Base injured" value={fmtInt(sel.base_injured)} sub={f.base} />
-              <Kpi testId="kpi-unit-latest-accidents" label="Latest accidents" value={fmtInt(sel.total_accidents ?? sel.latest_den)} sub={f.latest} accent />
-              <Kpi testId="kpi-unit-latest-killed" label="Latest fatalities" value={fmtInt(sel.total_killed ?? sel.latest_num)} sub={f.latest} accent />
-              <Kpi testId="kpi-unit-latest-injured" label="Latest injured" value={fmtInt(sel.total_injured)} sub={f.latest} accent />
-              <Kpi
-                testId="kpi-unit-improvement"
-                label="Improvement"
-                value={<Delta value={sel.improvement} invert />}
-                sub="Latest − base fatality rate"
-                formula={{
-                  description: "Change in the selection’s fatalities per accident between latest and base periods. Lower fatality rate is better, so a drop shows as an improvement.",
-                  expression: "Selection latest fatality rate − Selection base fatality rate",
-                  example: `${fmt(selLatestFatalityRate)}% − ${fmt(selBaseFatalityRate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}`,
-                }}
-              />
+              {showBaseCompare && (
+                <>
+                  <Kpi testId="kpi-unit-base-accidents" label="Base accidents" value={fmtInt(sel.base_accidents ?? sel.base_den)} sub={f.base} />
+                  <Kpi testId="kpi-unit-base-killed" label="Base fatalities" value={fmtInt(sel.base_killed ?? sel.base_num)} sub={f.base} />
+                  <Kpi testId="kpi-unit-base-injured" label="Base injured" value={fmtInt(sel.base_injured)} sub={f.base} />
+                </>
+              )}
+              <Kpi testId="kpi-unit-latest-accidents" label={showBaseCompare ? "Latest accidents" : "Accidents"} value={fmtInt(sel.total_accidents ?? sel.latest_den)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-killed" label={showBaseCompare ? "Latest fatalities" : "Fatalities"} value={fmtInt(sel.total_killed ?? sel.latest_num)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-injured" label={showBaseCompare ? "Latest injured" : "Injured"} value={fmtInt(sel.total_injured)} sub={f.latest} accent />
+              {showBaseCompare && (
+                <Kpi
+                  testId="kpi-unit-improvement"
+                  label="Improvement"
+                  value={<Delta value={sel.improvement} invert />}
+                  sub="Latest − base fatality rate"
+                  formula={{
+                    description: "Change in the selection’s fatalities per accident between latest and base periods. Lower fatality rate is better, so a drop shows as an improvement.",
+                    expression: "Selection latest fatality rate − Selection base fatality rate",
+                    example: `${fmt(selLatestFatalityRate)}% − ${fmt(selBaseFatalityRate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}`,
+                  }}
+                />
+              )}
               <Kpi
                 testId="kpi-avg-score"
                 label="Avg overall score"
@@ -299,34 +320,40 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <RowLabel>Statewide</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
-            <Kpi testId="kpi-base-registered" label={`${scope} base registered`} value={fmtInt(s.base_registered ?? s.base_den)} sub={f.base} />
-            <Kpi testId="kpi-base-detection" label={`${scope} base detection %`} value={fmtPctOrDash(baseDetection)} sub={f.base} />
-            <Kpi
-              testId="kpi-base-freeze-recovery"
-              label={`${scope} base freeze / recovery %`}
-              value={freezeRecovery(s.base_freeze_pct, s.base_recovery_pct)}
-              sub={f.base}
-            />
-            <Kpi testId="kpi-latest-registered" label={`${scope} latest registered`} value={fmtInt(s.total_registered ?? s.latest_den)} sub={f.latest} accent />
-            <Kpi testId="kpi-latest-detection" label={`${scope} latest detection %`} value={fmtPctOrDash(latestDetection)} sub={f.latest} accent />
+            {showBaseCompare && (
+              <>
+                <Kpi testId="kpi-base-registered" label={`${scope} base registered`} value={fmtInt(s.base_registered ?? s.base_den)} sub={f.base} />
+                <Kpi testId="kpi-base-detection" label={`${scope} base detection %`} value={fmtPctOrDash(baseDetection)} sub={f.base} />
+                <Kpi
+                  testId="kpi-base-freeze-recovery"
+                  label={`${scope} base freeze / recovery %`}
+                  value={freezeRecovery(s.base_freeze_pct, s.base_recovery_pct)}
+                  sub={f.base}
+                />
+              </>
+            )}
+            <Kpi testId="kpi-latest-registered" label={showBaseCompare ? `${scope} latest registered` : `${scope} registered`} value={fmtInt(s.total_registered ?? s.latest_den)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-detection" label={showBaseCompare ? `${scope} latest detection %` : `${scope} detection %`} value={fmtPctOrDash(latestDetection)} sub={f.latest} accent />
             <Kpi
               testId="kpi-latest-freeze-recovery"
-              label={`${scope} latest freeze / recovery %`}
+              label={showBaseCompare ? `${scope} latest freeze / recovery %` : `${scope} freeze / recovery %`}
               value={freezeRecovery(s.latest_freeze_pct, s.latest_recovery_pct)}
               sub={f.latest}
               accent
             />
-            <Kpi
-              testId="kpi-improvement"
-              label="Improvement"
-              value={<Delta value={s.improvement} />}
-              sub="Latest − base detection %"
-              formula={{
-                description: "Change in statewide detection % between latest and base periods. pp = percentage points.",
-                expression: "Latest detection % − Base detection %",
-                example: `${fmtPctOrDash(latestDetection)} − ${fmtPctOrDash(baseDetection)} = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}`,
-              }}
-            />
+            {showBaseCompare && (
+              <Kpi
+                testId="kpi-improvement"
+                label="Improvement"
+                value={<Delta value={s.improvement} />}
+                sub="Latest − base detection %"
+                formula={{
+                  description: "Change in statewide detection % between latest and base periods. pp = percentage points.",
+                  expression: "Latest detection % − Base detection %",
+                  example: `${fmtPctOrDash(latestDetection)} − ${fmtPctOrDash(baseDetection)} = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}`,
+                }}
+              />
+            )}
             <Kpi
               testId="kpi-mh-overall-score"
               label="Maharashtra Overall Score"
@@ -347,34 +374,40 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <div>
             <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-              <Kpi testId="kpi-unit-base-registered" label="Base registered" value={fmtInt(sel.base_registered ?? sel.base_den)} sub={f.base} />
-              <Kpi testId="kpi-unit-base-detection" label="Base detection %" value={fmtPctOrDash(selBaseDetection)} sub={f.base} />
-              <Kpi
-                testId="kpi-unit-base-freeze-recovery"
-                label="Base freeze / recovery %"
-                value={freezeRecovery(sel.base_freeze_pct, sel.base_recovery_pct)}
-                sub={f.base}
-              />
-              <Kpi testId="kpi-unit-latest-registered" label="Latest registered" value={fmtInt(sel.total_registered ?? sel.latest_den)} sub={f.latest} accent />
-              <Kpi testId="kpi-unit-latest-detection" label="Latest detection %" value={fmtPctOrDash(selLatestDetection)} sub={f.latest} accent />
+              {showBaseCompare && (
+                <>
+                  <Kpi testId="kpi-unit-base-registered" label="Base registered" value={fmtInt(sel.base_registered ?? sel.base_den)} sub={f.base} />
+                  <Kpi testId="kpi-unit-base-detection" label="Base detection %" value={fmtPctOrDash(selBaseDetection)} sub={f.base} />
+                  <Kpi
+                    testId="kpi-unit-base-freeze-recovery"
+                    label="Base freeze / recovery %"
+                    value={freezeRecovery(sel.base_freeze_pct, sel.base_recovery_pct)}
+                    sub={f.base}
+                  />
+                </>
+              )}
+              <Kpi testId="kpi-unit-latest-registered" label={showBaseCompare ? "Latest registered" : "Registered"} value={fmtInt(sel.total_registered ?? sel.latest_den)} sub={f.latest} accent />
+              <Kpi testId="kpi-unit-latest-detection" label={showBaseCompare ? "Latest detection %" : "Detection %"} value={fmtPctOrDash(selLatestDetection)} sub={f.latest} accent />
               <Kpi
                 testId="kpi-unit-latest-freeze-recovery"
-                label="Latest freeze / recovery %"
+                label={showBaseCompare ? "Latest freeze / recovery %" : "Freeze / recovery %"}
                 value={freezeRecovery(sel.latest_freeze_pct, sel.latest_recovery_pct)}
                 sub={f.latest}
                 accent
               />
-              <Kpi
-                testId="kpi-unit-improvement"
-                label="Improvement"
-                value={<Delta value={sel.improvement} />}
-                sub="Latest − base detection %"
-                formula={{
-                  description: "Change in the selection’s detection % between latest and base periods. pp = percentage points.",
-                  expression: "Selection latest detection % − Selection base detection %",
-                  example: `${fmtPctOrDash(selLatestDetection)} − ${fmtPctOrDash(selBaseDetection)} = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}`,
-                }}
-              />
+              {showBaseCompare && (
+                <Kpi
+                  testId="kpi-unit-improvement"
+                  label="Improvement"
+                  value={<Delta value={sel.improvement} />}
+                  sub="Latest − base detection %"
+                  formula={{
+                    description: "Change in the selection’s detection % between latest and base periods. pp = percentage points.",
+                    expression: "Selection latest detection % − Selection base detection %",
+                    example: `${fmtPctOrDash(selLatestDetection)} − ${fmtPctOrDash(selBaseDetection)} = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}`,
+                  }}
+                />
+              )}
               <Kpi
                 testId="kpi-avg-score"
                 label="Avg overall score"
@@ -504,7 +537,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             </motion.div>
           ) : combined ? (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
-              <Kpi testId="kpi-train-pct" label="Training: % Trained" value={`${fmt(combinedTrainPct)}%`} sub={`${f.base} → ${f.latest}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
+              <Kpi testId="kpi-train-pct" label="Training: % Trained" value={`${fmt(combinedTrainPct)}%`} sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
               <Kpi testId="kpi-fire-pct" label="Firing: % Completed" value={`${fmt(combinedFirePct)}%`} sub="YTD firing" accent />
               <Kpi testId="kpi-train-score" label="Training Score" value={fmt(combinedTrainScore)} sub={`Weight ${tw}%`} />
               <Kpi testId="kpi-fire-score" label="Firing Score" value={fmt(combinedFireScore)} sub={`Weight ${fw}%`} />
@@ -572,7 +605,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               </motion.div>
             ) : combined ? (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-                <Kpi testId="kpi-sel-train-pct" label="Training: % Trained" value={`${fmt(selCombinedTrainPct)}%`} sub={`${f.base} → ${f.latest}`} />
+                <Kpi testId="kpi-sel-train-pct" label="Training: % Trained" value={`${fmt(selCombinedTrainPct)}%`} sub={showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)} />
                 <Kpi testId="kpi-sel-fire-pct" label="Firing: % Completed" value={`${fmt(selCombinedFirePct)}%`} sub="YTD firing" accent />
                 <Kpi testId="kpi-sel-train-score" label="Training Score" value={fmt(selCombinedTrainScore)} sub={`Weight ${tw}%`} />
                 <Kpi testId="kpi-sel-fire-score" label="Firing Score" value={fmt(selCombinedFireScore)} sub={`Weight ${fw}%`} />
@@ -643,13 +676,19 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <RowLabel>Statewide</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
-            <Kpi testId="kpi-base-den" label={`${scope} base actionable calls`} value={fmtInt(s.base_den)} sub={f.base} />
-            <Kpi testId="kpi-base-time" label="Base avg response time" value={fmtDuration(s.base_total_sec)} sub={f.base} />
-            <Kpi testId="kpi-base-rate" label="Base % ≤100m" value={`${fmt(s.base_rate)}%`} sub={f.base} />
-            <Kpi testId="kpi-latest-den" label={`${scope} latest actionable calls`} value={fmtInt(s.latest_den)} sub={f.latest} />
-            <Kpi testId="kpi-latest-time" label="Latest avg response time" value={fmtDuration(s.latest_total_sec)} sub={f.latest} accent />
-            <Kpi testId="kpi-latest-rate" label="Latest % ≤100m" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
-            <Kpi testId="kpi-improvement" label="Time improvement" value={<Delta value={s.time_improvement_pct} />} sub="% faster vs base" />
+            {showBaseCompare && (
+              <>
+                <Kpi testId="kpi-base-den" label={`${scope} base actionable calls`} value={fmtInt(s.base_den)} sub={f.base} />
+                <Kpi testId="kpi-base-time" label="Base avg response time" value={fmtDuration(s.base_total_sec)} sub={f.base} />
+                <Kpi testId="kpi-base-rate" label="Base % ≤100m" value={`${fmt(s.base_rate)}%`} sub={f.base} />
+              </>
+            )}
+            <Kpi testId="kpi-latest-den" label={showBaseCompare ? `${scope} latest actionable calls` : `${scope} actionable calls`} value={fmtInt(s.latest_den)} sub={f.latest} />
+            <Kpi testId="kpi-latest-time" label={showBaseCompare ? "Latest avg response time" : "Avg response time"} value={fmtDuration(s.latest_total_sec)} sub={f.latest} accent />
+            <Kpi testId="kpi-latest-rate" label={showBaseCompare ? "Latest % ≤100m" : "% ≤100m"} value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
+            {showBaseCompare && (
+              <Kpi testId="kpi-improvement" label="Time improvement" value={<Delta value={s.time_improvement_pct} />} sub="% faster vs base" />
+            )}
             <Kpi
               testId="kpi-mh-overall-score"
               label="Maharashtra Overall Score"
@@ -670,42 +709,46 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <div>
             <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-              <Kpi
-                testId="kpi-unit-base-den"
-                label="Base actionable calls"
-                value={fmtInt(sel.base_den)}
-                sub={f.base}
-                formula={{
-                  description: "Sum of actionable calls for the filtered selection in the base period.",
-                  expression: "Σ actionable calls over selected units (base)",
-                  example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}`,
-                }}
-              />
-              <Kpi
-                testId="kpi-unit-base-time"
-                label="Base avg response time"
-                value={fmtDuration(sel.base_total_sec)}
-                sub={f.base}
-                formula={{
-                  description: "Average response time for the filtered selection in the base period.",
-                  expression: "Avg(total response time) over selected units (base)",
-                  example: `${f.base}: ${fmtDuration(sel.base_total_sec)}`,
-                }}
-              />
-              <Kpi
-                testId="kpi-unit-base-rate"
-                label="Base % ≤100m"
-                value={`${fmt(sel.base_rate)}%`}
-                sub={f.base}
-                formula={{
-                  description: "Share of events closed within 100m for the filtered selection in the base period.",
-                  expression: "(Σ closed ≤100m ÷ Σ actionable) × 100",
-                  example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%`,
-                }}
-              />
+              {showBaseCompare && (
+                <>
+                  <Kpi
+                    testId="kpi-unit-base-den"
+                    label="Base actionable calls"
+                    value={fmtInt(sel.base_den)}
+                    sub={f.base}
+                    formula={{
+                      description: "Sum of actionable calls for the filtered selection in the base period.",
+                      expression: "Σ actionable calls over selected units (base)",
+                      example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}`,
+                    }}
+                  />
+                  <Kpi
+                    testId="kpi-unit-base-time"
+                    label="Base avg response time"
+                    value={fmtDuration(sel.base_total_sec)}
+                    sub={f.base}
+                    formula={{
+                      description: "Average response time for the filtered selection in the base period.",
+                      expression: "Avg(total response time) over selected units (base)",
+                      example: `${f.base}: ${fmtDuration(sel.base_total_sec)}`,
+                    }}
+                  />
+                  <Kpi
+                    testId="kpi-unit-base-rate"
+                    label="Base % ≤100m"
+                    value={`${fmt(sel.base_rate)}%`}
+                    sub={f.base}
+                    formula={{
+                      description: "Share of events closed within 100m for the filtered selection in the base period.",
+                      expression: "(Σ closed ≤100m ÷ Σ actionable) × 100",
+                      example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%`,
+                    }}
+                  />
+                </>
+              )}
               <Kpi
                 testId="kpi-unit-latest-den"
-                label="Latest actionable calls"
+                label={showBaseCompare ? "Latest actionable calls" : "Actionable calls"}
                 value={fmtInt(sel.latest_den)}
                 sub={f.latest}
                 formula={{
@@ -716,7 +759,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               />
               <Kpi
                 testId="kpi-unit-latest-time"
-                label="Latest avg response time"
+                label={showBaseCompare ? "Latest avg response time" : "Avg response time"}
                 value={fmtDuration(sel.latest_total_sec)}
                 sub={f.latest}
                 accent
@@ -728,7 +771,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               />
               <Kpi
                 testId="kpi-unit-latest-rate"
-                label="Latest % ≤100m"
+                label={showBaseCompare ? "Latest % ≤100m" : "% ≤100m"}
                 value={`${fmt(sel.latest_rate)}%`}
                 sub={f.latest}
                 accent
@@ -738,19 +781,21 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                   example: `(${fmtInt(sel.latest_num)} ÷ ${fmtInt(sel.latest_den)}) × 100 = ${fmt(sel.latest_rate)}%`,
                 }}
               />
-              <Kpi
-                testId="kpi-time-imp"
-                label="Time improvement"
-                value={<Delta value={sel.time_improvement_pct} />}
-                sub="% faster vs base"
-                formula={{
-                  description: "Percent reduction in average response time from base to latest for the filtered selection. Positive = faster.",
-                  expression: "(Base time − Latest time) ÷ Base time × 100",
-                  example: sel.time_improvement_pct == null
-                    ? "No base/latest time"
-                    : `(${fmtDuration(sel.base_total_sec)} − ${fmtDuration(sel.latest_total_sec)}) ÷ base = ${fmt(sel.time_improvement_pct)}%`,
-                }}
-              />
+              {showBaseCompare && (
+                <Kpi
+                  testId="kpi-time-imp"
+                  label="Time improvement"
+                  value={<Delta value={sel.time_improvement_pct} />}
+                  sub="% faster vs base"
+                  formula={{
+                    description: "Percent reduction in average response time from base to latest for the filtered selection. Positive = faster.",
+                    expression: "(Base time − Latest time) ÷ Base time × 100",
+                    example: sel.time_improvement_pct == null
+                      ? "No base/latest time"
+                      : `(${fmtDuration(sel.base_total_sec)} − ${fmtDuration(sel.latest_total_sec)}) ÷ base = ${fmt(sel.time_improvement_pct)}%`,
+                  }}
+                />
+              )}
               <Kpi
                 testId="kpi-avg-score"
                 label="Avg overall score"
@@ -847,7 +892,9 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                     />
                   )}
                   <Kpi testId="kpi-closed" label="Events closed ≤100m (latest)" value={fmtInt(s.latest_num)} sub={`of ${fmtInt(s.latest_responded || s.latest_den)} responded`} />
-                  <Kpi testId="kpi-pct-imp" label="% ≤100m improvement" value={<Delta value={s.improvement} />} sub="statewide pp" />
+                  {showBaseCompare && (
+                    <Kpi testId="kpi-pct-imp" label="% ≤100m improvement" value={<Delta value={s.improvement} />} sub="statewide pp" />
+                  )}
                   <Kpi testId="kpi-rank-movement" label="Rank movement" value={<span><span className="text-emerald-700">▲ {movedUp}</span> <span className="text-rose-700 ml-2">▼ {movedDown}</span></span>}
                     sub={data.prev_window ? `vs ${data.prev_window[0]} → ${data.prev_window[1]}${showSelection ? ` · ${rankMoveScope}` : ""}` : "No earlier window"} />
                   <Kpi testId="kpi-most-consistent" label="Most consistent district" value={<span className="text-lg">{mc ? mc.unit : "—"}</span>} sub={mc ? `±${fmt(mc.volatility)} pp` : ""} />
@@ -871,20 +918,26 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 ${(domain === "conviction" || domain === "timeliness") ? "xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto" : "xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto"}`}
           data-testid="kpi-row"
         >
-          <Kpi testId="kpi-base-den" label={`${scope} base ${labels.den.toLowerCase()}`} value={fmtInt(s.base_den)} sub={f.base}
-            formula={{ description: `Total ${labels.den.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.den} (base period)`, example: `${f.base}: ${fmtInt(s.base_den)}` }} />
-          <Kpi testId="kpi-base-num" label={`${scope} base ${labels.num.toLowerCase()}`} value={fmtInt(s.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.base_beyond)}` : f.base}
-            formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.num} (base period)`, example: domain === "timeliness" ? `${f.base}: ${fmtInt(s.base_num)} within time · ${fmtInt(s.base_beyond)} beyond time` : `${f.base}: ${fmtInt(s.base_num)}` }} />
-          <Kpi testId="kpi-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(s.base_rate)}%`} sub={f.base}
-            formula={{ description: `${labels.rate} for the base period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.base_num)} ÷ ${fmtInt(s.base_den)}) × 100 = ${fmt(s.base_rate)}%` }} />
-          <Kpi testId="kpi-latest-den" label={`${scope} latest ${labels.den.toLowerCase()}`} value={fmtInt(s.latest_den)} sub={f.latest}
+          {showBaseCompare && (
+            <>
+              <Kpi testId="kpi-base-den" label={`${scope} base ${labels.den.toLowerCase()}`} value={fmtInt(s.base_den)} sub={f.base}
+                formula={{ description: `Total ${labels.den.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.den} (base period)`, example: `${f.base}: ${fmtInt(s.base_den)}` }} />
+              <Kpi testId="kpi-base-num" label={`${scope} base ${labels.num.toLowerCase()}`} value={fmtInt(s.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.base_beyond)}` : f.base}
+                formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.num} (base period)`, example: domain === "timeliness" ? `${f.base}: ${fmtInt(s.base_num)} within time · ${fmtInt(s.base_beyond)} beyond time` : `${f.base}: ${fmtInt(s.base_num)}` }} />
+              <Kpi testId="kpi-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(s.base_rate)}%`} sub={f.base}
+                formula={{ description: `${labels.rate} for the base period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.base_num)} ÷ ${fmtInt(s.base_den)}) × 100 = ${fmt(s.base_rate)}%` }} />
+            </>
+          )}
+          <Kpi testId="kpi-latest-den" label={showBaseCompare ? `${scope} latest ${labels.den.toLowerCase()}` : `${scope} ${labels.den.toLowerCase()}`} value={fmtInt(s.latest_den)} sub={f.latest}
             formula={{ description: `Total ${labels.den.toLowerCase()} statewide for the latest period.`, expression: `Σ ${labels.den} (latest period)`, example: `${f.latest}: ${fmtInt(s.latest_den)}` }} />
-          <Kpi testId="kpi-latest-num" label={`${scope} latest ${labels.num.toLowerCase()}`} value={fmtInt(s.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.latest_beyond)}` : f.latest}
+          <Kpi testId="kpi-latest-num" label={showBaseCompare ? `${scope} latest ${labels.num.toLowerCase()}` : `${scope} ${labels.num.toLowerCase()}`} value={fmtInt(s.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.latest_beyond)}` : f.latest}
             formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the latest period.`, expression: `Σ ${labels.num} (latest period)`, example: domain === "timeliness" ? `${f.latest}: ${fmtInt(s.latest_num)} within time · ${fmtInt(s.latest_beyond)} beyond time` : `${f.latest}: ${fmtInt(s.latest_num)}` }} />
-          <Kpi testId="kpi-latest-rate" label={`Latest ${labels.rate.toLowerCase()}`} value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent
+          <Kpi testId="kpi-latest-rate" label={showBaseCompare ? `Latest ${labels.rate.toLowerCase()}` : labels.rate} value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent
             formula={{ description: `${labels.rate} for the latest period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.latest_num)} ÷ ${fmtInt(s.latest_den)}) × 100 = ${fmt(s.latest_rate)}%` }} />
-          <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} />} sub="Latest − base rate"
-            formula={{ description: "Change in the statewide rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Latest rate − Base rate", example: `${fmt(s.latest_rate)}% − ${fmt(s.base_rate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}` }} />
+          {showBaseCompare && (
+            <Kpi testId="kpi-improvement" label="Improvement" value={<Delta value={s.improvement} />} sub="Latest − base rate"
+              formula={{ description: "Change in the statewide rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Latest rate − Base rate", example: `${fmt(s.latest_rate)}% − ${fmt(s.base_rate)}% = ${s.improvement == null ? "—" : `${s.improvement >= 0 ? "+" : ""}${fmt(s.improvement)} pp`}` }} />
+          )}
           {(domain === "conviction" || domain === "timeliness") && (
             <Kpi
               testId="kpi-mh-overall-score"
@@ -910,20 +963,26 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <RowLabel>{selectionHeaderLabel(f, sel)}</RowLabel>
           <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(8,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-            <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
-              formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
-            <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}
-              formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.num} over selected units (base)`, example: domain === "timeliness" ? `${fmtInt(sel.base_num)} within time · ${fmtInt(sel.base_beyond)} beyond time` : `${fmtInt(sel.base_num)}` }} />
-            <Kpi testId="kpi-unit-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(sel.base_rate)}%`} sub={f.base}
-              formula={{ description: `${labels.rate} for the filtered selection in the base period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%` }} />
-            <Kpi testId="kpi-unit-latest-den" label={`Latest ${labels.den.toLowerCase()}`} value={fmtInt(sel.latest_den)} sub={f.latest}
+            {showBaseCompare && (
+              <>
+                <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
+                  formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
+                <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}
+                  formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.num} over selected units (base)`, example: domain === "timeliness" ? `${fmtInt(sel.base_num)} within time · ${fmtInt(sel.base_beyond)} beyond time` : `${fmtInt(sel.base_num)}` }} />
+                <Kpi testId="kpi-unit-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(sel.base_rate)}%`} sub={f.base}
+                  formula={{ description: `${labels.rate} for the filtered selection in the base period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%` }} />
+              </>
+            )}
+            <Kpi testId="kpi-unit-latest-den" label={showBaseCompare ? `Latest ${labels.den.toLowerCase()}` : labels.den} value={fmtInt(sel.latest_den)} sub={f.latest}
               formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.den} over selected units (latest)`, example: `${fmtInt(sel.latest_den)}` }} />
-            <Kpi testId="kpi-unit-latest-num" label={`Latest ${labels.num.toLowerCase()}`} value={fmtInt(sel.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.latest_beyond)}` : f.latest}
+            <Kpi testId="kpi-unit-latest-num" label={showBaseCompare ? `Latest ${labels.num.toLowerCase()}` : labels.num} value={fmtInt(sel.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.latest_beyond)}` : f.latest}
               formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.num} over selected units (latest)`, example: domain === "timeliness" ? `${fmtInt(sel.latest_num)} within time · ${fmtInt(sel.latest_beyond)} beyond time` : `${fmtInt(sel.latest_num)}` }} />
-            <Kpi testId="kpi-unit-latest-rate" label={`Latest ${labels.rate.toLowerCase()}`} value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent
+            <Kpi testId="kpi-unit-latest-rate" label={showBaseCompare ? `Latest ${labels.rate.toLowerCase()}` : labels.rate} value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent
               formula={{ description: `${labels.rate} for the filtered selection in the latest period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.latest_num)} ÷ ${fmtInt(sel.latest_den)}) × 100 = ${fmt(sel.latest_rate)}%` }} />
-            <Kpi testId="kpi-unit-improvement" label="Improvement" value={<Delta value={sel.improvement} />} sub="Latest − base rate"
-              formula={{ description: "Change in the filtered selection’s rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Selection latest rate − Selection base rate", example: `${fmt(sel.latest_rate)}% − ${fmt(sel.base_rate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}` }} />
+            {showBaseCompare && (
+              <Kpi testId="kpi-unit-improvement" label="Improvement" value={<Delta value={sel.improvement} />} sub="Latest − base rate"
+                formula={{ description: "Change in the filtered selection’s rate between latest and base periods. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change). Example: 50% → 46.8% is −3.20 pp.", expression: "Selection latest rate − Selection base rate", example: `${fmt(sel.latest_rate)}% − ${fmt(sel.base_rate)}% = ${sel.improvement == null ? "—" : `${sel.improvement >= 0 ? "+" : ""}${fmt(sel.improvement)} pp`}` }} />
+            )}
             <Kpi testId="kpi-avg-score" label="Avg overall score" value={fmt(sel.avg_overall_score)}
               sub={`${sel.scored_count} scored${top ? ` · #1 ${top.unit}` : ""}`} accent
               formula={{ description: `Mean overall score of scored units in the current selection. Unit overall = ${w}% performance + ${iw}% improvement.`, expression: `AVERAGEIF(Include=1, Overall score)`, example: `${sel.scored_count} of ${sel.unit_count} units scored · average ${fmt(sel.avg_overall_score)}` }} />

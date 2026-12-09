@@ -604,6 +604,17 @@ export const UAT_CASES = [
     selectionCards: [],
     expectSelection: false,
   }),
+  kpiCase({
+    id: "TM-K08",
+    section: "60-90 — KPIs",
+    href: "/timeliness",
+    area: "Selected period",
+    title: "KPI cards — Comparison = Selected period",
+    filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
+    statewideCards: TM_STATE.filter((l) => l !== "Change in within-time rate"),
+    selectionCards: TM_SEL.filter((l) => l !== "Change in within-time rate"),
+    extraExpected: "Change in within-time rate KPI is hidden. Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+  }),
 
   // ── Timeliness graphs ──────────────────────────────────────────
   graphCase({
@@ -719,11 +730,11 @@ export const UAT_CASES = [
     section: "112 — KPIs",
     href: "/112",
     area: "Selected period",
-    title: "KPI cards — Selected period comparison",
-    filterSteps: "Comparison = Selected period; pick one Period.",
-    statewideCards: E112_STATE,
-    selectionCards: [],
-    expectSelection: false,
+    title: "KPI cards — Comparison = Selected period",
+    filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
+    statewideCards: E112_STATE.filter((l) => l !== "Time improvement" && l !== "Unit Faster"),
+    selectionCards: E112_SEL.filter((l) => l !== "Time improvement" && !l.includes("Unit Faster")),
+    extraExpected: "Time improvement and Unit Faster KPIs are hidden. Volume/time/closure cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── 112 graphs ─────────────────────────────────────────────────
@@ -835,6 +846,17 @@ export const UAT_CASES = [
     statewideCards: HSP_STATE,
     selectionCards: HSP_SEL,
   }),
+  kpiCase({
+    id: "HSP-K05",
+    section: "HSP — KPIs",
+    href: "/hsp",
+    area: "Selected period",
+    title: "KPI cards — Comparison = Selected period",
+    filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
+    statewideCards: HSP_STATE.filter((l) => l !== "Units with fewer fatalities"),
+    selectionCards: HSP_SEL.filter((l) => !l.includes("Units with fewer fatalities")),
+    extraExpected: "Units with fewer fatalities KPI is hidden. Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+  }),
 
   // ── HSP graphs ─────────────────────────────────────────────────
   graphCase({
@@ -944,6 +966,17 @@ export const UAT_CASES = [
     filterSteps: "Select 2+ units; try Rank category = Top Performer.",
     statewideCards: CY_STATE,
     selectionCards: CY_SEL,
+  }),
+  kpiCase({
+    id: "CY-K05",
+    section: "Cyber Crime — KPIs",
+    href: "/cybercrime",
+    area: "Selected period",
+    title: "KPI cards — Comparison = Selected period",
+    filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
+    statewideCards: CY_STATE.filter((l) => l !== "Units with higher detection"),
+    selectionCards: CY_SEL.filter((l) => !l.includes("Units with higher detection")),
+    extraExpected: "Units with higher detection KPI is hidden. Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── Cyber graphs ───────────────────────────────────────────────
@@ -1078,6 +1111,18 @@ export const UAT_CASES = [
     statewideCards: TR_COMB_STATE,
     selectionCards: TR_COMB_SEL,
   }),
+  kpiCase({
+    id: "TR-K07",
+    section: "Training — KPIs",
+    href: "/training",
+    area: "Selected period",
+    title: "KPI cards — Comparison = Selected period (Training / Combined)",
+    filterSteps: "Type = Training (then Combined). Set Comparison = Selected period. Pick one Period.",
+    statewideCards: TR_TRAIN_STATE,
+    selectionCards: [],
+    expectSelection: false,
+    extraExpected: "Training % Trained subtitle shows a single period (not Base → Latest). Base-vs-latest compare labels stay hidden until Comparison = Base vs Latest.",
+  }),
 
   // ── Training graphs ────────────────────────────────────────────
   graphCase({
@@ -1169,6 +1214,19 @@ export const UAT_CASES = [
     expectSelection: false,
     priority: "P1",
     extraExpected: "Single KPI grid for current scope (no dual Statewide/Selection row required).",
+  }),
+  kpiCase({
+    id: "ANTF-K02",
+    section: "ANTF — KPIs",
+    href: "/antf",
+    area: "Selected period",
+    title: "KPI cards — Comparison = Selected period",
+    filterSteps: "On Overview: set Comparison = Selected period. Pick one Period.",
+    statewideCards: ANTF_KPIS.filter((l) => !["Base meetings", "Improvement", "Units improved"].includes(l)),
+    selectionCards: [],
+    expectSelection: false,
+    priority: "P1",
+    extraExpected: "Base meetings, Improvement, and Units improved are hidden. Latest meetings may label as Meetings. Visible again when Comparison = Base vs Latest.",
   }),
   graphCase({
     id: "ANTF-G01",
