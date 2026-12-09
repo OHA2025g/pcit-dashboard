@@ -3,7 +3,7 @@
 const DB_NAME = "pcit-uat-evidence";
 const DB_VERSION = 2;
 const STORE = "screenshots";
-const MAX_PER_CASE = 8;
+const MAX_PER_CASE = 12;
 const MAX_EDGE = 1400;
 const JPEG_QUALITY = 0.72;
 

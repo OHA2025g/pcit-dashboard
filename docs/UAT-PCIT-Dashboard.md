@@ -20,7 +20,9 @@ Accounts are bootstrapped on API startup as **State viewers** (full dashboard ac
 
 **Tracker dashboard** on `/uat` (testers + admin) shows who tested what, domain coverage, fail/blocked findings, and recent activity.
 
-Mark Pass / Fail / Blocked inside each tab while signed in as that tester. Screenshots attach under **your** login only (browser storage; included in **Export JSON**).
+Mark Pass / Fail / Blocked (and **Save result**) inside each tab while signed in as that tester. Results are stored on the server under that login only.
+
+Every case supports **multiple screenshots** (up to 12) via **Add screenshots** — also saved on the server for that tester. KPI/graph cases still show **Screenshot needed** until at least one image is attached. **Export JSON** includes screenshots.
 
 Each case has a **How to perform this UAT test** accordion with numbered steps and the expected result.
 
@@ -34,12 +36,12 @@ Primary domains show **{Domain} Dashboard** + **Unit Level Table** only (Unit Le
 
 | Rule | Detail |
 |------|--------|
-| Who | Every case flagged **Screenshot needed** (KPI + graph cases) |
-| How | On `/uat` → **Attach** under the case (PNG/JPG/WebP, multi-select) |
-| Limit | Up to 8 images per case; auto-compressed |
-| Persist | IndexedDB in this browser; survives reload |
+| Who | Every UAT case can attach screenshots; KPI + graph cases are **required** |
+| How | On `/uat` → **Add screenshots** under the case (PNG/JPG/WebP, multi-select) |
+| Limit | Up to 12 images per case; auto-compressed |
+| Persist | Server under your UAT tester login (survives browser clear / device switch) |
 | Export | **Export JSON** embeds screenshot data URLs for the evidence pack |
-| Gate | Sign-off tracks **Shots missing** |
+| Gate | Sign-off tracks **Shots missing** on required cases |
 
 ---
 

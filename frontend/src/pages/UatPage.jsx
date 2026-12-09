@@ -11,6 +11,7 @@ import {
   ListChecks,
   Loader2,
   RotateCcw,
+  Save,
   Search,
   Trash2,
   X,
@@ -29,13 +30,12 @@ import { UAT_CASES, UAT_SECTIONS, UAT_STATUSES, UAT_TABS } from "@/data/uatCases
 import { UAT_TESTERS, testerFromMe, testerName } from "@/data/uatTesters";
 import {
   UAT_EVIDENCE_LIMITS,
-  addScreenshot,
-  clearCaseScreenshots,
+  addScreenshot as addLocalScreenshot,
+  clearCaseScreenshots as clearLocalCaseScreenshots,
   clearTesterScreenshots,
   compressImageFile,
-  exportEvidenceBundle,
-  listScreenshots,
-  removeScreenshot,
+  listScreenshots as listLocalScreenshots,
+  removeScreenshot as removeLocalScreenshot,
 } from "@/lib/uatEvidence";
 import {
   getEntry,
@@ -162,48 +162,109 @@ function UatCaseGuide({ c }) {
   );
 }
 
-function CaseScreenshots({ testerId, caseId, required, hint, onCountChange }) {
+function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onCountChange }) {
   const inputRef = useRef(null);
+  const [open, setOpen] = useState(Boolean(required));
   const [shots, setShots] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(null);
+  const migratedRef = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (!testerId) {
+    if (!testerId || !api) {
       setShots([]);
+      setLoaded(true);
       onCountChange?.(caseId, 0);
       return;
     }
     try {
-      const rows = await listScreenshots(testerId, caseId);
+      const data = await api("get", `/uat/evidence/${encodeURIComponent(caseId)}`);
+      let rows = data.screenshots || [];
+
+      if (!migratedRef.current && rows.length === 0) {
+        migratedRef.current = true;
+        try {
+          const localRows = await listLocalScreenshots(testerId, caseId);
+          for (const local of localRows) {
+            // eslint-disable-next-line no-await-in-loop
+            await api("post", `/uat/evidence/${encodeURIComponent(caseId)}`, {
+              data: {
+                dataUrl: local.dataUrl,
+                name: local.name,
+                width: local.width,
+                height: local.height,
+                bytes: local.bytes,
+              },
+            });
+          }
+          if (localRows.length) {
+            await clearLocalCaseScreenshots(testerId, caseId);
+            const again = await api("get", `/uat/evidence/${encodeURIComponent(caseId)}`);
+            rows = again.screenshots || [];
+          }
+        } catch {
+          /* local migrate is best-effort */
+        }
+      }
+
       setShots(rows);
+      setLoaded(true);
       onCountChange?.(caseId, rows.length);
     } catch {
       setShots([]);
+      setLoaded(true);
       onCountChange?.(caseId, 0);
     }
-  }, [testerId, caseId, onCountChange]);
+  }, [api, testerId, caseId, onCountChange]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    migratedRef.current = false;
+    setLoaded(false);
+    setShots([]);
+  }, [testerId, caseId]);
+
+  useEffect(() => {
+    if (open && !loaded && testerId) refresh();
+  }, [open, loaded, testerId, refresh]);
 
   const onPick = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
-    if (!files.length || !testerId) return;
+    if (!files.length || !testerId || !api) return;
+    const known = loaded ? shots.length : count;
+    if (known + files.length > UAT_EVIDENCE_LIMITS.maxPerCase) {
+      toast.error(`Limit of ${UAT_EVIDENCE_LIMITS.maxPerCase} screenshots per case.`);
+      return;
+    }
+    setOpen(true);
     setBusy(true);
     try {
       for (const file of files) {
         // eslint-disable-next-line no-await-in-loop
         const compressed = await compressImageFile(file);
         // eslint-disable-next-line no-await-in-loop
-        await addScreenshot(testerId, caseId, compressed);
+        await api("post", `/uat/evidence/${encodeURIComponent(caseId)}`, {
+          data: {
+            dataUrl: compressed.dataUrl,
+            name: compressed.name,
+            width: compressed.width,
+            height: compressed.height,
+            bytes: compressed.bytes,
+          },
+        });
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await addLocalScreenshot(testerId, caseId, compressed);
+        } catch {
+          /* ignore local mirror errors */
+        }
       }
+      setLoaded(false);
       await refresh();
-      toast.success(files.length === 1 ? "Screenshot attached" : `${files.length} screenshots attached`);
+      toast.success(files.length === 1 ? "Screenshot saved" : `${files.length} screenshots saved`);
     } catch (err) {
-      toast.error(err?.message || "Could not attach screenshot");
+      toast.error(errMsg(err) || err?.message || "Could not save screenshot");
     } finally {
       setBusy(false);
     }
@@ -211,26 +272,46 @@ function CaseScreenshots({ testerId, caseId, required, hint, onCountChange }) {
 
   const onRemove = async (shotId) => {
     try {
-      await removeScreenshot(testerId, caseId, shotId);
+      await api("delete", `/uat/evidence/${encodeURIComponent(caseId)}/${encodeURIComponent(shotId)}`);
+      try {
+        await removeLocalScreenshot(testerId, caseId, shotId);
+      } catch {
+        /* ignore */
+      }
       if (preview?.id === shotId) setPreview(null);
       await refresh();
     } catch (err) {
-      toast.error(err?.message || "Could not remove screenshot");
+      toast.error(errMsg(err) || "Could not remove screenshot");
     }
   };
+
+  const displayCount = loaded ? shots.length : count;
 
   return (
     <div className="rounded-sm border border-slate-200 bg-slate-50/60 p-2.5 space-y-2" data-testid={`uat-evidence-${caseId}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
+        <button
+          type="button"
+          className="min-w-0 text-left"
+          onClick={() => setOpen((v) => !v)}
+          data-testid={`uat-evidence-toggle-${caseId}`}
+        >
           <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">
-            Screenshots {required ? <span className="text-rose-700">· required</span> : null}
+            Screenshots {required ? <span className="text-rose-700">· required</span> : <span className="text-slate-400">· optional</span>}
+            {displayCount > 0 ? (
+              <span className="ml-1 normal-case tracking-normal text-emerald-700 font-semibold">
+                · {displayCount} saved
+              </span>
+            ) : null}
+            <span className="ml-1 normal-case tracking-normal text-slate-400">
+              · {open ? "hide" : "show"}
+            </span>
           </div>
           {hint ? <p className="text-[11px] text-slate-600 mt-0.5">{hint}</p> : null}
           <p className="text-[10px] text-slate-500 mt-0.5">
-            Up to {UAT_EVIDENCE_LIMITS.maxPerCase} images · stored for your login only
+            Up to {UAT_EVIDENCE_LIMITS.maxPerCase} images · multi-select · saved on server for your login
           </p>
-        </div>
+        </button>
         <div className="flex items-center gap-1.5">
           <input
             ref={inputRef}
@@ -246,23 +327,29 @@ function CaseScreenshots({ testerId, caseId, required, hint, onCountChange }) {
             variant="outline"
             size="sm"
             className="rounded-sm h-8"
-            disabled={busy || !testerId}
+            disabled={busy || !testerId || displayCount >= UAT_EVIDENCE_LIMITS.maxPerCase}
             onClick={() => inputRef.current?.click()}
             data-testid={`uat-evidence-attach-${caseId}`}
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 mr-1.5" />}
-            Attach
+            Add screenshots
           </Button>
-          {shots.length > 0 && (
+          {displayCount > 0 && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               className="rounded-sm h-8 text-rose-700"
               onClick={async () => {
-                if (!window.confirm("Clear screenshots for this case?")) return;
-                await clearCaseScreenshots(testerId, caseId);
-                await refresh();
+                if (!window.confirm("Clear all screenshots for this case?")) return;
+                try {
+                  await api("delete", `/uat/evidence/${encodeURIComponent(caseId)}`);
+                  await clearLocalCaseScreenshots(testerId, caseId);
+                  setOpen(true);
+                  await refresh();
+                } catch (err) {
+                  toast.error(errMsg(err) || "Could not clear screenshots");
+                }
               }}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -270,20 +357,32 @@ function CaseScreenshots({ testerId, caseId, required, hint, onCountChange }) {
           )}
         </div>
       </div>
-      {shots.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {shots.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className="relative group h-16 w-24 rounded-sm overflow-hidden border border-slate-200 bg-white"
-              onClick={() => setPreview(s)}
-              data-testid={`uat-evidence-thumb-${caseId}-${s.id}`}
-            >
-              <img src={s.dataUrl} alt={s.name} className="h-full w-full object-cover" />
-            </button>
-          ))}
-        </div>
+      {open && (
+        <>
+          {!loaded && testerId ? (
+            <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading screenshots…
+            </p>
+          ) : null}
+          {loaded && shots.length === 0 ? (
+            <p className="text-[11px] text-slate-500">No screenshots yet. Use Add screenshots to attach one or more images.</p>
+          ) : null}
+          {shots.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {shots.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="relative group h-16 w-24 rounded-sm overflow-hidden border border-slate-200 bg-white"
+                  onClick={() => setPreview(s)}
+                  data-testid={`uat-evidence-thumb-${caseId}-${s.id}`}
+                >
+                  <img src={s.dataUrl} alt={s.name} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
       {preview && (
         <div
@@ -350,6 +449,16 @@ export default function UatPage() {
       } else {
         setResults({});
       }
+      if (activeTesterId) {
+        try {
+          const countsData = await api("get", "/uat/evidence/counts");
+          setShotCounts(countsData.counts || {});
+        } catch {
+          /* counts are non-blocking */
+        }
+      } else {
+        setShotCounts({});
+      }
     } catch (e) {
       setLoadError(errMsg(e));
       setResults({});
@@ -370,30 +479,7 @@ export default function UatPage() {
     setShotCounts((prev) => (prev[caseId] === n ? prev : { ...prev, [caseId]: n }));
   }, []);
 
-  useEffect(() => {
-    if (!activeTesterId) {
-      setShotCounts({});
-      return undefined;
-    }
-    let cancelled = false;
-    (async () => {
-      const next = {};
-      await Promise.all(
-        UAT_CASES.filter((c) => c.evidence).map(async (c) => {
-          try {
-            const rows = await listScreenshots(activeTesterId, c.id);
-            next[c.id] = rows.length;
-          } catch {
-            next[c.id] = 0;
-          }
-        }),
-      );
-      if (!cancelled) setShotCounts(next);
-    })();
-    return () => { cancelled = true; };
-  }, [activeTesterId]);
-
-  const persistCase = useCallback(async (caseId, entry) => {
+  const persistCase = useCallback(async (caseId, entry, { silent = false } = {}) => {
     if (!canMark) return;
     setSavingIds((prev) => ({ ...prev, [caseId]: true }));
     try {
@@ -405,6 +491,7 @@ export default function UatPage() {
         notes: saved.notes,
         updatedAt: saved.updatedAt,
       }));
+      if (!silent) toast.success(`Saved ${caseId}`);
     } catch (e) {
       toast.error(errMsg(e));
       await refreshResults();
@@ -417,7 +504,7 @@ export default function UatPage() {
     }
   }, [api, canMark, activeTesterId, refreshResults]);
 
-  const updateCase = useCallback((id, patch, { debounceNotes = false } = {}) => {
+  const updateCase = useCallback((id, patch, { debounceNotes = false, silent = true } = {}) => {
     if (!canMark || !activeTesterId) {
       toast.error("Sign in as Nikita, Vishal, or Abhijan to mark cases.");
       return;
@@ -428,15 +515,25 @@ export default function UatPage() {
       if (debounceNotes && Object.prototype.hasOwnProperty.call(patch, "notes")) {
         if (notesTimers.current[id]) window.clearTimeout(notesTimers.current[id]);
         notesTimers.current[id] = window.setTimeout(() => {
-          persistCase(id, entry);
+          persistCase(id, entry, { silent: true });
         }, 450);
       } else {
         if (notesTimers.current[id]) window.clearTimeout(notesTimers.current[id]);
-        persistCase(id, entry);
+        persistCase(id, entry, { silent });
       }
       return next;
     });
   }, [canMark, activeTesterId, persistCase]);
+
+  const saveCaseNow = useCallback((id) => {
+    if (!canMark || !activeTesterId) {
+      toast.error("Sign in as Nikita, Vishal, or Abhijan to save cases.");
+      return;
+    }
+    if (notesTimers.current[id]) window.clearTimeout(notesTimers.current[id]);
+    const entry = getEntry(results, id, activeTesterId);
+    persistCase(id, entry, { silent: false });
+  }, [canMark, activeTesterId, results, persistCase]);
 
   const tabSections = useMemo(() => {
     const set = new Set(
@@ -518,10 +615,18 @@ export default function UatPage() {
 
   const exportJson = async () => {
     try {
-      const evidenceIds = UAT_CASES.filter((c) => c.evidence).map((c) => c.id);
-      const evidence = activeTesterId
-        ? await exportEvidenceBundle(activeTesterId, evidenceIds)
-        : {};
+      const evidence = {};
+      if (activeTesterId) {
+        const ids = UAT_CASES.map((c) => c.id).filter((id) => (shotCounts[id] || 0) > 0);
+        await Promise.all(ids.map(async (id) => {
+          try {
+            const data = await api("get", `/uat/evidence/${encodeURIComponent(id)}`);
+            evidence[id] = data.screenshots || [];
+          } catch {
+            evidence[id] = [];
+          }
+        }));
+      }
       const payload = {
         exportedAt: new Date().toISOString(),
         exportedBy: me?.email || null,
@@ -561,7 +666,11 @@ export default function UatPage() {
     if (!window.confirm(`Clear ${testerName(activeTesterId)}'s UAT marks and screenshots? Other testers are unaffected.`)) return;
     try {
       await api("delete", "/uat/results", { params: { scope: "mine" } });
-      await clearTesterScreenshots(activeTesterId);
+      try {
+        await clearTesterScreenshots(activeTesterId);
+      } catch {
+        /* local clear is best-effort */
+      }
       setShotCounts({});
       await refreshResults();
       toast.success(`${testerName(activeTesterId)}'s UAT results cleared`);
@@ -611,7 +720,7 @@ export default function UatPage() {
             UAT Test Cases
           </h1>
           <p className="text-sm text-slate-600 mt-1.5 max-w-3xl">
-            Nikita, Vishal, and Abhijan each sign in with their own account. Results are saved on the server under that login only.
+            Nikita, Vishal, and Abhijan each sign in with their own account. Every tester can save Pass/Fail/Blocked + notes on every case, and attach multiple screenshots per case — all stored on the server under that login.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -878,7 +987,7 @@ export default function UatPage() {
                                     {STATUS_META[result.status].label} · {testerName(activeTesterId)}
                                     {savingIds[c.id] ? " · saving…" : ""}
                                   </span>
-                                  {c.evidence && (
+                                  {(c.evidence || shotN > 0) && (
                                     <span className={cn(
                                       "inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold",
                                       shotN > 0
@@ -886,7 +995,9 @@ export default function UatPage() {
                                         : "border-amber-200 bg-amber-50 text-amber-900",
                                     )}
                                     >
-                                      {shotN > 0 ? `${shotN} shot${shotN === 1 ? "" : "s"}` : "Screenshot needed"}
+                                      {shotN > 0
+                                        ? `${shotN} shot${shotN === 1 ? "" : "s"}`
+                                        : "Screenshot needed"}
                                     </span>
                                   )}
                                 </div>
@@ -923,12 +1034,14 @@ export default function UatPage() {
                                   <button
                                     key={st}
                                     type="button"
+                                    disabled={!canMark}
                                     onClick={() => updateCase(c.id, { status: st })}
                                     className={cn(
                                       "px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors",
                                       result.status === st
                                         ? STATUS_META[st].cls
                                         : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50",
+                                      !canMark && "opacity-50 cursor-not-allowed",
                                     )}
                                     data-testid={`uat-status-${c.id}-${st}`}
                                   >
@@ -939,22 +1052,41 @@ export default function UatPage() {
                               <Textarea
                                 value={result.notes || ""}
                                 onChange={(e) => updateCase(c.id, { notes: e.target.value, status: result.status }, { debounceNotes: true })}
-                                placeholder={`Findings / notes as ${testerName(activeTesterId)}`}
+                                placeholder={canMark ? `Findings / notes as ${testerName(activeTesterId)}` : "Sign in as a UAT tester to save notes"}
                                 rows={2}
+                                disabled={!canMark}
                                 className="rounded-sm text-xs min-h-[64px] flex-1"
                                 data-testid={`uat-notes-${c.id}`}
                               />
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="rounded-sm h-8 shrink-0"
+                                disabled={!canMark || Boolean(savingIds[c.id])}
+                                onClick={() => saveCaseNow(c.id)}
+                                data-testid={`uat-save-${c.id}`}
+                              >
+                                {savingIds[c.id]
+                                  ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                                  : <Save className="h-3.5 w-3.5 mr-1.5" />}
+                                Save result
+                              </Button>
                             </div>
 
-                            {c.evidence && (
-                              <CaseScreenshots
-                                testerId={activeTesterId}
-                                caseId={c.id}
-                                required
-                                hint={c.evidenceHint || "Attach screenshots of the KPI cards / graph for this case."}
-                                onCountChange={onShotCountChange}
-                              />
-                            )}
+                            <CaseScreenshots
+                              api={api}
+                              testerId={activeTesterId}
+                              caseId={c.id}
+                              required={Boolean(c.evidence)}
+                              count={shotN}
+                              hint={
+                                c.evidenceHint
+                                || (c.evidence
+                                  ? "Attach screenshots of the KPI cards / graph for this case."
+                                  : "Optional: attach one or more screenshots for this case.")
+                              }
+                              onCountChange={onShotCountChange}
+                            />}
                           </article>
                         );
                       })}

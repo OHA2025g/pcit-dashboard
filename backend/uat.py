@@ -35,6 +35,8 @@ UAT_TESTERS = [
 
 UAT_TESTER_IDS = {t["id"] for t in UAT_TESTERS}
 UAT_STATUSES = {"untested", "pass", "fail", "blocked"}
+UAT_MAX_SCREENSHOTS_PER_CASE = 12
+UAT_MAX_SCREENSHOT_CHARS = 2_500_000  # ~1.8MB data URL ceiling
 
 
 def password_for(spec: dict) -> str:
@@ -137,3 +139,106 @@ async def load_all_nested(db, env: str) -> dict:
             "updatedAt": row.get("updated_at"),
         }
     return nested
+
+
+def _shot_public(row: dict) -> dict:
+    return {
+        "id": row.get("shot_id"),
+        "name": row.get("name") or "screenshot.jpg",
+        "dataUrl": row.get("data_url") or "",
+        "width": row.get("width"),
+        "height": row.get("height"),
+        "bytes": row.get("bytes"),
+        "addedAt": row.get("added_at"),
+    }
+
+
+async def list_case_screenshots(db, env: str, tester_id: str, case_id: str) -> list[dict]:
+    cursor = db.uat_evidence.find(
+        {"env": env, "tester_id": tester_id, "case_id": case_id},
+        {"_id": 0},
+    ).sort("added_at", 1)
+    return [_shot_public(row) async for row in cursor]
+
+
+async def count_case_screenshots(db, env: str, tester_id: str, case_id: str) -> int:
+    return await db.uat_evidence.count_documents(
+        {"env": env, "tester_id": tester_id, "case_id": case_id},
+    )
+
+
+async def list_screenshot_counts(db, env: str, tester_id: str) -> dict[str, int]:
+    pipeline = [
+        {"$match": {"env": env, "tester_id": tester_id}},
+        {"$group": {"_id": "$case_id", "n": {"$sum": 1}}},
+    ]
+    out: dict[str, int] = {}
+    async for row in db.uat_evidence.aggregate(pipeline):
+        if row.get("_id"):
+            out[row["_id"]] = int(row.get("n") or 0)
+    return out
+
+
+async def add_case_screenshot(
+    db,
+    *,
+    env: str,
+    tester_id: str,
+    case_id: str,
+    data_url: str,
+    name: str,
+    width: Optional[int],
+    height: Optional[int],
+    bytes_est: Optional[int],
+    added_at: str,
+    user_id: Optional[str],
+) -> dict:
+    data_url = (data_url or "").strip()
+    if not data_url.startswith("data:image/"):
+        raise ValueError("Screenshot must be an image data URL")
+    if len(data_url) > UAT_MAX_SCREENSHOT_CHARS:
+        raise ValueError("Screenshot is too large; compress and try again")
+    n = await count_case_screenshots(db, env, tester_id, case_id)
+    if n >= UAT_MAX_SCREENSHOTS_PER_CASE:
+        raise ValueError(f"Limit of {UAT_MAX_SCREENSHOTS_PER_CASE} screenshots per case reached")
+    shot_id = f"s{uuid.uuid4().hex[:16]}"
+    safe_name = (name or "screenshot.jpg").strip()[:180] or "screenshot.jpg"
+    doc = {
+        "env": env,
+        "tester_id": tester_id,
+        "case_id": case_id,
+        "shot_id": shot_id,
+        "name": safe_name,
+        "data_url": data_url,
+        "width": width,
+        "height": height,
+        "bytes": bytes_est,
+        "added_at": added_at,
+        "uploaded_by": user_id,
+    }
+    await db.uat_evidence.insert_one(doc)
+    return _shot_public(doc)
+
+
+async def delete_case_screenshot(db, env: str, tester_id: str, case_id: str, shot_id: str) -> bool:
+    res = await db.uat_evidence.delete_one(
+        {"env": env, "tester_id": tester_id, "case_id": case_id, "shot_id": shot_id},
+    )
+    return res.deleted_count > 0
+
+
+async def clear_case_screenshots(db, env: str, tester_id: str, case_id: str) -> int:
+    res = await db.uat_evidence.delete_many(
+        {"env": env, "tester_id": tester_id, "case_id": case_id},
+    )
+    return res.deleted_count
+
+
+async def clear_tester_screenshots(db, env: str, tester_id: str) -> int:
+    res = await db.uat_evidence.delete_many({"env": env, "tester_id": tester_id})
+    return res.deleted_count
+
+
+async def clear_all_screenshots(db, env: str) -> int:
+    res = await db.uat_evidence.delete_many({"env": env})
+    return res.deleted_count

@@ -29,7 +29,19 @@ load_dotenv(ROOT_DIR / '.env')
 try:
     from backend.auth import auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password
     from backend.uat import (
-        UAT_STATUSES, bootstrap_uat_testers, load_all_nested, load_tester_cases, roster_public, tester_id_of,
+        UAT_STATUSES,
+        add_case_screenshot,
+        bootstrap_uat_testers,
+        clear_all_screenshots,
+        clear_case_screenshots,
+        clear_tester_screenshots,
+        delete_case_screenshot,
+        list_case_screenshots,
+        list_screenshot_counts,
+        load_all_nested,
+        load_tester_cases,
+        roster_public,
+        tester_id_of,
     )
     from backend.scoring import (
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
@@ -53,7 +65,19 @@ try:
 except ModuleNotFoundError:
     from auth import auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password
     from uat import (
-        UAT_STATUSES, bootstrap_uat_testers, load_all_nested, load_tester_cases, roster_public, tester_id_of,
+        UAT_STATUSES,
+        add_case_screenshot,
+        bootstrap_uat_testers,
+        clear_all_screenshots,
+        clear_case_screenshots,
+        clear_tester_screenshots,
+        delete_case_screenshot,
+        list_case_screenshots,
+        list_screenshot_counts,
+        load_all_nested,
+        load_tester_cases,
+        roster_public,
+        tester_id_of,
     )
     from emailer import send_email
     from reports import build_section, render_pdf, render_email, render_explain_email
@@ -110,6 +134,18 @@ INDEXES: dict[str, list[IndexModel]] = {
             unique=True,
         ),
         IndexModel([("env", ASCENDING), ("tester_id", ASCENDING)], name="env_tester"),
+    ],
+    "uat_evidence": [
+        IndexModel(
+            [("env", ASCENDING), ("tester_id", ASCENDING), ("case_id", ASCENDING), ("shot_id", ASCENDING)],
+            name="env_tester_case_shot",
+            unique=True,
+        ),
+        IndexModel(
+            [("env", ASCENDING), ("tester_id", ASCENDING), ("case_id", ASCENDING)],
+            name="env_tester_case_evidence",
+        ),
+        IndexModel([("env", ASCENDING), ("tester_id", ASCENDING)], name="env_tester_evidence"),
     ],
 }
 
@@ -824,6 +860,31 @@ class UatCaseResultIn(BaseModel):
     notes: str = ""
 
 
+class UatScreenshotIn(BaseModel):
+    dataUrl: str
+    name: str = "screenshot.jpg"
+    width: Optional[int] = None
+    height: Optional[int] = None
+    bytes: Optional[int] = None
+
+
+def _require_uat_tester(member: dict) -> str:
+    tid = tester_id_of(member)
+    if not tid:
+        raise HTTPException(
+            status_code=403,
+            detail="Only Nikita, Vishal, or Abhijan can save UAT results on their own login.",
+        )
+    return tid
+
+
+def _valid_uat_case_id(case_id: str) -> str:
+    case_id = (case_id or "").strip()
+    if not case_id or len(case_id) > 64:
+        raise HTTPException(status_code=400, detail="Invalid case id")
+    return case_id
+
+
 @api_router.get("/uat/testers")
 async def uat_testers(member: dict = Depends(viewer)):
     mine = tester_id_of(member)
@@ -838,13 +899,12 @@ async def uat_testers(member: dict = Depends(viewer)):
 
 @api_router.get("/uat/results")
 async def uat_my_results(member: dict = Depends(viewer)):
-    tid = tester_id_of(member)
-    if not tid:
-        raise HTTPException(
-            status_code=403,
-            detail="Sign in as Nikita, Vishal, or Abhijan to load your UAT results.",
-        )
-    return {"tester_id": tid, "cases": await load_tester_cases(db, ENV, tid)}
+    tid = _require_uat_tester(member)
+    return {
+        "tester_id": tid,
+        "cases": await load_tester_cases(db, ENV, tid),
+        "screenshot_counts": await list_screenshot_counts(db, ENV, tid),
+    }
 
 
 @api_router.get("/uat/results/all")
@@ -856,15 +916,8 @@ async def uat_all_results(member: dict = Depends(viewer)):
 
 @api_router.put("/uat/results/{case_id}")
 async def uat_put_result(case_id: str, body: UatCaseResultIn, member: dict = Depends(viewer)):
-    tid = tester_id_of(member)
-    if not tid:
-        raise HTTPException(
-            status_code=403,
-            detail="Only Nikita, Vishal, or Abhijan can mark UAT cases on their own login.",
-        )
-    case_id = (case_id or "").strip()
-    if not case_id or len(case_id) > 64:
-        raise HTTPException(status_code=400, detail="Invalid case id")
+    tid = _require_uat_tester(member)
+    case_id = _valid_uat_case_id(case_id)
     status = (body.status or "").strip().lower()
     if status not in UAT_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid status")
@@ -902,11 +955,76 @@ async def uat_clear_results(
         if member.get("role") != "admin":
             raise HTTPException(status_code=403, detail="Admin only")
         res = await db.uat_results.delete_many({"env": ENV})
-        return {"deleted": res.deleted_count, "scope": "all"}
+        shots = await clear_all_screenshots(db, ENV)
+        return {"deleted": res.deleted_count, "screenshots_deleted": shots, "scope": "all"}
     if not tid:
         raise HTTPException(status_code=403, detail="UAT tester login required")
     res = await db.uat_results.delete_many({"env": ENV, "tester_id": tid})
-    return {"deleted": res.deleted_count, "scope": "mine", "tester_id": tid}
+    shots = await clear_tester_screenshots(db, ENV, tid)
+    return {
+        "deleted": res.deleted_count,
+        "screenshots_deleted": shots,
+        "scope": "mine",
+        "tester_id": tid,
+    }
+
+
+@api_router.get("/uat/evidence/counts")
+async def uat_evidence_counts(member: dict = Depends(viewer)):
+    tid = _require_uat_tester(member)
+    return {"tester_id": tid, "counts": await list_screenshot_counts(db, ENV, tid)}
+
+
+@api_router.get("/uat/evidence/{case_id}")
+async def uat_list_evidence(case_id: str, member: dict = Depends(viewer)):
+    tid = _require_uat_tester(member)
+    case_id = _valid_uat_case_id(case_id)
+    shots = await list_case_screenshots(db, ENV, tid, case_id)
+    return {"tester_id": tid, "case_id": case_id, "screenshots": shots}
+
+
+@api_router.post("/uat/evidence/{case_id}")
+async def uat_add_evidence(case_id: str, body: UatScreenshotIn, member: dict = Depends(viewer)):
+    tid = _require_uat_tester(member)
+    case_id = _valid_uat_case_id(case_id)
+    try:
+        shot = await add_case_screenshot(
+            db,
+            env=ENV,
+            tester_id=tid,
+            case_id=case_id,
+            data_url=body.dataUrl,
+            name=body.name,
+            width=body.width,
+            height=body.height,
+            bytes_est=body.bytes,
+            added_at=now_iso(),
+            user_id=member.get("user_id"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"tester_id": tid, "case_id": case_id, "screenshot": shot}
+
+
+@api_router.delete("/uat/evidence/{case_id}/{shot_id}")
+async def uat_delete_evidence_shot(case_id: str, shot_id: str, member: dict = Depends(viewer)):
+    tid = _require_uat_tester(member)
+    case_id = _valid_uat_case_id(case_id)
+    shot_id = (shot_id or "").strip()
+    if not shot_id or len(shot_id) > 64:
+        raise HTTPException(status_code=400, detail="Invalid screenshot id")
+    ok = await delete_case_screenshot(db, ENV, tid, case_id, shot_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Screenshot not found")
+    return {"deleted": True, "case_id": case_id, "shot_id": shot_id}
+
+
+@api_router.delete("/uat/evidence/{case_id}")
+async def uat_clear_case_evidence(case_id: str, member: dict = Depends(viewer)):
+    tid = _require_uat_tester(member)
+    case_id = _valid_uat_case_id(case_id)
+    n = await clear_case_screenshots(db, ENV, tid, case_id)
+    return {"deleted": n, "case_id": case_id, "tester_id": tid}
 
 
 @api_router.get("/meta")
