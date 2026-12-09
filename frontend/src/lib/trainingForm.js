@@ -77,6 +77,58 @@ export function trainingPeriodTargetPct(period) {
   return (yearIdx(ym) / 12) * 100;
 }
 
+/** "Oct 2026" → "FY 2026-27". */
+export function trainingFyLabel(period) {
+  const key = periodLabelToYm(period);
+  if (!key) return "";
+  const [y, m] = key.split("-").map(Number);
+  const startY = m >= 4 ? y : y - 1;
+  return `FY ${startY}-${String(startY + 1).slice(2)}`;
+}
+
+/**
+ * Build FY cumulative % trained points from monthly trend rows.
+ * Cumulative num = sum of monthly trained from the start of the series through each month;
+ * denominator = that month’s headcount (approved strength).
+ */
+export function buildCumulativeTrainingTrend(monthlyTrend, seriesKeys = []) {
+  let cumNum = 0;
+  let cumStateNum = 0;
+  const seriesCum = Object.fromEntries((seriesKeys || []).map((k) => [k, 0]));
+  let lastDen = 0;
+  let lastStateDen = 0;
+  const lastSeriesDen = Object.fromEntries((seriesKeys || []).map((k) => [k, 0]));
+
+  return (monthlyTrend || []).map((p) => {
+    cumNum += Number(p.num) || 0;
+    cumStateNum += Number(p.state_num) || 0;
+    const den = Number(p.den) || lastDen || 0;
+    const stateDen = Number(p.state_den) || lastStateDen || 0;
+    if (Number(p.den) > 0) lastDen = Number(p.den);
+    if (Number(p.state_den) > 0) lastStateDen = Number(p.state_den);
+
+    const point = {
+      ...p,
+      label: p.label || p.period || "",
+      month_abbr: String(p.label || p.period || "").match(/^([A-Za-z]{3})/)?.[1]
+        || (p.label || p.period || ""),
+      rate: den ? (100 * cumNum) / den : (cumNum === 0 ? 0 : null),
+      state_rate: stateDen ? (100 * cumStateNum) / stateDen : (cumStateNum === 0 ? 0 : null),
+      target: trainingPeriodTargetPct(p.period || p.label),
+      _no_data: !(Number(p.den) > 0 || Number(p.num) > 0 || Number(p.state_den) > 0 || Number(p.state_num) > 0),
+    };
+
+    for (const key of seriesKeys || []) {
+      seriesCum[key] += Number(p[`${key}_num`]) || 0;
+      const sDenRaw = Number(p[`${key}_den`]);
+      if (sDenRaw > 0) lastSeriesDen[key] = sDenRaw;
+      const sDen = sDenRaw || lastSeriesDen[key] || 0;
+      point[key] = sDen ? (100 * seriesCum[key]) / sDen : (seriesCum[key] === 0 ? 0 : null);
+    }
+    return point;
+  });
+}
+
 /** Count units at/above the period target (% trained). */
 export function countUnitsOnTrack(rows, targetPct) {
   if (targetPct == null || !Array.isArray(rows)) return { onTrack: 0, pool: 0 };

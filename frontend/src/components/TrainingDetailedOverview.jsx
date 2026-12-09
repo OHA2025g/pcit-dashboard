@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceArea,
 } from "recharts";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
@@ -18,8 +18,18 @@ import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
-import { countUnitsOnTrack, trainingPeriodTargetPct } from "@/lib/trainingForm";
+import {
+  buildCumulativeTrainingTrend,
+  countUnitsOnTrack,
+  trainingFyLabel,
+  trainingPeriodTargetPct,
+} from "@/lib/trainingForm";
 import { includedRows, unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
+
+const TREND_MODE_OPTS = [
+  { id: "cumulative", label: "Cumulative" },
+  { id: "monthly", label: "Monthly" },
+];
 
 const TREND_OPTS = [
   { id: "monthly", label: "Month" },
@@ -30,8 +40,12 @@ const EXEC = {
   line: "#0F3D5E",
   stateLine: "#E07B12",
   stateDash: "3 4",
+  targetLine: "#178A3C",
+  targetDash: "6 4",
   grid: "#E8EEF2",
   tick: "#475569",
+  noDataFill: "rgba(138,150,165,.12)",
+  selectedFill: "rgba(18,56,92,.07)",
 };
 
 function selectedFilterValues(raw) {
@@ -127,6 +141,7 @@ export default function TrainingDetailedOverview() {
   const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [trendMode, setTrendMode] = useState("cumulative");
   const [trendGran, setTrendGran] = useState("monthly");
 
   const onToggleRange = useCallback((rangeName) => {
@@ -223,28 +238,63 @@ export default function TrainingDetailedOverview() {
   const seriesKeys = trendSeries.map((s) => s.key);
   const monthlyTrend = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
-  const isQuarterly = trendGran === "quarterly";
-  const trend = isQuarterly
-    ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
-    : monthlyTrend;
-  const axisPeriods = trend.map((p) => p.label || p.period);
-  const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: false });
-  const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: false });
-  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const isCumulative = !firing && trendMode === "cumulative";
+  const isQuarterly = !isCumulative && trendGran === "quarterly";
+  const cumulativeTrend = firing ? [] : buildCumulativeTrainingTrend(monthlyTrend, seriesKeys);
+  const trend = isCumulative
+    ? cumulativeTrend
+    : (isQuarterly ? aggregateTrendByQuarter(monthlyTrend, seriesKeys) : monthlyTrend);
+  const baseShade = shadeBounds(
+    trend.map((p) => p.label || p.period),
+    f.base || d?.base,
+    { shorten: false },
+  );
+  const latestShade = shadeBounds(
+    trend.map((p) => p.label || p.period),
+    f.latest || d?.latest,
+    { shorten: false },
+  );
+  const noDataLabels = isCumulative
+    ? trend.filter((p) => p._no_data).map((p) => p.month_abbr || p.label || p.period)
+    : [];
+  const noDataShade = noDataLabels.length
+    ? { x1: noDataLabels[0], x2: noDataLabels[noDataLabels.length - 1] }
+    : null;
+  const selectedCumShade = (() => {
+    if (!isCumulative) return null;
+    const base = f.base || d?.base;
+    const latest = f.latest || d?.latest;
+    if (!base || !latest) return null;
+    const idxBase = trend.findIndex((p) => (p.period || p.label) === base);
+    const idxLatest = trend.findIndex((p) => (p.period || p.label) === latest);
+    if (idxBase < 0 || idxLatest < 0) return null;
+    const a = Math.min(idxBase, idxLatest);
+    const b = Math.max(idxBase, idxLatest);
+    return {
+      x1: trend[a].month_abbr || trend[a].label || trend[a].period,
+      x2: trend[b].month_abbr || trend[b].label || trend[b].period,
+    };
+  })();
+  const periodBands = isCumulative ? null : (
+    <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />
+  );
   const trendAxis = {
     interval: 0,
-    angle: isQuarterly ? -25 : -45,
-    textAnchor: "end",
-    height: isQuarterly ? 48 : 58,
+    angle: isCumulative ? 0 : (isQuarterly ? -25 : -45),
+    textAnchor: isCumulative ? "middle" : "end",
+    height: isCumulative ? 28 : (isQuarterly ? 48 : 58),
     tick: { fill: EXEC.tick, fontSize: 10 },
     minTickGap: 0,
   };
   const trendRates = trend.flatMap((p) => {
-    const vals = hasOverlaySeries ? [p.state_rate] : [p.rate, p.state_rate];
+    const vals = isCumulative
+      ? [p.state_rate, p.target, ...(hasOverlaySeries ? [] : [p.rate])]
+      : (hasOverlaySeries ? [p.state_rate] : [p.rate, p.state_rate]);
     for (const key of seriesKeys) vals.push(p[key]);
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = (() => {
+    if (isCumulative) return [0, 100];
     if (!trendRates.length) return [0, 10];
     const lo = Math.min(...trendRates);
     const hi = Math.max(...trendRates);
@@ -253,27 +303,41 @@ export default function TrainingDetailedOverview() {
     return [yMin, yMax];
   })();
   const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selection";
+  const fyLabel = trainingFyLabel(f.latest || d?.latest || trend[trend.length - 1]?.period);
   const rateChartTitle = firing
     ? "Completion % by unit"
-    : (!hasOverlaySeries && isAll
-      ? "Maharashtra Training Rate"
-      : hasRangeSeries && hasUnitSeries
-        ? "Unit, Range And Maharashtra Training Rates"
-        : hasRangeSeries
-          ? "Range And Maharashtra Training Rates"
-          : hasOverlaySeries
-            ? "Unit And Maharashtra Training Rates"
-            : "Training rate");
+    : isCumulative
+      ? "Cumulative % trained vs target"
+      : (!hasOverlaySeries && isAll
+        ? "Maharashtra Training Rate"
+        : hasRangeSeries && hasUnitSeries
+          ? "Unit, Range And Maharashtra Training Rates"
+          : hasRangeSeries
+            ? "Range And Maharashtra Training Rates"
+            : hasOverlaySeries
+              ? "Unit And Maharashtra Training Rates"
+              : "Training rate");
   const rateSubtitle = firing
     ? f.latest
-    : (hasOverlaySeries
-      ? (isQuarterly
-        ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
-        : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
-      : (isQuarterly
-        ? (isAll ? "Quarterly statewide attendances ÷ approved strength · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
-        : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Monthly attendances ÷ approved strength · shaded = Base / Latest")));
-  const rateExplain = resolveOverviewChartExplain("training_rate", firing ? "Firing completion" : "Training rate");
+    : isCumulative
+      ? [
+        `Apr → month${fyLabel ? `, ${fyLabel}` : ""}`,
+        hasOverlaySeries
+          ? "units (solid), ranges (dashed), Maharashtra"
+          : "select ranges or units to add lines",
+        "Apr–May: no data",
+      ].join(" · ")
+      : (hasOverlaySeries
+        ? (isQuarterly
+          ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
+          : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+        : (isQuarterly
+          ? (isAll ? "Quarterly statewide attendances ÷ approved strength · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
+          : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Monthly attendances ÷ approved strength · shaded = Base / Latest")));
+  const rateExplain = resolveOverviewChartExplain(
+    isCumulative ? "training_cumulative" : "training_rate",
+    firing ? "Firing completion" : (isCumulative ? "Cumulative % trained" : "Training rate"),
+  );
   const scoredState = fmtInt(sk.scored_unit_count);
   const scoredSel = fmtInt(k.scored_unit_count);
   const topState = sk.top_unit ? `#1 ${sk.top_unit}` : "";
@@ -634,29 +698,102 @@ export default function TrainingDetailedOverview() {
                   </span>
                 )}
                 subtitle={rateSubtitle}
-                right={<PillSwitch value={trendGran} onChange={setTrendGran} options={TREND_OPTS} testId="training-trend-grain" />}
+                right={(
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <PillSwitch
+                      value={trendMode}
+                      onChange={setTrendMode}
+                      options={TREND_MODE_OPTS}
+                      testId="training-trend-mode"
+                      ariaLabel="Training trend view"
+                      cols={2}
+                    />
+                    {!isCumulative ? (
+                      <PillSwitch
+                        value={trendGran}
+                        onChange={setTrendGran}
+                        options={TREND_OPTS}
+                        testId="training-trend-grain"
+                        ariaLabel="Training trend grain"
+                        cols={2}
+                      />
+                    ) : null}
+                  </div>
+                )}
                 testId="training-trend-chart"
               >
                 <div className="h-72">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+                    <LineChart
+                      data={trend}
+                      margin={{ top: 18, right: 12, left: 0, bottom: 8 }}
+                    >
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" {...trendAxis} />
+                      <XAxis
+                        dataKey={isCumulative ? "month_abbr" : "label"}
+                        {...trendAxis}
+                      />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={42} unit="%" domain={rateYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       {periodBands}
+                      {isCumulative && noDataShade?.x1 ? (
+                        <ReferenceArea
+                          x1={noDataShade.x1}
+                          x2={noDataShade.x2}
+                          fill={EXEC.noDataFill}
+                          fillOpacity={1}
+                          label={{
+                            value: "No data",
+                            position: "insideTop",
+                            fill: "#8a96a5",
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}
+                          ifOverflow="visible"
+                        />
+                      ) : null}
+                      {isCumulative && selectedCumShade?.x1 ? (
+                        <ReferenceArea
+                          x1={selectedCumShade.x1}
+                          x2={selectedCumShade.x2 || selectedCumShade.x1}
+                          fill={EXEC.selectedFill}
+                          fillOpacity={1}
+                          label={{
+                            value: "Selected",
+                            position: "insideTop",
+                            fill: "#12385c",
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}
+                          ifOverflow="visible"
+                        />
+                      ) : null}
                       <Legend content={<OrderedLegend />} />
-                      {hasOverlaySeries ? (
+                      {isCumulative ? (
+                        <Line
+                          type="monotone"
+                          dataKey="target"
+                          name="Target"
+                          stroke={EXEC.targetLine}
+                          strokeWidth={1.75}
+                          strokeDasharray={EXEC.targetDash}
+                          dot={false}
+                          connectNulls
+                          isAnimationActive
+                          animationDuration={CHART.animationDuration}
+                        />
+                      ) : null}
+                      {hasOverlaySeries || isCumulative ? (
                         <>
                           <Line
                             type="monotone"
                             dataKey="state_rate"
                             name="Maharashtra"
-                            stroke={EXEC.stateLine}
-                            strokeWidth={2.25}
-                            strokeDasharray={EXEC.stateDash}
-                            dot={{ r: 3, fill: "#fff", stroke: EXEC.stateLine, strokeWidth: 2 }}
-                            activeDot={{ r: 5, fill: EXEC.stateLine }}
+                            stroke={isCumulative ? EXEC.line : EXEC.stateLine}
+                            strokeWidth={isCumulative ? 2.75 : 2.25}
+                            strokeDasharray={isCumulative ? undefined : EXEC.stateDash}
+                            dot={{ r: 3, fill: "#fff", stroke: isCumulative ? EXEC.line : EXEC.stateLine, strokeWidth: 2 }}
+                            activeDot={{ r: 5, fill: isCumulative ? EXEC.line : EXEC.stateLine }}
                             connectNulls
                             isAnimationActive
                             animationDuration={CHART.animationDuration}
@@ -671,6 +808,7 @@ export default function TrainingDetailedOverview() {
                                 name={series.label || series.id || series.key}
                                 stroke={color}
                                 strokeWidth={2.25}
+                                strokeDasharray={series.kind === "range" ? "5 4" : undefined}
                                 dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
                                 connectNulls
                                 isAnimationActive
@@ -729,6 +867,7 @@ export default function TrainingDetailedOverview() {
                     ? `Combined · ${f.base} → ${f.latest}`
                     : `Training · ${f.base} → ${f.latest}`}
                 maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                maharashtraRate={sk.latest_rate ?? k.latest_rate}
                 testId="training-det-chart-panel"
                 footnote="Click a bar to select or deselect that unit in the filters."
               />

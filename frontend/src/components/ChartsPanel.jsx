@@ -10,10 +10,25 @@ import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
+import { shortPeriod } from "@/lib/periodFilters";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
 const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
+
+/** "Training · Apr 2026 → Oct 2026" → "Apr–Oct 2026" for vs-target titles. */
+function trainingVsTargetPeriodLabel(filterLabel) {
+  const raw = String(filterLabel || "");
+  const m = raw.match(/([A-Za-z]{3})\s+(20\d{2})\s*→\s*([A-Za-z]{3})\s+(20\d{2})/);
+  if (m) {
+    const [, bm, by, lm, ly] = m;
+    if (by === ly) return `${bm}–${lm} ${ly}`;
+    return `${bm} ${by} → ${lm} ${ly}`;
+  }
+  const single = raw.match(/([A-Za-z]{3}\s+20\d{2})\s*$/);
+  if (single) return shortPeriod(single[1]) || single[1];
+  return "";
+}
 
 const UNIT_SORT_OPTS = [
   { id: "rank", label: "Ranking" },
@@ -478,11 +493,22 @@ const CHARTS = {
       wide: true,
       tabs: [
         {
-          id: "headcount",
-          label: "Headcount",
-          title: "Base Vs Latest Unit Headcount",
-          unit: "people",
-          keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]],
+          id: "rates",
+          label: "% Trained",
+          title: "% trained vs target",
+          titleByScope: (scope, { filterLabel } = {}) => {
+            const period = trainingVsTargetPeriodLabel(filterLabel);
+            return period
+              ? `% trained by ${scope} vs target: ${period}`
+              : `% trained by ${scope} vs target`;
+          },
+          unit: "sorted high → low · higher is better",
+          keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_rate",
+          yDomain: [0, 100],
+          mhRef: "rate",
         },
         {
           id: "trained",
@@ -492,11 +518,11 @@ const CHARTS = {
           keys: [["base_num", "Base Trained"], ["latest_num", "Latest Trained"]],
         },
         {
-          id: "rates",
-          label: "% Trained",
-          title: "Base And Latest % People Trained",
-          unit: "%",
-          keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],
+          id: "headcount",
+          label: "Headcount",
+          title: "Base Vs Latest Unit Headcount",
+          unit: "people",
+          keys: [["base_den", "Base Headcount"], ["latest_den", "Latest Headcount"]],
         },
       ],
     },
@@ -2009,7 +2035,7 @@ function ChartCard({
   };
   const scopeNoun = cardByRange ? "range" : "unit";
   const title = typeof activeDef.titleByScope === "function"
-    ? activeDef.titleByScope(scopeNoun)
+    ? activeDef.titleByScope(scopeNoun, { filterLabel })
     : isQuadrant
       ? `${activeDef.title} (${scopeNoun})`
       : `${activeDef.title} by ${scopeNoun}`;
@@ -2200,7 +2226,7 @@ export default function ChartsPanel({
   includeChartIds,
   testId,
 }) {
-  const [groupBy, setGroupBy] = useState("unit");
+  const [groupBy, setGroupBy] = useState(domain === "training" ? "range" : "unit");
   const defs = useMemo(() => {
     let list = domain === "training" && chartVariant === "firing"
       ? (CHARTS.firing || [])

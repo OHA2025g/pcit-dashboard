@@ -337,6 +337,16 @@ const OVERVIEW_EXPLAIN = {
       "Firing has one period, so the chart is a unit bar of completion %.",
     ],
   ),
+  training_cumulative: explain(
+    "Cumulative % trained from April (FY start) through each month, compared with the pro-rated annual target.",
+    "cumulative % = 100 × Σ people trained (Apr → month) ÷ approved strength\ntarget % = 100 × FY month index ÷ 12",
+    "By October (FY month 7): target = 58.3%. If 600 of 4,000 men were trained Apr–Oct → cumulative = 15%.",
+    [
+      "Green dashed line = period target. Navy line = Maharashtra (or selection overlays).",
+      "Apr–May often have no submissions and count as zero toward the cumulative total.",
+      "Switch to Monthly for the month-by-month rate trend (Month / Quarter).",
+    ],
+  ),
   rates: explain(
     "Half-year conviction rates for the current filter selection. When a subset of units is selected, a dashed statewide line is shown for comparison.",
     "rate% = 100 × convicted ÷ trials  (for the selection in each half-year)\nstate_rate% = 100 × statewide_convicted ÷ statewide_trials",
