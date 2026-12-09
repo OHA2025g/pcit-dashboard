@@ -184,6 +184,7 @@ export function aggregateByRange(rows) {
         base_recover_amt: 0,
         latest_recover_amt: 0,
         scores: [],
+        scoreDeltas: [],
         baseSecs: [],
         latestSecs: [],
       };
@@ -203,6 +204,9 @@ export function aggregateByRange(rows) {
     b.base_recover_amt += Number(r.base_recover_amt) || 0;
     b.latest_recover_amt += Number(r.latest_recover_amt) || 0;
     if (r.overall_score != null) b.scores.push(r.overall_score);
+    if (r.score_delta != null && Number.isFinite(Number(r.score_delta))) {
+      b.scoreDeltas.push(Number(r.score_delta));
+    }
     if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) {
       b.baseSecs.push(Number(r.base_total_sec));
     }
@@ -229,6 +233,9 @@ export function aggregateByRange(rows) {
           ? rate(b.latest_num, b.latest_den) - rate(b.base_num, b.base_den)
           : null,
       overall_score: b.scores.length ? b.scores.reduce((a, x) => a + x, 0) / b.scores.length : null,
+      score_delta: b.scoreDeltas.length
+        ? b.scoreDeltas.reduce((a, x) => a + x, 0) / b.scoreDeltas.length
+        : null,
       base_total_sec: avgBase,
       latest_total_sec: avgLatest,
       time_improvement_pct:

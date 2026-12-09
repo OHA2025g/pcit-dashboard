@@ -29,9 +29,12 @@ const FATALITY_REDUCTION_METRIC = { id: "fatality_reduction", label: "Fatality R
 const HSP_REDUCTION_METRICS = [ACCIDENT_REDUCTION_METRIC, FATALITY_REDUCTION_METRIC];
 const FROZEN_METRIC = { id: "frozen", label: "Frozen" };
 const RECOVERED_METRIC = { id: "recovered", label: "Recovered" };
+const SCORE_DELTA_METRIC = { id: "score_delta", label: "Δ Score" };
 const CYBER_RATE_METRICS = [FROZEN_METRIC, RECOVERED_METRIC];
 const BEYOND_METRIC = { id: "beyond", label: "Beyond Time Rate" };
-const COMPARE_METRIC_IDS = new Set(["change", "time_imp", "acc_reduction", "fatality_reduction"]);
+const COMPARE_METRIC_IDS = new Set([
+  "change", "time_imp", "acc_reduction", "fatality_reduction", "score_delta",
+]);
 const PCT_METRIC_IDS = new Set(["rate", "beyond", "frozen", "recovered"]);
 
 const COLORS = {
@@ -55,6 +58,7 @@ function metricOf(row, metric) {
   if (metric === "fatality_reduction") return rowFatalityReduction(row);
   if (metric === "frozen") return row.latest_freeze_pct;
   if (metric === "recovered") return row.latest_recovery_pct;
+  if (metric === "score_delta") return row.score_delta;
   return row.overall_score;
 }
 
@@ -63,6 +67,11 @@ function formatMetric(v, metric) {
   if (metric === "resp_time") return fmtDuration(v);
   if (PCT_METRIC_IDS.has(metric)) return `${Number(v).toFixed(1)}%`;
   if (metric === "change") return pp(v);
+  if (metric === "score_delta") {
+    const n = Number(v);
+    const sign = n > 0 ? "+" : "";
+    return `${sign}${n.toFixed(1)}`;
+  }
   if (metric === "time_imp" || metric === "acc_reduction" || metric === "fatality_reduction") {
     const n = Number(v);
     const sign = n > 0 ? "+" : "";
@@ -148,11 +157,13 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraFatalityReduction = null,
   maharashtraFreeze = null,
   maharashtraRecovery = null,
+  maharashtraScoreDelta = null,
   maharashtraBeyondRate = null,
   maharashtraTime = null,
   includeTimeImprovement = false,
   includeAccidentFatalityReduction = false,
   includeCyberRates = false,
+  includeScoreDelta = false,
   includeBeyondRate = false,
   includeResponseTime = false,
   hideChange = false,
@@ -188,6 +199,7 @@ export default function ConvictionHierarchyCompareChart({
   if (includeTimeImprovement) metricOptsBase.push(TIME_IMP_METRIC);
   if (includeAccidentFatalityReduction) metricOptsBase.push(...HSP_REDUCTION_METRICS);
   if (includeCyberRates) metricOptsBase.push(...CYBER_RATE_METRICS);
+  if (includeScoreDelta) metricOptsBase.push(SCORE_DELTA_METRIC);
   const metricOpts = compareMode
     ? metricOptsBase
     : metricOptsBase.filter((o) => !COMPARE_METRIC_IDS.has(o.id));
@@ -213,6 +225,7 @@ export default function ConvictionHierarchyCompareChart({
     let latestFreeze = 0;
     let latestRecover = 0;
     const scores = [];
+    const scoreDeltas = [];
     const baseSecs = [];
     const latestSecs = [];
     included.forEach((r) => {
@@ -225,6 +238,7 @@ export default function ConvictionHierarchyCompareChart({
       latestFreeze += Number(r.latest_freeze_amt) || 0;
       latestRecover += Number(r.latest_recover_amt) || 0;
       if (r.overall_score != null && Number.isFinite(Number(r.overall_score))) scores.push(Number(r.overall_score));
+      if (r.score_delta != null && Number.isFinite(Number(r.score_delta))) scoreDeltas.push(Number(r.score_delta));
       if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) baseSecs.push(Number(r.base_total_sec));
       if (r.latest_total_sec != null && Number.isFinite(Number(r.latest_total_sec))) latestSecs.push(Number(r.latest_total_sec));
     });
@@ -246,6 +260,9 @@ export default function ConvictionHierarchyCompareChart({
       fatality_reduction: reductionPct(baseNum, latestNum),
       frozen: latestFraud ? (100 * latestFreeze) / latestFraud : null,
       recovered: latestFraud ? (100 * latestRecover) / latestFraud : null,
+      score_delta: scoreDeltas.length
+        ? scoreDeltas.reduce((a, b) => a + b, 0) / scoreDeltas.length
+        : null,
     };
   }, [included]);
 
@@ -261,6 +278,7 @@ export default function ConvictionHierarchyCompareChart({
     }
     if (safeMetric === "frozen") return maharashtraFreeze ?? derivedState.frozen;
     if (safeMetric === "recovered") return maharashtraRecovery ?? derivedState.recovered;
+    if (safeMetric === "score_delta") return maharashtraScoreDelta ?? derivedState.score_delta;
     return maharashtraScore ?? derivedState.score;
   }, [
     safeMetric,
@@ -273,6 +291,7 @@ export default function ConvictionHierarchyCompareChart({
     maharashtraFatalityReduction,
     maharashtraFreeze,
     maharashtraRecovery,
+    maharashtraScoreDelta,
     maharashtraScore,
     derivedState,
   ]);
@@ -331,6 +350,9 @@ export default function ConvictionHierarchyCompareChart({
   else if (safeMetric === "fatality_reduction") metricLabel = "Fatality reduction vs base (%)";
   else if (safeMetric === "frozen") metricLabel = "Frozen % (of fraud amount)";
   else if (safeMetric === "recovered") metricLabel = "Recovered % (of fraud amount)";
+  else if (safeMetric === "score_delta") {
+    metricLabel = "change in performance score vs base (points; latest − base, each scored 40/40/20 within its own period)";
+  }
 
   const title = mode === "unit" ? "Unit Vs Its Range Vs Maharashtra" : "Range Vs Maharashtra";
   const subtitle = [

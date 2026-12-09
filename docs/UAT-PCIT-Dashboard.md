@@ -102,7 +102,7 @@ Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improve
 | 60-90 | Snapshot trio · Hierarchy · Within/Beyond trend · Volumes · Improvement/Rates · Rank/Pending |
 | 112 | Snapshot trio · Hierarchy · Response time · Call volumes · Improvement tabs · Rank/Components |
 | HSP | Snapshot trio · Hierarchy · Accidents/Fatalities/Injured · Accidents\|Fatalities club · Every unit ranked (last) |
-| Cyber | Snapshot trio · Hierarchy · Detection/Freeze/Recovery trend · Rates club · Overall Score (last) |
+| Cyber | Snapshot trio · Hierarchy (Score\|Detection\|Frozen\|Recovered\|Δ Score) · Detection/Freeze/Recovery trend · Score by range base vs latest · Every unit ranked (last) |
 | Training | Snapshot trio · Hierarchy · Training trend · Headcount club · Firing Completion/Remaining · Every unit / Vs target (last) |
 | ANTF | Overview hierarchy + meetings trend · Unit Level Details cards |
 

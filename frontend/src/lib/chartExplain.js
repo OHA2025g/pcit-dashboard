@@ -252,6 +252,31 @@ const DOMAIN_OVERRIDES = {
     "performance = min–max(Detection 40% + Freeze 40% + Recovery 20%)\nimprovement = same weights on pp change\noverall = 70% performance + 30% improvement",
     "A unit with strong detection and freeze rates ranks higher after cohort normalisation.",
   ),
+  "cybercrime:detection": explain(
+    "Latest detection rate for each unit, ranked high → low.",
+    "detection% = detected ÷ registered × 100",
+    "If 40 of 80 cases are detected → detection = 50%.",
+  ),
+  "cybercrime:frozen": explain(
+    "Latest frozen / hold / lien amount as a share of fraud amount, ranked high → low.",
+    "frozen% = freeze ₹ ÷ fraud ₹ × 100",
+    "₹2 crore frozen against ₹10 crore fraud → 20%.",
+  ),
+  "cybercrime:recovered": explain(
+    "Latest recovered amount as a share of fraud amount, ranked high → low.",
+    "recovered% = recovered ₹ ÷ fraud ₹ × 100",
+    "₹1 crore recovered against ₹10 crore fraud → 10%.",
+  ),
+  "cybercrime:score_delta": explain(
+    "Change in performance score vs the base period (points). Each period is scored 40/40/20 within its own cohort.",
+    "Δ Score = latest performance_score − base_performance_score",
+    "Latest performance 55 and base 40 → Δ Score = +15.",
+  ),
+  "cybercrime:amounts": explain(
+    "Latest-period fraud, frozen, and recovered amounts in ₹ Crore for each range or unit.",
+    "₹ Crore = amount ÷ 1,00,00,000",
+    "₹ 5,00,00,000 fraud → ₹5 Cr on the chart.",
+  ),
   "cybercrime:rates": explain(
     "Base vs latest Detection, Freeze, or Recovery percentages for each unit.",
     "detection% = detected ÷ registered × 100\nfreeze% = freeze ₹ ÷ fraud ₹ × 100\nrecovery% = recovered ₹ ÷ fraud ₹ × 100",

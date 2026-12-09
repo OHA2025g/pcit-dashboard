@@ -1189,13 +1189,16 @@ def score_cybercrime(facts, units, base, latest, policy):
             r.setdefault("rank", None)
             r.setdefault("category", "Not scored")
             r.setdefault("performance_score", None)
+            r.setdefault("base_performance_score", None)
+            r.setdefault("score_delta", None)
             r.setdefault("improvement_score", None)
             r.setdefault("overall_score", None)
         else:
             r.update(
                 detection_pp_change=None, freeze_pp_change=None, recovery_pp_change=None,
                 improvement=None, detection_perf_score=None, freeze_perf_score=None,
-                recovery_perf_score=None, performance_score=None, improvement_score=None,
+                recovery_perf_score=None, performance_score=None, base_performance_score=None,
+                score_delta=None, improvement_score=None,
                 improvement_marks=None, overall_score=None, rank=None, category="Not scored",
             )
         rows.append(r)
@@ -1211,6 +1214,12 @@ def score_cybercrime(facts, units, base, latest, policy):
     dfrz_n = _cyber_minmax({r["unit"]: r.get("freeze_pp_change") for r in pool})
     drec_n = _cyber_minmax({r["unit"]: r.get("recovery_pp_change") for r in pool})
 
+    # Base-period performance uses the same 40/40/20 weights, scaled among pool units
+    # in the base period (HTML Δ Score = latest perf − base perf).
+    bdet_n = _cyber_minmax({r["unit"]: r.get("base_detection_pct") for r in pool})
+    bfrz_n = _cyber_minmax({r["unit"]: r.get("base_freeze_pct") for r in pool})
+    brec_n = _cyber_minmax({r["unit"]: r.get("base_recovery_pct") for r in pool})
+
     for r in pool:
         u = r["unit"]
         r["detection_perf_score"] = det_n.get(u)
@@ -1221,6 +1230,15 @@ def score_cybercrime(facts, units, base, latest, policy):
             (r["freeze_perf_score"], wf),
             (r["recovery_perf_score"], wr),
         ])
+        r["base_performance_score"] = _cyber_wavg([
+            (bdet_n.get(u), wd),
+            (bfrz_n.get(u), wf),
+            (brec_n.get(u), wr),
+        ])
+        r["score_delta"] = (
+            None if r["performance_score"] is None or r["base_performance_score"] is None
+            else r["performance_score"] - r["base_performance_score"]
+        )
         r["improvement_score"] = _cyber_wavg([
             (ddet_n.get(u), wd),
             (dfrz_n.get(u), wf),
@@ -1247,6 +1265,8 @@ def score_cybercrime(facts, units, base, latest, policy):
             r["rank"] = None
             r.setdefault("category", "Not scored")
             r.setdefault("performance_score", None)
+            r.setdefault("base_performance_score", None)
+            r.setdefault("score_delta", None)
             r.setdefault("improvement_score", None)
             r.setdefault("overall_score", None)
 
@@ -1582,6 +1602,11 @@ def totals(domain, rows):
     t["most_consistent"] = {"unit": steady[0]["unit"], "volatility": steady[0]["volatility"]} if steady else None
     scored = [r["overall_score"] for r in rows if r["overall_score"] is not None]
     t["avg_overall_score"] = sum(scored) / len(scored) if scored else None
+    if domain == "cybercrime":
+        deltas = [r["score_delta"] for r in rows if r.get("score_delta") is not None]
+        t["avg_score_delta"] = sum(deltas) / len(deltas) if deltas else None
+        perfs = [r["performance_score"] for r in rows if r.get("performance_score") is not None]
+        t["avg_performance_score"] = sum(perfs) / len(perfs) if perfs else None
     t["unit_count"] = len(rows)
     t["scored_count"] = len(scored)
     return t
@@ -3735,10 +3760,17 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
     state_units_improved = len(state_improved_names)
     units_improved = len(focus_improved_names)
     mh_overall = state.get("avg_overall_score")
+    mh_score_delta = state.get("avg_score_delta")
+    mh_performance = state.get("avg_performance_score")
     scored_focus = [r for r in count_rows if r.get("overall_score") is not None]
     selection_avg_score = (
         None if not scored_focus else
         sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
+    )
+    focus_deltas = [r["score_delta"] for r in count_rows if r.get("score_delta") is not None]
+    selection_score_delta = (
+        None if not focus_deltas else
+        sum(focus_deltas) / len(focus_deltas)
     )
     reductions = [
         {
@@ -3790,6 +3822,9 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
         "overall_score": None,
         "maharashtra_overall_score": mh_overall,
         "selection_overall_score": mh_overall,
+        "maharashtra_performance_score": mh_performance,
+        "maharashtra_score_delta": mh_score_delta,
+        "selection_score_delta": mh_score_delta,
         "units_improved": state_units_improved,
         "units_improved_names": state_improved_names,
         "units_compared": state_units_compared,
@@ -3840,6 +3875,14 @@ def cybercrime_detailed(data, periods, policy, unit, type_, base, latest, range_
             "overall_score": overall,
             "maharashtra_overall_score": mh_overall,
             "selection_overall_score": overall if single_unit else selection_avg_score,
+            "maharashtra_performance_score": mh_performance,
+            "score_delta": (
+                row.get("score_delta") if single_unit and row else selection_score_delta
+            ),
+            "maharashtra_score_delta": mh_score_delta,
+            "selection_score_delta": (
+                row.get("score_delta") if single_unit and row else selection_score_delta
+            ),
             "units_improved": units_improved,
             "units_improved_names": focus_improved_names,
             "units_compared": units_compared,
@@ -3876,14 +3919,23 @@ def explain_cybercrime(row, cohort, policy, base, latest):
              f"Detection×{round(wd * 100)}% + Freeze×{round(wf * 100)}% + Recovery×{round(wr * 100)}% "
              f"= {f2(row.get('performance_score'))}"
          )},
-        {"step": 4, "title": "Improvement (pp change min–max)",
+        {"step": 4, "title": "Base performance (same weights, base-period min–max)",
+         "formula": (
+             f"Base detection/freeze/recovery min–max → {f2(row.get('base_performance_score'))}"
+         )},
+        {"step": 5, "title": "Δ Score (points)",
+         "formula": (
+             f"Latest performance − Base performance = {f2(row.get('performance_score'))} − "
+             f"{f2(row.get('base_performance_score'))} = {f2(row.get('score_delta'))}"
+         )},
+        {"step": 6, "title": "Improvement (pp change min–max)",
          "formula": f"Same 40/40/20 on pp change = {f2(row.get('improvement_score'))}"},
-        {"step": 5, "title": "Overall score",
+        {"step": 7, "title": "Overall score",
          "formula": (
              f"{round(w * 100)}% × {f2(row.get('performance_score'))} + "
              f"{round((1 - w) * 100)}% × {f2(row.get('improvement_score'))} = {f2(row.get('overall_score'))}"
          )},
-        {"step": 6, "title": "Rank / category",
+        {"step": 8, "title": "Rank / category",
          "lines": [["Rank", str(row.get("rank") or "—")], ["Category", row.get("category") or "—"],
                    ["Min cases", str(cohort.get("min_cases", 10))]]},
     ]

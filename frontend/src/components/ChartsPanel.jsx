@@ -680,48 +680,213 @@ const CHARTS = {
   ],
   cybercrime: [
     {
-      id: "rates",
-      label: "Rates",
+      id: "base_vs_latest",
+      label: "Score by range",
+      wide: true,
       tabs: [
         {
-          id: "detection",
-          label: "Detection %",
-          title: "Base Vs Latest Detection %",
-          unit: "%",
-          keys: [["base_detection_pct", "Base Detection %"], ["latest_detection_pct", "Latest Detection %"]],
-          forceGeometry: "line",
-          sortAlpha: true,
+          id: "bvl_score",
+          label: "Score",
+          title: "Score by range: base vs latest",
+          titleByScope: (scope) => `Score by ${scope}: base vs latest`,
+          unit: "performance score (40 detection + 40 frozen + 20 recovered) of each period · higher is better",
+          keys: [
+            ["base_performance_score", "Base score"],
+            ["performance_score", "Latest score"],
+          ],
+          keyColors: ["#a9bccf", "#12385c"],
+          keepSeriesColors: true,
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "performance_score",
+          yDomain: [0, 100],
+          mhRef: "perf",
+          tooltipExtras: [
+            ["score_delta", "Δ Score"],
+            ["overall_score", "Overall Score"],
+          ],
+          explain: {
+            description: "Performance score for each period (base vs latest), scored 40/40/20 within that period’s cohort.",
+            expression: "performance = Detection×40% + Frozen×40% + Recovered×20% (min–max within period)",
+            example: "Stronger detection and freeze rates in the latest period raise the dark bar vs the light base bar.",
+          },
         },
         {
-          id: "freeze",
-          label: "Freeze %",
-          title: "Base Vs Latest Freeze %",
-          unit: "%",
-          keys: [["base_freeze_pct", "Base Freeze %"], ["latest_freeze_pct", "Latest Freeze %"]],
+          id: "bvl_detection",
+          label: "Detection",
+          title: "Detection (%) by range: base vs latest",
+          titleByScope: (scope) => `Detection (%) by ${scope}: base vs latest`,
+          unit: "% · higher is better",
+          keys: [
+            ["base_detection_pct", "Base"],
+            ["latest_detection_pct", "Latest"],
+          ],
+          keyColors: ["#a9bccf", "#12385c"],
+          keepSeriesColors: true,
           forceGeometry: "bar",
-          sortAlpha: true,
+          sortDesc: true,
+          sortKey: "latest_detection_pct",
+          yDomain: [0, 100],
+          mhRef: "detection",
         },
         {
-          id: "recovery",
-          label: "Recovery %",
-          title: "Base Vs Latest Recovery %",
-          unit: "%",
-          keys: [["base_recovery_pct", "Base Recovery %"], ["latest_recovery_pct", "Latest Recovery %"]],
+          id: "bvl_frozen",
+          label: "Frozen",
+          title: "Frozen (%) by range: base vs latest",
+          titleByScope: (scope) => `Frozen (%) by ${scope}: base vs latest`,
+          unit: "% of fraud amount · higher is better",
+          keys: [
+            ["base_freeze_pct", "Base"],
+            ["latest_freeze_pct", "Latest"],
+          ],
+          keyColors: ["#a9bccf", "#12385c"],
+          keepSeriesColors: true,
           forceGeometry: "bar",
-          sortAlpha: true,
+          sortDesc: true,
+          sortKey: "latest_freeze_pct",
+          yDomain: [0, 100],
+          mhRef: "freeze",
+        },
+        {
+          id: "bvl_recovered",
+          label: "Recovered",
+          title: "Recovered (%) by range: base vs latest",
+          titleByScope: (scope) => `Recovered (%) by ${scope}: base vs latest`,
+          unit: "% of fraud amount · higher is better",
+          keys: [
+            ["base_recovery_pct", "Base"],
+            ["latest_recovery_pct", "Latest"],
+          ],
+          keyColors: ["#a9bccf", "#12385c"],
+          keepSeriesColors: true,
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_recovery_pct",
+          yDomain: [0, 100],
+          mhRef: "recovery",
+        },
+        {
+          id: "amounts",
+          label: "Amounts (₹ Cr)",
+          title: "Fraud, frozen and recovered amounts by range (₹ Crore)",
+          titleByScope: (scope) => `Fraud, frozen and recovered amounts by ${scope} (₹ Crore)`,
+          unit: "₹ Crore · latest period · highest fraud first",
+          keys: [
+            ["latest_fraud_cr", "Fraud amount (₹ Cr)"],
+            ["latest_freeze_cr", "Frozen (₹ Cr)"],
+            ["latest_recover_cr", "Recovered (₹ Cr)"],
+          ],
+          keyColors: ["#a9bccf", "#12385c", "#1d6f6a"],
+          keepSeriesColors: true,
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_fraud_cr",
         },
       ],
     },
     {
-      id: "score",
-      label: "Final Score",
-      title: "Overall Score By Unit",
-      unit: "0–100",
-      keys: [["overall_score", "Overall Score"]],
-      forceGeometry: "bar",
-      colorByCategory: true,
-      sortDesc: true,
+      id: "every_unit_ranked",
+      label: "Every unit, ranked",
       wide: true,
+      tabs: [
+        {
+          id: "score",
+          label: "Score",
+          title: "Every unit, ranked",
+          titleByScope: (scope) => `Every ${scope}, ranked`,
+          unit: "overall score (0–100, higher is better) · colour = category",
+          keys: [["overall_score", "Overall Score"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "overall_score",
+          colorByCategory: true,
+          yDomain: [0, 100],
+          mhRef: "score",
+          tooltipExtras: [
+            ["latest_detection_pct", "Detection %", "%"],
+            ["latest_freeze_pct", "Frozen %", "%"],
+            ["latest_recovery_pct", "Recovered %", "%"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "detection",
+          label: "Detection",
+          title: "Every unit, ranked",
+          titleByScope: (scope) => `Every ${scope}, ranked`,
+          unit: "detection % · high → low · colour = category",
+          keys: [["latest_detection_pct", "Detection %"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_detection_pct",
+          colorByCategory: true,
+          yDomain: [0, 100],
+          mhRef: "detection",
+          tooltipExtras: [
+            ["overall_score", "Overall Score"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "frozen",
+          label: "Frozen",
+          title: "Every unit, ranked",
+          titleByScope: (scope) => `Every ${scope}, ranked`,
+          unit: "frozen % of fraud amount · high → low · colour = category",
+          keys: [["latest_freeze_pct", "Frozen %"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_freeze_pct",
+          colorByCategory: true,
+          yDomain: [0, 100],
+          mhRef: "freeze",
+          tooltipExtras: [
+            ["overall_score", "Overall Score"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "recovered",
+          label: "Recovered",
+          title: "Every unit, ranked",
+          titleByScope: (scope) => `Every ${scope}, ranked`,
+          unit: "recovered % of fraud amount · high → low · colour = category",
+          keys: [["latest_recovery_pct", "Recovered %"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_recovery_pct",
+          colorByCategory: true,
+          yDomain: [0, 100],
+          mhRef: "recovery",
+          tooltipExtras: [
+            ["overall_score", "Overall Score"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "score_delta",
+          label: "Δ Score",
+          title: "Every unit, ranked",
+          titleByScope: (scope) => `Every ${scope}, ranked`,
+          unit: "change in performance score vs base (points; latest − base) · high → low",
+          keys: [["score_delta", "Δ Score"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "score_delta",
+          signed: true,
+          mhRef: "score_delta",
+          tooltipExtras: [
+            ["performance_score", "Latest performance"],
+            ["base_performance_score", "Base performance"],
+            ["overall_score", "Overall Score"],
+            ["rank", "Rank"],
+          ],
+        },
+      ],
     },
   ],
 };
@@ -732,10 +897,14 @@ const SUM_KEYS = new Set([
   "meetings", "mom_uploaded", "marks", "meeting_marks", "upload_marks",
   "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured",
   "workload_share",
+  "base_registered", "latest_registered", "base_detected", "latest_detected",
+  "base_fraud_amt", "latest_fraud_amt", "base_freeze_amt", "latest_freeze_amt",
+  "base_recover_amt", "latest_recover_amt",
 ]);
 
 const AVG_KEYS = new Set([
-  "overall_score", "performance_score", "improvement_score", "improvement_marks",
+  "overall_score", "performance_score", "base_performance_score", "score_delta",
+  "improvement_score", "improvement_marks",
   "rank", "rank_movement", "volatility", "session_jmfc_gap",
   "time_improvement_pct", "pct_improvement", "beyond_change",
   "accident_perf_score", "killed_perf_score",
@@ -762,9 +931,24 @@ function reductionPct(base, latest) {
   return (100 * (b - l)) / b;
 }
 
+function toCrore(v) {
+  if (v == null || !Number.isFinite(Number(v))) return null;
+  return Number(v) / 1e7;
+}
+
+function withCyberCrore(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    latest_fraud_cr: toCrore(row.latest_fraud_amt),
+    latest_freeze_cr: toCrore(row.latest_freeze_amt),
+    latest_recover_cr: toCrore(row.latest_recover_amt),
+  };
+}
+
 function withHspReductions(row) {
   if (!row) return row;
-  const out = { ...row };
+  const out = withCyberCrore({ ...row });
   if (out.accident_reduction_pct == null) {
     out.accident_reduction_pct = reductionPct(
       out.base_accidents ?? out.base_den,
@@ -856,6 +1040,21 @@ function aggregateByRange(rows) {
       out.latest_killed ?? out.latest_num,
     );
     out.injured_reduction_pct = reductionPct(out.base_injured, out.latest_injured);
+    out.base_detection_pct = rate(
+      out.base_detected ?? out.base_num,
+      out.base_registered ?? out.base_den,
+    );
+    out.latest_detection_pct = rate(
+      out.latest_detected ?? out.latest_num,
+      out.latest_registered ?? out.latest_den,
+    );
+    out.base_freeze_pct = rate(out.base_freeze_amt, out.base_fraud_amt);
+    out.latest_freeze_pct = rate(out.latest_freeze_amt, out.latest_fraud_amt);
+    out.base_recovery_pct = rate(out.base_recover_amt, out.base_fraud_amt);
+    out.latest_recovery_pct = rate(out.latest_recover_amt, out.latest_fraud_amt);
+    out.latest_fraud_cr = toCrore(out.latest_fraud_amt);
+    out.latest_freeze_cr = toCrore(out.latest_freeze_amt);
+    out.latest_recover_cr = toCrore(out.latest_recover_amt);
     return out;
   });
 }
@@ -1013,9 +1212,12 @@ function mhScoreTick(maharashtraScore) {
   return Math.max(0, Math.min(100, Number(maharashtraScore)));
 }
 
-function mhRefTick(kind, { score, rate, beyond, change, time, timeImp } = {}) {
+function mhRefTick(kind, {
+  score, rate, beyond, change, time, timeImp, freeze, recovery, scoreDelta, perf,
+} = {}) {
   if (kind === "score") return mhScoreTick(score);
-  if (kind === "rate") {
+  if (kind === "perf") return mhScoreTick(perf ?? score);
+  if (kind === "rate" || kind === "detection") {
     const n = Number(rate);
     return Number.isFinite(n) ? n : null;
   }
@@ -1035,15 +1237,32 @@ function mhRefTick(kind, { score, rate, beyond, change, time, timeImp } = {}) {
     const n = Number(timeImp);
     return Number.isFinite(n) ? n : null;
   }
+  if (kind === "freeze") {
+    const n = Number(freeze);
+    return Number.isFinite(n) ? n : null;
+  }
+  if (kind === "recovery") {
+    const n = Number(recovery);
+    return Number.isFinite(n) ? n : null;
+  }
+  if (kind === "score_delta") {
+    const n = Number(scoreDelta);
+    return Number.isFinite(n) ? n : null;
+  }
   return null;
 }
 
 function mhRefLabel(kind) {
   if (kind === "rate") return "Maharashtra ≤100m %";
+  if (kind === "detection") return "Maharashtra detection %";
   if (kind === "beyond") return "Maharashtra beyond-time %";
   if (kind === "change") return "Maharashtra change";
   if (kind === "time") return "Maharashtra latest";
   if (kind === "time_imp") return "Maharashtra time improvement";
+  if (kind === "freeze") return "Maharashtra frozen %";
+  if (kind === "recovery") return "Maharashtra recovered %";
+  if (kind === "score_delta") return "Maharashtra Δ score";
+  if (kind === "perf") return "Maharashtra latest";
   return "Maharashtra score";
 }
 
@@ -1710,6 +1929,10 @@ function ChartCard({
   maharashtraChange,
   maharashtraTime,
   maharashtraTimeImprovement,
+  maharashtraFreeze,
+  maharashtraRecovery,
+  maharashtraScoreDelta,
+  maharashtraPerf,
 }) {
   const narrow = useIsNarrow();
   const tabOptions = chartDef.tabs || null;
@@ -1801,6 +2024,10 @@ function ChartCard({
     change: maharashtraChange,
     time: maharashtraTime,
     timeImp: maharashtraTimeImprovement,
+    freeze: maharashtraFreeze,
+    recovery: maharashtraRecovery,
+    scoreDelta: maharashtraScoreDelta,
+    perf: maharashtraPerf,
   });
 
   let chart;
@@ -1921,13 +2148,16 @@ function ChartCard({
                   ? "—"
                   : mhKind === "change"
                     ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)} pp`
-                    : mhKind === "time_imp"
-                      ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)}%`
-                      : mhKind === "time"
-                        ? fmtDuration(mhTick)
-                        : (mhKind === "rate" || mhKind === "beyond")
-                          ? `${fmt(mhTick, 1)}%`
-                          : fmt(mhTick, 1)}
+                    : mhKind === "score_delta"
+                      ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)}`
+                      : mhKind === "time_imp"
+                        ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)}%`
+                        : mhKind === "time"
+                          ? fmtDuration(mhTick)
+                          : (mhKind === "rate" || mhKind === "beyond" || mhKind === "detection"
+                            || mhKind === "freeze" || mhKind === "recovery")
+                            ? `${fmt(mhTick, 1)}%`
+                            : fmt(mhTick, 1)}
               </span>
             </p>
           ) : null}
@@ -1960,6 +2190,10 @@ export default function ChartsPanel({
   maharashtraChange,
   maharashtraTime,
   maharashtraTimeImprovement,
+  maharashtraFreeze,
+  maharashtraRecovery,
+  maharashtraScoreDelta,
+  maharashtraPerf,
   chartVariant,
   footnote,
   hideGroupSwitch = false,
@@ -1997,6 +2231,10 @@ export default function ChartsPanel({
     maharashtraChange,
     maharashtraTime,
     maharashtraTimeImprovement,
+    maharashtraFreeze,
+    maharashtraRecovery,
+    maharashtraScoreDelta,
+    maharashtraPerf,
   };
   const note = footnote ?? (byRange
     ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
