@@ -142,8 +142,6 @@ const CHARTS = {
           label: "Base Vs Latest",
           title: "Conviction rate by range: base vs latest",
           titleByScope: (scope) => `Conviction rate by ${scope}: base vs latest`,
-          scopeToggle: true,
-          scopeDefault: "range",
           unit: "%",
           keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]],
           mhRef: "rate",
@@ -207,8 +205,6 @@ const CHARTS = {
           label: "In-time %",
           title: "In-time % by range: base vs latest",
           titleByScope: (scope) => `In-time % by ${scope}: base vs latest`,
-          scopeToggle: true,
-          scopeDefault: "range",
           unit: "%",
           keys: [["base_rate", "Base"], ["latest_rate", "Latest"]],
           forceGeometry: "bar",
@@ -222,8 +218,6 @@ const CHARTS = {
           label: "Beyond time %",
           title: "Beyond-time % by range: base vs latest",
           titleByScope: (scope) => `Beyond-time % by ${scope}: base vs latest`,
-          scopeToggle: true,
-          scopeDefault: "range",
           unit: "% · lower is better",
           keys: [["base_beyond_rate", "Base"], ["latest_beyond_rate", "Latest"]],
           forceGeometry: "bar",
@@ -237,8 +231,6 @@ const CHARTS = {
           label: "Status mix",
           title: "Filing status mix by range",
           titleByScope: (scope) => `Filing status mix by ${scope}`,
-          scopeToggle: true,
-          scopeDefault: "range",
           unit: "% of registered · latest",
           keys: [
             ["latest_rate", "Within time"],
@@ -257,8 +249,6 @@ const CHARTS = {
           label: "Improvement",
           title: "Within-Time Improvement",
           titleByScope: (scope) => `Within-Time Improvement by ${scope}`,
-          scopeToggle: true,
-          scopeDefault: "unit",
           unit: "pp",
           keys: [["improvement", "Improvement (pp)"]],
           forceGeometry: "bar",
@@ -352,8 +342,6 @@ const CHARTS = {
           label: "Response time",
           title: "Avg response time by range: base vs latest",
           titleByScope: (scope) => `Avg response time by ${scope}: base vs latest`,
-          scopeToggle: true,
-          scopeDefault: "range",
           unit: "mm:ss · lower is better · best first",
           keys: [
             ["base_total_sec", "Base"],
@@ -386,8 +374,6 @@ const CHARTS = {
           label: "Time components",
           title: "Response time components",
           titleByScope: (scope) => `Response time components by ${scope}`,
-          scopeToggle: true,
-          scopeDefault: "range",
           unit: "mm:ss · avg per responded call · fastest first",
           keys: [
             ["latest_co_sec", "CO (call handling)"],
@@ -1481,16 +1467,9 @@ function ChartCard({
     return tabOptions.find((t) => t.id === tabId) || tabOptions[0];
   }, [chartDef, tabOptions, tabId]);
 
-  const useLocalScope = !!(activeDef.scopeToggle && hasRanges);
-  const [localScope, setLocalScope] = useState(() => activeDef.scopeDefault || "range");
-  useEffect(() => {
-    if (!useLocalScope) return;
-    setLocalScope(activeDef.scopeDefault || "range");
-  }, [chartDef.id, tabId, useLocalScope, activeDef.scopeDefault]);
-
-  const effectiveGroupBy = useLocalScope ? localScope : groupBy;
+  const effectiveGroupBy = groupBy;
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
-  const cardByRange = lockedToRange || (useLocalScope ? localScope === "range" : byRange);
+  const cardByRange = lockedToRange || byRange;
   const [hiddenCategories, setHiddenCategories] = useState([]);
   const [unitSort, setUnitSort] = useState(() => (
     (chartDef.sortAsc || chartDef.sortDesc || chartDef.rank) ? "rank" : "alpha"
@@ -1598,16 +1577,6 @@ function ChartCard({
     );
   }
 
-  const scopeSwitch = useLocalScope ? (
-    <PillSwitch
-      value={localScope}
-      onChange={setLocalScope}
-      options={[{ id: "range", label: "Ranges" }, { id: "unit", label: "Units" }]}
-      testId={`chart-scope-${chartDef.id}`}
-      ariaLabel="Chart scope"
-      cols={2}
-    />
-  ) : null;
   const tabSwitch = tabOptions ? (
     <PillSwitch
       value={activeDef.id}
@@ -1628,9 +1597,8 @@ function ChartCard({
       cols={2}
     />
   ) : null;
-  const headerRight = sortSwitch || tabSwitch || scopeSwitch ? (
+  const headerRight = sortSwitch || tabSwitch ? (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {scopeSwitch}
       {sortSwitch}
       {tabSwitch}
     </div>

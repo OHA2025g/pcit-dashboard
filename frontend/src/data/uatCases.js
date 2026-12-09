@@ -635,8 +635,8 @@ export const UAT_CASES = [
     section: "60-90 — Graphs",
     area: "Filing status / Improvement",
     title: "In-time % | Beyond time % | Status mix | Improvement",
-    steps: "Screenshot each of the four clubbed tabs. Toggle Ranges|Units on In-time % and Improvement.",
-    expected: "One chart: rate/mix views default Ranges; Improvement defaults Units with signed pp bars.",
+    steps: "Screenshot each of the four clubbed tabs. Use Unit Charts Range|Unit header toggle once.",
+    expected: "One chart; all tabs follow the Unit Charts Range|Unit header; Improvement shows signed pp bars.",
     href: "/timeliness",
   }),
   graphCase({
