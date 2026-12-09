@@ -740,9 +740,7 @@ export default function TrainingDetailedOverview() {
                 }}
                 f={f}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
-                selectedRanges={selectedRangeList(f)}
                 onToggleUnit={onToggleUnit}
-                onToggleRange={onToggleRange}
                 chartVariant={firing ? "firing" : combined ? "combined" : "training"}
               />
             </div>
