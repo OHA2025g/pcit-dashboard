@@ -27,6 +27,11 @@ const TREND_GRAN_OPTS = [
   { id: "quarterly", label: "Quarter" },
 ];
 
+const TIME_TREND_VIEW_OPTS = [
+  { id: "time", label: "Response time" },
+  { id: "closure", label: "≤100m %" },
+];
+
 /** Distinct strokes for selected unit / range response-time lines. */
 const TREND_SERIES_COLORS = [
   "#0F3D5E",
@@ -190,6 +195,8 @@ export default function Emergency112DetailedOverview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [trendGran, setTrendGran] = useState("monthly");
+  const [timeTrendView, setTimeTrendView] = useState("time");
+  const showClosureTrend = timeTrendView === "closure";
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -376,33 +383,69 @@ export default function Emergency112DetailedOverview() {
     }
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
+  const closureRates = timeTrend.flatMap((p) => {
+    const vals = [p.closure_rate, p.state_closure_rate];
+    if (hasOverlaySeries) {
+      for (const s of trendSeries) vals.push(p[`${s.key}_closure`]);
+    }
+    return vals;
+  }).filter((v) => v != null && !Number.isNaN(Number(v))).map(Number);
   const timeYDomain = (() => {
     if (!timeMinutes.length) return [0, 12];
     const hi = Math.max(...timeMinutes);
     const yMax = Math.max(3, Math.ceil(hi / 3) * 3 + 3);
     return [0, yMax];
   })();
+  const closureYDomain = (() => {
+    if (!closureRates.length) return [0, 10];
+    const lo = Math.min(...closureRates);
+    const hi = Math.max(...closureRates);
+    const pad = Math.max(0.5, (hi - lo) * 0.2);
+    return [Math.max(0, Math.floor((lo - pad) * 10) / 10), Math.ceil((hi + pad) * 10) / 10];
+  })();
   const showMhBenchmark = !isAll || hasOverlaySeries;
-  const timeChartTitle = hasOverlaySeries
-    ? (hasRangeSeries && hasUnitSeries
-      ? "Unit, Range And Maharashtra Response Time"
-      : hasRangeSeries
-        ? "Range And Maharashtra Response Time"
-        : "Unit And Maharashtra Response Time")
-    : isAll
-      ? "Response time trend (mm:ss)"
-      : "Unit And Maharashtra Response Time";
-  const timeSubtitle = hasOverlaySeries
-    ? (isQuarterly
-      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
-      : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
-    : isQuarterly
-      ? (isAll
-        ? "Quarterly statewide trend · shaded = Base / Latest"
-        : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
-      : (isAll
-        ? "Every available month statewide · shaded = Base / Latest"
-        : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
+  const timeChartTitle = showClosureTrend
+    ? (hasOverlaySeries
+      ? (hasRangeSeries && hasUnitSeries
+        ? "Unit, Range And Maharashtra Closures Within 100m"
+        : hasRangeSeries
+          ? "Range And Maharashtra Closures Within 100m"
+          : "Unit And Maharashtra Closures Within 100m")
+      : isAll
+        ? "Closures within 100m trend"
+        : "Unit And Maharashtra Closures Within 100m")
+    : (hasOverlaySeries
+      ? (hasRangeSeries && hasUnitSeries
+        ? "Unit, Range And Maharashtra Response Time"
+        : hasRangeSeries
+          ? "Range And Maharashtra Response Time"
+          : "Unit And Maharashtra Response Time")
+      : isAll
+        ? "Response time trend (mm:ss)"
+        : "Unit And Maharashtra Response Time");
+  const timeSubtitle = showClosureTrend
+    ? (hasOverlaySeries
+      ? (isQuarterly
+        ? `Quarterly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
+        : `Monthly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+      : isQuarterly
+        ? (isAll
+          ? "Quarterly statewide ≤100m % · shaded = Base / Latest"
+          : "Selected unit/range vs statewide · quarterly ≤100m % · shaded = Base / Latest · orange = Maharashtra")
+        : (isAll
+          ? "Every available month statewide · ≤100m % · shaded = Base / Latest"
+          : "Selected unit/range vs statewide · monthly ≤100m % · shaded = Base / Latest · orange = Maharashtra"))
+    : (hasOverlaySeries
+      ? (isQuarterly
+        ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
+        : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+      : isQuarterly
+        ? (isAll
+          ? "Quarterly statewide trend · shaded = Base / Latest"
+          : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
+        : (isAll
+          ? "Every available month statewide · shaded = Base / Latest"
+          : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra"));
   const volumesTitle = isAll
     ? "Statewide Call Volumes"
     : isSingle
@@ -421,6 +464,25 @@ export default function Emergency112DetailedOverview() {
       cols={2}
     />
   );
+  const timeTrendControls = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <PillSwitch
+        value={timeTrendView}
+        onChange={setTimeTrendView}
+        options={TIME_TREND_VIEW_OPTS}
+        testId="112-det-time-trend-view"
+        ariaLabel="Trend metric"
+        cols={2}
+      />
+      {trendGranControl}
+    </div>
+  );
+  const primaryTimeKey = showClosureTrend ? "closure_rate" : "mean_minutes";
+  const mhTimeKey = showClosureTrend ? "state_closure_rate" : "state_minutes";
+  const seriesTimeKey = (key) => (showClosureTrend ? `${key}_closure` : key);
+  const timeTooltipUnit = showClosureTrend ? "%" : " min";
+  const timeAxisUnit = showClosureTrend ? "%" : " min";
+  const activeYDomain = showClosureTrend ? closureYDomain : timeYDomain;
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="112-detailed">
@@ -722,23 +784,27 @@ export default function Emergency112DetailedOverview() {
                   />
                 }
                 subtitle={timeSubtitle}
-                right={trendGranControl}
+                right={timeTrendControls}
                 testId="112-det-chart-time"
               >
                 <div className="h-72 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={timeTrend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+                    <LineChart
+                      key={`time-trend-${timeTrendView}-${trendGran}`}
+                      data={timeTrend}
+                      margin={{ top: 18, right: 12, left: 0, bottom: 8 }}
+                    >
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...timeAxis} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit=" min" width={48} domain={timeYDomain} />
-                      <Tooltip content={<TipBox unit=" min" />} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit={timeAxisUnit} width={48} domain={activeYDomain} />
+                      <Tooltip content={<TipBox unit={timeTooltipUnit} />} />
                       {periodBands}
                       <Legend content={showMhBenchmark ? <MhCompareLegend /> : <OrderedLegend />} />
                       {hasOverlaySeries ? (
                         <>
                           <Line
                             type="monotone"
-                            dataKey="state_minutes"
+                            dataKey={mhTimeKey}
                             name="Maharashtra"
                             stroke={MH_TREND.stroke}
                             strokeWidth={2.75}
@@ -752,9 +818,9 @@ export default function Emergency112DetailedOverview() {
                             const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
                             return (
                               <Line
-                                key={series.key}
+                                key={`${series.key}-${timeTrendView}`}
                                 type="monotone"
-                                dataKey={series.key}
+                                dataKey={seriesTimeKey(series.key)}
                                 name={series.label || series.id || series.key}
                                 stroke={color}
                                 strokeWidth={2.25}
@@ -770,7 +836,7 @@ export default function Emergency112DetailedOverview() {
                         <>
                           <Line
                             type="monotone"
-                            dataKey="mean_minutes"
+                            dataKey={primaryTimeKey}
                             name={rateLineName}
                             stroke={EXEC.line}
                             strokeWidth={2.5}
@@ -782,7 +848,7 @@ export default function Emergency112DetailedOverview() {
                           {showMhBenchmark && (
                             <Line
                               type="monotone"
-                              dataKey="state_minutes"
+                              dataKey={mhTimeKey}
                               name="Maharashtra"
                               stroke={MH_TREND.stroke}
                               strokeWidth={2.75}

@@ -125,6 +125,7 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
       for (const sk of keys) {
         out[sk] = avgField(sk);
         out[`${sk}_sec`] = avgField(`${sk}_sec`);
+        out[`${sk}_closure`] = avgField(`${sk}_closure`);
       }
       return out;
     }

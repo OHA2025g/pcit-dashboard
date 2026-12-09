@@ -746,9 +746,9 @@ export const UAT_CASES = [
     id: "E112-G03",
     section: "112 — Graphs",
     area: "Time trend",
-    title: "Response time trend (mm:ss) Month/Quarter",
-    steps: "Screenshot Month and Quarter with a unit selected.",
-    expected: "MH/Unit overlays; bands.",
+    title: "Response time | ≤100m % trend · Month/Quarter",
+    steps: "Toggle Response time and ≤100m %. Screenshot both with Month and once with Quarter.",
+    expected: "One clubbed chart; titles switch; mm:ss vs % axis; MH/Unit overlays; bands.",
     href: "/112",
   }),
   graphCase({

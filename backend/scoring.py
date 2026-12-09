@@ -2884,11 +2884,15 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
                 sec = ff.get("total_sec")
                 point[key] = None if sec is None else sec / 60.0
                 point[f"{key}_sec"] = sec
+                u_den = ff.get("den") or 0
+                u_closed = ff.get("num") or 0
+                point[f"{key}_closure"] = rate(u_closed, u_den)
             else:
                 pairs = [(u, r) for u, r in units if r == series["id"]]
                 stats = _112_period_stats(facts, pairs, p)
                 point[key] = stats["mean_minutes"]
                 point[f"{key}_sec"] = stats["mean_sec"]
+                point[f"{key}_closure"] = stats["closure_rate"]
         unit_trend.append(point)
 
     # Response components for base vs latest (Excel component chart)
