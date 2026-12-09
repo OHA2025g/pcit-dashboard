@@ -470,19 +470,6 @@ const CHARTS = {
         },
       ],
     },
-    {
-      id: "rank_components",
-      label: "Overall Rank",
-      wide: true,
-      title: "112 Overall Rank",
-      unit: "rank (1 = best) · score 0–100",
-      keys: [["rank", "Overall Rank"]],
-      areaKey: ["overall_score", "Overall Score"],
-      rank: true,
-      sortAlpha: true,
-      forceGeometry: "barArea",
-      barFromBottom: true,
-    },
   ],
   training: [
     {
