@@ -22,9 +22,10 @@ import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
-const RATE_VIEW_OPTS = [
+const TREND_VIEW_OPTS = [
   { id: "intime", label: "Within-Time" },
   { id: "beyond", label: "Beyond-Time" },
+  { id: "volumes", label: "Volumes" },
 ];
 
 const TREND_GRAN_OPTS = [
@@ -194,9 +195,8 @@ export default function TimelinessDetailedOverview() {
   const [trendSeriesMeta, setTrendSeriesMeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [rateView, setRateView] = useState("intime");
+  const [trendView, setTrendView] = useState("intime");
   const [trendGran, setTrendGran] = useState("monthly");
-  const [volumeGran, setVolumeGran] = useState("monthly");
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -348,34 +348,18 @@ export default function TimelinessDetailedOverview() {
     mh_rate: showSelectionLines ? (p.state_rate ?? p.rate) : p.rate,
     mh_beyond_rate: showSelectionLines ? (p.state_beyond_rate ?? p.beyond_rate) : p.beyond_rate,
   }));
-  // Volumes chart uses monthly source so Month/Quarter can aggregate independently of the filter grain.
+  // Volumes use the same monthly source + Month/Quarter grain as the rate trend.
   const volumeMonthly = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
-  const isVolumeQuarterly = volumeGran === "quarterly";
-  const volumeGrainRows = isVolumeQuarterly
+  const volumeGrainRows = isQuarterly
     ? aggregateTrendByQuarter(volumeMonthly, [])
     : volumeMonthly;
   const volumeTrend = volumeGrainRows.map((p) => ({
     ...p,
     label: shortPeriod(p.period || p.label),
   }));
-  const volumeAxisPeriods = volumeTrend.map((p) => p.period || p.label);
-  const volumeBaseShade = shadeBounds(volumeAxisPeriods, f.base || d?.base, { shorten: true });
-  const volumeLatestShade = shadeBounds(volumeAxisPeriods, f.latest || d?.latest, { shorten: true });
-  const volumePeriodBands = (
-    <PeriodShadeBands baseShade={volumeBaseShade} latestShade={volumeLatestShade} />
-  );
-  const volumeGranControl = (
-    <PillSwitch
-      value={volumeGran}
-      onChange={setVolumeGran}
-      options={TREND_GRAN_OPTS}
-      testId="tim-det-volume-gran"
-      ariaLabel="Volume grain"
-      cols={2}
-    />
-  );
-  const showBeyondRates = rateView === "beyond";
+  const showVolumes = trendView === "volumes";
+  const showBeyondRates = trendView === "beyond";
   const mhRateKey = showBeyondRates ? "mh_beyond_rate" : "mh_rate";
   // When comparing to a selection, Maharashtra is always the dotted orange benchmark
   const mhRateStroke = showSelectionLines ? MH_TREND.stroke : (showBeyondRates ? EXEC.lateLine : EXEC.line);
@@ -406,30 +390,39 @@ export default function TimelinessDetailedOverview() {
     : hasRangeSeries
       ? "Range"
       : "Unit";
-  const rateChartTitle = showBeyondRates
-    ? (showSelectionLines ? `${selectionKind} And Maharashtra Beyond-Time Rates` : "Maharashtra Beyond-Time Rates")
-    : (showSelectionLines ? `${selectionKind} And Maharashtra Within-Time Rates` : "Maharashtra Within-Time Rates");
   const grainLabel = isQuarterly ? "quarterly" : "monthly";
-  const rateChartSubtitle = showBeyondRates
-    ? (showSelectionLines
-      ? `Selected unit/range vs statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
-      : `Statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`)
-    : (showSelectionLines
-      ? `Selected unit/range vs statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
-      : `Statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`);
-  const axisPeriods = trend.map((p) => p.period || p.label);
+  const clubbedChartTitle = showVolumes
+    ? (isAll ? "Statewide Registered Cases And Chargesheets" : "Unit Registered Cases And Chargesheets")
+    : showBeyondRates
+      ? (showSelectionLines
+        ? `${selectionKind} And Beyond-time filing trend (lower is better)`
+        : "Beyond-time filing trend (lower is better)")
+      : (showSelectionLines
+        ? `${selectionKind} And In-time filing trend`
+        : "In-time filing trend");
+  const clubbedChartSubtitle = showVolumes
+    ? `Registered, within-time, and beyond-time counts · ${grainLabel} · shaded = Base / Latest`
+    : showBeyondRates
+      ? (showSelectionLines
+        ? `Selected unit/range vs statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
+        : `Statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`)
+      : (showSelectionLines
+        ? `Selected unit/range vs statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
+        : `Statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`);
+  const clubbedExplainId = showVolumes ? "volumes" : (showBeyondRates ? "beyond" : "rates");
+  const axisPeriods = (showVolumes ? volumeTrend : trend).map((p) => p.period || p.label);
   const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: true });
   const latestShade = shadeBounds(axisPeriods, f.latest || d?.latest, { shorten: true });
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
-  const rateChartControls = (
+  const clubbedChartControls = (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <PillSwitch
-        value={rateView}
-        onChange={setRateView}
-        options={RATE_VIEW_OPTS}
-        testId="tim-det-rate-view"
-        ariaLabel="Rate series"
-        cols={2}
+        value={trendView}
+        onChange={setTrendView}
+        options={TREND_VIEW_OPTS}
+        testId="tim-det-trend-view"
+        ariaLabel="Trend view"
+        cols={3}
       />
       <PillSwitch
         value={trendGran}
@@ -722,126 +715,111 @@ export default function TimelinessDetailedOverview() {
               />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+            <div className="grid grid-cols-1 gap-4 mt-4">
               <Panel
-                className="lg:col-span-2"
                 title={
                   <OverviewChartTitle
-                    title={rateChartTitle}
-                    explainId={showBeyondRates ? "beyond" : "rates"}
-                    testId="tim-det-chart-rates-info"
+                    title={clubbedChartTitle}
+                    explainId={clubbedExplainId}
+                    testId="tim-det-chart-trend-info"
                   />
                 }
-                subtitle={rateChartSubtitle}
-                right={rateChartControls}
-                testId="tim-det-chart-rates"
+                subtitle={clubbedChartSubtitle}
+                right={clubbedChartControls}
+                bodyClassName={showVolumes ? "p-2 sm:p-3" : undefined}
+                testId="tim-det-chart-trend"
               >
                 <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart key={`${rateView}-${trendGran}`} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis
-                        dataKey="label"
-                        tick={{ fill: EXEC.tick, fontSize: 10 }}
-                        interval={0}
-                        angle={isQuarterly ? -25 : -45}
-                        textAnchor="end"
-                        height={isQuarterly ? 48 : 58}
-                        minTickGap={0}
-                      />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
-                      <Tooltip content={<TipBox unit="%" />} />
-                      {periodBands}
-                      <Legend content={showSelectionLines ? <RateCompareLegend /> : <OrderedLegend />} />
-                      {showSelectionLines && multiTrend && trendSeries.map((series, idx) => {
-                        const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
-                        return (
+                  {showVolumes ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        key={`volumes-${trendGran}`}
+                        data={volumeTrend}
+                        margin={{ top: 18, right: 4, left: 0, bottom: isQuarterly ? 8 : 0 }}
+                        barCategoryGap={isQuarterly ? "18%" : "8%"}
+                        barGap={2}
+                      >
+                        {periodBands}
+                        <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fill: EXEC.tick, fontSize: 11 }}
+                          padding={{ left: 0, right: 0 }}
+                          interval={isQuarterly ? 0 : "preserveStartEnd"}
+                          angle={isQuarterly ? 0 : -35}
+                          textAnchor={isQuarterly ? "middle" : "end"}
+                          height={isQuarterly ? 28 : 48}
+                        />
+                        <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
+                        <Tooltip content={<TipBox />} />
+                        <Legend />
+                        <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                        <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                        <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart key={`${trendView}-${trendGran}`} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+                        <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fill: EXEC.tick, fontSize: 10 }}
+                          interval={0}
+                          angle={isQuarterly ? -25 : -45}
+                          textAnchor="end"
+                          height={isQuarterly ? 48 : 58}
+                          minTickGap={0}
+                        />
+                        <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
+                        <Tooltip content={<TipBox unit="%" />} />
+                        {periodBands}
+                        <Legend content={showSelectionLines ? <RateCompareLegend /> : <OrderedLegend />} />
+                        {showSelectionLines && multiTrend && trendSeries.map((series, idx) => {
+                          const color = TREND_SERIES_COLORS[idx % TREND_SERIES_COLORS.length];
+                          return (
+                            <Line
+                              key={`${trendView}-${series.key}`}
+                              type="monotone"
+                              dataKey={seriesRateKey(series.key)}
+                              name={series.label || series.id || series.key}
+                              stroke={color}
+                              strokeWidth={2.25}
+                              dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                              connectNulls
+                              isAnimationActive
+                              animationDuration={CHART.animationDuration}
+                            />
+                          );
+                        })}
+                        {showSelectionLines && !multiTrend && (
                           <Line
-                            key={`${rateView}-${series.key}`}
                             type="monotone"
-                            dataKey={seriesRateKey(series.key)}
-                            name={series.label || series.id || series.key}
-                            stroke={color}
-                            strokeWidth={2.25}
-                            dot={{ r: 2.5, fill: "#fff", stroke: color, strokeWidth: 2 }}
+                            dataKey={selectionRateKey}
+                            name={selectionLineName || "Selection"}
+                            stroke={EXEC.line}
+                            strokeWidth={2.5}
+                            dot={{ r: 3.5, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
                             connectNulls
                             isAnimationActive
                             animationDuration={CHART.animationDuration}
                           />
-                        );
-                      })}
-                      {showSelectionLines && !multiTrend && (
+                        )}
                         <Line
                           type="monotone"
-                          dataKey={selectionRateKey}
-                          name={selectionLineName || "Selection"}
-                          stroke={EXEC.line}
-                          strokeWidth={2.5}
-                          dot={{ r: 3.5, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }}
+                          dataKey={mhRateKey}
+                          name="Maharashtra"
+                          stroke={mhRateStroke}
+                          strokeWidth={2.75}
+                          strokeDasharray={mhDasharray}
+                          dot={{ r: showSelectionLines ? 3 : 4, fill: "#fff", stroke: mhRateStroke, strokeWidth: 2 }}
                           connectNulls
                           isAnimationActive
                           animationDuration={CHART.animationDuration}
                         />
-                      )}
-                      <Line
-                        type="monotone"
-                        dataKey={mhRateKey}
-                        name="Maharashtra"
-                        stroke={mhRateStroke}
-                        strokeWidth={2.75}
-                        strokeDasharray={mhDasharray}
-                        dot={{ r: showSelectionLines ? 3 : 4, fill: "#fff", stroke: mhRateStroke, strokeWidth: 2 }}
-                        connectNulls
-                        isAnimationActive
-                        animationDuration={CHART.animationDuration}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </Panel>
-
-              <Panel
-                className="lg:col-span-2"
-                bodyClassName="p-2 sm:p-3"
-                title={
-                  <OverviewChartTitle
-                    title={isAll ? "Statewide Registered Cases And Chargesheets" : "Unit Registered Cases And Chargesheets"}
-                    explainId="volumes"
-                    testId="tim-det-chart-volumes-info"
-                  />
-                }
-                subtitle={`Registered, within-time, and beyond-time counts · ${isVolumeQuarterly ? "quarterly" : "monthly"} · shaded = Base / Latest`}
-                right={volumeGranControl}
-                testId="tim-det-chart-volumes"
-              >
-                <div className="h-72 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      key={volumeGran}
-                      data={volumeTrend}
-                      margin={{ top: 18, right: 4, left: 0, bottom: isVolumeQuarterly ? 8 : 0 }}
-                      barCategoryGap={isVolumeQuarterly ? "18%" : "8%"}
-                      barGap={2}
-                    >
-                      {volumePeriodBands}
-                      <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis
-                        dataKey="label"
-                        tick={{ fill: EXEC.tick, fontSize: 11 }}
-                        padding={{ left: 0, right: 0 }}
-                        interval={isVolumeQuarterly ? 0 : "preserveStartEnd"}
-                        angle={isVolumeQuarterly ? 0 : -35}
-                        textAnchor={isVolumeQuarterly ? "middle" : "end"}
-                        height={isVolumeQuarterly ? 28 : 48}
-                      />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
-                      <Tooltip content={<TipBox />} />
-                      <Legend />
-                      <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                      <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                      </LineChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </Panel>
             </div>

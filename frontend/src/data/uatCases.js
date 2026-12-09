@@ -624,19 +624,10 @@ export const UAT_CASES = [
   graphCase({
     id: "TM-G03",
     section: "60-90 — Graphs",
-    area: "Rate trend",
-    title: "Within-Time | Beyond-Time + Month/Quarter",
-    steps: "Screenshot Within-Time and Beyond-Time views.",
-    expected: "Series/titles update; MH overlay; bands.",
-    href: "/timeliness",
-  }),
-  graphCase({
-    id: "TM-G04",
-    section: "60-90 — Graphs",
-    area: "Volumes",
-    title: "Registered Cases And Chargesheets",
-    steps: "Screenshot Month and Quarter grains.",
-    expected: "Full-width; bands; Statewide vs Unit title.",
+    area: "Filing trend",
+    title: "Within-Time | Beyond-Time | Volumes + Month/Quarter",
+    steps: "Toggle Within-Time, Beyond-Time, and Volumes. Screenshot each. Also toggle Month/Quarter once.",
+    expected: "One clubbed chart: rate lines for Within/Beyond; volume bars for Volumes; titles/bands update.",
     href: "/timeliness",
   }),
   graphCase({
