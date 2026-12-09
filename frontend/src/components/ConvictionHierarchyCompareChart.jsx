@@ -12,6 +12,7 @@ import {
   reductionPct,
 } from "@/lib/convictionNewDashboard";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
+import { fmtDuration } from "@/lib/format";
 import { isRangeSelected } from "@/lib/rangeUnitFilters";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ const DEFAULT_METRIC_OPTS = [
 ];
 
 const TIME_IMP_METRIC = { id: "time_imp", label: "Time Improvement" };
+const RESP_TIME_METRIC = { id: "resp_time", label: "Response time" };
 const ACCIDENT_REDUCTION_METRIC = { id: "acc_reduction", label: "Accident Reduction" };
 const FATALITY_REDUCTION_METRIC = { id: "fatality_reduction", label: "Fatality Reduction" };
 const HSP_REDUCTION_METRICS = [ACCIDENT_REDUCTION_METRIC, FATALITY_REDUCTION_METRIC];
@@ -46,6 +48,7 @@ function metricOf(row, metric) {
   if (!row) return null;
   if (metric === "rate") return row.latest_rate;
   if (metric === "beyond") return row.latest_beyond_rate;
+  if (metric === "resp_time") return row.latest_total_sec;
   if (metric === "change") return row.improvement;
   if (metric === "time_imp") return row.time_improvement_pct;
   if (metric === "acc_reduction") return rowAccidentReduction(row);
@@ -57,6 +60,7 @@ function metricOf(row, metric) {
 
 function formatMetric(v, metric) {
   if (v == null || Number.isNaN(Number(v))) return "—";
+  if (metric === "resp_time") return fmtDuration(v);
   if (PCT_METRIC_IDS.has(metric)) return `${Number(v).toFixed(1)}%`;
   if (metric === "change") return pp(v);
   if (metric === "time_imp" || metric === "acc_reduction" || metric === "fatality_reduction") {
@@ -77,6 +81,7 @@ function yDomain(metric, rows, keys) {
   }
   if (!vals.length) {
     if (isSignedMetric(metric)) return [-10, 10];
+    if (metric === "resp_time") return [0, 600];
     return [0, 100];
   }
   if (isSignedMetric(metric)) {
@@ -84,6 +89,11 @@ function yDomain(metric, rows, keys) {
     const hi = Math.max(...vals, 0);
     const pad = Math.max(2, (hi - lo) * 0.15);
     return [Math.floor(lo - pad), Math.ceil(hi + pad)];
+  }
+  if (metric === "resp_time") {
+    const hi = Math.max(...vals, 0);
+    const pad = Math.max(30, hi * 0.1);
+    return [0, Math.ceil(hi + pad)];
   }
   return [0, 100];
 }
@@ -139,10 +149,12 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraFreeze = null,
   maharashtraRecovery = null,
   maharashtraBeyondRate = null,
+  maharashtraTime = null,
   includeTimeImprovement = false,
   includeAccidentFatalityReduction = false,
   includeCyberRates = false,
   includeBeyondRate = false,
+  includeResponseTime = false,
   hideChange = false,
   compareMode = true,
   periodLabel = "",
@@ -161,11 +173,13 @@ export default function ConvictionHierarchyCompareChart({
     if (hideChange && o.id === "change") continue;
     if (o.id === "score") {
       metricOptsBase.push({ ...o, label: scoreMetricLabel });
+      // 112: Overall Score → Response time → ≤100m % (rate) → Time Improvement
+      if (includeResponseTime) metricOptsBase.push(RESP_TIME_METRIC);
       continue;
     }
     if (o.id === "rate") {
       metricOptsBase.push({ ...o, label: rateMetricLabel });
-      // Insert Beyond Time Rate as the 3rd toggle (after Score + Within/rate).
+      // 60-90: insert Beyond Time Rate as the 3rd toggle (after Score + Within rate).
       if (includeBeyondRate) metricOptsBase.push(BEYOND_METRIC);
       continue;
     }
@@ -222,6 +236,7 @@ export default function ConvictionHierarchyCompareChart({
       score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
       rate: latestRate,
       beyond: latestDen ? (100 * latestBeyond) / latestDen : null,
+      resp_time: avgLatest,
       change: latestRate != null && baseRate != null ? latestRate - baseRate : null,
       time_imp:
         avgBase != null && avgLatest != null && avgBase
@@ -237,6 +252,7 @@ export default function ConvictionHierarchyCompareChart({
   const mahValue = useMemo(() => {
     if (safeMetric === "rate") return maharashtraRate ?? derivedState.rate;
     if (safeMetric === "beyond") return maharashtraBeyondRate ?? derivedState.beyond;
+    if (safeMetric === "resp_time") return maharashtraTime ?? derivedState.resp_time;
     if (safeMetric === "change") return maharashtraChange ?? derivedState.change;
     if (safeMetric === "time_imp") return maharashtraTimeImprovement ?? derivedState.time_imp;
     if (safeMetric === "acc_reduction") return maharashtraAccidentReduction ?? derivedState.acc_reduction;
@@ -250,6 +266,7 @@ export default function ConvictionHierarchyCompareChart({
     safeMetric,
     maharashtraRate,
     maharashtraBeyondRate,
+    maharashtraTime,
     maharashtraChange,
     maharashtraTimeImprovement,
     maharashtraAccidentReduction,
@@ -262,6 +279,7 @@ export default function ConvictionHierarchyCompareChart({
 
   const unitsSelected = (selectedUnits || []).length > 0;
   const mode = unitsSelected ? "unit" : "range";
+  const lowerBetter = safeMetric === "resp_time";
 
   const chartRows = useMemo(() => {
     if (mode === "unit") {
@@ -293,8 +311,12 @@ export default function ConvictionHierarchyCompareChart({
         rangeId: r.range,
       }))
       .filter((r) => r.range != null)
-      .sort((a, b) => (Number(b.range) || -Infinity) - (Number(a.range) || -Infinity));
-  }, [mode, selectedUnits, included, rangeAgg, rangeByName, safeMetric, mahValue]);
+      .sort((a, b) => (
+        lowerBetter
+          ? (Number(a.range) || Infinity) - (Number(b.range) || Infinity)
+          : (Number(b.range) || -Infinity) - (Number(a.range) || -Infinity)
+      ));
+  }, [mode, selectedUnits, included, rangeAgg, rangeByName, safeMetric, mahValue, lowerBetter]);
 
   const keys = mode === "unit" ? ["unit", "its_range", "maharashtra"] : ["range", "maharashtra"];
   const domain = yDomain(safeMetric, chartRows, keys);
@@ -302,6 +324,7 @@ export default function ConvictionHierarchyCompareChart({
   let metricLabel = `${scoreMetricLabel} (0–100)`;
   if (safeMetric === "rate") metricLabel = rateAxisLabel;
   else if (safeMetric === "beyond") metricLabel = beyondAxisLabel;
+  else if (safeMetric === "resp_time") metricLabel = "Response time (mm:ss · lower is better)";
   else if (safeMetric === "change") metricLabel = "Change (pp)";
   else if (safeMetric === "time_imp") metricLabel = "response time improvement vs base (% faster)";
   else if (safeMetric === "acc_reduction") metricLabel = "Accident reduction vs base (%)";
@@ -365,8 +388,12 @@ export default function ConvictionHierarchyCompareChart({
               <YAxis
                 domain={domain}
                 tick={{ fill: CHART.tick, fontSize: 11 }}
-                width={42}
-                tickFormatter={(v) => (safeMetric === "rate" ? `${v}` : String(v))}
+                width={safeMetric === "resp_time" ? 52 : 42}
+                tickFormatter={(v) => (
+                  safeMetric === "resp_time"
+                    ? fmtDuration(v)
+                    : (PCT_METRIC_IDS.has(safeMetric) ? `${v}` : String(v))
+                )}
               />
               <Tooltip content={<Tip metric={safeMetric} />} />
               <Legend content={<OrderedLegend />} />

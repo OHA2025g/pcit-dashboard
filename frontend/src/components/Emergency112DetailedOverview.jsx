@@ -771,18 +771,16 @@ export default function Emergency112DetailedOverview() {
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}
                 maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
-                maharashtraRate={null}
-                maharashtraChange={
-                  sk.latest_closure_rate != null && sk.base_closure_rate != null
-                    ? sk.latest_closure_rate - sk.base_closure_rate
-                    : null
-                }
+                maharashtraRate={sk.latest_closure_rate ?? k.latest_closure_rate ?? null}
+                maharashtraTime={sk.latest_mean_sec ?? k.latest_mean_sec ?? null}
                 maharashtraTimeImprovement={sk.time_improvement_pct ?? null}
+                hideChange
+                includeResponseTime
                 includeTimeImprovement
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
-                rateMetricLabel="Response Rate"
-                rateAxisLabel="Response / closure rate (%)"
+                rateMetricLabel="≤100m %"
+                rateAxisLabel="≤100m %"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
               />

@@ -737,9 +737,9 @@ export const UAT_CASES = [
     id: "E112-G02",
     section: "112 — Graphs",
     area: "Hierarchy",
-    title: "Hierarchy · Overall Score | Response Rate | Change (pp) | Time Improvement",
-    steps: "Toggle all four metrics. Screenshot Time Improvement last.",
-    expected: "Four toggles; Time Improvement shows signed % faster Range vs Maharashtra; click-to-filter.",
+    title: "Hierarchy · Overall Score | Response time | ≤100m % | Time Improvement",
+    steps: "Toggle Overall Score | Response time | ≤100m % | Time Improvement. Confirm Change (pp) absent.",
+    expected: "≤100m % is 3rd toggle; Change (pp) gone; Time Improvement signed %; click-to-filter.",
     href: "/112",
   }),
   graphCase({
