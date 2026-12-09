@@ -106,6 +106,53 @@ export function rate(num, den) {
   return (100 * (num || 0)) / den;
 }
 
+/** % reduction vs base (positive = fewer events). Matches HSP score_hsp formula. */
+export function reductionPct(base, latest) {
+  if (base == null || base === 0 || latest == null) return null;
+  return (100.0 * (base - latest)) / base;
+}
+
+/**
+ * Weighted blend of accident + fatality reduction % (HSP policy defaults: 0.2 / 0.7).
+ * Positive = net reduction vs base period.
+ */
+export function accidentFatalityReductionPct(
+  accidentReductionPct,
+  killedReductionPct,
+  accidentWeight = 0.2,
+  killedWeight = 0.7,
+) {
+  const parts = [];
+  const weights = [];
+  if (accidentReductionPct != null && Number.isFinite(Number(accidentReductionPct))) {
+    parts.push(Number(accidentReductionPct));
+    weights.push(accidentWeight);
+  }
+  if (killedReductionPct != null && Number.isFinite(Number(killedReductionPct))) {
+    parts.push(Number(killedReductionPct));
+    weights.push(killedWeight);
+  }
+  if (!parts.length) return null;
+  const wSum = weights.reduce((a, w) => a + w, 0);
+  if (!wSum) return null;
+  return parts.reduce((sum, v, i) => sum + v * weights[i], 0) / wSum;
+}
+
+export function rowAccidentFatalityReduction(row) {
+  if (!row) return null;
+  if (row.accident_fatality_reduction_pct != null
+    && Number.isFinite(Number(row.accident_fatality_reduction_pct))) {
+    return Number(row.accident_fatality_reduction_pct);
+  }
+  const acc = row.accident_reduction_pct != null
+    ? Number(row.accident_reduction_pct)
+    : reductionPct(row.base_accidents ?? row.base_den, row.latest_accidents ?? row.latest_den);
+  const kill = row.killed_reduction_pct != null
+    ? Number(row.killed_reduction_pct)
+    : reductionPct(row.base_killed ?? row.base_num, row.latest_killed ?? row.latest_num);
+  return accidentFatalityReductionPct(acc, kill);
+}
+
 export function aggregateByRange(rows) {
   const map = {};
   for (const r of rows || []) {
@@ -144,6 +191,8 @@ export function aggregateByRange(rows) {
     const avgLatest = b.latestSecs.length
       ? b.latestSecs.reduce((a, x) => a + x, 0) / b.latestSecs.length
       : null;
+    const accident_reduction_pct = reductionPct(b.base_den, b.latest_den);
+    const killed_reduction_pct = reductionPct(b.base_num, b.latest_num);
     return {
       range: b.range,
       unit_count: b.unit_count,
@@ -160,6 +209,12 @@ export function aggregateByRange(rows) {
         avgBase != null && avgLatest != null && avgBase
           ? ((avgBase - avgLatest) / avgBase) * 100
           : null,
+      accident_reduction_pct,
+      killed_reduction_pct,
+      accident_fatality_reduction_pct: accidentFatalityReductionPct(
+        accident_reduction_pct,
+        killed_reduction_pct,
+      ),
     };
   });
 }

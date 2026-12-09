@@ -21,6 +21,10 @@ import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
+import {
+  accidentFatalityReductionPct,
+  reductionPct,
+} from "@/lib/convictionNewDashboard";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "accidents", label: "Accidents" },
@@ -292,6 +296,10 @@ export default function HspDetailedOverview() {
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
+  const maharashtraAccidentFatalityReduction = accidentFatalityReductionPct(
+    reductionPct(sk.base_accidents, sk.latest_accidents),
+    reductionPct(sk.base_killed, sk.latest_killed),
+  );
   const fewerFatalitiesPredicate = (r) => r.base_killed != null
     && r.latest_killed != null
     && Number(r.latest_killed) < Number(r.base_killed);
@@ -701,8 +709,10 @@ export default function HspDetailedOverview() {
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}
                 maharashtraScore={k.maharashtra_overall_score}
-                maharashtraRate={null}
-                maharashtraChange={null}
+                maharashtraRate={sk.fatality_per_100}
+                maharashtraReduction={maharashtraAccidentFatalityReduction}
+                hideChange
+                includeAccidentFatalityReduction
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
                 rateMetricLabel="Fatality Rate"
