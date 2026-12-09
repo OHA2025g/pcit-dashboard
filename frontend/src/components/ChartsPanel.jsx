@@ -592,6 +592,28 @@ function signedFill(value, invert) {
   return good ? CHART.emerald : CHART.rose;
 }
 
+/** Most common scored category among units; ties break toward the lower average score. */
+function majorityCategory(units) {
+  const scored = (units || []).filter((r) => r.category && r.category !== "Not scored");
+  if (!scored.length) return null;
+  const counts = {};
+  scored.forEach((r) => { counts[r.category] = (counts[r.category] || 0) + 1; });
+  const maxCount = Math.max(...Object.values(counts));
+  const tied = Object.keys(counts).filter((c) => counts[c] === maxCount);
+  if (tied.length === 1) return tied[0];
+  let best = tied[0];
+  let bestAvg = Infinity;
+  tied.forEach((c) => {
+    const vals = scored.filter((r) => r.category === c && r.overall_score != null).map((r) => Number(r.overall_score));
+    const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : Infinity;
+    if (mean < bestAvg) {
+      bestAvg = mean;
+      best = c;
+    }
+  });
+  return best;
+}
+
 function aggregateByRange(rows) {
   const groups = new Map();
   for (const r of rows) {
@@ -606,6 +628,7 @@ function aggregateByRange(rows) {
       eligible: true,
       unit_count: units.length,
       _isRange: true,
+      category: majorityCategory(units),
     };
     const sum = (k) => units.reduce((s, u) => s + (Number(u[k]) || 0), 0);
     for (const k of SUM_KEYS) out[k] = sum(k);
@@ -944,7 +967,14 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
           animationDuration={CHART.animationDuration}
         >
           {c.colorByCategory && plotData.map((r) => (
-            <Cell key={r.unit} fill={mapCategoryColor(r.category)} />
+            <Cell
+              key={r.unit}
+              fill={
+                r.category && r.category !== "Not scored"
+                  ? mapCategoryColor(r.category)
+                  : ((c.keyColors && c.keyColors[i]) || (c.keys.length > 1 ? CHART.dual[i] : CHART.navy))
+              }
+            />
           ))}
           {c.signed && !c.colorByCategory && plotData.map((r) => (
             <Cell key={r.unit} fill={signedFill(r[k], c.invert)} />
@@ -1041,7 +1071,11 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
         {plotData.map((r) => (
           <Cell
             key={r.unit}
-            fill={mapCategoryColor(r.category)}
+            fill={
+              r.category && r.category !== "Not scored"
+                ? mapCategoryColor(r.category)
+                : CHART.navy
+            }
           />
         ))}
       </Bar>
@@ -1412,7 +1446,12 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
 }
 
 function buildChartData(rows, groupBy, hasRanges, chartDef) {
-  let base = rows.filter((r) => r.eligible);
+  // Treat missing eligible as scored when overall_score/rank exists (overview rows vary).
+  let base = (rows || []).filter((r) => (
+    r?.eligible === true
+    || (r?.eligible !== false && (r?.overall_score != null || r?.rank != null || r?.latest_rate != null))
+  ));
+  if (!base.length) base = (rows || []).filter((r) => r?.included !== false);
   const useRange = chartDef.forceRange ? hasRanges : (groupBy === "range" && hasRanges);
   if (useRange) base = aggregateByRange(base);
   if (chartDef.sortAlpha) {
