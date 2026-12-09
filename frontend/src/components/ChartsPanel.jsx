@@ -138,7 +138,16 @@ const CHARTS = {
       label: "Improvement / Rates",
       tabs: [
         { id: "improvement", label: "Improvement", title: "Conviction Improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true },
-        { id: "rates", label: "Base Vs Latest", title: "Conviction Base And Latest Rates", unit: "%", keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]] },
+        {
+          id: "rates",
+          label: "Base Vs Latest",
+          title: "Conviction rate by range: base vs latest",
+          titleByScope: (scope) => `Conviction rate by ${scope}: base vs latest`,
+          scopeToggle: true,
+          scopeDefault: "range",
+          unit: "%",
+          keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]],
+        },
       ],
     },
     {
@@ -1235,8 +1244,16 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
     return tabOptions.find((t) => t.id === tabId) || tabOptions[0];
   }, [chartDef, tabOptions, tabId]);
 
+  const useLocalScope = !!(activeDef.scopeToggle && hasRanges);
+  const [localScope, setLocalScope] = useState(() => activeDef.scopeDefault || "range");
+  useEffect(() => {
+    if (!useLocalScope) return;
+    setLocalScope(activeDef.scopeDefault || "range");
+  }, [chartDef.id, tabId, useLocalScope, activeDef.scopeDefault]);
+
+  const effectiveGroupBy = useLocalScope ? localScope : groupBy;
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
-  const cardByRange = lockedToRange || byRange;
+  const cardByRange = lockedToRange || (useLocalScope ? localScope === "range" : byRange);
   const [hiddenCategories, setHiddenCategories] = useState([]);
   const [unitSort, setUnitSort] = useState(() => (
     (chartDef.sortAsc || chartDef.sortDesc || chartDef.rank) ? "rank" : "alpha"
@@ -1251,7 +1268,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
     }
   }, [chartDef.id, tabId, activeDef.forceGeometry, activeDef.sortAsc, activeDef.sortDesc, activeDef.rank]);
   const sourceData = useMemo(() => {
-    let next = buildChartData(rows, groupBy, hasRanges, activeDef);
+    let next = buildChartData(rows, effectiveGroupBy, hasRanges, activeDef);
     if (activeDef.categoryFromMetricRank) {
       const key = activeDef.keys?.[0]?.[0];
       if (key) {
@@ -1261,7 +1278,7 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       }
     }
     return next;
-  }, [rows, groupBy, hasRanges, activeDef]);
+  }, [rows, effectiveGroupBy, hasRanges, activeDef]);
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
   const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory || !!activeDef.categoryFromMetricRank;
@@ -1299,9 +1316,12 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
   const toggleCategory = (label) => {
     setHiddenCategories((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]));
   };
-  const title = isQuadrant
-    ? `${activeDef.title} (${cardByRange ? "range" : "unit"})`
-    : `${activeDef.title} by ${cardByRange ? "range" : "unit"}`;
+  const scopeNoun = cardByRange ? "range" : "unit";
+  const title = typeof activeDef.titleByScope === "function"
+    ? activeDef.titleByScope(scopeNoun)
+    : isQuadrant
+      ? `${activeDef.title} (${scopeNoun})`
+      : `${activeDef.title} by ${scopeNoun}`;
   const explain = useMemo(() => resolveChartExplain(domain, activeDef), [domain, activeDef]);
   const countLabel = cardByRange ? `${data.length} ranges` : `${data.length} units`;
   const height = chartBodyHeight(data.length, activeGeometry, narrow);
@@ -1334,6 +1354,16 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
     );
   }
 
+  const scopeSwitch = useLocalScope ? (
+    <PillSwitch
+      value={localScope}
+      onChange={setLocalScope}
+      options={[{ id: "range", label: "Ranges" }, { id: "unit", label: "Units" }]}
+      testId={`chart-scope-${chartDef.id}`}
+      ariaLabel="Chart scope"
+      cols={2}
+    />
+  ) : null;
   const tabSwitch = tabOptions ? (
     <PillSwitch
       value={activeDef.id}
@@ -1354,8 +1384,9 @@ function ChartCard({ chartDef, rows, groupBy, hasRanges, geometry, byRange, onSe
       cols={2}
     />
   ) : null;
-  const headerRight = sortSwitch || tabSwitch ? (
+  const headerRight = sortSwitch || tabSwitch || scopeSwitch ? (
     <div className="flex flex-wrap items-center justify-end gap-2">
+      {scopeSwitch}
       {sortSwitch}
       {tabSwitch}
     </div>

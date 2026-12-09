@@ -336,7 +336,7 @@ export default function ConvictionDetailedOverview({
   })();
   const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const rateChartTitle = !hasOverlaySeries && isAll
-    ? "Maharashtra Conviction Rate"
+    ? "Conviction rate trend"
     : hasRangeSeries && hasUnitSeries
       ? "Unit, Range And Maharashtra Conviction Rates"
       : hasRangeSeries
