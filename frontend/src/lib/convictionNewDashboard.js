@@ -175,6 +175,8 @@ export function aggregateByRange(rows) {
         base_num: 0,
         latest_den: 0,
         latest_num: 0,
+        base_beyond: 0,
+        latest_beyond: 0,
         base_fraud_amt: 0,
         latest_fraud_amt: 0,
         base_freeze_amt: 0,
@@ -192,6 +194,8 @@ export function aggregateByRange(rows) {
     b.base_num += r.base_num || 0;
     b.latest_den += r.latest_den || 0;
     b.latest_num += r.latest_num || 0;
+    b.base_beyond += Number(r.base_beyond) || 0;
+    b.latest_beyond += Number(r.latest_beyond) || 0;
     b.base_fraud_amt += Number(r.base_fraud_amt) || 0;
     b.latest_fraud_amt += Number(r.latest_fraud_amt) || 0;
     b.base_freeze_amt += Number(r.base_freeze_amt) || 0;
@@ -237,6 +241,8 @@ export function aggregateByRange(rows) {
         accident_reduction_pct,
         killed_reduction_pct,
       ),
+      base_beyond_rate: rate(b.base_beyond, b.base_den),
+      latest_beyond_rate: rate(b.latest_beyond, b.latest_den),
       base_freeze_pct: rate(b.base_freeze_amt, b.base_fraud_amt),
       latest_freeze_pct: rate(b.latest_freeze_amt, b.latest_fraud_amt),
       base_recovery_pct: rate(b.base_recover_amt, b.base_fraud_amt),

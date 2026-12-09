@@ -616,9 +616,9 @@ export const UAT_CASES = [
     id: "TM-G02",
     section: "60-90 — Graphs",
     area: "Hierarchy",
-    title: "Hierarchy Within-Time Rate",
-    steps: "Toggle Overall Score | Within-Time Rate | Change (pp). Screenshot.",
-    expected: "Redraws; click-to-filter.",
+    title: "Hierarchy Within-Time | Beyond Time Rate",
+    steps: "Toggle Overall Score | Within-Time Rate | Beyond Time Rate | Change (pp). Screenshot each.",
+    expected: "Beyond Time Rate is 3rd toggle; redraws; click-to-filter.",
     href: "/timeliness",
   }),
   graphCase({

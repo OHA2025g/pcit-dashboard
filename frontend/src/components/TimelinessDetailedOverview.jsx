@@ -705,11 +705,14 @@ export default function TimelinessDetailedOverview() {
                 selectedRanges={selectedRangeList(f)}
                 maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                 maharashtraRate={sk.latest_rate ?? d.state_rate ?? null}
+                maharashtraBeyondRate={sk.latest_beyond_rate ?? k.latest_beyond_rate ?? null}
                 maharashtraChange={sk.improvement ?? null}
+                includeBeyondRate
                 compareMode={f.base !== f.latest}
                 periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
                 rateMetricLabel="Within-Time Rate"
                 rateAxisLabel="Within-Time Rate (%)"
+                beyondAxisLabel="Beyond Time Rate (%)"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
               />
