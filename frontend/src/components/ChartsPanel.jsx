@@ -390,6 +390,87 @@ const CHARTS = {
       ],
     },
     {
+      id: "every_unit_ranked",
+      label: "Every unit, ranked",
+      wide: true,
+      tabs: [
+        {
+          id: "score",
+          label: "Score",
+          title: "Every unit, ranked",
+          unit: "overall score (0–100) · high → low · colour = category",
+          keys: [["overall_score", "Overall Score"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "overall_score",
+          colorByCategory: true,
+          yDomain: [0, 100],
+          mhRef: "score",
+          tooltipExtras: [
+            ["latest_rate", "≤100m %", "%"],
+            ["time_improvement_pct", "Time improvement %", "%"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "response_time",
+          label: "Response time",
+          title: "Every unit, ranked",
+          unit: "mm:ss · lower is better · colour = category",
+          keys: [["latest_total_sec", "Response time"]],
+          forceGeometry: "bar",
+          sortAsc: true,
+          sortKey: "latest_total_sec",
+          colorByCategory: true,
+          durationAxis: true,
+          mhRef: "time",
+          tooltipExtras: [
+            ["overall_score", "Overall Score"],
+            ["time_improvement_pct", "Time improvement %", "%"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "closure",
+          label: "≤100m %",
+          title: "Every unit, ranked",
+          unit: "% · high → low · colour = category",
+          keys: [["latest_rate", "≤100m %"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "latest_rate",
+          colorByCategory: true,
+          yDomain: [0, 100],
+          mhRef: "rate",
+          tooltipExtras: [
+            ["overall_score", "Overall Score"],
+            ["latest_num", "Latest ≤100m events"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+        {
+          id: "time_imp",
+          label: "Time improvement",
+          title: "Every unit, ranked",
+          unit: "% faster vs base · high → low",
+          keys: [["time_improvement_pct", "Time improvement %"]],
+          forceGeometry: "bar",
+          sortDesc: true,
+          sortKey: "time_improvement_pct",
+          signed: true,
+          mhRef: "time_imp",
+          tooltipExtras: [
+            ["overall_score", "Overall Score"],
+            ["rank", "Rank"],
+            ["category", "Category"],
+          ],
+        },
+      ],
+    },
+    {
       id: "rank_components",
       label: "Overall Rank",
       wide: true,
@@ -807,7 +888,7 @@ function mhScoreTick(maharashtraScore) {
   return Math.max(0, Math.min(100, Number(maharashtraScore)));
 }
 
-function mhRefTick(kind, { score, rate, beyond, change, time } = {}) {
+function mhRefTick(kind, { score, rate, beyond, change, time, timeImp } = {}) {
   if (kind === "score") return mhScoreTick(score);
   if (kind === "rate") {
     const n = Number(rate);
@@ -825,14 +906,19 @@ function mhRefTick(kind, { score, rate, beyond, change, time } = {}) {
     const n = Number(time);
     return Number.isFinite(n) ? n : null;
   }
+  if (kind === "time_imp") {
+    const n = Number(timeImp);
+    return Number.isFinite(n) ? n : null;
+  }
   return null;
 }
 
 function mhRefLabel(kind) {
-  if (kind === "rate") return "Maharashtra in-time %";
+  if (kind === "rate") return "Maharashtra ≤100m %";
   if (kind === "beyond") return "Maharashtra beyond-time %";
   if (kind === "change") return "Maharashtra change";
   if (kind === "time") return "Maharashtra latest";
+  if (kind === "time_imp") return "Maharashtra time improvement";
   return "Maharashtra score";
 }
 
@@ -1497,6 +1583,7 @@ function ChartCard({
   maharashtraBeyondRate,
   maharashtraChange,
   maharashtraTime,
+  maharashtraTimeImprovement,
 }) {
   const narrow = useIsNarrow();
   const tabOptions = chartDef.tabs || null;
@@ -1587,6 +1674,7 @@ function ChartCard({
     beyond: maharashtraBeyondRate,
     change: maharashtraChange,
     time: maharashtraTime,
+    timeImp: maharashtraTimeImprovement,
   });
 
   let chart;
@@ -1707,11 +1795,13 @@ function ChartCard({
                   ? "—"
                   : mhKind === "change"
                     ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)} pp`
-                    : mhKind === "time"
-                      ? fmtDuration(mhTick)
-                      : (mhKind === "rate" || mhKind === "beyond")
-                        ? `${fmt(mhTick, 1)}%`
-                        : fmt(mhTick, 1)}
+                    : mhKind === "time_imp"
+                      ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)}%`
+                      : mhKind === "time"
+                        ? fmtDuration(mhTick)
+                        : (mhKind === "rate" || mhKind === "beyond")
+                          ? `${fmt(mhTick, 1)}%`
+                          : fmt(mhTick, 1)}
               </span>
             </p>
           ) : null}
@@ -1743,6 +1833,7 @@ export default function ChartsPanel({
   maharashtraBeyondRate,
   maharashtraChange,
   maharashtraTime,
+  maharashtraTimeImprovement,
   chartVariant,
   footnote,
   hideGroupSwitch = false,
@@ -1779,6 +1870,7 @@ export default function ChartsPanel({
     maharashtraBeyondRate,
     maharashtraChange,
     maharashtraTime,
+    maharashtraTimeImprovement,
   };
   const note = footnote ?? (byRange
     ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."

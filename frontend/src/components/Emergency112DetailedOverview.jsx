@@ -906,7 +906,9 @@ export default function Emergency112DetailedOverview() {
                   onSelectUnit={onToggleUnit}
                   filterLabel={`${f.base} → ${f.latest}`}
                   maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                  maharashtraRate={sk.latest_closure_rate ?? k.latest_closure_rate ?? null}
                   maharashtraTime={sk.latest_mean_sec ?? k.latest_mean_sec ?? null}
+                  maharashtraTimeImprovement={sk.time_improvement_pct ?? k.time_improvement_pct ?? null}
                   testId="112-det-chart-panel-emergency112"
                   footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
                 />
