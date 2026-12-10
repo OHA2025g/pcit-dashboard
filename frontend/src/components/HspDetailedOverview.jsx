@@ -780,8 +780,8 @@ export default function HspDetailedOverview() {
                 maharashtraFatalityReduction={maharashtraFatalityReduction}
                 hideChange
                 includeAccidentFatalityReduction
-                compareMode={f.base !== f.latest}
-                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                compareMode={showBaseCompare && f.base !== f.latest}
+                periodLabel={showBaseCompare && f.base && f.latest ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}
                 rateMetricLabel="Fatality Rate"
                 rateAxisLabel="Fatality / 100 accidents"
                 onToggleUnit={onToggleUnit}
@@ -860,10 +860,11 @@ export default function HspDetailedOverview() {
                   domain="hsp"
                   rows={includedRows(dashRows)}
                   onSelectUnit={onToggleUnit}
-                  filterLabel={`${f.base} → ${f.latest}`}
+                  filterLabel={showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}
                   maharashtraScore={k.maharashtra_overall_score}
                   maharashtraRate={sk.fatality_per_100}
                   maharashtraChange={maharashtraFatalityReduction}
+                  compareMode={showBaseCompare}
                   testId="hsp-det-chart-panel-hsp"
                   footnote="Fatalities/100 accidents = fatalities ÷ accidents × 100 (lower is better). Fatality reduction = % fewer fatalities vs base (positive = improvement). Click a bar to select or deselect that unit."
                 />

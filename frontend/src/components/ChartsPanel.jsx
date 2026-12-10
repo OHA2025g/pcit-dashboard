@@ -590,6 +590,8 @@ const CHARTS = {
     {
       id: "accidents_killed",
       label: "Accidents / Fatalities",
+      // Base vs Latest / reduction charts — only meaningful with a comparison window.
+      compareOnly: true,
       tabs: [
         {
           id: "fatality_rate",
@@ -602,6 +604,7 @@ const CHARTS = {
           sortAsc: true,
           sortKey: "latest_rate",
           mhRef: "fatality_rate",
+          compareOnly: true,
         },
         {
           id: "killed",
@@ -611,6 +614,7 @@ const CHARTS = {
           keys: [["base_killed", "Base Fatalities"], ["latest_killed", "Latest Fatalities"]],
           forceGeometry: "bar",
           sortAlpha: true,
+          compareOnly: true,
         },
         {
           id: "accidents",
@@ -620,6 +624,7 @@ const CHARTS = {
           keys: [["base_accidents", "Base Accidents"], ["latest_accidents", "Latest Accidents"]],
           forceGeometry: "line",
           sortAlpha: true,
+          compareOnly: true,
         },
         {
           id: "reduction",
@@ -644,6 +649,7 @@ const CHARTS = {
           signed: true,
           sortDesc: true,
           sortKey: "killed_reduction_pct",
+          compareOnly: true,
         },
       ],
     },
@@ -725,6 +731,7 @@ const CHARTS = {
           sortKey: "killed_reduction_pct",
           signed: true,
           mhRef: "change",
+          compareOnly: true,
           tooltipExtras: [
             ["overall_score", "Overall Score"],
             ["latest_rate", "Fatalities / 100"],
