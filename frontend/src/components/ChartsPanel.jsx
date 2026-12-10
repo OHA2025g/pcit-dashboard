@@ -151,6 +151,8 @@ const CHARTS = {
     {
       id: "improvement_rates",
       label: "Improvement / Rates",
+      // Base vs latest rates + improvement pp — hide when Comparison = Selected period.
+      requiresCompare: true,
       tabs: [
         {
           id: "rates",
@@ -2224,6 +2226,8 @@ export default function ChartsPanel({
   footnote,
   hideGroupSwitch = false,
   includeChartIds,
+  /** When false (Selected period), charts marked requiresCompare are hidden. */
+  compareMode = true,
   testId,
 }) {
   const [groupBy, setGroupBy] = useState(domain === "training" ? "range" : "unit");
@@ -2235,8 +2239,11 @@ export default function ChartsPanel({
       const allow = new Set(includeChartIds);
       list = list.filter((d) => allow.has(d.id));
     }
+    if (!compareMode) {
+      list = list.filter((d) => !d.requiresCompare);
+    }
     return list;
-  }, [domain, chartVariant, includeChartIds]);
+  }, [domain, chartVariant, includeChartIds, compareMode]);
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar

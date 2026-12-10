@@ -854,10 +854,11 @@ export default function ConvictionDetailedOverview({
                   domain="conviction"
                   rows={includedRows(dashRows)}
                   onSelectUnit={onToggleUnit}
-                  filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
+                  filterLabel={showBaseCompare ? `${f.type} · ${f.base} → ${f.latest}` : `${f.type} · ${f.latest || f.base}`}
                   maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                   maharashtraRate={sk.latest_rate ?? d.state_rate ?? k.latest_rate ?? null}
                   maharashtraChange={sk.improvement ?? k.improvement ?? null}
+                  compareMode={showBaseCompare}
                   testId="ov-det-chart-panel-conviction"
                   footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
                 />
