@@ -762,6 +762,7 @@ const CHARTS = {
           sortKey: "performance_score",
           yDomain: [0, 100],
           mhRef: "perf",
+          compareOnly: true,
           tooltipExtras: [
             ["score_delta", "Δ Score"],
             ["overall_score", "Overall Score"],
@@ -789,6 +790,7 @@ const CHARTS = {
           sortKey: "latest_detection_pct",
           yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "detection",
+          compareOnly: true,
         },
         {
           id: "bvl_frozen",
@@ -807,6 +809,7 @@ const CHARTS = {
           sortKey: "latest_freeze_pct",
           yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "freeze",
+          compareOnly: true,
         },
         {
           id: "bvl_recovered",
@@ -825,6 +828,7 @@ const CHARTS = {
           sortKey: "latest_recovery_pct",
           yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "recovery",
+          compareOnly: true,
         },
         {
           id: "amounts",
@@ -940,6 +944,7 @@ const CHARTS = {
           sortKey: "score_delta",
           signed: true,
           mhRef: "score_delta",
+          compareOnly: true,
           tooltipExtras: [
             ["performance_score", "Latest performance"],
             ["base_performance_score", "Base performance"],

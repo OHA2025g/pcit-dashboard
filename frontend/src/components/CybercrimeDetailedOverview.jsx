@@ -827,8 +827,8 @@ export default function CybercrimeDetailedOverview() {
                 hideChange
                 includeCyberRates
                 includeScoreDelta
-                compareMode={f.base !== f.latest}
-                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                compareMode={showBaseCompare && f.base !== f.latest}
+                periodLabel={showBaseCompare && f.base && f.latest ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}
                 scoreMetricLabel="Score"
                 rateMetricLabel="Detection Rate"
                 rateAxisLabel="Detection %"
@@ -908,13 +908,14 @@ export default function CybercrimeDetailedOverview() {
                   domain="cybercrime"
                   rows={includedRows(dashRows)}
                   onSelectUnit={onToggleUnit}
-                  filterLabel={`${f.base} → ${f.latest}`}
+                  filterLabel={showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}
                   maharashtraScore={k.maharashtra_overall_score}
                   maharashtraPerf={sk.maharashtra_performance_score ?? k.maharashtra_performance_score}
                   maharashtraRate={sk.latest_detection_pct ?? k.latest_detection_pct}
                   maharashtraFreeze={sk.latest_freeze_pct ?? k.latest_freeze_pct}
                   maharashtraRecovery={sk.latest_recovery_pct ?? k.latest_recovery_pct}
                   maharashtraScoreDelta={sk.maharashtra_score_delta ?? k.maharashtra_score_delta}
+                  compareMode={showBaseCompare}
                   includeChartIds={["base_vs_latest", "every_unit_ranked"]}
                   testId="cyber-det-chart-panel"
                   footnote="Click a bar to select or deselect that unit in the filters. Detection = detected ÷ registered · Frozen / Recovered = amount ÷ fraud ₹ · Δ Score = latest − base performance (points) · Amounts in ₹ Lakh."
