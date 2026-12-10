@@ -519,7 +519,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_rate",
-          yDomain: [0, 100],
+          yDomain: [0, 75],
           mhRef: "rate",
         },
         {
