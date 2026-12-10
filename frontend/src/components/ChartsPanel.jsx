@@ -6,7 +6,7 @@ import {
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
-import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder, tooltipItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
@@ -627,6 +627,7 @@ const CHARTS = {
           title: "Reduction vs base",
           titleByScope: (scope) => `Reduction vs base by ${scope} (%)`,
           unit: "positive = fewer than base",
+          tooltipUnit: "%",
           keys: [
             ["killed_reduction_pct", "Fatalities"],
             ["accident_reduction_pct", "Accidents"],
@@ -1210,7 +1211,7 @@ function SeriesKeysLegend({ keys, colors }) {
 
 function DurationTipBox({ active, payload, label, showTotal = true, extras = [] }) {
   if (!active || !payload?.length) return null;
-  const rows = legendItemsInSeriesOrder(payload);
+  const rows = tooltipItemsInSeriesOrder(payload);
   const total = rows.reduce((s, p) => s + (Number(p.value) || 0), 0);
   const row = payload[0]?.payload;
   return (
@@ -1495,6 +1496,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
             : ((tipProps) => (
               <TipBox
                 {...tipProps}
+                unit={c.tooltipUnit || ""}
                 payload={(tipProps.payload || []).filter((p) => p.dataKey !== "_rank_bar")}
                 extras={c.rank
                   ? [[rankKey, "Overall rank"], ...(c.tooltipExtras || []), ["category", "Category"]]

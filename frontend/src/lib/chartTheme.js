@@ -32,7 +32,7 @@ function seriesRank(key) {
 const seriesKeyOf = (p) => p?.dataKey ?? p?.id ?? p?.value ?? p?.name;
 
 /**
- * Recharts 3 emits Legend/Tooltip payload in reverse of Bar/Line JSX order.
+ * Recharts 3 emits Legend payload in reverse of Bar/Line JSX order.
  * Reverse back so legend matches bar left→right (and stack bottom→top).
  * When the series are only Base/Latest or Trial/Convicted, also sort to that order.
  */
@@ -45,6 +45,20 @@ export function legendItemsInSeriesOrder(items, keyFn = seriesKeyOf) {
     return [...inBarOrder].sort((a, b) => seriesRank(keyFn(a)) - seriesRank(keyFn(b)));
   }
   return inBarOrder;
+}
+
+/**
+ * Tooltip payloads already follow Bar/Line JSX order — do not reverse.
+ * Still normalize Base/Latest or Trial/Convicted pairs when present.
+ */
+export function tooltipItemsInSeriesOrder(items, keyFn = seriesKeyOf) {
+  const raw = items || [];
+  if (raw.length < 2) return [...raw];
+  const ranks = raw.map((p) => seriesRank(keyFn(p)));
+  if (ranks.every((r) => r < 50)) {
+    return [...raw].sort((a, b) => seriesRank(keyFn(a)) - seriesRank(keyFn(b)));
+  }
+  return [...raw];
 }
 
 export function orderSeriesItems(items, keyFn = seriesKeyOf) {
@@ -75,7 +89,7 @@ export function OrderedLegend({ payload }) {
 
 export const TipBox = ({ active, payload, label, unit = "", extras = [] }) => {
   if (!active || !payload?.length) return null;
-  const rows = legendItemsInSeriesOrder(payload);
+  const rows = tooltipItemsInSeriesOrder(payload);
   const row = payload[0]?.payload;
   return (
     <div className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800">
