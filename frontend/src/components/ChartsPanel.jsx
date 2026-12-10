@@ -281,6 +281,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "improvement",
           mhRef: "change",
+          compareOnly: true,
         },
       ],
     },
@@ -342,6 +343,7 @@ const CHARTS = {
           sortKey: "improvement",
           signed: true,
           mhRef: "change",
+          compareOnly: true,
           tooltipExtras: [["latest_rate", "In-time %"], ["overall_score", "Overall Score"], ["rank", "Rank"]],
         },
         {
