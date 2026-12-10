@@ -862,9 +862,9 @@ export const UAT_CASES = [
     area: "Selected period",
     title: "KPI cards — Comparison = Selected period",
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
-    statewideCards: HSP_STATE.filter((l) => l !== "Units with fewer fatalities"),
-    selectionCards: HSP_SEL.filter((l) => !l.includes("Units with fewer fatalities")),
-    extraExpected: "Units with fewer fatalities KPI is hidden. Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+    statewideCards: HSP_STATE,
+    selectionCards: HSP_SEL,
+    extraExpected: "Units with fewer fatalities stays visible (Selected period = units below MH/selection fatality rate). Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── HSP graphs ─────────────────────────────────────────────────

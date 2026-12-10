@@ -85,6 +85,7 @@ Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 
 ### HSP
 **Statewide:** Total accidents · Fatalities · People injured · Fatalities per 100 accidents · Maharashtra Overall Score · Units with fewer fatalities  
+**Selected period:** Units with fewer fatalities stays visible (count below MH fatality rate)  
 **Selection:** volumes + Unit/Selection fatalities per 100 · Overall Score · Rank signal
 
 ### Cyber Crime

@@ -165,6 +165,22 @@ const KpiRowLabel = ({ children }) => (
   </div>
 );
 
+/** Percent + ₹ amount with durable spacing (KPI figure line-clamp can collapse flex gap). */
+function PctAmtValue({ pct, amt }) {
+  if (pct == null) return "—";
+  return (
+    <span className="min-w-0 max-w-full">
+      <span className="whitespace-nowrap">{fmt(pct)}%</span>
+      {amt != null ? (
+        <>
+          <span className="mx-1.5 opacity-70" aria-hidden>·</span>
+          <span className="text-sm font-medium opacity-80 break-words">{fmtInr(amt)}</span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
 
 function filterParam(v) {
@@ -497,14 +513,7 @@ export default function CybercrimeDetailedOverview() {
                   />
                   <Kpi
                     label="Freeze %"
-                    value={
-                      sk.latest_freeze_pct == null ? "—" : (
-                        <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
-                          <span className="shrink-0">{fmt(sk.latest_freeze_pct)}%</span>
-                          <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(sk.latest_freeze_amt)}</span>
-                        </span>
-                      )
-                    }
+                    value={<PctAmtValue pct={sk.latest_freeze_pct} amt={sk.latest_freeze_amt} />}
                     sub={showBaseCompare
                       ? `Base ${sk.base_freeze_pct == null ? "—" : `${fmt(sk.base_freeze_pct)}%`}${sk.base_freeze_amt == null ? "" : ` · ${fmtInr(sk.base_freeze_amt)}`}`
                       : undefined}
@@ -520,14 +529,7 @@ export default function CybercrimeDetailedOverview() {
                   />
                   <Kpi
                     label="Recovery %"
-                    value={
-                      sk.latest_recovery_pct == null ? "—" : (
-                        <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
-                          <span className="shrink-0">{fmt(sk.latest_recovery_pct)}%</span>
-                          <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(sk.latest_recover_amt)}</span>
-                        </span>
-                      )
-                    }
+                    value={<PctAmtValue pct={sk.latest_recovery_pct} amt={sk.latest_recover_amt} />}
                     sub={showBaseCompare
                       ? `Base ${sk.base_recovery_pct == null ? "—" : `${fmt(sk.base_recovery_pct)}%`}${sk.base_recover_amt == null ? "" : ` · ${fmtInr(sk.base_recover_amt)}`}`
                       : undefined}
@@ -612,14 +614,7 @@ export default function CybercrimeDetailedOverview() {
                     />
                     <Kpi
                       label="Freeze %"
-                      value={
-                        k.latest_freeze_pct == null ? "—" : (
-                          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
-                            <span className="shrink-0">{fmt(k.latest_freeze_pct)}%</span>
-                            <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(k.latest_freeze_amt)}</span>
-                          </span>
-                        )
-                      }
+                      value={<PctAmtValue pct={k.latest_freeze_pct} amt={k.latest_freeze_amt} />}
                       sub={showBaseCompare
                         ? `Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}${k.base_freeze_amt == null ? "" : ` · ${fmtInr(k.base_freeze_amt)}`}`
                         : undefined}
@@ -635,14 +630,7 @@ export default function CybercrimeDetailedOverview() {
                     />
                     <Kpi
                       label="Recovery %"
-                      value={
-                        k.latest_recovery_pct == null ? "—" : (
-                          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
-                            <span className="shrink-0">{fmt(k.latest_recovery_pct)}%</span>
-                            <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(k.latest_recover_amt)}</span>
-                          </span>
-                        )
-                      }
+                      value={<PctAmtValue pct={k.latest_recovery_pct} amt={k.latest_recover_amt} />}
                       sub={showBaseCompare
                         ? `Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}${k.base_recover_amt == null ? "" : ` · ${fmtInr(k.base_recover_amt)}`}`
                         : undefined}

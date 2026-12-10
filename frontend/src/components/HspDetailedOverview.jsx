@@ -296,15 +296,53 @@ export default function HspDetailedOverview() {
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
   const maharashtraAccidentReduction = reductionPct(sk.base_accidents, sk.latest_accidents);
   const maharashtraFatalityReduction = reductionPct(sk.base_killed, sk.latest_killed);
-  const fewerFatalitiesPredicate = (r) => r.base_killed != null
-    && r.latest_killed != null
-    && Number(r.latest_killed) < Number(r.base_killed);
-  const stateFewerFatalitiesList = Array.isArray(sk.units_fewer_fatalities_names) && sk.units_fewer_fatalities_names.length
+  const unitFatalityPer100 = (r) => {
+    if (r?.fatality_per_100 != null && !Number.isNaN(Number(r.fatality_per_100))) return Number(r.fatality_per_100);
+    const killed = r?.latest_killed;
+    const accidents = r?.latest_accidents;
+    if (killed == null || accidents == null || !Number(accidents)) return null;
+    return (100.0 * Number(killed)) / Number(accidents);
+  };
+  // Base vs Latest: latest fatalities < base. Selected period: fatality rate below Maharashtra avg.
+  const fewerFatalitiesPredicate = showBaseCompare
+    ? (r) => r.base_killed != null
+      && r.latest_killed != null
+      && Number(r.latest_killed) < Number(r.base_killed)
+    : (r) => {
+      const rate = unitFatalityPer100(r);
+      return rate != null
+        && sk.fatality_per_100 != null
+        && !Number.isNaN(Number(sk.fatality_per_100))
+        && rate < Number(sk.fatality_per_100);
+    };
+  const selectionFewerFatalitiesPredicate = showBaseCompare
+    ? fewerFatalitiesPredicate
+    : (r) => {
+      const rate = unitFatalityPer100(r);
+      const bench = k.fatality_per_100 ?? sk.fatality_per_100;
+      return rate != null
+        && bench != null
+        && !Number.isNaN(Number(bench))
+        && rate < Number(bench);
+    };
+  const stateFewerFatalitiesList = showBaseCompare
+    && Array.isArray(sk.units_fewer_fatalities_names)
+    && sk.units_fewer_fatalities_names.length
     ? sk.units_fewer_fatalities_names
     : unitNamesFromRows(dashRows, fewerFatalitiesPredicate);
-  const unitsFewerFatalitiesList = Array.isArray(k.units_fewer_fatalities_names) && k.units_fewer_fatalities_names.length
+  const unitsFewerFatalitiesList = showBaseCompare
+    && Array.isArray(k.units_fewer_fatalities_names)
+    && k.units_fewer_fatalities_names.length
     ? k.units_fewer_fatalities_names
-    : unitNamesFromRows(includedRows(dashRows), fewerFatalitiesPredicate);
+    : unitNamesFromRows(includedRows(dashRows), selectionFewerFatalitiesPredicate);
+  const stateFewerCount = showBaseCompare ? sk.units_fewer_fatalities : stateFewerFatalitiesList.length;
+  const selectionFewerCount = showBaseCompare ? k.units_fewer_fatalities : unitsFewerFatalitiesList.length;
+  const stateComparedCount = showBaseCompare
+    ? sk.units_compared
+    : dashRows.filter((r) => unitFatalityPer100(r) != null).length || null;
+  const selectionComparedCount = showBaseCompare
+    ? k.units_compared
+    : includedRows(dashRows).filter((r) => unitFatalityPer100(r) != null).length || null;
   const selectedUnits = selectedFilterValues(f?.unit);
   const selectedUnitCount = selectedUnits.length;
   const poolSize = dashRows.filter((r) => r?.rank != null).length
@@ -529,27 +567,39 @@ export default function HspDetailedOverview() {
                         : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
                     }}
                   />
-                  {showBaseCompare && (
                   <Kpi
                     label="Units with fewer fatalities"
-                    value={sk.units_fewer_fatalities == null ? "—" : fmtInt(sk.units_fewer_fatalities)}
+                    value={stateFewerCount == null ? "—" : fmtInt(stateFewerCount)}
                     sub={
-                      sk.units_compared == null
-                        ? "Latest fatalities < base"
-                        : `${fmtInt(sk.units_fewer_fatalities)} of ${fmtInt(sk.units_compared)} compared units`
+                      showBaseCompare
+                        ? (
+                          stateComparedCount == null
+                            ? "Latest fatalities < base"
+                            : `${fmtInt(stateFewerCount)} of ${fmtInt(stateComparedCount)} compared units`
+                        )
+                        : (
+                          stateComparedCount == null
+                            ? "Below Maharashtra fatality rate"
+                            : `${fmtInt(stateFewerCount)} of ${fmtInt(stateComparedCount)} units · below MH rate`
+                        )
                     }
                     testId="hsp-det-kpi-state-fewer-fatalities"
                     hoverUnits={stateFewerFatalitiesList}
                     hoverTitle="Units with fewer fatalities · Statewide"
                     formula={{
-                      description: "Count of statewide units whose latest-period fatalities are strictly fewer than base-period fatalities.",
-                      expression: "Count(latest fatalities < base fatalities)",
-                      example: sk.units_compared == null
+                      description: showBaseCompare
+                        ? "Count of statewide units whose latest-period fatalities are strictly fewer than base-period fatalities."
+                        : "Count of statewide units whose fatality rate (per 100 accidents) is strictly below the Maharashtra average in the selected period.",
+                      expression: showBaseCompare
+                        ? "Count(latest fatalities < base fatalities)"
+                        : "Count(unit fatality rate < Maharashtra fatality rate)",
+                      example: stateComparedCount == null
                         ? "No comparable units"
-                        : `${fmtInt(sk.units_fewer_fatalities)} of ${fmtInt(sk.units_compared)} units`,
+                        : showBaseCompare
+                          ? `${fmtInt(stateFewerCount)} of ${fmtInt(stateComparedCount)} units`
+                          : `${fmtInt(stateFewerCount)} of ${fmtInt(stateComparedCount)} below ${fmt(sk.fatality_per_100, 1)}`,
                     }}
                   />
-                  )}
                 </motion.div>
               </div>
 
@@ -665,27 +715,41 @@ export default function HspDetailedOverview() {
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
                       />
-                    ) : showBaseCompare ? (
+                    ) : (
                       <Kpi
                         label="Units with fewer fatalities"
-                        value={k.units_fewer_fatalities == null ? "—" : fmtInt(k.units_fewer_fatalities)}
+                        value={selectionFewerCount == null ? "—" : fmtInt(selectionFewerCount)}
                         sub={
-                          k.units_compared == null
-                            ? "Latest fatalities < base"
-                            : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} compared units`
+                          showBaseCompare
+                            ? (
+                              selectionComparedCount == null
+                                ? "Latest fatalities < base"
+                                : `${fmtInt(selectionFewerCount)} of ${fmtInt(selectionComparedCount)} compared units`
+                            )
+                            : (
+                              selectionComparedCount == null
+                                ? "Below selection fatality rate"
+                                : `${fmtInt(selectionFewerCount)} of ${fmtInt(selectionComparedCount)} units · below selection rate`
+                            )
                         }
                         testId="hsp-det-kpi-sel-fewer-fatalities"
                         hoverUnits={unitsFewerFatalitiesList}
                         hoverTitle="Units with fewer fatalities · Selection"
                         formula={{
-                          description: "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities.",
-                          expression: "Count(latest fatalities < base fatalities)",
-                          example: k.units_compared == null
+                          description: showBaseCompare
+                            ? "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities."
+                            : "Count of units in the current selection whose fatality rate (per 100 accidents) is strictly below the selection average in the selected period.",
+                          expression: showBaseCompare
+                            ? "Count(latest fatalities < base fatalities)"
+                            : "Count(unit fatality rate < selection fatality rate)",
+                          example: selectionComparedCount == null
                             ? "No comparable units"
-                            : `${fmtInt(k.units_fewer_fatalities)} of ${fmtInt(k.units_compared)} units`,
+                            : showBaseCompare
+                              ? `${fmtInt(selectionFewerCount)} of ${fmtInt(selectionComparedCount)} units`
+                              : `${fmtInt(selectionFewerCount)} of ${fmtInt(selectionComparedCount)} below ${fmt(k.fatality_per_100, 1)}`,
                         }}
                       />
-                    ) : null}
+                    )}
                   </motion.div>
                 </div>
               )}
