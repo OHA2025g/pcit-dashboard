@@ -532,7 +532,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_rate",
           yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
-          mhRef: "rate",
+          mhRef: "training_rate",
         },
         {
           id: "trained",
@@ -601,7 +601,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortAsc: true,
           sortKey: "latest_rate",
-          mhRef: "rate",
+          mhRef: "fatality_rate",
         },
         {
           id: "killed",
@@ -679,7 +679,7 @@ const CHARTS = {
           sortKey: "latest_rate",
           colorByCategory: true,
           categoryLegend: HSP_CATEGORY_LEGEND,
-          mhRef: "rate",
+          mhRef: "fatality_rate",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
             ["latest_killed", "Fatalities"],
@@ -1269,7 +1269,8 @@ function mhRefTick(kind, {
 } = {}) {
   if (kind === "score") return mhScoreTick(score);
   if (kind === "perf") return mhScoreTick(perf ?? score);
-  if (kind === "rate" || kind === "conviction_rate" || kind === "within_time_rate" || kind === "detection") {
+  if (kind === "rate" || kind === "conviction_rate" || kind === "within_time_rate"
+    || kind === "detection" || kind === "fatality_rate" || kind === "training_rate") {
     const n = Number(rate);
     return Number.isFinite(n) ? n : null;
   }
@@ -1308,6 +1309,8 @@ function mhRefLabel(kind) {
   if (kind === "conviction_rate") return "Maharashtra conviction rate";
   if (kind === "within_time_rate") return "Maharashtra Within-Time rate";
   if (kind === "rate") return "Maharashtra ≤100m %";
+  if (kind === "fatality_rate") return "Maharashtra fatalities / 100 accidents";
+  if (kind === "training_rate") return "Maharashtra % trained";
   if (kind === "detection") return "Maharashtra detection %";
   if (kind === "beyond") return "Maharashtra beyond-time %";
   if (kind === "change") return "Maharashtra change";
@@ -1327,8 +1330,10 @@ function mhRefValueText(kind, y) {
   if (kind === "score_delta") return `${n > 0 ? "+" : ""}${fmt(n, 1)}`;
   if (kind === "time_imp") return `${n > 0 ? "+" : ""}${fmt(n, 1)}%`;
   if (kind === "time") return fmtDuration(n);
+  if (kind === "fatality_rate") return fmt(n, 1);
   if (kind === "rate" || kind === "conviction_rate" || kind === "within_time_rate"
-    || kind === "beyond" || kind === "detection" || kind === "freeze" || kind === "recovery") {
+    || kind === "beyond" || kind === "detection" || kind === "freeze" || kind === "recovery"
+    || kind === "training_rate") {
     return `${fmt(n, 1)}%`;
   }
   return fmt(n, 1);
@@ -2289,7 +2294,7 @@ function ChartCard({
                           ? fmtDuration(mhTick)
                           : (mhKind === "rate" || mhKind === "conviction_rate" || mhKind === "within_time_rate"
                             || mhKind === "beyond" || mhKind === "detection" || mhKind === "freeze"
-                            || mhKind === "recovery")
+                            || mhKind === "recovery" || mhKind === "training_rate")
                             ? `${fmt(mhTick, 1)}%`
                             : fmt(mhTick, 1)}
               </span>
