@@ -212,13 +212,9 @@ body {
     }
 }
 
-/* Phones + tablets: denser charts, safer touch scrolling */
-@media (max-width: 1023px) {
-    .recharts-wrapper,
-    .recharts-surface {
-        max-width: 100%;
-    }
-}
+/* Do not set max-width on .recharts-wrapper / .recharts-surface.
+   Recharts mounts the chart inside a 0×0 measuring node; max-width:100%
+   collapses the SVG to zero width and leaves a blank chart area. */
 
 .table-scroll {
     overflow-x: auto;

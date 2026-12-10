@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Loader2, MapPinned } from "lucide-react";
 import {
   ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip,
@@ -21,6 +22,16 @@ const DOMAIN_OPTIONS = [
   { key: "cybercrime", label: "Cyber" },
   { key: "training", label: "Training" },
 ];
+
+/** Overview domain tiles → unit dashboard routes (matches AppShell / App.js). */
+const DOMAIN_DASHBOARD_PATH = {
+  conviction: "/conviction",
+  timeliness: "/timeliness",
+  emergency112: "/112",
+  hsp: "/hsp",
+  cybercrime: "/cybercrime",
+  training: "/training",
+};
 
 /** Includes virtual Overall DISHA composite used by Overview score cards. */
 const MAP_DOMAIN_OPTIONS = [
@@ -637,6 +648,7 @@ function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, s
 
 function DomainSnapshotCard({ domainKey, row, trendValues, trendStartLabel, trendEndLabel }) {
   const meta = DOMAIN_CARD_META[domainKey];
+  const href = DOMAIN_DASHBOARD_PATH[domainKey];
   const missing = !row || row.overall_score == null;
   let metric = "—";
   if (!missing) {
@@ -646,11 +658,8 @@ function DomainSnapshotCard({ domainKey, row, trendValues, trendStartLabel, tren
       metric = `${fmt(row.latest_rate)}%`;
     }
   }
-  return (
-    <div
-      className="rounded-sm border border-slate-200 bg-white px-2.5 py-2 shadow-sm shadow-slate-900/5"
-      data-testid={`map-domain-card-${domainKey}`}
-    >
+  const body = (
+    <>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-slate-500 truncate">{meta.label}</div>
         {row?.category ? <CategoryBadge value={row.category} /> : null}
@@ -681,6 +690,25 @@ function DomainSnapshotCard({ domainKey, row, trendValues, trendStartLabel, tren
           </div>
         </div>
       )}
+    </>
+  );
+  const cardClass =
+    "block w-full text-left rounded-sm border border-slate-200 bg-white px-2.5 py-2 shadow-sm shadow-slate-900/5 transition-shadow hover:shadow-md hover:shadow-slate-900/10 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy/40";
+  if (href) {
+    return (
+      <Link
+        to={href}
+        className={cardClass}
+        data-testid={`map-domain-card-${domainKey}`}
+        aria-label={`Open ${meta.label} dashboard`}
+      >
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <div className={cardClass} data-testid={`map-domain-card-${domainKey}`}>
+      {body}
     </div>
   );
 }
@@ -698,8 +726,8 @@ function UnitDomainRadar({ snapshots }) {
     return <div className="text-xs text-slate-400 py-6 text-center">No domain scores for this unit</div>;
   }
   return (
-    <div className="h-[200px] w-full" data-testid="map-unit-radar">
-      <ResponsiveContainer>
+    <div className="h-[200px] w-full min-w-0" data-testid="map-unit-radar">
+      <ResponsiveContainer width="100%" height={200}>
         <RadarChart data={data} cx="50%" cy="52%" outerRadius="58%">
           <PolarGrid stroke={CHART.grid} />
           <PolarAngleAxis
@@ -1363,13 +1391,6 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
               )}
             </div>
 
-            <div className="rounded-sm border border-slate-200 bg-white px-1 pt-1 pb-1 shadow-sm shadow-slate-900/5" data-testid="map-domain-radar-block">
-              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
-                Domain radar
-              </div>
-              <UnitDomainRadar snapshots={domainSnapshots} />
-            </div>
-
             <div className="space-y-1.5" data-testid="map-domain-cards">
               <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
                 {detailMode === "unit" ? "Domain scores" : "Statewide Project Performance Score"}
@@ -1384,6 +1405,13 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   trendEndLabel={shortPeriod(filterWindow.latest)}
                 />
               ))}
+            </div>
+
+            <div className="rounded-sm border border-slate-200 bg-white px-1 pt-1 pb-1 shadow-sm shadow-slate-900/5" data-testid="map-domain-radar-block">
+              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
+                Domain radar
+              </div>
+              <UnitDomainRadar snapshots={domainSnapshots} />
             </div>
 
           </div>
