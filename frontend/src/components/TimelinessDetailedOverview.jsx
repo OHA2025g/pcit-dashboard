@@ -159,6 +159,32 @@ function RankMoveMark({ value }) {
   return <span className="text-slate-500 font-semibold">=</span>;
 }
 
+/** Highest / lowest within-time rate units for Selected period KPI cards. */
+function bestLowestByRate(rows) {
+  const scored = (rows || []).filter((r) => r?.latest_rate != null && !Number.isNaN(Number(r.latest_rate)));
+  if (!scored.length) return { best: null, lowest: null };
+  const sorted = [...scored].sort(
+    (a, b) => Number(b.latest_rate) - Number(a.latest_rate)
+      || String(a.unit || "").localeCompare(String(b.unit || "")),
+  );
+  return { best: sorted[0], lowest: sorted[sorted.length - 1] };
+}
+
+function unitRateSub(row) {
+  if (!row) return undefined;
+  const rate = row.latest_rate == null ? "—" : `${fmt(row.latest_rate)}%`;
+  const range = row.range || "";
+  return range ? `${rate} · ${range}` : rate;
+}
+
+function UnitNameValue({ name }) {
+  return (
+    <span className="block w-full text-base sm:text-lg leading-snug break-words whitespace-normal line-clamp-2" title={name || undefined}>
+      {name || "—"}
+    </span>
+  );
+}
+
 const KpiRowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
     <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
@@ -166,7 +192,9 @@ const KpiRowLabel = ({ children }) => (
   </div>
 );
 
-const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
+/** Equal-height KPI row; 6 cols for Base vs Latest, 7 for Selected period (Best + Lowest). */
+const KPI_GRID_6 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
+const KPI_GRID_7 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
@@ -283,6 +311,8 @@ export default function TimelinessDetailedOverview() {
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
+  const stateBestLowest = bestLowestByRate(dashRows);
+  const selectionBestLowest = bestLowestByRate(includedRows(dashRows));
   const stateImprovedList = Array.isArray(sk.units_improved_names) && sk.units_improved_names.length
     ? sk.units_improved_names
     : unitsAboveOverallScore(dashRows, sk.maharashtra_overall_score ?? k.maharashtra_overall_score);
@@ -467,7 +497,7 @@ export default function TimelinessDetailedOverview() {
             <div className="space-y-4">
               <div>
                 {showSelection && <KpiRowLabel>Statewide</KpiRowLabel>}
-                <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                <motion.div variants={staggerFast} initial="hidden" animate="show" className={showBaseCompare ? KPI_GRID_6 : KPI_GRID_7}>
                   <Kpi
                     label="Registered cases"
                     value={fmtInt(sk.latest_registered)}
@@ -505,7 +535,7 @@ export default function TimelinessDetailedOverview() {
                       example: `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_within)} ÷ ${fmtInt(sk.latest_registered)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_within)} ÷ ${fmtInt(sk.base_registered)})`,
                     }}
                   />
-                  {showBaseCompare && (
+                  {showBaseCompare ? (
                   <Kpi
                     label="Change in within-time rate"
                     value={<Delta value={sk.improvement} />}
@@ -517,6 +547,35 @@ export default function TimelinessDetailedOverview() {
                       example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
                     }}
                   />
+                  ) : (
+                  <>
+                    <Kpi
+                      label="Best Unit"
+                      value={<UnitNameValue name={stateBestLowest.best?.unit} />}
+                      sub={unitRateSub(stateBestLowest.best)}
+                      testId="tim-det-kpi-state-best-unit"
+                      formula={{
+                        description: "Unit with the highest within-time rate in the selected period (statewide).",
+                        expression: "argmax(unit within-time rate)",
+                        example: stateBestLowest.best
+                          ? `${stateBestLowest.best.unit} · ${fmt(stateBestLowest.best.latest_rate)}%`
+                          : "No units with rate",
+                      }}
+                    />
+                    <Kpi
+                      label="Lowest Unit"
+                      value={<UnitNameValue name={stateBestLowest.lowest?.unit} />}
+                      sub={unitRateSub(stateBestLowest.lowest)}
+                      testId="tim-det-kpi-state-lowest-unit"
+                      formula={{
+                        description: "Unit with the lowest within-time rate in the selected period (statewide).",
+                        expression: "argmin(unit within-time rate)",
+                        example: stateBestLowest.lowest
+                          ? `${stateBestLowest.lowest.unit} · ${fmt(stateBestLowest.lowest.latest_rate)}%`
+                          : "No units with rate",
+                      }}
+                    />
+                  </>
                   )}
                   <Kpi
                     label="Maharashtra Overall Score"
@@ -557,7 +616,7 @@ export default function TimelinessDetailedOverview() {
               {showSelection && (
                 <div>
                   <KpiRowLabel>{selectionHeader}</KpiRowLabel>
-                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={showBaseCompare ? KPI_GRID_6 : KPI_GRID_7}>
                     <Kpi
                       label="Registered cases"
                       value={fmtInt(k.latest_registered)}
@@ -595,7 +654,7 @@ export default function TimelinessDetailedOverview() {
                         example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
                       }}
                     />
-                    {showBaseCompare && (
+                    {showBaseCompare ? (
                     <Kpi
                       label="Change in within-time rate"
                       value={<Delta value={k.improvement} />}
@@ -607,7 +666,36 @@ export default function TimelinessDetailedOverview() {
                         example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
                       }}
                     />
-                    )}
+                    ) : selectedUnitCount !== 1 ? (
+                    <>
+                      <Kpi
+                        label="Best Unit"
+                        value={<UnitNameValue name={selectionBestLowest.best?.unit} />}
+                        sub={unitRateSub(selectionBestLowest.best)}
+                        testId="tim-det-kpi-sel-best-unit"
+                        formula={{
+                          description: "Unit with the highest within-time rate in the selected period within the current selection.",
+                          expression: "argmax(unit within-time rate in selection)",
+                          example: selectionBestLowest.best
+                            ? `${selectionBestLowest.best.unit} · ${fmt(selectionBestLowest.best.latest_rate)}%`
+                            : "No units with rate",
+                        }}
+                      />
+                      <Kpi
+                        label="Lowest Unit"
+                        value={<UnitNameValue name={selectionBestLowest.lowest?.unit} />}
+                        sub={unitRateSub(selectionBestLowest.lowest)}
+                        testId="tim-det-kpi-sel-lowest-unit"
+                        formula={{
+                          description: "Unit with the lowest within-time rate in the selected period within the current selection.",
+                          expression: "argmin(unit within-time rate in selection)",
+                          example: selectionBestLowest.lowest
+                            ? `${selectionBestLowest.lowest.unit} · ${fmt(selectionBestLowest.lowest.latest_rate)}%`
+                            : "No units with rate",
+                        }}
+                      />
+                    </>
+                    ) : null}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                       value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}

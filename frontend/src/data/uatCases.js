@@ -612,9 +612,13 @@ export const UAT_CASES = [
     area: "Selected period",
     title: "KPI cards — Comparison = Selected period",
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
-    statewideCards: TM_STATE.filter((l) => l !== "Change in within-time rate"),
+    statewideCards: [
+      ...TM_STATE.filter((l) => l !== "Change in within-time rate"),
+      "Best Unit",
+      "Lowest Unit",
+    ],
     selectionCards: TM_SEL.filter((l) => l !== "Change in within-time rate"),
-    extraExpected: "Change in within-time rate KPI is hidden. Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+    extraExpected: "Change in within-time rate KPI is hidden. Statewide shows separate equal-size Best Unit and Lowest Unit cards (within-time rate). Single-unit selection shows Rank (Best/Lowest appear for multi-unit/range). Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── Timeliness graphs ──────────────────────────────────────────
