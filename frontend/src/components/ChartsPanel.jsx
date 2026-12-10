@@ -151,8 +151,6 @@ const CHARTS = {
     {
       id: "improvement_rates",
       label: "Improvement / Rates",
-      // Base vs latest rates + improvement pp — hide when Comparison = Selected period.
-      requiresCompare: true,
       tabs: [
         {
           id: "rates",
@@ -163,7 +161,16 @@ const CHARTS = {
           keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]],
           mhRef: "rate",
         },
-        { id: "improvement", label: "Improvement", title: "Conviction Improvement", unit: "pp", keys: [["improvement", "Improvement (pp)"]], signed: true, mhRef: "change" },
+        {
+          id: "improvement",
+          label: "Improvement",
+          title: "Conviction Improvement",
+          unit: "pp",
+          keys: [["improvement", "Improvement (pp)"]],
+          signed: true,
+          mhRef: "change",
+          compareOnly: true,
+        },
       ],
     },
     {
@@ -206,6 +213,7 @@ const CHARTS = {
           sortDesc: true,
           signed: true,
           mhRef: "change",
+          compareOnly: true,
           tooltipExtras: [["latest_rate", "Conviction Rate %"], ["overall_score", "Overall Score"]],
         },
       ],
@@ -1961,14 +1969,28 @@ function ChartCard({
   maharashtraRecovery,
   maharashtraScoreDelta,
   maharashtraPerf,
+  compareMode = true,
 }) {
   const narrow = useIsNarrow();
+  // Keep all tab labels in the toggle; Selected period disables compare-only views (Improvement / Change).
   const tabOptions = chartDef.tabs || null;
   const [tabId, setTabId] = useState(tabOptions?.[0]?.id || null);
+  useEffect(() => {
+    if (!tabOptions?.length || compareMode) return;
+    const active = tabOptions.find((t) => t.id === tabId);
+    if (active?.compareOnly) {
+      const fallback = tabOptions.find((t) => !t.compareOnly) || tabOptions[0];
+      setTabId(fallback.id);
+    }
+  }, [tabOptions, tabId, compareMode]);
   const activeDef = useMemo(() => {
     if (!tabOptions?.length) return chartDef;
-    return tabOptions.find((t) => t.id === tabId) || tabOptions[0];
-  }, [chartDef, tabOptions, tabId]);
+    const hit = tabOptions.find((t) => t.id === tabId) || tabOptions[0];
+    if (!compareMode && hit.compareOnly) {
+      return tabOptions.find((t) => !t.compareOnly) || hit;
+    }
+    return hit;
+  }, [chartDef, tabOptions, tabId, compareMode]);
 
   const effectiveGroupBy = groupBy;
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
@@ -2085,11 +2107,15 @@ function ChartCard({
     );
   }
 
-  const tabSwitch = tabOptions ? (
+  const tabSwitch = tabOptions?.length > 1 ? (
     <PillSwitch
       value={activeDef.id}
       onChange={setTabId}
-      options={tabOptions.map((t) => ({ id: t.id, label: t.label }))}
+      options={tabOptions.map((t) => ({
+        id: t.id,
+        label: t.label,
+        disabled: !compareMode && !!t.compareOnly,
+      }))}
       testId={`chart-tab-${chartDef.id}`}
       ariaLabel={`${chartDef.label || chartDef.id} chart view`}
       cols={tabOptions.length}
@@ -2226,7 +2252,6 @@ export default function ChartsPanel({
   footnote,
   hideGroupSwitch = false,
   includeChartIds,
-  /** When false (Selected period), charts marked requiresCompare are hidden. */
   compareMode = true,
   testId,
 }) {
@@ -2239,11 +2264,8 @@ export default function ChartsPanel({
       const allow = new Set(includeChartIds);
       list = list.filter((d) => allow.has(d.id));
     }
-    if (!compareMode) {
-      list = list.filter((d) => !d.requiresCompare);
-    }
     return list;
-  }, [domain, chartVariant, includeChartIds, compareMode]);
+  }, [domain, chartVariant, includeChartIds]);
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar
@@ -2268,6 +2290,7 @@ export default function ChartsPanel({
     maharashtraRecovery,
     maharashtraScoreDelta,
     maharashtraPerf,
+    compareMode,
   };
   const note = footnote ?? (byRange
     ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."

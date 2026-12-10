@@ -32,15 +32,25 @@ export default function PillSwitch({ value, onChange, options, testId, ariaLabel
       )}
       {options.map((opt) => {
         const active = value === opt.id;
+        const disabled = !!opt.disabled;
         return (
           <button
             key={opt.id}
             type="button"
             data-testid={`${testId}-${opt.id}`}
             aria-pressed={active}
-            onClick={() => onChange(opt.id)}
+            aria-disabled={disabled || undefined}
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onChange(opt.id);
+            }}
             className={`relative z-[2] min-w-0 sm:min-w-[3.75rem] px-2 sm:px-3 py-1.5 text-[12px] sm:text-[13px] leading-tight sm:leading-none truncate transition-colors ${
-              active ? "text-slate-900 font-semibold" : "text-slate-500 font-medium hover:text-slate-700"
+              disabled
+                ? "text-slate-400 font-medium cursor-not-allowed opacity-60"
+                : active
+                  ? "text-slate-900 font-semibold"
+                  : "text-slate-500 font-medium hover:text-slate-700"
             }`}
           >
             {opt.label}

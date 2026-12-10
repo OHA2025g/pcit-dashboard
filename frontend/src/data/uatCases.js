@@ -496,8 +496,8 @@ export const UAT_CASES = [
     section: "Conviction — Graphs",
     area: "Improvement/Rates",
     title: "Clubbed Improvement | Base Vs Latest Rates",
-    steps: "With Comparison = Base vs Latest, screenshot both Pill tabs. Then set Comparison = Selected period.",
-    expected: "Titles end with by unit; click filters. Chart + Base Vs Latest / Improvement toggle hidden on Selected period; visible again on Base vs Latest.",
+    steps: "Screenshot both Pill tabs.",
+    expected: "Titles end with by unit; click filters.",
     href: "/conviction",
   }),
   graphCase({

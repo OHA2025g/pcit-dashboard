@@ -403,7 +403,8 @@ export default function DomainDashboard({ domain }) {
                   domain={domain}
                   rows={included}
                   onSelectUnit={setExplainUnit}
-                  filterLabel={`${f.base} → ${f.latest}`}
+                  filterLabel={f.comparison === "selected" ? (f.latest || f.base) : `${f.base} → ${f.latest}`}
+                  compareMode={f.comparison !== "selected"}
                 />
               </div>
             )}
@@ -432,7 +433,8 @@ export default function DomainDashboard({ domain }) {
                 domain={domain}
                 rows={included}
                 onSelectUnit={setExplainUnit}
-                filterLabel={`${f.type} · ${f.base} → ${f.latest}`}
+                filterLabel={f.comparison === "selected" ? `${f.type} · ${f.latest || f.base}` : `${f.type} · ${f.base} → ${f.latest}`}
+                compareMode={f.comparison !== "selected"}
               />
               <RankingTable domain={domain} labels={labels} rows={data.rows} onExplain={setExplainUnit} exportContext={context} exportNotes={notes} />
               <p className="text-[11px] text-slate-500 leading-relaxed" data-testid="definitions-note">{notes.join(" ")} Table shows only units matching the current unit, range, and category filters.</p>
