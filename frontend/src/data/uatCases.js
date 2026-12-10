@@ -1031,7 +1031,7 @@ export const UAT_CASES = [
     area: "Every unit ranked",
     title: "Every unit, ranked (last) · Score | Detection | Frozen | Recovered | Δ Score",
     steps: "Confirm last among unit charts. Toggle Score | Detection | Frozen | Recovered | Δ Score. Screenshot each.",
-    expected: "Colour = category (except Δ Score signed bars); MH orange line; sorted high→low; click filters.",
+    expected: "Titles flip with toggle (Overall Score / Detection Rate / Frozen Rate / Recovered Rate / Score Change Ranking). Colour = category (except Δ Score signed bars); MH orange line; sorted high→low; click filters.",
     href: "/cybercrime",
   }),
   c({

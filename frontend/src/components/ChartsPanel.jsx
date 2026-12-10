@@ -857,8 +857,7 @@ const CHARTS = {
         {
           id: "score",
           label: "Score",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "Cyber Crime Overall Score Ranking",
           unit: "overall score (0–100, higher is better) · colour = category",
           keys: [["overall_score", "Overall Score"]],
           forceGeometry: "bar",
@@ -878,8 +877,7 @@ const CHARTS = {
         {
           id: "detection",
           label: "Detection",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "Cyber Crime Detection Rate Ranking",
           unit: "detection % · high → low · colour = category",
           keys: [["latest_detection_pct", "Detection %"]],
           forceGeometry: "bar",
@@ -897,8 +895,7 @@ const CHARTS = {
         {
           id: "frozen",
           label: "Frozen",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "Cyber Crime Frozen Rate Ranking",
           unit: "frozen % of fraud amount · high → low · colour = category",
           keys: [["latest_freeze_pct", "Frozen %"]],
           forceGeometry: "bar",
@@ -916,8 +913,7 @@ const CHARTS = {
         {
           id: "recovered",
           label: "Recovered",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "Cyber Crime Recovered Rate Ranking",
           unit: "recovered % of fraud amount · high → low · colour = category",
           keys: [["latest_recovery_pct", "Recovered %"]],
           forceGeometry: "bar",
@@ -935,8 +931,7 @@ const CHARTS = {
         {
           id: "score_delta",
           label: "Δ Score",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "Cyber Crime Score Change Ranking",
           unit: "change in performance score vs base (points; latest − base) · high → low",
           keys: [["score_delta", "Δ Score"]],
           forceGeometry: "bar",
