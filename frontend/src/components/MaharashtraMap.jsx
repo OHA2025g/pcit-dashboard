@@ -1470,7 +1470,7 @@ export default function MaharashtraMap({
             <div className="space-y-1.5" data-testid="map-domain-cards">
               <div className="font-semibold text-slate-900">
                 {detailMode === "unit"
-                  ? `${selectedInfo.district || selectedInfo.unit} Project Performance Score`
+                  ? `${selectedInfo.unit} Project Performance Score`
                   : "Statewide Project Performance Score"}
               </div>
               {domainSnapshots?.map((d) => (
