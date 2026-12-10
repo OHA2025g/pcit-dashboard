@@ -132,7 +132,7 @@ function unitRateSub(row) {
 
 function UnitNameValue({ name }) {
   return (
-    <span className="block text-base sm:text-lg leading-snug truncate" title={name || undefined}>
+    <span className="block w-full text-base sm:text-lg leading-snug break-words whitespace-normal line-clamp-2" title={name || undefined}>
       {name || "—"}
     </span>
   );

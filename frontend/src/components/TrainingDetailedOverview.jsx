@@ -535,7 +535,7 @@ export default function TrainingDetailedOverview() {
                     <Kpi
                       testId="training-ov-state-best-lowest"
                       label="Best / Lowest unit"
-                      value={<span className="text-base leading-snug">{firingBestState?.unit || "—"}</span>}
+                      value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{firingBestState?.unit || "—"}</span>}
                       sub={firingBestState
                         ? `${fmt(firingBestState.latest_rate)}% · lowest: ${firingWorstState?.unit || "—"} ${fmt(firingWorstState?.latest_rate)}%`
                         : f.latest}
@@ -560,7 +560,7 @@ export default function TrainingDetailedOverview() {
                     <Kpi
                       testId="training-ov-state-best-unit"
                       label="Best Unit"
-                      value={<span className="text-base leading-snug">{sk.top_unit || "—"}</span>}
+                      value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{sk.top_unit || "—"}</span>}
                       sub={sk.top_overall_score != null ? `Combined ${fmt(sk.top_overall_score)}` : (topState || f.latest)}
                     />
                     <Kpi
@@ -606,7 +606,7 @@ export default function TrainingDetailedOverview() {
                       <Kpi
                         testId="training-ov-sel-best-lowest"
                         label="Best / Lowest unit"
-                        value={<span className="text-base leading-snug">{firingBestSel?.unit || "—"}</span>}
+                        value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{firingBestSel?.unit || "—"}</span>}
                         sub={firingBestSel
                           ? `${fmt(firingBestSel.latest_rate)}% · lowest: ${firingWorstSel?.unit || "—"} ${fmt(firingWorstSel?.latest_rate)}%`
                           : f.latest}
@@ -636,7 +636,7 @@ export default function TrainingDetailedOverview() {
                       <Kpi
                         testId="training-ov-sel-best-unit"
                         label="Best Unit"
-                        value={<span className="text-base leading-snug">{k.top_unit || "—"}</span>}
+                        value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{k.top_unit || "—"}</span>}
                         sub={k.top_overall_score != null ? `Combined ${fmt(k.top_overall_score)}` : (topSel || f.latest)}
                       />
                       {selectionSignalKpi}

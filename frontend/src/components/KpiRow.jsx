@@ -520,7 +520,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi
                 testId="kpi-best-lowest"
                 label="Best / Lowest unit"
-                value={<span className="text-base leading-snug">{firingBest?.unit || "—"}</span>}
+                value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{firingBest?.unit || "—"}</span>}
                 sub={firingBest
                   ? `${fmt(firingBest.latest_rate)}% · lowest: ${firingWorst?.unit || "—"} ${fmt(firingWorst?.latest_rate)}%`
                   : f.latest}
@@ -545,7 +545,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi
                 testId="kpi-best-unit"
                 label="Best Unit"
-                value={<span className="text-base leading-snug">{combinedBest?.unit || "—"}</span>}
+                value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{combinedBest?.unit || "—"}</span>}
                 sub={combinedBest ? `Combined ${fmt(combinedBest.overall_score)}${combinedBest.range ? ` · ${combinedBest.range}` : ""}` : f.latest}
               />
               <Kpi
@@ -588,7 +588,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi
                   testId="kpi-sel-best-lowest"
                   label="Best / Lowest unit"
-                  value={<span className="text-base leading-snug">{selFiringBest?.unit || "—"}</span>}
+                  value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{selFiringBest?.unit || "—"}</span>}
                   sub={selFiringBest
                     ? `${fmt(selFiringBest.latest_rate)}% · lowest: ${selFiringWorst?.unit || "—"} ${fmt(selFiringWorst?.latest_rate)}%`
                     : f.latest}
@@ -613,7 +613,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi
                   testId="kpi-sel-best-unit"
                   label="Best Unit"
-                  value={<span className="text-base leading-snug">{selCombinedBest?.unit || "—"}</span>}
+                  value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{selCombinedBest?.unit || "—"}</span>}
                   sub={selCombinedBest ? `Combined ${fmt(selCombinedBest.overall_score)}` : f.latest}
                 />
                 <Kpi

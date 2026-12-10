@@ -499,9 +499,9 @@ export default function CybercrimeDetailedOverview() {
                     label="Freeze %"
                     value={
                       sk.latest_freeze_pct == null ? "—" : (
-                        <span className="inline-flex items-baseline gap-x-2 min-w-0 max-w-full">
+                        <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
                           <span className="shrink-0">{fmt(sk.latest_freeze_pct)}%</span>
-                          <span className="text-sm font-medium text-slate-500 truncate">{fmtInr(sk.latest_freeze_amt)}</span>
+                          <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(sk.latest_freeze_amt)}</span>
                         </span>
                       )
                     }
@@ -522,9 +522,9 @@ export default function CybercrimeDetailedOverview() {
                     label="Recovery %"
                     value={
                       sk.latest_recovery_pct == null ? "—" : (
-                        <span className="inline-flex items-baseline gap-x-2 min-w-0 max-w-full">
+                        <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
                           <span className="shrink-0">{fmt(sk.latest_recovery_pct)}%</span>
-                          <span className="text-sm font-medium text-slate-500 truncate">{fmtInr(sk.latest_recover_amt)}</span>
+                          <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(sk.latest_recover_amt)}</span>
                         </span>
                       )
                     }
@@ -614,9 +614,9 @@ export default function CybercrimeDetailedOverview() {
                       label="Freeze %"
                       value={
                         k.latest_freeze_pct == null ? "—" : (
-                          <span className="inline-flex items-baseline gap-x-2 min-w-0 max-w-full">
+                          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
                             <span className="shrink-0">{fmt(k.latest_freeze_pct)}%</span>
-                            <span className="text-sm font-medium text-slate-500 truncate">{fmtInr(k.latest_freeze_amt)}</span>
+                            <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(k.latest_freeze_amt)}</span>
                           </span>
                         )
                       }
@@ -637,9 +637,9 @@ export default function CybercrimeDetailedOverview() {
                       label="Recovery %"
                       value={
                         k.latest_recovery_pct == null ? "—" : (
-                          <span className="inline-flex items-baseline gap-x-2 min-w-0 max-w-full">
+                          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 max-w-full">
                             <span className="shrink-0">{fmt(k.latest_recovery_pct)}%</span>
-                            <span className="text-sm font-medium text-slate-500 truncate">{fmtInr(k.latest_recover_amt)}</span>
+                            <span className="text-sm font-medium text-slate-500 break-words">{fmtInr(k.latest_recover_amt)}</span>
                           </span>
                         )
                       }

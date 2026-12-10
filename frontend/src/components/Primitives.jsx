@@ -182,15 +182,17 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     )}
     <div
       className={cn(
-        "kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-snug sm:leading-none truncate",
+        "kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-snug break-words whitespace-normal line-clamp-2 min-h-[2.4em]",
         formula ? "pr-7" : "pr-0",
       )}
       title={typeof label === "string" ? label : undefined}
     >
       {label}
     </div>
-    <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-tight min-h-[1.75rem] sm:min-h-8 flex items-end min-w-0">{value}</div>
-    <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug line-clamp-2 break-words">{sub || "\u00A0"}</div>
+    <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-snug min-h-[2.5rem] sm:min-h-[2.75rem] min-w-0 break-words whitespace-normal [overflow-wrap:anywhere] [&>*]:min-w-0 [&>*]:max-w-full [&>*]:break-words [&>*]:whitespace-normal [&>*]:line-clamp-2">
+      {value}
+    </div>
+    <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug break-words whitespace-normal line-clamp-2">{sub || "\u00A0"}</div>
     {showUnitList && unitsOpen && tipPos && typeof document !== "undefined" && createPortal(
       <KpiUnitsTooltip
         title={hoverTitle || label}
