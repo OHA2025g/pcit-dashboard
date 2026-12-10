@@ -5,7 +5,7 @@ import { Loader2, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useApi, errMsg } from "@/lib/api";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { fmt, fmtInt, fmtDate } from "@/lib/format";
+import { fmt, fmtInt, fmtDate, fmtPP } from "@/lib/format";
 import MaharashtraMap from "@/components/MaharashtraMap";
 import OverviewDishaScoreCards from "@/components/OverviewDishaScoreCards";
 import OverviewNonSubmissionDefaulters from "@/components/OverviewNonSubmissionDefaulters";
@@ -37,7 +37,11 @@ const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
   </div>
 );
 
-const DomainBlock = ({ domain, d }) => (
+const DomainBlock = ({ domain, d, compareMode = true }) => {
+  const mahScore = d?.totals?.avg_overall_score;
+  const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
+  const showRangeRanking = !(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp");
+  return (
   <motion.section variants={fadeUp} className="space-y-4" data-testid={`overview-${domain}`}>
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
       <div className="min-w-0">
@@ -111,9 +115,12 @@ const DomainBlock = ({ domain, d }) => (
           testId={`ov-${domain}-categories`}
         />
       </Panel>
-      <Panel title={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Unit Snapshot" : "Range Comparison"} subtitle={(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? "Average Score" : "Average Overall Score Per Range"}>
+      <Panel
+        title={showRangeRanking ? "Range ranking" : "Unit Snapshot"}
+        subtitle={showRangeRanking ? "Range score on the same 0–100 scale · orange tick = Maharashtra" : "Average Score"}
+      >
         <div className="space-y-2.5" data-testid={`ov-${domain}-ranges`}>
-          {(domain === "emergency112" || domain === "training" || domain === "antf" || domain === "hsp") ? (
+          {!showRangeRanking ? (
             <div className="text-sm text-slate-600">
               <div className="flex justify-between py-1"><span>Units scored</span><span className="font-num font-semibold">{d.totals.scored_count} / {d.totals.unit_count}</span></div>
               <div className="flex justify-between py-1"><span>Avg score</span><span className="font-num font-semibold">{fmt(d.totals.avg_overall_score)}</span></div>
@@ -124,22 +131,64 @@ const DomainBlock = ({ domain, d }) => (
               {domain === "hsp" && <div className="flex justify-between py-1"><span>Latest accidents</span><span className="font-num font-semibold">{fmtInt(d.totals.total_accidents)}</span></div>}
               {domain === "hsp" && <div className="flex justify-between py-1"><span>Latest fatalities</span><span className="font-num font-semibold">{fmtInt(d.totals.total_killed)}</span></div>}
             </div>
-          ) : d.ranges.map((r, i) => (
-            <div key={r.range} className="text-xs" style={{ animationDelay: `${i * 40}ms` }}>
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-700 truncate">{r.range} <span className="text-slate-400">({r.unit_count})</span></span>
-                <span className="font-num font-semibold">{fmt(r.avg_overall_score, 1)}</span>
-              </div>
-              <div className="h-1.5 bg-slate-100 rounded-sm overflow-hidden">
-                <div className="h-full bg-brand-navy bar-grow rounded-sm" style={{ width: `${Math.max(0, r.avg_overall_score || 0)}%`, animationDelay: `${80 + i * 50}ms` }} />
-              </div>
-            </div>
-          ))}
+          ) : (
+            <>
+              {(d.ranges || []).map((r, i) => {
+                const score = r.overall_score ?? r.avg_overall_score;
+                const width = Math.max(0, Math.min(100, Number(score) || 0));
+                const delta = r.improvement;
+                const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
+                return (
+                  <div
+                    key={r.range}
+                    className="grid grid-cols-[2.25rem_1fr_2.75rem] items-center gap-2 text-xs"
+                    style={{ animationDelay: `${i * 40}ms` }}
+                  >
+                    <span className="font-bold tabular-nums text-slate-400">#{i + 1}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-slate-800">
+                        {r.range}{" "}
+                        <span className="text-slate-400 font-normal">
+                          ({r.unit_count})
+                          {r.latest_rate != null ? ` · ${fmt(r.latest_rate)}%` : ""}
+                          {compareMode && delta != null ? (
+                            <>
+                              {" · "}
+                              <span className={deltaTone}>{`${fmtPP(delta)} pp`}</span>
+                            </>
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className="relative mt-1 block h-1.5 rounded-sm bg-slate-100">
+                        <span
+                          className="absolute inset-y-0 left-0 bg-brand-navy bar-grow rounded-sm"
+                          style={{ width: `${width}%`, animationDelay: `${80 + i * 50}ms` }}
+                        />
+                        {mahTick != null ? (
+                          <span
+                            className="absolute -top-1 bottom-[-4px] w-0.5 bg-orange-600"
+                            style={{ left: `${mahTick}%` }}
+                            title={`Maharashtra ${fmt(mahTick, 1)}`}
+                          />
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="font-num font-semibold text-right">{fmt(score, 1)}</span>
+                  </div>
+                );
+              })}
+              <p className="mt-2 text-[11px] text-slate-500">
+                Maharashtra score{" "}
+                <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>
+              </p>
+            </>
+          )}
         </div>
       </Panel>
     </div>
   </motion.section>
-);
+  );
+};
 
 function splitOverviewPayload(payload) {
   if (!payload) return { domains: null, filter: null };
@@ -380,7 +429,7 @@ export default function Overview() {
                         ? <Emergency112ExecutiveOverview d={domainPayload[k]} />
                         : k === "hsp"
                           ? <HspExecutiveOverview d={domainPayload[k]} />
-                          : <DomainBlock domain={k} d={domainPayload[k]} />}
+                          : <DomainBlock domain={k} d={domainPayload[k]} compareMode={comparison !== "selected"} />}
                 </TabsContent>
               ))}
               <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">

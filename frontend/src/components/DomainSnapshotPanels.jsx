@@ -1,7 +1,7 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart from "@/components/CategoryDistributionChart";
-import { fmt } from "@/lib/format";
+import { fmt, fmtPP } from "@/lib/format";
 
 const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
   <div data-testid={testId}>
@@ -23,15 +23,23 @@ const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
 );
 
 /**
- * Cohort panels: Top & bottom, Category Distribution, Range Comparison.
+ * Cohort panels: Top & bottom, Category Distribution, Range ranking.
  * Prefer ConvictionDashboardPanels (from live rows) on domain Overview tabs.
  */
-export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "Latest rate", testIdPrefix = "snap" }) {
+export default function DomainSnapshotPanels({
+  domain,
+  snapshot,
+  rateLabel = "Latest rate",
+  testIdPrefix = "snap",
+  compareMode = true,
+}) {
   if (!snapshot) return null;
   const ranges = snapshot.ranges || [];
   const hasRanges = ranges.some((r) => r.range);
   const useRangeComparison = domain === "timeliness" || hasRanges;
   const totals = snapshot.totals || {};
+  const mahScore = totals.avg_overall_score;
+  const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" data-testid={`${testIdPrefix}-cohort`}>
@@ -49,27 +57,63 @@ export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "La
         />
       </Panel>
       <Panel
-        title={useRangeComparison ? "Range Comparison" : "Unit Snapshot"}
-        subtitle={useRangeComparison ? "Average Overall Score Per Range" : "Average Score"}
+        title={useRangeComparison ? "Range ranking" : "Unit Snapshot"}
+        subtitle={useRangeComparison ? "Range score on the same 0–100 scale · orange tick = Maharashtra" : "Average Score"}
       >
         <div className="space-y-2.5" data-testid={`${testIdPrefix}-ranges`}>
           {useRangeComparison ? (
-            ranges.length ? ranges.map((r, i) => (
-              <div key={r.range || i} className="text-xs" style={{ animationDelay: `${i * 40}ms` }}>
-                <div className="flex justify-between mb-1">
-                  <span className="text-slate-700 truncate">
-                    {r.range || "Unassigned"} <span className="text-slate-400">({r.unit_count})</span>
-                  </span>
-                  <span className="font-num font-semibold">{fmt(r.avg_overall_score, 1)}</span>
-                </div>
-                <div className="h-1.5 bg-slate-100 rounded-sm overflow-hidden">
-                  <div
-                    className="h-full bg-brand-navy bar-grow rounded-sm"
-                    style={{ width: `${Math.max(0, r.avg_overall_score || 0)}%`, animationDelay: `${80 + i * 50}ms` }}
-                  />
-                </div>
-              </div>
-            )) : (
+            ranges.length ? (
+              <>
+                {ranges.map((r, i) => {
+                  const score = r.overall_score ?? r.avg_overall_score;
+                  const width = Math.max(0, Math.min(100, Number(score) || 0));
+                  const delta = r.improvement;
+                  const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
+                  return (
+                    <div
+                      key={r.range || i}
+                      className="grid grid-cols-[2.25rem_1fr_2.75rem] items-center gap-2 text-xs"
+                      style={{ animationDelay: `${i * 40}ms` }}
+                    >
+                      <span className="font-bold tabular-nums text-slate-400">#{i + 1}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-slate-800">
+                          {r.range || "Unassigned"}{" "}
+                          <span className="text-slate-400 font-normal">
+                            ({r.unit_count})
+                            {r.latest_rate != null ? ` · ${fmt(r.latest_rate)}%` : ""}
+                            {compareMode && delta != null ? (
+                              <>
+                                {" · "}
+                                <span className={deltaTone}>{`${fmtPP(delta)} pp`}</span>
+                              </>
+                            ) : null}
+                          </span>
+                        </span>
+                        <span className="relative mt-1 block h-1.5 rounded-sm bg-slate-100">
+                          <span
+                            className="absolute inset-y-0 left-0 bg-brand-navy bar-grow rounded-sm"
+                            style={{ width: `${width}%`, animationDelay: `${80 + i * 50}ms` }}
+                          />
+                          {mahTick != null ? (
+                            <span
+                              className="absolute -top-1 bottom-[-4px] w-0.5 bg-orange-600"
+                              style={{ left: `${mahTick}%` }}
+                              title={`Maharashtra ${fmt(mahTick, 1)}`}
+                            />
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className="font-num font-semibold text-right">{fmt(score, 1)}</span>
+                    </div>
+                  );
+                })}
+                <p className="mt-2 text-[11px] text-slate-500">
+                  Maharashtra score{" "}
+                  <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>
+                </p>
+              </>
+            ) : (
               <div className="text-sm text-slate-500 py-2">No range data</div>
             )
           ) : (

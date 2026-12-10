@@ -2,7 +2,8 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
-import { fmt, slug } from "@/lib/format";
+import { aggregateByRange } from "@/lib/convictionNewDashboard";
+import { fmt, fmtPP, slug } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Tiny SVG sparkline for monthly counts across the selected period span. */
@@ -115,21 +116,17 @@ function buildPanels(rows) {
     : scored.slice(Math.max(take, scored.length - 5)).reverse();
   // Match Conviction Category Distribution: ranked units only, Conviction label order.
   const dist = orderedDistribution(rows, { scoredOnly: true });
-  const byRange = new Map();
-  for (const r of rows) {
-    const key = displayRange(r.range) || "Unassigned";
-    if (!byRange.has(key)) byRange.set(key, []);
-    byRange.get(key).push(r);
-  }
-  const ranges = [...byRange.entries()].map(([range, list]) => {
-    const scores = list.map((r) => r.overall_score).filter((v) => v != null);
-    return {
-      range,
-      unit_count: list.length,
-      avg_overall_score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
-    };
-  }).sort((a, b) => (b.avg_overall_score || 0) - (a.avg_overall_score || 0));
-  return { top, bottom, dist, ranges };
+  return { top, bottom, dist };
+}
+
+function buildRangeRanking(rows) {
+  const normalized = (rows || []).map((r) => ({
+    ...r,
+    range: displayRange(r.range) || r.range || "Unassigned",
+  }));
+  return aggregateByRange(normalized)
+    .filter((r) => r.overall_score != null)
+    .sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
 }
 
 export default function ConvictionDashboardPanels({
@@ -137,11 +134,12 @@ export default function ConvictionDashboardPanels({
   rangeRows = null,
   selectedRanges = [],
   onToggleRange = null,
+  compareMode = true,
 }) {
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist } = buildPanels(included);
   const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
-  const { ranges: allRanges } = buildPanels(rangeSource);
+  const allRanges = buildRangeRanking(rangeSource);
   // When ranges are selected in the filter, show only those (hide the rest) — same as Range Vs Maharashtra.
   const ranges = selectedRanges?.length
     ? allRanges.filter((r) => isRangeSelected(selectedRanges, r.range))
@@ -154,6 +152,9 @@ export default function ConvictionDashboardPanels({
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
   const filterable = typeof onToggleRange === "function";
   const rangesFiltered = !!(selectedRanges?.length);
+  const rangeSubtitle = rangesFiltered
+    ? "Selected ranges · 0–100 scale · orange tick = Maharashtra · click to remove"
+    : "Range score on the same 0–100 scale · orange tick = Maharashtra";
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
@@ -182,66 +183,74 @@ export default function ConvictionDashboardPanels({
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart dist={dist} unitsByCategory={unitsByCategory} testId="conviction-dash-categories" />
       </Panel>
-      <Panel
-        title="Range Comparison"
-        subtitle={
-          rangesFiltered
-            ? "Selected ranges · Average Overall Score · Orange Tick = Maharashtra · Click To Remove"
-            : filterable
-              ? "Average Overall Score Per Range · Orange Tick = Maharashtra · Click A Range To Filter"
-              : "Average Overall Score Per Range · Orange Tick = Maharashtra"
-        }
-      >
-        <div className="space-y-2.5" data-testid="conviction-dash-ranges">
-          {ranges.map((r, i) => {
-            const width = Math.max(0, Math.min(100, Number(r.avg_overall_score) || 0));
-            const isSelected = isRangeSelected(selectedRanges, r.range);
-            const rowClass = cn(
-              "w-full text-left text-xs rounded-sm px-1 -mx-1 py-0.5 transition-colors",
-              filterable && "hover:bg-sky-50/80 cursor-pointer",
-              isSelected && !rangesFiltered && "bg-sky-50 ring-1 ring-sky-200",
-            );
-            const body = (
-              <>
-                <div className="flex justify-between mb-1 gap-2">
-                  <span className={cn("truncate", isSelected && !rangesFiltered ? "font-semibold text-brand-navy" : "text-slate-700")}>
-                    {r.range} <span className="text-slate-400 font-normal">({r.unit_count})</span>
+      <Panel title="Range ranking" subtitle={rangeSubtitle}>
+        <div data-testid="conviction-dash-ranges">
+          <ul>
+            {ranges.map((r, i) => {
+              const score = Number(r.overall_score);
+              const width = Math.max(0, Math.min(100, score));
+              const isSelected = isRangeSelected(selectedRanges, r.range);
+              const delta = r.improvement;
+              const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
+              const rowClass = cn(
+                "grid w-full grid-cols-[2.25rem_1fr_2.75rem] items-center gap-2 py-1.5 text-left rounded-sm",
+                filterable && "hover:bg-sky-50/80 cursor-pointer",
+                isSelected && !rangesFiltered && "bg-sky-50",
+              );
+              const body = (
+                <>
+                  <span className="text-xs font-bold tabular-nums text-slate-400">#{i + 1}</span>
+                  <span className="min-w-0">
+                    <span className={cn("block truncate text-[12.5px] text-slate-800", isSelected && !rangesFiltered && "font-semibold text-brand-navy")}>
+                      {r.range}{" "}
+                      <span className="text-slate-400 font-normal">
+                        ({r.unit_count}) · {r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}%`}
+                        {compareMode ? (
+                          <>
+                            {" · "}
+                            <span className={deltaTone}>{delta == null ? "—" : `${fmtPP(delta)} pp`}</span>
+                          </>
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="relative mt-1 block h-1.5 rounded-sm bg-slate-100">
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-sm bg-brand-navy bar-grow"
+                        style={{ width: `${width}%`, animationDelay: `${80 + i * 50}ms` }}
+                      />
+                      {mahTick != null ? (
+                        <span
+                          className="absolute -top-1 bottom-[-4px] w-0.5 bg-orange-600"
+                          style={{ left: `${mahTick}%` }}
+                          title={`Maharashtra ${fmt(mahTick, 1)}`}
+                        />
+                      ) : null}
+                    </span>
                   </span>
-                  <span className="font-num font-semibold shrink-0">{fmt(r.avg_overall_score, 1)}</span>
-                </div>
-                <div className="relative h-1.5 rounded-sm bg-slate-100">
-                  <div
-                    className="absolute inset-y-0 left-0 bg-brand-navy bar-grow rounded-sm"
-                    style={{ width: `${width}%`, animationDelay: `${80 + i * 50}ms` }}
-                  />
-                  {mahTick != null ? (
-                    <span
-                      className="absolute -top-1 bottom-[-4px] w-0.5 bg-orange-600"
-                      style={{ left: `${mahTick}%` }}
-                      title={`Maharashtra ${fmt(mahTick, 1)}`}
-                    />
-                  ) : null}
-                </div>
-              </>
-            );
-            return filterable ? (
-              <button
-                key={r.range}
-                type="button"
-                className={rowClass}
-                onClick={() => onToggleRange(r.range)}
-                aria-pressed={isSelected}
-                data-testid={`conviction-dash-range-${slug(r.range)}`}
-              >
-                {body}
-              </button>
-            ) : (
-              <div key={r.range} className={rowClass}>
-                {body}
-              </div>
-            );
-          })}
-          <p className="pt-1 text-[11px] text-slate-500">
+                  <span className="text-right text-sm font-bold tabular-nums text-slate-900">{fmt(score, 1)}</span>
+                </>
+              );
+              return (
+                <li key={r.range}>
+                  {filterable ? (
+                    <button
+                      type="button"
+                      className={rowClass}
+                      onClick={() => onToggleRange(r.range)}
+                      aria-pressed={isSelected}
+                      data-testid={`conviction-dash-range-${slug(r.range)}`}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div className={rowClass}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {!ranges.length ? <div className="text-sm text-slate-500 py-2">No range data</div> : null}
+          <p className="mt-2 text-[11px] text-slate-500">
             Maharashtra score{" "}
             <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>
             {filterable ? (rangesFiltered ? " · click a range to remove it" : " · click a range to filter") : ""}
