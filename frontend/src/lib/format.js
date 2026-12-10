@@ -1,6 +1,12 @@
 export const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v) ? "—" : Number(v).toFixed(d));
 export const fmtInt = (v) => (v === null || v === undefined ? "—" : Math.round(v).toLocaleString("en-IN"));
 export const fmtInr = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "—" : `₹${Math.round(Number(v)).toLocaleString("en-IN")}`);
+/** Amount in ₹ lakhs (1 lakh = ₹1,00,000), e.g. ₹15,45,40,365 → ₹1,545.40 L */
+export const fmtInrLakh = (v, d = 2) => {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+  const lakhs = Number(v) / 1e5;
+  return `₹${lakhs.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })} L`;
+};
 export const fmtPP = (v) => (v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}`);
 export const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—");
 

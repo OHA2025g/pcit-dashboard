@@ -14,7 +14,7 @@ import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt, fmtInr } from "@/lib/format";
+import { fmt, fmtInt, fmtInrLakh } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -182,7 +182,7 @@ function PctSecondaryValue({ pct, secondary }) {
 }
 
 function PctAmtValue({ pct, amt }) {
-  return <PctSecondaryValue pct={pct} secondary={amt == null ? null : fmtInr(amt)} />;
+  return <PctSecondaryValue pct={pct} secondary={amt == null ? null : fmtInrLakh(amt)} />;
 }
 
 function PctDetectedValue({ pct, detected }) {
@@ -555,7 +555,7 @@ export default function CybercrimeDetailedOverview() {
                     label="Freeze %"
                     value={<PctAmtValue pct={sk.latest_freeze_pct} amt={sk.latest_freeze_amt} />}
                     sub={showBaseCompare
-                      ? `Base ${sk.base_freeze_pct == null ? "—" : `${fmt(sk.base_freeze_pct)}%`}${sk.base_freeze_amt == null ? "" : ` · ${fmtInr(sk.base_freeze_amt)}`}`
+                      ? `Base ${sk.base_freeze_pct == null ? "—" : `${fmt(sk.base_freeze_pct)}%`}${sk.base_freeze_amt == null ? "" : ` · ${fmtInrLakh(sk.base_freeze_amt)}`}`
                       : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-freeze"
@@ -564,14 +564,14 @@ export default function CybercrimeDetailedOverview() {
                       expression: "Freeze ₹ ÷ Fraud ₹ × 100",
                       example: sk.latest_freeze_pct == null
                         ? "—"
-                        : `Latest ${fmt(sk.latest_freeze_pct)}% (${fmtInr(sk.latest_freeze_amt)} ÷ ${fmtInr(sk.latest_fraud_amt)})`,
+                        : `Latest ${fmt(sk.latest_freeze_pct)}% (${fmtInrLakh(sk.latest_freeze_amt)} ÷ ${fmtInrLakh(sk.latest_fraud_amt)})`,
                     }}
                   />
                   <Kpi
                     label="Recovery %"
                     value={<PctAmtValue pct={sk.latest_recovery_pct} amt={sk.latest_recover_amt} />}
                     sub={showBaseCompare
-                      ? `Base ${sk.base_recovery_pct == null ? "—" : `${fmt(sk.base_recovery_pct)}%`}${sk.base_recover_amt == null ? "" : ` · ${fmtInr(sk.base_recover_amt)}`}`
+                      ? `Base ${sk.base_recovery_pct == null ? "—" : `${fmt(sk.base_recovery_pct)}%`}${sk.base_recover_amt == null ? "" : ` · ${fmtInrLakh(sk.base_recover_amt)}`}`
                       : undefined}
                     accent
                     tone="latest"
@@ -581,7 +581,7 @@ export default function CybercrimeDetailedOverview() {
                       expression: "Recovered ₹ ÷ Fraud ₹ × 100",
                       example: sk.latest_recovery_pct == null
                         ? "—"
-                        : `Latest ${fmt(sk.latest_recovery_pct)}% (${fmtInr(sk.latest_recover_amt)} ÷ ${fmtInr(sk.latest_fraud_amt)})`,
+                        : `Latest ${fmt(sk.latest_recovery_pct)}% (${fmtInrLakh(sk.latest_recover_amt)} ÷ ${fmtInrLakh(sk.latest_fraud_amt)})`,
                     }}
                   />
                   <Kpi
@@ -668,7 +668,7 @@ export default function CybercrimeDetailedOverview() {
                       label="Freeze %"
                       value={<PctAmtValue pct={k.latest_freeze_pct} amt={k.latest_freeze_amt} />}
                       sub={showBaseCompare
-                        ? `Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}${k.base_freeze_amt == null ? "" : ` · ${fmtInr(k.base_freeze_amt)}`}`
+                        ? `Base ${k.base_freeze_pct == null ? "—" : `${fmt(k.base_freeze_pct)}%`}${k.base_freeze_amt == null ? "" : ` · ${fmtInrLakh(k.base_freeze_amt)}`}`
                         : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-freeze"
@@ -677,14 +677,14 @@ export default function CybercrimeDetailedOverview() {
                         expression: "Freeze ₹ ÷ Fraud ₹ × 100",
                         example: k.latest_freeze_pct == null
                           ? "—"
-                          : `Latest ${fmt(k.latest_freeze_pct)}% (${fmtInr(k.latest_freeze_amt)} ÷ ${fmtInr(k.latest_fraud_amt)})`,
+                          : `Latest ${fmt(k.latest_freeze_pct)}% (${fmtInrLakh(k.latest_freeze_amt)} ÷ ${fmtInrLakh(k.latest_fraud_amt)})`,
                       }}
                     />
                     <Kpi
                       label="Recovery %"
                       value={<PctAmtValue pct={k.latest_recovery_pct} amt={k.latest_recover_amt} />}
                       sub={showBaseCompare
-                        ? `Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}${k.base_recover_amt == null ? "" : ` · ${fmtInr(k.base_recover_amt)}`}`
+                        ? `Base ${k.base_recovery_pct == null ? "—" : `${fmt(k.base_recovery_pct)}%`}${k.base_recover_amt == null ? "" : ` · ${fmtInrLakh(k.base_recover_amt)}`}`
                         : undefined}
                       accent
                       tone="latest"
@@ -694,7 +694,7 @@ export default function CybercrimeDetailedOverview() {
                         expression: "Recovered ₹ ÷ Fraud ₹ × 100",
                         example: k.latest_recovery_pct == null
                           ? "—"
-                          : `Latest ${fmt(k.latest_recovery_pct)}% (${fmtInr(k.latest_recover_amt)} ÷ ${fmtInr(k.latest_fraud_amt)})`,
+                          : `Latest ${fmt(k.latest_recovery_pct)}% (${fmtInrLakh(k.latest_recover_amt)} ÷ ${fmtInrLakh(k.latest_fraud_amt)})`,
                       }}
                     />
                     <Kpi
