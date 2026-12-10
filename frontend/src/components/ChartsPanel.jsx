@@ -298,7 +298,7 @@ const CHARTS = {
         {
           id: "score",
           label: "Score",
-          title: "Every unit, ranked",
+          title: "Charge Sheet Overall Score Ranking",
           unit: "0–100 · high → low · colour = category",
           keys: [["overall_score", "Overall Score"]],
           forceGeometry: "bar",
@@ -312,7 +312,7 @@ const CHARTS = {
         {
           id: "intime",
           label: "Within-Time %",
-          title: "Every unit, ranked",
+          title: "Within-Time Rate Ranking",
           unit: "% · high → low · colour = category",
           keys: [["latest_rate", "Within-Time %"]],
           forceGeometry: "bar",
@@ -326,7 +326,7 @@ const CHARTS = {
         {
           id: "beyond",
           label: "Beyond time %",
-          title: "Every unit, ranked",
+          title: "Beyond-Time Rate Ranking",
           unit: "% · lower is better · colour = category",
           keys: [["latest_beyond_rate", "Beyond time %"]],
           forceGeometry: "bar",
@@ -340,7 +340,7 @@ const CHARTS = {
         {
           id: "change",
           label: "Change",
-          title: "Every unit, ranked",
+          title: "Within-Time Rate Change",
           unit: "pp · high → low",
           keys: [["improvement", "Change (pp)"]],
           forceGeometry: "bar",
