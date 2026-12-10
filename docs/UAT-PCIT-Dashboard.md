@@ -15,8 +15,11 @@ Each tester signs in on the normal portal login. Results are stored on the serve
 | Nikita | `nikita@pcit.uat` | `Nikita@UAT2026` |
 | Vishal | `vishal@pcit.uat` | `Vishal@UAT2026` |
 | Abhijan | `abhijan@pcit.uat` | `Abhijan@UAT2026` |
+| Priya | `priya@pcit.uat` | `Priya@UAT2026` |
+| Rohan | `rohan@pcit.uat` | `Rohan@UAT2026` |
+| Sneha | `sneha@pcit.uat` | `Sneha@UAT2026` |
 
-Accounts are bootstrapped on API startup as **State viewers** (full dashboard access for testing). Override passwords via `UAT_NIKITA_PASSWORD` / `UAT_VISHAL_PASSWORD` / `UAT_ABHIJAN_PASSWORD` or shared `UAT_TESTER_PASSWORD` in `backend/.env`.
+Accounts are bootstrapped on API startup as **State viewers** (full dashboard access for testing). Override passwords via `UAT_NIKITA_PASSWORD` / `UAT_VISHAL_PASSWORD` / `UAT_ABHIJAN_PASSWORD` / `UAT_PRIYA_PASSWORD` / `UAT_ROHAN_PASSWORD` / `UAT_SNEHA_PASSWORD` or shared `UAT_TESTER_PASSWORD` in `backend/.env`.
 
 **Tracker dashboard** on `/uat` (testers + admin) shows who tested what, domain coverage, fail/blocked findings, and recent activity.
 
@@ -134,5 +137,8 @@ Per form: Conviction · Chargesheet · Cyber · Anti-Narcotics · Training · De
 | Tester | Nikita | nikita@pcit.uat | | |
 | Tester | Vishal | vishal@pcit.uat | | |
 | Tester | Abhijan | abhijan@pcit.uat | | |
+| Tester | Priya | priya@pcit.uat | | |
+| Tester | Rohan | rohan@pcit.uat | | |
+| Tester | Sneha | sneha@pcit.uat | | |
 | Reviewer | | | | |
 | Sign-off | | | | |

@@ -4,6 +4,9 @@ export const UAT_TESTERS = [
   { id: "nikita", name: "Nikita", email: "nikita@pcit.uat" },
   { id: "vishal", name: "Vishal", email: "vishal@pcit.uat" },
   { id: "abhijan", name: "Abhijan", email: "abhijan@pcit.uat" },
+  { id: "priya", name: "Priya", email: "priya@pcit.uat" },
+  { id: "rohan", name: "Rohan", email: "rohan@pcit.uat" },
+  { id: "sneha", name: "Sneha", email: "sneha@pcit.uat" },
 ];
 
 export function testerById(id) {

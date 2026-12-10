@@ -31,6 +31,30 @@ UAT_TESTERS = [
         "password_env": "UAT_ABHIJAN_PASSWORD",
         "default_password": "Abhijan@UAT2026",
     },
+    {
+        "id": "priya",
+        "name": "Priya",
+        "email": "priya@pcit.uat",
+        "mobile": "9000000004",
+        "password_env": "UAT_PRIYA_PASSWORD",
+        "default_password": "Priya@UAT2026",
+    },
+    {
+        "id": "rohan",
+        "name": "Rohan",
+        "email": "rohan@pcit.uat",
+        "mobile": "9000000005",
+        "password_env": "UAT_ROHAN_PASSWORD",
+        "default_password": "Rohan@UAT2026",
+    },
+    {
+        "id": "sneha",
+        "name": "Sneha",
+        "email": "sneha@pcit.uat",
+        "mobile": "9000000006",
+        "password_env": "UAT_SNEHA_PASSWORD",
+        "default_password": "Sneha@UAT2026",
+    },
 ]
 
 UAT_TESTER_IDS = {t["id"] for t in UAT_TESTERS}
@@ -55,7 +79,7 @@ def roster_public() -> list[dict]:
 
 
 async def bootstrap_uat_testers(*, db, env: str, now_iso, hash_password, verify_password) -> list[str]:
-    """Ensure Nikita / Vishal / Abhijan exist as separate state_viewer logins."""
+    """Ensure all UAT_TESTERS exist as separate state_viewer logins."""
     touched: list[str] = []
     for spec in UAT_TESTERS:
         email = spec["email"]

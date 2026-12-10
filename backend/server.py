@@ -873,7 +873,7 @@ def _require_uat_tester(member: dict) -> str:
     if not tid:
         raise HTTPException(
             status_code=403,
-            detail="Only Nikita, Vishal, or Abhijan can save UAT results on their own login.",
+            detail="Only a UAT tester account can save UAT results on their own login.",
         )
     return tid
 

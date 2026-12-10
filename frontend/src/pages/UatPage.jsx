@@ -506,7 +506,7 @@ export default function UatPage() {
 
   const updateCase = useCallback((id, patch, { debounceNotes = false, silent = true } = {}) => {
     if (!canMark || !activeTesterId) {
-      toast.error("Sign in as Nikita, Vishal, or Abhijan to mark cases.");
+      toast.error("Sign in as a UAT tester account to mark cases.");
       return;
     }
     setResults((prev) => {
@@ -527,7 +527,7 @@ export default function UatPage() {
 
   const saveCaseNow = useCallback((id) => {
     if (!canMark || !activeTesterId) {
-      toast.error("Sign in as Nikita, Vishal, or Abhijan to save cases.");
+      toast.error("Sign in as a UAT tester account to save cases.");
       return;
     }
     if (notesTimers.current[id]) window.clearTimeout(notesTimers.current[id]);
@@ -720,7 +720,7 @@ export default function UatPage() {
             UAT Test Cases
           </h1>
           <p className="text-sm text-slate-600 mt-1.5 max-w-3xl">
-            Nikita, Vishal, and Abhijan each sign in with their own account. Every tester can save Pass/Fail/Blocked + notes on every case, and attach multiple screenshots per case — all stored on the server under that login.
+            Each UAT tester signs in with their own account. Every tester can save Pass/Fail/Blocked + notes on every case, and attach multiple screenshots per case — all stored on the server under that login.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -814,7 +814,7 @@ export default function UatPage() {
 
       {!canMark && !isAdmin && (
         <div className="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="uat-wrong-login">
-          Sign out and sign in as <b>nikita@pcit.uat</b>, <b>vishal@pcit.uat</b>, or <b>abhijan@pcit.uat</b> to mark cases. Passwords are in the UAT doc.
+          Sign out and sign in as a UAT tester (<b>@pcit.uat</b> accounts — see UAT doc) to mark cases.
         </div>
       )}
 
@@ -1099,7 +1099,7 @@ export default function UatPage() {
                 <ul className="text-sm text-slate-700 space-y-1.5 list-disc pl-5">
                   <li>Logged in as <b>{testerName(activeTesterId)}</b>: all P0 Pass ({counts.p0Open === 0 ? "done" : `${counts.p0Open} still open`})</li>
                   <li>Screenshot evidence attached on KPI/graph cases ({counts.evidenceMissing === 0 ? "done" : `${counts.evidenceMissing} missing`})</li>
-                  <li>Use <b>Tracker dashboard</b> to compare Nikita / Vishal / Abhijan coverage and findings</li>
+                  <li>Use <b>Tracker dashboard</b> to compare all six UAT testers’ coverage and findings</li>
                   <li>Export JSON downloaded as evidence pack</li>
                 </ul>
                 <div className="mt-3 flex flex-wrap gap-2">
