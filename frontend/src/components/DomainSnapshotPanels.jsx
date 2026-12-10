@@ -1,49 +1,23 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart from "@/components/CategoryDistributionChart";
-import { displayRange } from "@/lib/rangeUnitFilters";
-import { fmt, fmtPP } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { fmt } from "@/lib/format";
 
-const UnitList = ({ title, icon: Icon, rows, tone, rankClass, compareMode, testId }) => (
+const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
   <div data-testid={testId}>
     <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}>
       <Icon className="h-3.5 w-3.5" />
       {title}
     </div>
-    {(rows || []).map((r) => {
-      const delta = r.improvement;
-      const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
-      const rangeLabel = displayRange(r.range) || r.range || "—";
-      const rateLabel = r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}%`;
-      return (
-        <div
-          key={r.unit}
-          className={cn(
-            "grid items-center gap-2 py-1.5 border-b border-slate-100 text-sm",
-            compareMode ? "grid-cols-[2.25rem_1fr_auto_auto]" : "grid-cols-[2.25rem_1fr_auto]",
-          )}
-        >
-          <span className={cn("font-num text-xs font-bold tabular-nums", rankClass || (r.rank === 1 ? "text-teal-600" : "text-slate-400"))}>
-            #{r.rank}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate font-semibold text-slate-900">{r.unit}</span>
-            <span className="block truncate text-[11px] text-slate-400">
-              {rangeLabel} · {rateLabel}
-            </span>
-          </span>
-          {compareMode ? (
-            <span className={cn("text-[11px] font-semibold tabular-nums whitespace-nowrap", deltaTone)}>
-              {delta == null ? "—" : `${fmtPP(delta)} pp`}
-            </span>
-          ) : null}
-          <span className="font-num font-semibold shrink-0 min-w-[3rem] text-right tabular-nums">
-            {fmt(r.overall_score, 2)}
-          </span>
-        </div>
-      );
-    })}
+    {(rows || []).map((r) => (
+      <div key={r.unit} className="flex items-center justify-between py-1.5 border-b border-slate-100 text-sm">
+        <span className="truncate">
+          <span className={`font-num text-xs mr-2 ${r.rank === 1 ? "text-teal-600 font-bold" : "text-slate-400"}`}>#{r.rank}</span>
+          {r.unit}
+        </span>
+        <span className="font-num font-semibold">{fmt(r.overall_score)}</span>
+      </div>
+    ))}
     {!rows?.length && <div className="text-sm text-slate-500 py-2">No scored units</div>}
   </div>
 );
@@ -52,44 +26,19 @@ const UnitList = ({ title, icon: Icon, rows, tone, rankClass, compareMode, testI
  * Cohort panels: Top & bottom, Category Distribution, Range Comparison.
  * Prefer ConvictionDashboardPanels (from live rows) on domain Overview tabs.
  */
-export default function DomainSnapshotPanels({
-  domain,
-  snapshot,
-  rateLabel = "Latest rate",
-  testIdPrefix = "snap",
-  compareMode = true,
-}) {
+export default function DomainSnapshotPanels({ domain, snapshot, rateLabel = "Latest rate", testIdPrefix = "snap" }) {
   if (!snapshot) return null;
   const ranges = snapshot.ranges || [];
   const hasRanges = ranges.some((r) => r.range);
   const useRangeComparison = domain === "timeliness" || hasRanges;
   const totals = snapshot.totals || {};
-  const topBottomSubtitle = compareMode
-    ? "By overall score · score and change vs base"
-    : "By overall score · performance only";
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" data-testid={`${testIdPrefix}-cohort`}>
-      <Panel title="Top & bottom units" subtitle={topBottomSubtitle}>
+      <Panel title="Top & Bottom Units" subtitle="By Overall Score">
         <div className="space-y-5">
-          <UnitList
-            title="Top 5"
-            icon={TrendingUp}
-            rows={snapshot.top}
-            tone="text-emerald-700"
-            rankClass="text-emerald-700"
-            compareMode={compareMode}
-            testId={`${testIdPrefix}-top`}
-          />
-          <UnitList
-            title="Bottom 5"
-            icon={TrendingDown}
-            rows={snapshot.bottom}
-            tone="text-rose-700"
-            rankClass="text-slate-400"
-            compareMode={compareMode}
-            testId={`${testIdPrefix}-bottom`}
-          />
+          <UnitList title="Top 5" icon={TrendingUp} rows={snapshot.top} tone="text-emerald-700" testId={`${testIdPrefix}-top`} />
+          <UnitList title="Bottom 5" icon={TrendingDown} rows={snapshot.bottom} tone="text-rose-700" testId={`${testIdPrefix}-bottom`} />
         </div>
       </Panel>
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">

@@ -380,7 +380,7 @@ export default function NewDashboardCharts({
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <Panel
           title="Top & Bottom Units"
-          subtitle={compareMode ? "By overall score · score and change vs base · click to select" : "By overall score · performance only · click to select"}
+          subtitle={compareMode ? "By overall score · score and change vs base · click to select" : "By overall score · click to select"}
         >
           <LeaderList
             heading={`▲ Top ${top.length}`}

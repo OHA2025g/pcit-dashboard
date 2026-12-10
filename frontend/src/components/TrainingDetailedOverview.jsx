@@ -672,7 +672,6 @@ export default function TrainingDetailedOverview() {
                 rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedRanges={selectedRangeList(f)}
                 onToggleRange={onToggleRange}
-                compareMode={showBaseCompare}
               />
             </div>
           )}
