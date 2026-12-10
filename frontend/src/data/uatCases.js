@@ -1166,8 +1166,8 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Headcount club",
     title: "% Trained (first) | People Trained | Headcount",
-    steps: "Confirm % Trained is first/default. Title is “Training % Trained vs Target by Range · {period}” (Ranges default). Screenshot all three tabs.",
-    expected: "% Trained first; vs-target period title; People Trained and Headcount still available.",
+    steps: "Comparison = Base vs Latest. Confirm % Trained is first/default. Title is “Training % Trained vs Target by Range · {period}” (Ranges default). Screenshot all three tabs. Then set Comparison = Selected period (Training type).",
+    expected: "% Trained first; vs-target period title; People Trained and Headcount still available. Selected period + Training: headcount/% club hidden. Combined + Selected period: club still shown.",
     href: "/training",
   }),
   graphCase({
@@ -1175,8 +1175,8 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Firing club",
     title: "Completion % | Completed And Remaining",
-    steps: "Firing type: screenshot both tabs.",
-    expected: "One clubbed card; click filters.",
+    steps: "Firing type + Base vs Latest: screenshot both tabs. Then Comparison = Selected period.",
+    expected: "One clubbed card; click filters. Selected period + Firing: completion club hidden.",
     href: "/training",
   }),
   graphCase({

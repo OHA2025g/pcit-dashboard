@@ -883,21 +883,25 @@ export default function TrainingDetailedOverview() {
 
           {includedRows(dashRows).length > 0 && (
             <div className="mt-4 space-y-5" data-testid="training-det-unit-charts">
-              <ChartsPanel
-                domain="training"
-                rows={includedRows(dashRows)}
-                chartVariant={firing ? "firing" : "training"}
-                onSelectUnit={onToggleUnit}
-                filterLabel={firing
-                  ? `Firing · ${f.latest}`
-                  : combined
-                    ? `Combined · ${f.base} → ${f.latest}`
-                    : `Training · ${f.base} → ${f.latest}`}
-                maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
-                maharashtraRate={sk.latest_rate ?? k.latest_rate}
-                testId="training-det-chart-panel"
-                footnote="Click a bar to select or deselect that unit in the filters."
-              />
+              {/* Headcount / % Trained (and Firing completion) are base-vs-latest clubs —
+                  hide in Selected Period for Training & Firing; keep for Combined. */}
+              {(showBaseCompare || combined) && (
+                <ChartsPanel
+                  domain="training"
+                  rows={includedRows(dashRows)}
+                  chartVariant={firing ? "firing" : "training"}
+                  onSelectUnit={onToggleUnit}
+                  filterLabel={firing
+                    ? `Firing · ${f.latest}`
+                    : combined
+                      ? `Combined · ${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}`
+                      : `Training · ${f.base} → ${f.latest}`}
+                  maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
+                  maharashtraRate={sk.latest_rate ?? k.latest_rate}
+                  testId="training-det-chart-panel"
+                  footnote="Click a bar to select or deselect that unit in the filters."
+                />
+              )}
               <TrainingUnitLevelCharts
                 rows={includedRows(dashRows)}
                 state={{
