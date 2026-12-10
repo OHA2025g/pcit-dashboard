@@ -431,7 +431,7 @@ const CHARTS = {
         {
           id: "score",
           label: "Score",
-          title: "Every unit, ranked",
+          title: "112 Overall Score Ranking",
           unit: "overall score (0–100) · high → low · colour = category",
           keys: [["overall_score", "Overall Score"]],
           forceGeometry: "bar",
@@ -450,7 +450,7 @@ const CHARTS = {
         {
           id: "response_time",
           label: "Response time",
-          title: "Every unit, ranked",
+          title: "112 Response Time Ranking",
           unit: "mm:ss · lower is better · colour = category",
           keys: [["latest_total_sec", "Response time"]],
           forceGeometry: "bar",
@@ -469,7 +469,7 @@ const CHARTS = {
         {
           id: "closure",
           label: "≤100m %",
-          title: "Every unit, ranked",
+          title: "112 ≤100m Rate Ranking",
           unit: "% · high → low · colour = category",
           keys: [["latest_rate", "≤100m %"]],
           forceGeometry: "bar",
@@ -488,7 +488,7 @@ const CHARTS = {
         {
           id: "time_imp",
           label: "Time improvement",
-          title: "Every unit, ranked",
+          title: "112 Time Improvement Ranking",
           unit: "% faster vs base · high → low",
           keys: [["time_improvement_pct", "Time improvement %"]],
           forceGeometry: "bar",
