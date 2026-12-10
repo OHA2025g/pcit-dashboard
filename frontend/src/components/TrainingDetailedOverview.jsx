@@ -685,6 +685,9 @@ export default function TrainingDetailedOverview() {
               maharashtraScore={k.maharashtra_overall_score}
               maharashtraRate={k.latest_rate}
               maharashtraChange={firing ? null : k.improvement}
+              maharashtraTrainingScore={combined ? (sk.training_score ?? k.training_score) : null}
+              maharashtraFiringScore={combined ? (sk.firing_score ?? k.firing_score) : null}
+              includeTrainingCombinedScores={combined}
               compareMode={showBaseCompare && !firing && f.base !== f.latest}
               periodLabel={firing ? (f.latest || "") : (showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || ""))}
               rateMetricLabel={firing ? "Completion %" : "% trained"}

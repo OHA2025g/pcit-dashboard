@@ -33,6 +33,9 @@ const RECOVERED_METRIC = { id: "recovered", label: "Recovered" };
 const SCORE_DELTA_METRIC = { id: "score_delta", label: "Δ Score" };
 const CYBER_RATE_METRICS = [FROZEN_METRIC, RECOVERED_METRIC];
 const BEYOND_METRIC = { id: "beyond", label: "Beyond Time Rate" };
+const TRAINING_SCORE_METRIC = { id: "training_score", label: "Training Score" };
+const FIRING_SCORE_METRIC = { id: "firing_score", label: "Firing Score" };
+const TRAINING_COMBINED_SCORE_METRICS = [TRAINING_SCORE_METRIC, FIRING_SCORE_METRIC];
 const COMPARE_METRIC_IDS = new Set([
   "change", "time_imp", "acc_reduction", "fatality_reduction", "score_delta",
 ]);
@@ -60,6 +63,8 @@ function metricOf(row, metric) {
   if (metric === "frozen") return row.latest_freeze_pct;
   if (metric === "recovered") return row.latest_recovery_pct;
   if (metric === "score_delta") return row.score_delta;
+  if (metric === "training_score") return row.training_score;
+  if (metric === "firing_score") return row.firing_score;
   return row.overall_score;
 }
 
@@ -170,6 +175,7 @@ export default function ConvictionHierarchyCompareChart({
   includeScoreDelta = false,
   includeBeyondRate = false,
   includeResponseTime = false,
+  includeTrainingCombinedScores = false,
   hideChange = false,
   compareMode = true,
   periodLabel = "",
@@ -177,12 +183,12 @@ export default function ConvictionHierarchyCompareChart({
   rateMetricLabel = "Conviction Rate",
   rateAxisLabel = "Conviction Rate (%)",
   beyondAxisLabel = "Beyond Time Rate (%)",
+  maharashtraTrainingScore = null,
+  maharashtraFiringScore = null,
   onToggleUnit = null,
   onToggleRange = null,
 }) {
   const [metric, setMetric] = useState("score");
-  const needsCompare = COMPARE_METRIC_IDS.has(metric);
-  const safeMetric = !compareMode && needsCompare ? "score" : metric;
   const metricOptsBase = [];
   for (const o of DEFAULT_METRIC_OPTS) {
     if (hideChange && o.id === "change") continue;
@@ -190,6 +196,8 @@ export default function ConvictionHierarchyCompareChart({
       metricOptsBase.push({ ...o, label: scoreMetricLabel });
       // 112: Overall Score → Response time → ≤100m % (rate) → Time Improvement
       if (includeResponseTime) metricOptsBase.push(RESP_TIME_METRIC);
+      // Training Combined: Overall Score → Training Score → Firing Score → …
+      if (includeTrainingCombinedScores) metricOptsBase.push(...TRAINING_COMBINED_SCORE_METRICS);
       continue;
     }
     if (o.id === "rate") {
@@ -207,6 +215,11 @@ export default function ConvictionHierarchyCompareChart({
   const metricOpts = compareMode
     ? metricOptsBase
     : metricOptsBase.filter((o) => !COMPARE_METRIC_IDS.has(o.id));
+  const allowedMetricIds = new Set(metricOpts.map((o) => o.id));
+  const needsCompare = COMPARE_METRIC_IDS.has(metric);
+  const safeMetric = (
+    (!compareMode && needsCompare) || !allowedMetricIds.has(metric)
+  ) ? "score" : metric;
 
   const included = useMemo(
     () => (rows || []).filter((r) => r.included !== false),
@@ -229,6 +242,8 @@ export default function ConvictionHierarchyCompareChart({
     let latestFreeze = 0;
     let latestRecover = 0;
     const scores = [];
+    const trainingScores = [];
+    const firingScores = [];
     const scoreDeltas = [];
     const baseSecs = [];
     const latestSecs = [];
@@ -242,6 +257,12 @@ export default function ConvictionHierarchyCompareChart({
       latestFreeze += Number(r.latest_freeze_amt) || 0;
       latestRecover += Number(r.latest_recover_amt) || 0;
       if (r.overall_score != null && Number.isFinite(Number(r.overall_score))) scores.push(Number(r.overall_score));
+      if (r.training_score != null && Number.isFinite(Number(r.training_score))) {
+        trainingScores.push(Number(r.training_score));
+      }
+      if (r.firing_score != null && Number.isFinite(Number(r.firing_score))) {
+        firingScores.push(Number(r.firing_score));
+      }
       if (r.score_delta != null && Number.isFinite(Number(r.score_delta))) scoreDeltas.push(Number(r.score_delta));
       if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) baseSecs.push(Number(r.base_total_sec));
       if (r.latest_total_sec != null && Number.isFinite(Number(r.latest_total_sec))) latestSecs.push(Number(r.latest_total_sec));
@@ -252,6 +273,12 @@ export default function ConvictionHierarchyCompareChart({
     const avgLatest = latestSecs.length ? latestSecs.reduce((a, b) => a + b, 0) / latestSecs.length : null;
     return {
       score: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
+      training_score: trainingScores.length
+        ? trainingScores.reduce((a, b) => a + b, 0) / trainingScores.length
+        : null,
+      firing_score: firingScores.length
+        ? firingScores.reduce((a, b) => a + b, 0) / firingScores.length
+        : null,
       rate: latestRate,
       beyond: latestDen ? (100 * latestBeyond) / latestDen : null,
       resp_time: avgLatest,
@@ -283,6 +310,12 @@ export default function ConvictionHierarchyCompareChart({
     if (safeMetric === "frozen") return maharashtraFreeze ?? derivedState.frozen;
     if (safeMetric === "recovered") return maharashtraRecovery ?? derivedState.recovered;
     if (safeMetric === "score_delta") return maharashtraScoreDelta ?? derivedState.score_delta;
+    if (safeMetric === "training_score") {
+      return maharashtraTrainingScore ?? derivedState.training_score;
+    }
+    if (safeMetric === "firing_score") {
+      return maharashtraFiringScore ?? derivedState.firing_score;
+    }
     return maharashtraScore ?? derivedState.score;
   }, [
     safeMetric,
@@ -296,6 +329,8 @@ export default function ConvictionHierarchyCompareChart({
     maharashtraFreeze,
     maharashtraRecovery,
     maharashtraScoreDelta,
+    maharashtraTrainingScore,
+    maharashtraFiringScore,
     maharashtraScore,
     derivedState,
   ]);
@@ -348,7 +383,9 @@ export default function ConvictionHierarchyCompareChart({
   const domain = yDomain(safeMetric, chartRows, keys);
 
   let metricLabel = `${scoreMetricLabel} (0–100)`;
-  if (safeMetric === "rate") metricLabel = rateAxisLabel;
+  if (safeMetric === "training_score") metricLabel = "Training Score (0–100)";
+  else if (safeMetric === "firing_score") metricLabel = "Firing Score (0–100)";
+  else if (safeMetric === "rate") metricLabel = rateAxisLabel;
   else if (safeMetric === "beyond") metricLabel = beyondAxisLabel;
   else if (safeMetric === "resp_time") metricLabel = "Response time (mm:ss · lower is better)";
   else if (safeMetric === "change") metricLabel = "Change (pp)";

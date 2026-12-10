@@ -1147,9 +1147,9 @@ export const UAT_CASES = [
     id: "TR-G02",
     section: "Training — Graphs",
     area: "Hierarchy",
-    title: "Hierarchy % trained / Completion %",
-    steps: "Screenshot Training then Firing hierarchy.",
-    expected: "Training shows Change; Firing uses Completion %.",
+    title: "Hierarchy % trained / Completion % / Combined scores",
+    steps: "Screenshot Training then Firing hierarchy. Switch Type = Combined and open Range Vs Maharashtra toggles.",
+    expected: "Training shows Change; Firing uses Completion %. Combined adds Training Score and Firing Score after Overall Score.",
     href: "/training",
   }),
   graphCase({
