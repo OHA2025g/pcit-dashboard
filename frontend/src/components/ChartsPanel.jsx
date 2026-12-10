@@ -1326,7 +1326,7 @@ function mhRefValueText(kind, y) {
   return fmt(n, 1);
 }
 
-/** Custom Recharts label: "MH" above the line; number + parameter below. */
+/** Custom Recharts label: parameter above the line; number below. */
 function MhLineLabel({ viewBox, valueText, paramText }) {
   if (!viewBox) return null;
   const x = (viewBox.x || 0) + (viewBox.width || 0) - 4;
@@ -1341,7 +1341,7 @@ function MhLineLabel({ viewBox, valueText, paramText }) {
         fontSize={11}
         fontWeight={700}
       >
-        MH
+        {paramText}
       </text>
       <text
         x={x}
@@ -1351,7 +1351,7 @@ function MhLineLabel({ viewBox, valueText, paramText }) {
         fontSize={10}
         fontWeight={600}
       >
-        {valueText} · {paramText}
+        {valueText}
       </text>
     </g>
   );

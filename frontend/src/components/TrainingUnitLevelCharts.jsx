@@ -13,7 +13,7 @@ import { useIsNarrow } from "@/hooks/useMediaQuery";
 const MH = { stroke: "#E07B12", dash: "6 4" };
 const TARGET = { stroke: "#178A3C", dash: "6 4" };
 
-/** "MH" above the orange line; number + parameter below. */
+/** Parameter above the orange line; number below. */
 function MhLineLabel({ viewBox, valueText, paramText }) {
   if (!viewBox) return null;
   const x = (viewBox.x || 0) + (viewBox.width || 0) - 4;
@@ -21,10 +21,10 @@ function MhLineLabel({ viewBox, valueText, paramText }) {
   return (
     <g data-testid="training-mh-line-label">
       <text x={x} y={y - 5} textAnchor="end" fill={MH.stroke} fontSize={11} fontWeight={700}>
-        MH
+        {paramText}
       </text>
       <text x={x} y={y + 13} textAnchor="end" fill={MH.stroke} fontSize={10} fontWeight={600}>
-        {valueText} · {paramText}
+        {valueText}
       </text>
     </g>
   );
