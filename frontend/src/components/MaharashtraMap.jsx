@@ -1362,7 +1362,25 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
           ) : null}
         >
           <div className="space-y-3" data-testid={detailMode === "unit" ? "map-unit-detail" : "map-state-detail"}>
-            <div>
+            <div className="space-y-1.5" data-testid="map-domain-cards">
+              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
+                {detailMode === "unit"
+                  ? `${selectedInfo.district || selectedInfo.unit} Project Performance Score`
+                  : "Statewide Project Performance Score"}
+              </div>
+              {domainSnapshots?.map((d) => (
+                <DomainSnapshotCard
+                  key={d.key}
+                  domainKey={d.key}
+                  row={d.row}
+                  trendValues={d.trendValues}
+                  trendStartLabel={shortPeriod(filterWindow.base)}
+                  trendEndLabel={shortPeriod(filterWindow.latest)}
+                />
+              ))}
+            </div>
+
+            <div data-testid="map-radar-scope">
               <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
                 {detailMode === "unit" ? "Unit" : "Scope"}
               </div>
@@ -1389,24 +1407,6 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   </div>
                 </>
               )}
-            </div>
-
-            <div className="space-y-1.5" data-testid="map-domain-cards">
-              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
-                {detailMode === "unit"
-                  ? `${selectedInfo.district || selectedInfo.unit} Project Performance Score`
-                  : "Statewide Project Performance Score"}
-              </div>
-              {domainSnapshots?.map((d) => (
-                <DomainSnapshotCard
-                  key={d.key}
-                  domainKey={d.key}
-                  row={d.row}
-                  trendValues={d.trendValues}
-                  trendStartLabel={shortPeriod(filterWindow.base)}
-                  trendEndLabel={shortPeriod(filterWindow.latest)}
-                />
-              ))}
             </div>
 
             <div className="rounded-sm border border-slate-200 bg-white px-1 pt-1 pb-1 shadow-sm shadow-slate-900/5" data-testid="map-domain-radar-block">
