@@ -828,20 +828,20 @@ const CHARTS = {
         },
         {
           id: "amounts",
-          label: "Amounts (₹ Cr)",
-          title: "Fraud, frozen and recovered amounts by range (₹ Crore)",
-          titleByScope: (scope) => `Fraud, frozen and recovered amounts by ${scope} (₹ Crore)`,
-          unit: "₹ Crore · latest period · highest fraud first",
+          label: "Amounts (₹ L)",
+          title: "Fraud, frozen and recovered amounts by range (₹ Lakh)",
+          titleByScope: (scope) => `Fraud, frozen and recovered amounts by ${scope} (₹ Lakh)`,
+          unit: "₹ Lakh · latest period · highest fraud first",
           keys: [
-            ["latest_fraud_cr", "Fraud amount (₹ Cr)"],
-            ["latest_freeze_cr", "Frozen (₹ Cr)"],
-            ["latest_recover_cr", "Recovered (₹ Cr)"],
+            ["latest_fraud_lakh", "Fraud amount (₹ L)"],
+            ["latest_freeze_lakh", "Frozen (₹ L)"],
+            ["latest_recover_lakh", "Recovered (₹ L)"],
           ],
           keyColors: ["#a9bccf", "#12385c", "#1d6f6a"],
           keepSeriesColors: true,
           forceGeometry: "bar",
           sortDesc: true,
-          sortKey: "latest_fraud_cr",
+          sortKey: "latest_fraud_lakh",
         },
       ],
     },
@@ -992,24 +992,24 @@ function reductionPct(base, latest) {
   return (100 * (b - l)) / b;
 }
 
-function toCrore(v) {
+function toLakh(v) {
   if (v == null || !Number.isFinite(Number(v))) return null;
-  return Number(v) / 1e7;
+  return Number(v) / 1e5;
 }
 
-function withCyberCrore(row) {
+function withCyberLakh(row) {
   if (!row) return row;
   return {
     ...row,
-    latest_fraud_cr: toCrore(row.latest_fraud_amt),
-    latest_freeze_cr: toCrore(row.latest_freeze_amt),
-    latest_recover_cr: toCrore(row.latest_recover_amt),
+    latest_fraud_lakh: toLakh(row.latest_fraud_amt),
+    latest_freeze_lakh: toLakh(row.latest_freeze_amt),
+    latest_recover_lakh: toLakh(row.latest_recover_amt),
   };
 }
 
 function withHspReductions(row) {
   if (!row) return row;
-  const out = withCyberCrore({ ...row });
+  const out = withCyberLakh({ ...row });
   if (out.accident_reduction_pct == null) {
     out.accident_reduction_pct = reductionPct(
       out.base_accidents ?? out.base_den,
@@ -1113,9 +1113,9 @@ function aggregateByRange(rows) {
     out.latest_freeze_pct = rate(out.latest_freeze_amt, out.latest_fraud_amt);
     out.base_recovery_pct = rate(out.base_recover_amt, out.base_fraud_amt);
     out.latest_recovery_pct = rate(out.latest_recover_amt, out.latest_fraud_amt);
-    out.latest_fraud_cr = toCrore(out.latest_fraud_amt);
-    out.latest_freeze_cr = toCrore(out.latest_freeze_amt);
-    out.latest_recover_cr = toCrore(out.latest_recover_amt);
+    out.latest_fraud_lakh = toLakh(out.latest_fraud_amt);
+    out.latest_freeze_lakh = toLakh(out.latest_freeze_amt);
+    out.latest_recover_lakh = toLakh(out.latest_recover_amt);
     return out;
   });
 }
@@ -2031,7 +2031,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   ));
   if (!base.length) base = (rows || []).filter((r) => r?.included !== false);
   const useRange = chartDef.forceRange ? hasRanges : (groupBy === "range" && hasRanges);
-  if (useRange) base = aggregateByRange(base);
+  if (useRange) base = aggregateByRange(base).map(withCyberLakh);
   else base = base.map(withHspReductions);
   if (chartDef.sortAlpha) {
     base = [...base].sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));

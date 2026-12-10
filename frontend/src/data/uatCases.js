@@ -1021,8 +1021,8 @@ export const UAT_CASES = [
     section: "Cyber Crime — Graphs",
     area: "Score by range",
     title: "Score by range: base vs latest",
-    steps: "Confirm unit charts show only Score by range + Every unit ranked (no Base Vs Latest Detection/Freeze/Recovery club; no Overall Score By Unit). Toggle Score | Detection | Frozen | Recovered | Amounts (₹ Cr). Switch Ranges | Units. Screenshot Score tab.",
-    expected: "Base vs Latest grouped bars; MH latest line on Score/% tabs; Amounts in ₹ Cr; obsolete rates/overall-score charts absent.",
+    steps: "Confirm unit charts show only Score by range + Every unit ranked (no Base Vs Latest Detection/Freeze/Recovery club; no Overall Score By Unit). Toggle Score | Detection | Frozen | Recovered | Amounts (₹ L). Switch Ranges | Units. Screenshot Score tab.",
+    expected: "Base vs Latest grouped bars; MH latest line on Score/% tabs; Amounts in ₹ Lakh; obsolete rates/overall-score charts absent.",
     href: "/cybercrime",
   }),
   graphCase({

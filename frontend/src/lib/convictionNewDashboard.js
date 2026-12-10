@@ -254,6 +254,9 @@ export function aggregateByRange(rows) {
       latest_freeze_pct: rate(b.latest_freeze_amt, b.latest_fraud_amt),
       base_recovery_pct: rate(b.base_recover_amt, b.base_fraud_amt),
       latest_recovery_pct: rate(b.latest_recover_amt, b.latest_fraud_amt),
+      latest_fraud_amt: b.latest_fraud_amt,
+      latest_freeze_amt: b.latest_freeze_amt,
+      latest_recover_amt: b.latest_recover_amt,
     };
   });
 }

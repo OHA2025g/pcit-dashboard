@@ -917,7 +917,7 @@ export default function CybercrimeDetailedOverview() {
                   maharashtraScoreDelta={sk.maharashtra_score_delta ?? k.maharashtra_score_delta}
                   includeChartIds={["base_vs_latest", "every_unit_ranked"]}
                   testId="cyber-det-chart-panel"
-                  footnote="Click a bar to select or deselect that unit in the filters. Detection = detected ÷ registered · Frozen / Recovered = amount ÷ fraud ₹ · Δ Score = latest − base performance (points) · Amounts in ₹ Crore."
+                  footnote="Click a bar to select or deselect that unit in the filters. Detection = detected ÷ registered · Frozen / Recovered = amount ÷ fraud ₹ · Δ Score = latest − base performance (points) · Amounts in ₹ Lakh."
                 />
               </div>
             )}

@@ -273,9 +273,9 @@ const DOMAIN_OVERRIDES = {
     "Latest performance 55 and base 40 → Δ Score = +15.",
   ),
   "cybercrime:amounts": explain(
-    "Latest-period fraud, frozen, and recovered amounts in ₹ Crore for each range or unit.",
-    "₹ Crore = amount ÷ 1,00,00,000",
-    "₹ 5,00,00,000 fraud → ₹5 Cr on the chart.",
+    "Latest-period fraud, frozen, and recovered amounts in ₹ Lakh for each range or unit.",
+    "₹ Lakh = amount ÷ 1,00,000",
+    "₹ 5,00,00,000 fraud → ₹500 L on the chart.",
   ),
   "cybercrime:rates": explain(
     "Base vs latest Detection, Freeze, or Recovery percentages for each unit.",
