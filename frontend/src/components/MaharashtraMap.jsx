@@ -7,6 +7,7 @@ import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, slug, MAP_LEGEND, mapCategoryColor, toProperCase } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
+import { shortPeriod } from "@/lib/periodFilters";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import OverviewStateTrend from "@/components/OverviewStateTrend";
 import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
@@ -560,7 +561,7 @@ function statewideTrendValues(domainKey, overviewSnap, filterWindow) {
 }
 
 /** Compact trend line for domain cards (replaces score-out-of-100). */
-function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId }) {
+function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, startLabel, endLabel }) {
   const pts = (values || [])
     .map((v) => (v == null || v === "" ? null : Number(v)))
     .filter((v) => v != null && Number.isFinite(v));
@@ -591,38 +592,50 @@ function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId })
   // HSP: higher fatalities are worse; other domains: higher rate/score is better.
   const favorable = invert ? !rising : rising;
   const color = favorable ? stroke : "#9B2C2C";
+  const showEnds = !!(startLabel && endLabel && startLabel !== endLabel);
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      className="h-7 w-[5.5rem] shrink-0"
-      role="img"
-      aria-label="Domain trend for selected periods"
-      data-testid={testId}
-    >
-      <path
-        d={path}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {coords.map((c, i) => (
-        <circle
-          key={`dot-${i}`}
-          cx={c.x}
-          cy={c.y}
-          r={i === coords.length - 1 ? 2.4 : 1.8}
-          fill={color}
-          stroke="#fff"
-          strokeWidth="0.8"
+    <div className="shrink-0 w-[5.5rem]" data-testid={testId}>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="h-7 w-full"
+        role="img"
+        aria-label={
+          showEnds
+            ? `Domain trend from ${startLabel} to ${endLabel}`
+            : "Domain trend for selected periods"
+        }
+      >
+        <path
+          d={path}
+          fill="none"
+          stroke={color}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-      ))}
-    </svg>
+        {coords.map((c, i) => (
+          <circle
+            key={`dot-${i}`}
+            cx={c.x}
+            cy={c.y}
+            r={i === coords.length - 1 ? 2.4 : 1.8}
+            fill={color}
+            stroke="#fff"
+            strokeWidth="0.8"
+          />
+        ))}
+      </svg>
+      {showEnds ? (
+        <div className="flex justify-between gap-0.5 mt-0.5 text-[8px] leading-tight text-slate-400 font-medium">
+          <span className="truncate max-w-[48%]" title={startLabel}>{startLabel}</span>
+          <span className="truncate max-w-[48%] text-right" title={endLabel}>{endLabel}</span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function DomainSnapshotCard({ domainKey, row, trendValues }) {
+function DomainSnapshotCard({ domainKey, row, trendValues, trendStartLabel, trendEndLabel }) {
   const meta = DOMAIN_CARD_META[domainKey];
   const missing = !row || row.overall_score == null;
   let metric = "—";
@@ -650,6 +663,8 @@ function DomainSnapshotCard({ domainKey, row, trendValues }) {
             <DomainSparkline
               values={trendValues}
               invert={domainKey === "hsp"}
+              startLabel={trendStartLabel}
+              endLabel={trendEndLabel}
               testId={`map-domain-trend-${domainKey}`}
             />
             <span className="font-num text-xs text-slate-600 shrink-0">
@@ -1365,6 +1380,8 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   domainKey={d.key}
                   row={d.row}
                   trendValues={d.trendValues}
+                  trendStartLabel={shortPeriod(filterWindow.base)}
+                  trendEndLabel={shortPeriod(filterWindow.latest)}
                 />
               ))}
             </div>
