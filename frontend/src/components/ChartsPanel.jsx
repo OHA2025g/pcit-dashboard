@@ -252,7 +252,8 @@ const CHARTS = {
           forceGeometry: "bar",
           sortAsc: true,
           sortKey: "latest_beyond_rate",
-          yDomain: [0, 100],
+          // Zoom to 50% while beyond-time rates stay low; open to 100% once Base/Latest/MH exceeds 46%.
+          yDomainDynamic: { softMax: 50, hardMax: 100, openAbove: 46 },
           mhRef: "beyond",
           compareOnly: true,
         },
@@ -333,7 +334,7 @@ const CHARTS = {
           sortAsc: true,
           sortKey: "latest_beyond_rate",
           colorByCategory: true,
-          yDomain: [0, 100],
+          yDomainDynamic: { softMax: 50, hardMax: 100, openAbove: 46 },
           mhRef: "beyond",
           tooltipExtras: [["overall_score", "Overall Score"], ["rank", "Rank"], ["category", "Category"]],
         },
@@ -1376,13 +1377,17 @@ function MhReferenceLine({ y, yAxisId, kind = "score" }) {
   );
 }
 
-/** Fixed or data-driven Y domain (e.g. Training %: 0–40 until a bar exceeds 40, then 0–100). */
+/** Fixed or data-driven Y domain (e.g. Training %: 0–40 until a bar exceeds 40, then 0–100).
+ *  Optional openAbove: switch to hardMax when any series/MH value exceeds that threshold
+ *  (defaults to softMax when omitted). */
 function resolveYDomain(c, data, mhTick = null) {
   if (c?.yDomainDynamic) {
     const softMax = Number(c.yDomainDynamic.softMax);
     const hardMax = Number(c.yDomainDynamic.hardMax);
+    const openAboveRaw = Number(c.yDomainDynamic.openAbove);
     const soft = Number.isFinite(softMax) ? softMax : 40;
     const hard = Number.isFinite(hardMax) ? hardMax : 100;
+    const openAbove = Number.isFinite(openAboveRaw) ? openAboveRaw : soft;
     const keys = (c.keys || []).map(([k]) => k);
     let max = 0;
     (data || []).forEach((row) => {
@@ -1393,7 +1398,7 @@ function resolveYDomain(c, data, mhTick = null) {
     });
     const mh = mhTick == null || mhTick === "" ? null : Number(mhTick);
     if (mh != null && Number.isFinite(mh)) max = Math.max(max, mh);
-    return [0, max > soft ? hard : soft];
+    return [0, max > openAbove ? hard : soft];
   }
   return c?.yDomain;
 }
