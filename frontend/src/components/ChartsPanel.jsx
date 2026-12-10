@@ -151,6 +151,8 @@ const CHARTS = {
     {
       id: "improvement_rates",
       label: "Improvement / Rates",
+      // Base vs Latest unit/range rates chart — only meaningful with a comparison window.
+      compareOnly: true,
       tabs: [
         {
           id: "rates",
@@ -160,6 +162,7 @@ const CHARTS = {
           unit: "%",
           keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]],
           mhRef: "rate",
+          compareOnly: true,
         },
         {
           id: "improvement",
@@ -2001,13 +2004,12 @@ function ChartCard({
   compareMode = true,
 }) {
   const narrow = useIsNarrow();
-  // Selected period: hide compare-only tabs (Improvement / Change) entirely; Base vs Latest shows them.
+  // Selected period: hide compare-only charts/tabs (Base vs Latest rates, Improvement, Change).
   const tabOptions = useMemo(() => {
     const tabs = chartDef.tabs || null;
     if (!tabs?.length) return null;
     if (compareMode) return tabs;
-    const kept = tabs.filter((t) => !t.compareOnly);
-    return kept.length ? kept : tabs;
+    return tabs.filter((t) => !t.compareOnly);
   }, [chartDef.tabs, compareMode]);
   const [tabId, setTabId] = useState(tabOptions?.[0]?.id || null);
   useEffect(() => {
@@ -2170,6 +2172,10 @@ function ChartCard({
     </span>
   );
 
+  if ((!compareMode && chartDef.compareOnly) || (chartDef.tabs?.length && !tabOptions?.length)) {
+    return null;
+  }
+
   return (
     <Panel
       testId={`chart-card-${chartDef.id}`}
@@ -2289,8 +2295,11 @@ export default function ChartsPanel({
       const allow = new Set(includeChartIds);
       list = list.filter((d) => allow.has(d.id));
     }
+    if (!compareMode) {
+      list = list.filter((d) => !d.compareOnly);
+    }
     return list;
-  }, [domain, chartVariant, includeChartIds]);
+  }, [domain, chartVariant, includeChartIds, compareMode]);
   const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar
