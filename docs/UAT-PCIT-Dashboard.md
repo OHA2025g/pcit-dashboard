@@ -80,6 +80,7 @@ Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 
 ### 112
 **Statewide:** Actionable calls · Average response time · Closed within 100m · Time improvement · Maharashtra Score · Unit Faster  
+**Selected period:** Time improvement → Fastest Unit + Slowest Unit; Unit Faster = count below MH avg response time  
 **Selection:** same + Unit/Selection Overall Score · Rank signal
 
 ### HSP

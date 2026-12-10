@@ -737,9 +737,13 @@ export const UAT_CASES = [
     area: "Selected period",
     title: "KPI cards — Comparison = Selected period",
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
-    statewideCards: E112_STATE.filter((l) => l !== "Time improvement" && l !== "Unit Faster"),
-    selectionCards: E112_SEL.filter((l) => l !== "Time improvement" && !l.includes("Unit Faster")),
-    extraExpected: "Time improvement and Unit Faster KPIs are hidden. Volume/time/closure cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+    statewideCards: [
+      ...E112_STATE.filter((l) => l !== "Time improvement"),
+      "Fastest Unit",
+      "Slowest Unit",
+    ],
+    selectionCards: E112_SEL.filter((l) => l !== "Time improvement"),
+    extraExpected: "Time improvement KPI is hidden. Statewide shows separate equal-size Fastest Unit and Slowest Unit cards plus Unit Faster (units below MH avg response time). Single-unit selection shows Rank (Fastest/Slowest appear for multi-unit/range). Volume/time/closure cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── 112 graphs ─────────────────────────────────────────────────

@@ -148,6 +148,44 @@ function responseTimeRankMovement(rows, unit) {
   return (baseIdx + 1) - (latestIdx + 1);
 }
 
+/** Fastest / slowest response-time units for Selected period KPI cards (lower sec = faster). */
+function fastestSlowestByTime(rows) {
+  const scored = (rows || []).filter(
+    (r) => r?.latest_total_sec != null && !Number.isNaN(Number(r.latest_total_sec)),
+  );
+  if (!scored.length) return { fastest: null, slowest: null };
+  const sorted = [...scored].sort(
+    (a, b) => Number(a.latest_total_sec) - Number(b.latest_total_sec)
+      || String(a.unit || "").localeCompare(String(b.unit || "")),
+  );
+  return { fastest: sorted[0], slowest: sorted[sorted.length - 1] };
+}
+
+function unitTimeSub(row) {
+  if (!row) return undefined;
+  const time = row.latest_total_sec == null ? "—" : fmtDuration(row.latest_total_sec);
+  const range = row.range || "";
+  return range ? `${time} · ${range}` : time;
+}
+
+function UnitNameValue({ name }) {
+  return (
+    <span className="block w-full text-base sm:text-lg leading-snug break-words whitespace-normal line-clamp-2" title={name || undefined}>
+      {name || "—"}
+    </span>
+  );
+}
+
+/** Units strictly faster than a benchmark mean response time (Selected period Unit Faster). */
+function unitsFasterThanMean(rows, meanSec) {
+  if (meanSec == null || Number.isNaN(Number(meanSec))) return [];
+  const mh = Number(meanSec);
+  return unitNamesFromRows(
+    rows,
+    (r) => r.latest_total_sec != null && !Number.isNaN(Number(r.latest_total_sec)) && Number(r.latest_total_sec) < mh,
+  );
+}
+
 function RankMoveMark({ value }) {
   if (value == null) return null;
   if (value > 0) return <span className="text-emerald-700 font-semibold">▲{value}</span>;
@@ -162,7 +200,9 @@ const KpiRowLabel = ({ children }) => (
   </div>
 );
 
-const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
+/** Equal-height KPI row; 6 cols for Base vs Latest, 7 for Selected period (Fastest + Slowest). */
+const KPI_GRID_6 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
+const KPI_GRID_7 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
@@ -299,15 +339,33 @@ export default function Emergency112DetailedOverview() {
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
-  const stateFasterList = Array.isArray(sk.units_faster_names) && sk.units_faster_names.length
-    ? sk.units_faster_names
-    : unitNamesFromRows(dashRows, (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0);
-  const unitsFasterList = Array.isArray(k.units_faster_names) && k.units_faster_names.length
-    ? k.units_faster_names
-    : unitNamesFromRows(
-      includedRows(dashRows),
-      (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0,
-    );
+  const stateBestLowest = fastestSlowestByTime(dashRows);
+  const selectionBestLowest = fastestSlowestByTime(includedRows(dashRows));
+  const stateFasterList = showBaseCompare
+    ? (
+      Array.isArray(sk.units_faster_names) && sk.units_faster_names.length
+        ? sk.units_faster_names
+        : unitNamesFromRows(dashRows, (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0)
+    )
+    : unitsFasterThanMean(dashRows, sk.latest_mean_sec);
+  const unitsFasterList = showBaseCompare
+    ? (
+      Array.isArray(k.units_faster_names) && k.units_faster_names.length
+        ? k.units_faster_names
+        : unitNamesFromRows(
+          includedRows(dashRows),
+          (r) => r.time_improvement_pct != null && Number(r.time_improvement_pct) > 0,
+        )
+    )
+    : unitsFasterThanMean(includedRows(dashRows), k.latest_mean_sec ?? sk.latest_mean_sec);
+  const stateFasterCount = showBaseCompare ? sk.units_faster : stateFasterList.length;
+  const selectionFasterCount = showBaseCompare ? k.units_faster : unitsFasterList.length;
+  const stateScoredForFaster = showBaseCompare
+    ? sk.scored_unit_count
+    : dashRows.filter((r) => r?.latest_total_sec != null).length || null;
+  const selectionScoredForFaster = showBaseCompare
+    ? k.scored_unit_count
+    : includedRows(dashRows).filter((r) => r?.latest_total_sec != null).length || null;
   const selectedUnits = selectedFilterValues(f?.unit);
   const selectedUnitCount = selectedUnits.length;
   const poolSize = dashRows.filter((r) => r?.rank != null).length
@@ -529,7 +587,7 @@ export default function Emergency112DetailedOverview() {
             <div className="space-y-4">
               <div>
                 {showSelection && <KpiRowLabel>Statewide</KpiRowLabel>}
-                <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                <motion.div variants={staggerFast} initial="hidden" animate="show" className={showBaseCompare ? KPI_GRID_6 : KPI_GRID_7}>
                   <Kpi
                     label="Actionable calls"
                     value={fmtInt(sk.latest_actionable)}
@@ -567,7 +625,7 @@ export default function Emergency112DetailedOverview() {
                       example: `Latest ${fmt(sk.latest_closure_rate)}% (${fmtInt(sk.latest_closed_100m)} ÷ ${fmtInt(sk.latest_actionable)}) · Base ${fmt(sk.base_closure_rate)}% (${fmtInt(sk.base_closed_100m)} ÷ ${fmtInt(sk.base_actionable)})`,
                     }}
                   />
-                  {showBaseCompare && (
+                  {showBaseCompare ? (
                   <Kpi
                     label="Time improvement"
                     value={<Delta value={sk.time_improvement_pct} suffix="%" />}
@@ -581,6 +639,35 @@ export default function Emergency112DetailedOverview() {
                         : `(${fmtDuration(sk.base_mean_sec)} − ${fmtDuration(sk.latest_mean_sec)}) ÷ base = ${fmt(sk.time_improvement_pct)}%`,
                     }}
                   />
+                  ) : (
+                  <>
+                    <Kpi
+                      label="Fastest Unit"
+                      value={<UnitNameValue name={stateBestLowest.fastest?.unit} />}
+                      sub={unitTimeSub(stateBestLowest.fastest)}
+                      testId="112-det-kpi-state-fastest-unit"
+                      formula={{
+                        description: "Unit with the lowest average response time in the selected period (statewide).",
+                        expression: "argmin(unit response time)",
+                        example: stateBestLowest.fastest
+                          ? `${stateBestLowest.fastest.unit} · ${fmtDuration(stateBestLowest.fastest.latest_total_sec)}`
+                          : "No units with response time",
+                      }}
+                    />
+                    <Kpi
+                      label="Slowest Unit"
+                      value={<UnitNameValue name={stateBestLowest.slowest?.unit} />}
+                      sub={unitTimeSub(stateBestLowest.slowest)}
+                      testId="112-det-kpi-state-slowest-unit"
+                      formula={{
+                        description: "Unit with the highest average response time in the selected period (statewide).",
+                        expression: "argmax(unit response time)",
+                        example: stateBestLowest.slowest
+                          ? `${stateBestLowest.slowest.unit} · ${fmtDuration(stateBestLowest.slowest.latest_total_sec)}`
+                          : "No units with response time",
+                      }}
+                    />
+                  </>
                   )}
                   <Kpi
                     label="Maharashtra Score"
@@ -596,34 +683,46 @@ export default function Emergency112DetailedOverview() {
                         : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
                     }}
                   />
-                  {showBaseCompare && (
                   <Kpi
                     label="Unit Faster"
-                    value={sk.units_faster == null ? "—" : fmtInt(sk.units_faster)}
+                    value={stateFasterCount == null ? "—" : fmtInt(stateFasterCount)}
                     sub={
-                      sk.scored_unit_count == null
-                        ? "Response time down vs base"
-                        : `${fmtInt(sk.units_faster)} of ${fmtInt(sk.scored_unit_count)} units · slower ${fmtInt(sk.units_slower ?? 0)}`
+                      showBaseCompare
+                        ? (
+                          stateScoredForFaster == null
+                            ? "Response time down vs base"
+                            : `${fmtInt(stateFasterCount)} of ${fmtInt(stateScoredForFaster)} units · slower ${fmtInt(sk.units_slower ?? 0)}`
+                        )
+                        : (
+                          stateScoredForFaster == null
+                            ? "Faster than Maharashtra avg"
+                            : `${fmtInt(stateFasterCount)} of ${fmtInt(stateScoredForFaster)} units · below MH avg time`
+                        )
                     }
                     testId="112-det-kpi-state-units-faster"
                     hoverUnits={stateFasterList}
                     hoverTitle="Unit Faster · Statewide"
                     formula={{
-                      description: "Count of statewide units whose average response time improved (time improvement % > 0) versus base.",
-                      expression: "Count(time improvement % > 0)",
-                      example: sk.scored_unit_count == null
+                      description: showBaseCompare
+                        ? "Count of statewide units whose average response time improved (time improvement % > 0) versus base."
+                        : "Count of statewide units whose average response time is strictly faster (lower) than the Maharashtra average in the selected period.",
+                      expression: showBaseCompare
+                        ? "Count(time improvement % > 0)"
+                        : "Count(unit response time < Maharashtra avg response time)",
+                      example: stateScoredForFaster == null
                         ? "No comparable units"
-                        : `${fmtInt(sk.units_faster)} faster · ${fmtInt(sk.units_slower ?? 0)} slower of ${fmtInt(sk.scored_unit_count)}`,
+                        : showBaseCompare
+                          ? `${fmtInt(stateFasterCount)} faster · ${fmtInt(sk.units_slower ?? 0)} slower of ${fmtInt(stateScoredForFaster)}`
+                          : `${fmtInt(stateFasterCount)} of ${fmtInt(stateScoredForFaster)} faster than ${fmtDuration(sk.latest_mean_sec)}`,
                     }}
                   />
-                  )}
                 </motion.div>
               </div>
 
               {showSelection && (
                 <div>
                   <KpiRowLabel>{selectionHeader}</KpiRowLabel>
-                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={showBaseCompare ? KPI_GRID_6 : KPI_GRID_7}>
                     <Kpi
                       label="Actionable calls"
                       value={fmtInt(k.latest_actionable)}
@@ -661,7 +760,7 @@ export default function Emergency112DetailedOverview() {
                         example: `Latest ${fmt(k.latest_closure_rate)}% (${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) · Base ${fmt(k.base_closure_rate)}% (${fmtInt(k.base_closed_100m)} ÷ ${fmtInt(k.base_actionable)})`,
                       }}
                     />
-                    {showBaseCompare && (
+                    {showBaseCompare ? (
                       <Kpi
                         label="Time improvement"
                         value={<Delta value={k.time_improvement_pct} suffix="%" />}
@@ -675,7 +774,36 @@ export default function Emergency112DetailedOverview() {
                             : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
                         }}
                       />
-                    )}
+                    ) : selectedUnitCount !== 1 ? (
+                      <>
+                        <Kpi
+                          label="Fastest Unit"
+                          value={<UnitNameValue name={selectionBestLowest.fastest?.unit} />}
+                          sub={unitTimeSub(selectionBestLowest.fastest)}
+                          testId="112-det-kpi-sel-fastest-unit"
+                          formula={{
+                            description: "Unit with the lowest average response time in the selected period within the current selection.",
+                            expression: "argmin(unit response time in selection)",
+                            example: selectionBestLowest.fastest
+                              ? `${selectionBestLowest.fastest.unit} · ${fmtDuration(selectionBestLowest.fastest.latest_total_sec)}`
+                              : "No units with response time",
+                          }}
+                        />
+                        <Kpi
+                          label="Slowest Unit"
+                          value={<UnitNameValue name={selectionBestLowest.slowest?.unit} />}
+                          sub={unitTimeSub(selectionBestLowest.slowest)}
+                          testId="112-det-kpi-sel-slowest-unit"
+                          formula={{
+                            description: "Unit with the highest average response time in the selected period within the current selection.",
+                            expression: "argmax(unit response time in selection)",
+                            example: selectionBestLowest.slowest
+                              ? `${selectionBestLowest.slowest.unit} · ${fmtDuration(selectionBestLowest.slowest.latest_total_sec)}`
+                              : "No units with response time",
+                          }}
+                        />
+                      </>
+                    ) : null}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                       value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
@@ -735,27 +863,41 @@ export default function Emergency112DetailedOverview() {
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
                       />
-                    ) : showBaseCompare ? (
+                    ) : (
                       <Kpi
                         label="Unit Faster"
-                        value={k.units_faster == null ? "—" : fmtInt(k.units_faster)}
+                        value={selectionFasterCount == null ? "—" : fmtInt(selectionFasterCount)}
                         sub={
-                          k.scored_unit_count == null
-                            ? "Response time down vs base"
-                            : `${fmtInt(k.units_faster)} of ${fmtInt(k.scored_unit_count)} units · slower ${fmtInt(k.units_slower ?? 0)}`
+                          showBaseCompare
+                            ? (
+                              selectionScoredForFaster == null
+                                ? "Response time down vs base"
+                                : `${fmtInt(selectionFasterCount)} of ${fmtInt(selectionScoredForFaster)} units · slower ${fmtInt(k.units_slower ?? 0)}`
+                            )
+                            : (
+                              selectionScoredForFaster == null
+                                ? "Faster than selection avg"
+                                : `${fmtInt(selectionFasterCount)} of ${fmtInt(selectionScoredForFaster)} units · below selection avg time`
+                            )
                         }
                         testId="112-det-kpi-sel-units-faster"
                         hoverUnits={unitsFasterList}
                         hoverTitle="Unit Faster · Selection"
                         formula={{
-                          description: "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base.",
-                          expression: "Count(time improvement % > 0)",
-                          example: k.scored_unit_count == null
+                          description: showBaseCompare
+                            ? "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base."
+                            : "Count of units in the current selection whose average response time is strictly faster (lower) than the selection average in the selected period.",
+                          expression: showBaseCompare
+                            ? "Count(time improvement % > 0)"
+                            : "Count(unit response time < selection avg response time)",
+                          example: selectionScoredForFaster == null
                             ? "No comparable units"
-                            : `${fmtInt(k.units_faster)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(k.scored_unit_count)}`,
+                            : showBaseCompare
+                              ? `${fmtInt(selectionFasterCount)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(selectionScoredForFaster)}`
+                              : `${fmtInt(selectionFasterCount)} of ${fmtInt(selectionScoredForFaster)} faster than ${fmtDuration(k.latest_mean_sec)}`,
                         }}
                       />
-                    ) : null}
+                    )}
                   </motion.div>
                 </div>
               )}
