@@ -548,6 +548,9 @@ function trendFallbackPair(domainKey, overviewSnap, filterBase, filterLatest) {
   return pair.filter((v) => Number.isFinite(v));
 }
 
+/** Selected-period grains that still need a sparkline (multi-bucket periods). */
+const SELECTED_PERIOD_TREND_GRAINS = new Set(["quarterly", "half_yearly", "ytd"]);
+
 /**
  * Statewide metric values for the Overview top date filter.
  * Prefer the shared filter window (not domain-clamped base/latest): domains like 112 have a
@@ -556,13 +559,26 @@ function trendFallbackPair(domainKey, overviewSnap, filterBase, filterLatest) {
  * first available period so the overlap still plots.
  * Returns { values, startPeriod, endPeriod } so labels can follow the plotted months
  * (e.g. Training monthly series may start after the Overview Base filter).
+ *
+ * When Selected period + quarterly/half-yearly/YTD, expand Base to the first point in
+ * period_trend so the sparkline still has ≥2 buckets ending at the selected period.
  */
 function statewideTrendSeries(domainKey, overviewSnap, filterWindow) {
   const ex = overviewSnap?.executive;
   const field = trendFieldForDomain(domainKey);
-  const winBase = filterWindow?.base || overviewSnap?.base;
-  const winLatest = filterWindow?.latest || overviewSnap?.latest;
-  let sliced = sliceTrendByFilter(ex?.period_trend, winBase, winLatest);
+  const full = ex?.period_trend || [];
+  let winBase = filterWindow?.base || overviewSnap?.base;
+  let winLatest = filterWindow?.latest || overviewSnap?.latest;
+  if (
+    filterWindow?.expandSelectedTrend
+    && winBase
+    && winLatest
+    && winBase === winLatest
+    && full.length >= 2
+  ) {
+    winBase = full[0]?.period || winBase;
+  }
+  let sliced = sliceTrendByFilter(full, winBase, winLatest);
   let points = sliced
     .map((p) => ({ period: p?.period, value: p?.[field] }))
     .map((p) => ({
@@ -1038,6 +1054,7 @@ export default function MaharashtraMap({
   trendBase,
   trendLatest,
   comparison = "base_vs_latest",
+  periodGrain = "monthly",
 }) {
   const api = useApi();
   const [domainInternal, setDomainInternal] = useState(domainProp || "disha");
@@ -1047,8 +1064,11 @@ export default function MaharashtraMap({
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
   const [size, setSize] = useState({ w: 720, h: 520 });
-  // Selected period (single month): hide sparklines; show domain performance score instead.
-  const showDomainTrend = comparison !== "selected" && !!(trendBase && trendLatest && trendBase !== trendLatest);
+  // Selected period: trend for Quarterly / Half-yearly / YTD; Performance score for Monthly / Yearly.
+  // Base vs Latest: trend whenever Base and Latest differ.
+  const showDomainTrend = comparison === "selected"
+    ? SELECTED_PERIOD_TREND_GRAINS.has(periodGrain || "monthly")
+    : !!(trendBase && trendLatest && trendBase !== trendLatest);
 
   // Domain is selected via Overview DISHA gauge cards.
   useEffect(() => {
@@ -1207,8 +1227,13 @@ export default function MaharashtraMap({
   const selectedInfo = selected || null;
 
   const filterWindow = useMemo(
-    () => ({ base: trendBase || null, latest: trendLatest || null }),
-    [trendBase, trendLatest],
+    () => ({
+      base: trendBase || null,
+      latest: trendLatest || null,
+      // Selected period collapses Base=Latest; expand series start for multi-bucket grains.
+      expandSelectedTrend: comparison === "selected" && SELECTED_PERIOD_TREND_GRAINS.has(periodGrain || "monthly"),
+    }),
+    [trendBase, trendLatest, comparison, periodGrain],
   );
 
   const stateSnapshots = useMemo(
@@ -1229,14 +1254,21 @@ export default function MaharashtraMap({
     if (!selectedInfo?.unit) return stateSnapshots;
     return DOMAIN_OPTIONS.map((o) => {
       const row = findUnitRow(domainRows[o.key], selectedInfo.unit);
+      const unitTrend = (row?.sparkline || [])
+        .map((v) => (v == null || v === "" ? null : Number(v)))
+        .filter((v) => v != null && Number.isFinite(v));
+      const stateSnap = stateSnapshots.find((s) => s.key === o.key);
+      // Selected multi-bucket grains often collapse unit sparkline to one point — use statewide series.
+      const useStateTrend = showDomainTrend && unitTrend.length < 2 && (stateSnap?.trendValues?.length || 0) >= 2;
       return {
         key: o.key,
         row,
-        // Unit dashboard rows carry sparkline counts for the same Base→Latest window.
-        trendValues: row?.sparkline || [],
+        trendValues: useStateTrend ? stateSnap.trendValues : (row?.sparkline || []),
+        trendStart: useStateTrend ? stateSnap.trendStart : undefined,
+        trendEnd: useStateTrend ? stateSnap.trendEnd : undefined,
       };
     });
-  }, [domainRows, selectedInfo?.unit, stateSnapshots]);
+  }, [domainRows, selectedInfo?.unit, stateSnapshots, showDomainTrend]);
 
   const detailMode = selectedInfo ? "unit" : "state";
   const stateUnitCount = stateSnapshots.find((d) => d.row?.unit_count)?.row?.unit_count

@@ -390,6 +390,7 @@ export default function Overview() {
                   trendBase={base}
                   trendLatest={latest}
                   comparison={comparison}
+                  periodGrain={periodType}
                 />
               </TabsContent>
             </Tabs>
@@ -400,6 +401,7 @@ export default function Overview() {
               trendBase={base}
               trendLatest={latest}
               comparison={comparison}
+              periodGrain={periodType}
             />
           )}
           <OverviewNonSubmissionDefaulters />
