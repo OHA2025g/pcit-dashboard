@@ -1309,8 +1309,55 @@ function mhRefLabel(kind) {
   return "Maharashtra score";
 }
 
-function MhReferenceLine({ y, yAxisId }) {
+function mhRefValueText(kind, y) {
+  const n = Number(y);
+  if (!Number.isFinite(n)) return "—";
+  if (kind === "change") return `${n > 0 ? "+" : ""}${fmt(n, 1)} pp`;
+  if (kind === "score_delta") return `${n > 0 ? "+" : ""}${fmt(n, 1)}`;
+  if (kind === "time_imp") return `${n > 0 ? "+" : ""}${fmt(n, 1)}%`;
+  if (kind === "time") return fmtDuration(n);
+  if (kind === "rate" || kind === "beyond" || kind === "detection"
+    || kind === "freeze" || kind === "recovery") {
+    return `${fmt(n, 1)}%`;
+  }
+  return fmt(n, 1);
+}
+
+/** Custom Recharts label: "MH" above the line; number + parameter below. */
+function MhLineLabel({ viewBox, valueText, paramText }) {
+  if (!viewBox) return null;
+  const x = (viewBox.x || 0) + (viewBox.width || 0) - 4;
+  const y = viewBox.y || 0;
+  return (
+    <g data-testid="chart-mh-line-label">
+      <text
+        x={x}
+        y={y - 5}
+        textAnchor="end"
+        fill={MH_SCORE_LINE.stroke}
+        fontSize={11}
+        fontWeight={700}
+      >
+        MH
+      </text>
+      <text
+        x={x}
+        y={y + 13}
+        textAnchor="end"
+        fill={MH_SCORE_LINE.stroke}
+        fontSize={10}
+        fontWeight={600}
+      >
+        {valueText} · {paramText}
+      </text>
+    </g>
+  );
+}
+
+function MhReferenceLine({ y, yAxisId, kind = "score" }) {
   if (y == null || !Number.isFinite(Number(y))) return null;
+  const valueText = mhRefValueText(kind, y);
+  const paramText = mhRefLabel(kind);
   return (
     <ReferenceLine
       yAxisId={yAxisId}
@@ -1319,13 +1366,7 @@ function MhReferenceLine({ y, yAxisId }) {
       strokeWidth={2}
       strokeDasharray={MH_SCORE_LINE.dash}
       ifOverflow="extendDomain"
-      label={{
-        value: "MH",
-        position: "insideTopRight",
-        fill: MH_SCORE_LINE.stroke,
-        fontSize: 11,
-        fontWeight: 700,
-      }}
+      label={<MhLineLabel valueText={valueText} paramText={paramText} />}
     />
   );
 }
@@ -1487,7 +1528,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
           ) : null}
         </Bar>
       ))}
-      <MhReferenceLine y={mhTick} />
+      <MhReferenceLine y={mhTick} kind={c.mhRef || (c.mhScoreLine ? "score" : "score")} />
     </BarChart>
   );
 }
@@ -1593,7 +1634,7 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
         animationDuration={CHART.animationDuration}
         connectNulls={false}
       />
-      <MhReferenceLine y={mhTick} yAxisId="right" />
+      <MhReferenceLine y={mhTick} yAxisId="right" kind={c.mhRef || (c.mhScoreLine ? "score" : "score")} />
     </ComposedChart>
   );
 }

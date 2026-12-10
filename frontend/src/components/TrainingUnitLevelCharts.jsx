@@ -13,6 +13,23 @@ import { useIsNarrow } from "@/hooks/useMediaQuery";
 const MH = { stroke: "#E07B12", dash: "6 4" };
 const TARGET = { stroke: "#178A3C", dash: "6 4" };
 
+/** "MH" above the orange line; number + parameter below. */
+function MhLineLabel({ viewBox, valueText, paramText }) {
+  if (!viewBox) return null;
+  const x = (viewBox.x || 0) + (viewBox.width || 0) - 4;
+  const y = viewBox.y || 0;
+  return (
+    <g data-testid="training-mh-line-label">
+      <text x={x} y={y - 5} textAnchor="end" fill={MH.stroke} fontSize={11} fontWeight={700}>
+        MH
+      </text>
+      <text x={x} y={y + 13} textAnchor="end" fill={MH.stroke} fontSize={10} fontWeight={600}>
+        {valueText} · {paramText}
+      </text>
+    </g>
+  );
+}
+
 const UNIT_METRIC_OPTS = {
   training: [
     { id: "score", label: "Overall score" },
@@ -180,16 +197,20 @@ export default function TrainingUnitLevelCharts({
 
   const unitRefs = [];
   if (mhUnitRef != null && Number.isFinite(Number(mhUnitRef))) {
+    const mhValue = `${fmt(mhUnitRef, 1)}${isRateMetric ? "%" : ""}`;
     unitRefs.push({
       y: Number(mhUnitRef),
       stroke: MH.stroke,
-      label: `Maharashtra ${fmt(mhUnitRef, 1)}${isRateMetric ? "%" : ""}`,
+      isMh: true,
+      valueText: mhValue,
+      paramText: isRateMetric ? "Maharashtra rate" : "Maharashtra score",
     });
   }
   if (isRateMetric && targetPct != null) {
     unitRefs.push({
       y: Number(targetPct),
       stroke: TARGET.stroke,
+      isMh: false,
       label: `Target ${fmt(targetPct, 1)}%`,
     });
   }
@@ -284,19 +305,21 @@ export default function TrainingUnitLevelCharts({
                 </Bar>
                 {unitRefs.map((ref) => (
                   <ReferenceLine
-                    key={ref.label}
+                    key={ref.isMh ? `mh-${ref.y}` : `target-${ref.y}`}
                     y={ref.y}
                     stroke={ref.stroke}
                     strokeWidth={2}
                     strokeDasharray={MH.dash}
                     ifOverflow="extendDomain"
-                    label={{
-                      value: ref.label,
-                      position: "insideTopRight",
-                      fill: ref.stroke,
-                      fontSize: 11,
-                      fontWeight: 700,
-                    }}
+                    label={ref.isMh
+                      ? <MhLineLabel valueText={ref.valueText} paramText={ref.paramText} />
+                      : {
+                        value: ref.label,
+                        position: "insideTopRight",
+                        fill: ref.stroke,
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
                   />
                 ))}
               </BarChart>
