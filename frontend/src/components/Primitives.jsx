@@ -190,7 +190,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
       {label}
     </div>
     <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-tight min-h-[1.75rem] sm:min-h-8 flex items-end min-w-0">{value}</div>
-    <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug">{sub || "\u00A0"}</div>
+    <div className="kpi-sub text-[11px] text-slate-500 mt-1.5 min-h-[1.5rem] sm:min-h-[2.5rem] leading-snug line-clamp-2 break-words">{sub || "\u00A0"}</div>
     {showUnitList && unitsOpen && tipPos && typeof document !== "undefined" && createPortal(
       <KpiUnitsTooltip
         title={hoverTitle || label}

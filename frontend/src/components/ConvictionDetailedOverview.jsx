@@ -145,7 +145,8 @@ const KpiRowLabel = ({ children }) => (
   </div>
 );
 
-const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:overflow-x-auto gap-3 [&>*]:min-w-0 [&>*]:h-full";
+/** One row on xl+ for 6 or 7 KPI cards — equal flex widths, no horizontal scroll. */
+const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:flex-nowrap gap-3 [&>*]:min-w-0 [&>*]:h-full xl:[&>*]:flex-1 xl:[&>*]:basis-0";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
