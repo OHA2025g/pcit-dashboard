@@ -150,15 +150,18 @@ function buildDishaRows(domainRows) {
       const key = unitMatchKey(r.unit);
       if (!key) return;
       if (!byUnit[key]) {
-        byUnit[key] = { unit: r.unit, scoresByDomain: {}, hasConvictionName: false };
+        byUnit[key] = { unit: r.unit, range: "", scoresByDomain: {}, hasConvictionName: false };
       }
       // Overview DISHA map labels must match Conviction unit spelling/casing.
       if (o.key === "conviction") {
         byUnit[key].unit = r.unit;
         byUnit[key].hasConvictionName = true;
+        if (r.range) byUnit[key].range = r.range;
       } else if (!byUnit[key].hasConvictionName) {
         byUnit[key].unit = preferUnitName(byUnit[key].unit, r.unit);
       }
+      // Prefer Conviction range; otherwise keep the first non-empty range from any domain.
+      if (!byUnit[key].range && r.range) byUnit[key].range = r.range;
       const v = r.overall_score;
       if (v != null && !Number.isNaN(Number(v))) {
         // One score per domain so name variants in the same feed do not skew the average.
@@ -166,13 +169,14 @@ function buildDishaRows(domainRows) {
       }
     });
   });
-  return Object.values(byUnit).map(({ unit, scoresByDomain }) => {
+  return Object.values(byUnit).map(({ unit, range, scoresByDomain }) => {
     const scores = Object.values(scoresByDomain);
     const overall_score = scores.length
       ? scores.reduce((a, b) => a + b, 0) / scores.length
       : null;
     return {
       unit,
+      range: range || "",
       overall_score,
       category: performerFromScore(overall_score),
     };
@@ -1387,7 +1391,11 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
               {detailMode === "unit" ? (
                 <>
                   <div className="font-semibold text-slate-900 mt-0.5">{selectedInfo.unit}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{selectedInfo.district} · {selectedInfo.range || "—"}</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {selectedInfo.range
+                      ? `${selectedInfo.district} · ${selectedInfo.range}`
+                      : (selectedInfo.district || "—")}
+                  </div>
                   {selectedInfo.districtScore != null && (
                     <div className="text-[10px] text-slate-500 mt-0.5">
                       District avg {fmt(selectedInfo.districtScore)}
