@@ -788,6 +788,7 @@ export default function TimelinessDetailedOverview() {
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
+                  compareMode={showBaseCompare}
                 />
               </div>
             )}

@@ -5,7 +5,7 @@ import { Loader2, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useApi, errMsg } from "@/lib/api";
 import { Panel, Kpi, Delta } from "@/components/Primitives";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { fmt, fmtInt, fmtDate } from "@/lib/format";
+import { fmt, fmtInt, fmtDate, fmtPP } from "@/lib/format";
 import MaharashtraMap from "@/components/MaharashtraMap";
 import OverviewDishaScoreCards from "@/components/OverviewDishaScoreCards";
 import OverviewNonSubmissionDefaulters from "@/components/OverviewNonSubmissionDefaulters";
@@ -16,6 +16,7 @@ import TimelinessExecutiveOverview from "@/components/TimelinessExecutiveOvervie
 import Emergency112ExecutiveOverview from "@/components/Emergency112ExecutiveOverview";
 import HspExecutiveOverview from "@/components/HspExecutiveOverview";
 import { fadeUp, staggerContainer, staggerFast } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 // Domain executives kept for DomainBlock/API; temporarily omitted from Overview tabs (Map only).
 const DOMAIN_ORDER = [];
@@ -25,19 +26,43 @@ const MAP_TAB = "map";
 const RATE = { conviction: "Conviction rate", timeliness: "Within-time rate", emergency112: "% closed ≤100m", hsp: "Final score", training: "% people trained", antf: "Total marks" };
 const DOMAIN_PATH = { conviction: "conviction", timeliness: "timeliness", emergency112: "112", hsp: "hsp", training: "training", antf: "antf" };
 
-const UnitList = ({ title, icon: Icon, rows, tone, testId }) => (
+const UnitList = ({ title, icon: Icon, rows, tone, rankClass, compareMode, testId }) => (
   <div data-testid={testId}>
     <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}><Icon className="h-3.5 w-3.5" />{title}</div>
-    {rows.map((r) => (
-      <div key={r.unit} className="flex items-center justify-between py-1.5 border-b border-slate-100 text-sm">
-        <span className="truncate"><span className={`font-num text-xs mr-2 ${r.rank === 1 ? "text-teal-600 font-bold" : "text-slate-400"}`}>#{r.rank}</span>{r.unit}</span>
-        <span className="font-num font-semibold">{fmt(r.overall_score)}</span>
-      </div>
-    ))}
+    {rows.map((r) => {
+      const delta = r.improvement;
+      const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
+      return (
+        <div
+          key={r.unit}
+          className={cn(
+            "grid items-center gap-2 py-1.5 border-b border-slate-100 text-sm",
+            compareMode ? "grid-cols-[2.25rem_1fr_auto_auto]" : "grid-cols-[2.25rem_1fr_auto]",
+          )}
+        >
+          <span className={cn("font-num text-xs font-bold tabular-nums", rankClass || (r.rank === 1 ? "text-teal-600" : "text-slate-400"))}>#{r.rank}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-slate-900">{r.unit}</span>
+            {(r.range || r.latest_rate != null) ? (
+              <span className="block truncate text-[11px] text-slate-400">
+                {r.range || "—"}
+                {r.latest_rate != null ? ` · ${fmt(r.latest_rate)}%` : ""}
+              </span>
+            ) : null}
+          </span>
+          {compareMode ? (
+            <span className={cn("text-[11px] font-semibold tabular-nums whitespace-nowrap", deltaTone)}>
+              {delta == null ? "—" : `${fmtPP(delta)} pp`}
+            </span>
+          ) : null}
+          <span className="font-num font-semibold shrink-0 min-w-[3rem] text-right tabular-nums">{fmt(r.overall_score, 2)}</span>
+        </div>
+      );
+    })}
   </div>
 );
 
-const DomainBlock = ({ domain, d }) => (
+const DomainBlock = ({ domain, d, compareMode = true }) => (
   <motion.section variants={fadeUp} className="space-y-4" data-testid={`overview-${domain}`}>
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
       <div className="min-w-0">
@@ -98,10 +123,13 @@ const DomainBlock = ({ domain, d }) => (
       )}
     </motion.div>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <Panel title="Top & Bottom Units" subtitle="By Overall Score">
+      <Panel
+        title="Top & bottom units"
+        subtitle={compareMode ? "By overall score · score and change vs base" : "By overall score · performance only"}
+      >
         <div className="space-y-5">
-          <UnitList title="Top 5" icon={TrendingUp} rows={d.top} tone="text-emerald-700" testId={`ov-${domain}-top`} />
-          <UnitList title="Bottom 5" icon={TrendingDown} rows={d.bottom} tone="text-rose-700" testId={`ov-${domain}-bottom`} />
+          <UnitList title="Top 5" icon={TrendingUp} rows={d.top} tone="text-emerald-700" rankClass="text-emerald-700" compareMode={compareMode} testId={`ov-${domain}-top`} />
+          <UnitList title="Bottom 5" icon={TrendingDown} rows={d.bottom} tone="text-rose-700" rankClass="text-slate-400" compareMode={compareMode} testId={`ov-${domain}-bottom`} />
         </div>
       </Panel>
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
@@ -380,7 +408,7 @@ export default function Overview() {
                         ? <Emergency112ExecutiveOverview d={domainPayload[k]} />
                         : k === "hsp"
                           ? <HspExecutiveOverview d={domainPayload[k]} />
-                          : <DomainBlock domain={k} d={domainPayload[k]} />}
+                          : <DomainBlock domain={k} d={domainPayload[k]} compareMode={comparison !== "selected"} />}
                 </TabsContent>
               ))}
               <TabsContent value={MAP_TAB} className="mt-5 focus-visible:ring-0">

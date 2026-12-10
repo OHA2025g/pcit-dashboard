@@ -803,6 +803,7 @@ export default function CybercrimeDetailedOverview() {
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
+                  compareMode={showBaseCompare}
                 />
               </div>
             )}

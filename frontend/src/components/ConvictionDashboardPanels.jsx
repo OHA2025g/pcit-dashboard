@@ -2,65 +2,54 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
-import { fmt, slug } from "@/lib/format";
+import { fmt, fmtPP, slug } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Tiny SVG sparkline for monthly counts across the selected period span. */
-function Sparkline({ values, stroke = "#0F3D5E", className }) {
-  const pts = (values || [])
-    .map((v) => (v == null || v === "" ? null : Number(v)))
-    .filter((v) => v != null && Number.isFinite(v));
-  if (pts.length < 2) {
-    return <span className={cn("w-14 h-5 shrink-0", className)} aria-hidden />;
-  }
-  const min = Math.min(...pts);
-  const max = Math.max(...pts);
-  const w = 56;
-  const h = 20;
-  const pad = 1.5;
-  const span = max - min || 1;
-  const path = pts
-    .map((v, i) => {
-      const x = pad + (i / (pts.length - 1)) * (w - pad * 2);
-      const y = h - pad - ((v - min) / span) * (h - pad * 2);
-      return `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(" ");
-  return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      className={cn("w-14 h-5 shrink-0", className)}
-      role="img"
-      aria-label="Monthly count trend"
-    >
-      <path
-        d={path}
-        fill="none"
-        stroke={stroke}
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-const UnitList = ({ title, icon: Icon, rows, tone, stroke, testId }) => (
+/**
+ * Top / Bottom unit rows.
+ * Base vs Latest: rank · unit · range · rate% · change pp · score
+ * Selected period: rank · unit · range · rate% · score (performance only)
+ */
+const UnitList = ({ title, icon: Icon, rows, tone, rankClass, compareMode, testId }) => (
   <div data-testid={testId}>
     <div className={`flex items-center gap-1.5 text-[11px] tracking-[0.02em] font-bold mb-2 ${tone}`}>
       <Icon className="h-3.5 w-3.5" />
       {title}
     </div>
-    {rows.map((r) => (
-      <div key={r.unit} className="flex items-center gap-2 py-1.5 border-b border-slate-100 text-sm">
-        <span className="truncate min-w-0 flex-1">
-          <span className={`font-num text-xs mr-2 ${r.rank === 1 ? "text-teal-600 font-bold" : "text-slate-400"}`}>#{r.rank}</span>
-          {r.unit}
-        </span>
-        <Sparkline values={r.sparkline} stroke={stroke} />
-        <span className="font-num font-semibold shrink-0 w-[3.25rem] text-right tabular-nums">{fmt(r.overall_score)}</span>
-      </div>
-    ))}
+    {rows.map((r) => {
+      const delta = r.improvement;
+      const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
+      const rangeLabel = displayRange(r.range) || r.range || "—";
+      const rateLabel = r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}%`;
+      return (
+        <div
+          key={r.unit}
+          className={cn(
+            "grid items-center gap-2 py-1.5 border-b border-slate-100 text-sm",
+            compareMode ? "grid-cols-[2.25rem_1fr_auto_auto]" : "grid-cols-[2.25rem_1fr_auto]",
+          )}
+        >
+          <span className={cn("font-num text-xs font-bold tabular-nums", rankClass || (r.rank === 1 ? "text-teal-600" : "text-slate-400"))}>
+            #{r.rank}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-slate-900">{r.unit}</span>
+            <span className="block truncate text-[11px] text-slate-400">
+              {rangeLabel} · {rateLabel}
+            </span>
+          </span>
+          {compareMode ? (
+            <span className={cn("text-[11px] font-semibold tabular-nums whitespace-nowrap", deltaTone)}>
+              {delta == null ? "—" : `${fmtPP(delta)} pp`}
+            </span>
+          ) : null}
+          <span className="font-num font-semibold shrink-0 min-w-[3rem] text-right tabular-nums text-slate-900">
+            {fmt(r.overall_score, 2)}
+          </span>
+        </div>
+      );
+    })}
+    {!rows.length ? <div className="text-sm text-slate-500 py-2">No scored units</div> : null}
   </div>
 );
 
@@ -137,6 +126,7 @@ export default function ConvictionDashboardPanels({
   rangeRows = null,
   selectedRanges = [],
   onToggleRange = null,
+  compareMode = true,
 }) {
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist } = buildPanels(included);
@@ -154,17 +144,21 @@ export default function ConvictionDashboardPanels({
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
   const filterable = typeof onToggleRange === "function";
   const rangesFiltered = !!(selectedRanges?.length);
+  const topBottomSubtitle = compareMode
+    ? "By overall score · score and change vs base · click to select"
+    : "By overall score · performance only · click to select";
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
-      <Panel title="Top & Bottom Units" subtitle="By Overall Score (Current Filters)">
+      <Panel title="Top & bottom units" subtitle={topBottomSubtitle}>
         <div className="space-y-5">
           <UnitList
             title={top.length >= 5 ? "Top 5" : `Top ${top.length}`}
             icon={TrendingUp}
             rows={top}
             tone="text-emerald-700"
-            stroke="#047857"
+            rankClass="text-emerald-700"
+            compareMode={compareMode}
             testId="conviction-dash-top"
           />
           {bottom.length > 0 && (
@@ -173,7 +167,8 @@ export default function ConvictionDashboardPanels({
               icon={TrendingDown}
               rows={bottom}
               tone="text-rose-700"
-              stroke="#be123c"
+              rankClass="text-slate-400"
+              compareMode={compareMode}
               testId="conviction-dash-bottom"
             />
           )}

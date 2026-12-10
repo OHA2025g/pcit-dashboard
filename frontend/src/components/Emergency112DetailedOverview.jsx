@@ -910,6 +910,7 @@ export default function Emergency112DetailedOverview() {
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
+                  compareMode={showBaseCompare}
                 />
               </div>
             )}
