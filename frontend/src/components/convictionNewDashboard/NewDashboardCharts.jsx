@@ -368,7 +368,7 @@ export default function NewDashboardCharts({
                       ))}
                     </Pie>
                     <Tooltip />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} content={<OrderedLegend />} />
                   </PieChart>
                 </ResponsiveContainer>
               )}
@@ -466,7 +466,7 @@ export default function NewDashboardCharts({
                     connectNulls
                   />
                 ))}
-                <Legend />
+                <Legend content={<OrderedLegend />} />
               </LineChart>
             </ResponsiveContainer>
           </div>

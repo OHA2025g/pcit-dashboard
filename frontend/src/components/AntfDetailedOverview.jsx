@@ -11,7 +11,7 @@ import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
-import { CHART, TipBox } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
@@ -257,7 +257,7 @@ export default function AntfDetailedOverview() {
                     <XAxis dataKey="label" tick={{ fill: CHART.tick, fontSize: 11 }} />
                     <YAxis tick={{ fill: CHART.tick, fontSize: 11 }} width={40} allowDecimals={false} />
                     <Tooltip content={<TipBox />} />
-                    <Legend />
+                    <Legend content={<OrderedLegend />} />
                     <Line type="monotone" dataKey="meetings" name="Selection" stroke={CHART.navy} strokeWidth={2} dot={false} />
                     <Line type="monotone" dataKey="state_meetings" name="Maharashtra" stroke="#E07B12" strokeDasharray="6 4" strokeWidth={2} dot={false} />
                   </LineChart>

@@ -6,7 +6,7 @@ import {
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
-import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
@@ -1197,12 +1197,13 @@ function SeriesKeysLegend({ keys, colors }) {
 
 function DurationTipBox({ active, payload, label, showTotal = true, extras = [] }) {
   if (!active || !payload?.length) return null;
-  const total = payload.reduce((s, p) => s + (Number(p.value) || 0), 0);
+  const rows = legendItemsInSeriesOrder(payload);
+  const total = rows.reduce((s, p) => s + (Number(p.value) || 0), 0);
   const row = payload[0]?.payload;
   return (
     <div className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800">
       <div className="font-semibold mb-1 text-slate-200">{label}</div>
-      {payload.map((p) => (
+      {rows.map((p) => (
         <div key={p.dataKey} className="font-num flex items-center gap-2">
           <span className="h-2 w-2 rounded-full shrink-0" style={{ background: p.color || CHART.navy }} />
           <span className="text-slate-400">{p.name}:</span>

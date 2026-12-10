@@ -16,30 +16,48 @@ export const CHART = {
   animationDuration: 600,
 };
 
-/** Recharts Legend often reverses series; keep Base before Latest (and trials before convicted). */
+/**
+ * Preferred series ranks when names are known — Trial→Convicted, Base→Latest.
+ * Used only when every legend item is one of these pairs (never reorder mixed charts).
+ */
 function seriesRank(key) {
   const k = String(key || "").toLowerCase();
   if (k.includes("trial")) return 0;
-  if (k.includes("convict")) return 1;
-  if (k === "base" || k.startsWith("base_") || k.startsWith("base ")) return 10;
-  if (k === "latest" || k.startsWith("latest_") || k.startsWith("latest ")) return 11;
+  if (k.includes("convict") && !k.includes("conviction rate")) return 1;
+  if (k === "base" || k.startsWith("base_") || k.startsWith("base ") || /\bbase\b/.test(k)) return 10;
+  if (k === "latest" || k.startsWith("latest_") || k.startsWith("latest ") || /\blatest\b/.test(k)) return 11;
   return 50;
 }
 
-export function orderSeriesItems(items, keyFn = (p) => p.dataKey ?? p.id ?? p.value ?? p.name) {
-  return [...items].sort((a, b) => seriesRank(keyFn(a)) - seriesRank(keyFn(b)));
+const seriesKeyOf = (p) => p?.dataKey ?? p?.id ?? p?.value ?? p?.name;
+
+/**
+ * Recharts 3 emits Legend/Tooltip payload in reverse of Bar/Line JSX order.
+ * Reverse back so legend matches bar left→right (and stack bottom→top).
+ * When the series are only Base/Latest or Trial/Convicted, also sort to that order.
+ */
+export function legendItemsInSeriesOrder(items, keyFn = seriesKeyOf) {
+  const raw = items || [];
+  if (raw.length < 2) return [...raw];
+  const inBarOrder = [...raw].reverse();
+  const ranks = inBarOrder.map((p) => seriesRank(keyFn(p)));
+  if (ranks.every((r) => r < 50)) {
+    return [...inBarOrder].sort((a, b) => seriesRank(keyFn(a)) - seriesRank(keyFn(b)));
+  }
+  return inBarOrder;
+}
+
+export function orderSeriesItems(items, keyFn = seriesKeyOf) {
+  return legendItemsInSeriesOrder(items, keyFn);
 }
 
 /**
- * Custom Recharts Legend content — Recharts 3 reverses series in the default Legend,
- * so we render Trial→Convicted and Base→Latest ourselves. Other series keep payload order.
+ * Custom Recharts Legend — same left→right order as bars/lines in the chart.
  */
 export function OrderedLegend({ payload }) {
   const raw = payload || [];
   if (!raw.length) return null;
-  const keyOf = (p) => p.dataKey ?? p.id ?? p.value ?? p.name;
-  const hasPreferred = raw.some((p) => seriesRank(keyOf(p)) < 50);
-  const items = hasPreferred ? orderSeriesItems(raw, keyOf) : raw;
+  const items = legendItemsInSeriesOrder(raw);
   return (
     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 pt-1 text-[11px] text-slate-600">
       {items.map((entry) => (
@@ -57,7 +75,7 @@ export function OrderedLegend({ payload }) {
 
 export const TipBox = ({ active, payload, label, unit = "", extras = [] }) => {
   if (!active || !payload?.length) return null;
-  const rows = orderSeriesItems(payload);
+  const rows = legendItemsInSeriesOrder(payload);
   const row = payload[0]?.payload;
   return (
     <div className="rounded-sm bg-[#0B1220] text-white text-xs px-3 py-2 shadow-lg border border-slate-800">

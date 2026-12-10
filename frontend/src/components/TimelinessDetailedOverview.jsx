@@ -15,7 +15,7 @@ import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCom
 import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
-import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
@@ -51,7 +51,7 @@ const TREND_SERIES_COLORS = [
 const MH_TREND = { stroke: "#E07B12", dash: "6 4" };
 
 function RateCompareLegend({ payload }) {
-  const items = payload || [];
+  const items = legendItemsInSeriesOrder(payload || []);
   if (!items.length) return null;
   return (
     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 pt-1 text-[11px] text-slate-600">
@@ -849,7 +849,7 @@ export default function TimelinessDetailedOverview() {
                         />
                         <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
                         <Tooltip content={<TipBox />} />
-                        <Legend />
+                        <Legend content={<OrderedLegend />} />
                         <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                         <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                         <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />

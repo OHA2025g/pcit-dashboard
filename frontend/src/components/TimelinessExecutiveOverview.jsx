@@ -301,7 +301,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
-                  <Legend />
+                  <Legend content={<OrderedLegend />} />
                   <Line type="monotone" dataKey="rate" name="Within time" stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="monotone" dataKey="beyond_rate" name="Beyond time" stroke={EXEC.lateLine} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                 </LineChart>
@@ -317,7 +317,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
-                  <Legend />
+                  <Legend content={<OrderedLegend />} />
                   <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                   <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                   <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />

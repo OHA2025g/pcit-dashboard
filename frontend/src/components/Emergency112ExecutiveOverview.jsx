@@ -271,7 +271,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
-                  <Legend />
+                  <Legend content={<OrderedLegend />} />
                   <Bar dataKey="actionable" name="Actionable" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                   <Bar dataKey="responded" name="Responded" fill={EXEC.responded} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                 </BarChart>

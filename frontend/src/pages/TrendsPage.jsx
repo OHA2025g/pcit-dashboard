@@ -6,7 +6,7 @@ import { Panel } from "@/components/Primitives";
 import ExportMenu from "@/components/ExportMenu";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt } from "@/lib/format";
-import { CHART, TipBox } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 
 const Pick = ({ label, value, onChange, options, testId }) => (
   <div className="min-w-0">
@@ -91,7 +91,7 @@ export default function TrendsPage() {
                   <XAxis dataKey="period" tick={{ fontSize: 11, fill: CHART.tick }} interval="preserveStartEnd" />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: CHART.tick }} unit="%" width={36} />
                   <Tooltip content={<Tip />} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} content={<OrderedLegend />} />
                   <Line type="linear" dataKey="conviction" name="Conviction rate" stroke={CHART.navy} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="conviction_benchmark" name={`Conviction · ${bench}`} stroke={CHART.navy} strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="timeliness" name="Within-time rate" stroke={CHART.amber} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />

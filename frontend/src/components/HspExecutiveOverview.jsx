@@ -11,7 +11,7 @@ import PillSwitch from "@/components/PillSwitch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
-import { CHART, TipBox } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
 
@@ -405,7 +405,7 @@ export default function HspExecutiveOverview({ d: initial }) {
                     <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
                     <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                     <Tooltip content={<TipBox />} />
-                    <Legend />
+                    <Legend content={<OrderedLegend />} />
                     <Bar dataKey="killed_a" name={String(yearA)} fill={EXEC.yearA} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                     <Bar dataKey="killed_b" name={String(yearB)} fill={EXEC.yearB} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                   </BarChart>
