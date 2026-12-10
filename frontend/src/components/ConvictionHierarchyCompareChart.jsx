@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, Cell, ReferenceLine,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, ReferenceLine,
 } from "recharts";
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
@@ -320,8 +320,11 @@ export default function ConvictionHierarchyCompareChart({
         .filter(Boolean);
     }
 
-    // Keep the full range list so clicks can change the filter without collapsing the chart.
-    return [...rangeAgg]
+    // When ranges are selected in the filter, show only those ranges (hide the rest).
+    const ranges = selectedRanges?.length
+      ? rangeAgg.filter((r) => isRangeSelected(selectedRanges, r.range))
+      : rangeAgg;
+    return [...ranges]
       .map((r) => ({
         key: r.range,
         name: String(r.range || "").replace(/\s+Range$/i, "") || r.range,
@@ -335,7 +338,7 @@ export default function ConvictionHierarchyCompareChart({
           ? (Number(a.range) || Infinity) - (Number(b.range) || Infinity)
           : (Number(b.range) || -Infinity) - (Number(a.range) || -Infinity)
       ));
-  }, [mode, selectedUnits, included, rangeAgg, rangeByName, safeMetric, mahValue, lowerBetter]);
+  }, [mode, selectedUnits, selectedRanges, included, rangeAgg, rangeByName, safeMetric, mahValue, lowerBetter]);
 
   const keys = mode === "unit" ? ["unit", "its_range", "maharashtra"] : ["range", "maharashtra"];
   const domain = yDomain(safeMetric, chartRows, keys);
@@ -360,7 +363,9 @@ export default function ConvictionHierarchyCompareChart({
     periodLabel || null,
     mode === "unit"
       ? "selected units · click a group to remove it"
-      : "pick units in the filter (or click bars below) to see Unit → Range → Maharashtra",
+      : selectedRanges?.length
+        ? "selected ranges · click a group to remove it"
+        : "pick units in the filter (or click bars below) to see Unit → Range → Maharashtra",
   ].filter(Boolean).join(" · ");
 
   const handleClick = (entry) => {
@@ -465,16 +470,6 @@ export default function ConvictionHierarchyCompareChart({
                     cursor="pointer"
                     onClick={(d) => handleClick(d?.payload)}
                   >
-                    {chartRows.map((row) => {
-                      const active = !selectedRanges?.length || isRangeSelected(selectedRanges, row.rangeId);
-                      return (
-                        <Cell
-                          key={row.key}
-                          fill={COLORS.unit}
-                          fillOpacity={active ? 1 : 0.35}
-                        />
-                      );
-                    })}
                     <LabelList dataKey="range" content={(p) => <ValueLabel {...p} metric={safeMetric} />} />
                   </Bar>
                   <Bar
