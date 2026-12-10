@@ -22,7 +22,7 @@ DOMAINS = {
     },
     "timeliness": {
         "label": "Charge Sheet Timeliness",
-        "den": "Registered cases", "num": "Charge-sheeted within time", "rate": "Within-time rate",
+        "den": "Registered cases", "num": "Charge-sheeted Within-Time", "rate": "Within-Time rate",
         "beyond": "Charge-sheeted beyond time",
         "types": ["60 Day", "90 Day", "Both 60 Day & 90 Day"],
     },
@@ -2632,7 +2632,7 @@ def timeliness_detailed(data, periods, policy, unit, type_, base, latest, range_
 
     score_points = [
         {
-            "component": "Relative within-time rate",
+            "component": "Relative Within-Time rate",
             "earned": perf_points,
             "remaining": None if perf_points is None else max(0.0, 100.0 * w - perf_points),
             "maximum": 100.0 * w,

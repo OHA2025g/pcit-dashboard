@@ -246,24 +246,24 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
 
         <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Kpi
-            label="Chargesheeted within time"
+            label="Chargesheeted Within-Time"
             value={`${fmt(k.latest_rate)}%`}
             sub={`Base rate ${fmt(k.base_rate)}%`}
             accent
             testId="ov-timeliness-exec-rate"
             formula={{
-              description: "Statewide within-time rate for the latest period (sum of within-time ÷ sum of registered).",
-              expression: "(Σ within time ÷ Σ registered) × 100",
+              description: "Statewide Within-Time rate for the latest period (sum of Within-Time ÷ sum of registered).",
+              expression: "(Σ Within-Time ÷ Σ registered) × 100",
               example: `(${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) × 100 = ${fmt(k.latest_rate)}%`,
             }}
           />
           <Kpi
-            label="Change in within-time rate"
+            label="Change in Within-Time rate"
             value={<Delta value={k.improvement} />}
             sub={`${ex.units_improved} of ${ex.unit_count} units improved`}
             testId="ov-timeliness-exec-change"
             formula={{
-              description: "Percentage-point change between latest and base statewide within-time rates.",
+              description: "Percentage-point change between latest and base statewide Within-Time rates.",
               expression: "Latest rate − Base rate",
               example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
             }}
@@ -302,7 +302,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
-                  <Line type="monotone" dataKey="rate" name="Within time" stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Line type="monotone" dataKey="rate" name="Within-Time" stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="monotone" dataKey="beyond_rate" name="Beyond time" stroke={EXEC.lateLine} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                 </LineChart>
               </ResponsiveContainer>
@@ -319,7 +319,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                   <Tooltip content={<TipBox />} />
                   <Legend content={<OrderedLegend />} />
                   <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                  <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Bar dataKey="within" name="Within-Time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                   <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                 </BarChart>
               </ResponsiveContainer>
@@ -340,7 +340,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-slate-500 mt-2">Reporting groups are ordered by their latest-period within-time rate.</p>
+            <p className="text-[11px] text-slate-500 mt-2">Reporting groups are ordered by their latest-period Within-Time rate.</p>
           </Panel>
 
           <Panel title="Largest Changes In The Within-Time Rate" subtitle="Up To Three Gains And Three Declines (Pp)" testId="ov-tim-chart-movers">

@@ -18,7 +18,7 @@ TITLES = {
 }
 RATE = {
     "conviction": "Conviction rate",
-    "timeliness": "Within-time rate",
+    "timeliness": "Within-Time rate",
     "emergency112": "% closed ≤100m",
     "hsp": "Final score",
     "training": "% people trained",

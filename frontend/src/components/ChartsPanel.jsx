@@ -230,9 +230,9 @@ const CHARTS = {
       tabs: [
         {
           id: "intime",
-          label: "In-time %",
-          title: "In-time % by range: base vs latest",
-          titleByScope: (scope) => `In-time % by ${scope}: base vs latest`,
+          label: "Within-Time %",
+          title: "Within-Time % by range: base vs latest",
+          titleByScope: (scope) => `Within-Time % by ${scope}: base vs latest`,
           unit: "%",
           keys: [["base_rate", "Base"], ["latest_rate", "Latest"]],
           forceGeometry: "bar",
@@ -261,7 +261,7 @@ const CHARTS = {
           titleByScope: (scope) => `Filing status mix by ${scope}`,
           unit: "% of registered · latest",
           keys: [
-            ["latest_rate", "Within time"],
+            ["latest_rate", "Within-Time"],
             ["latest_beyond_rate", "Beyond time"],
             ["latest_pending_rate", "Pending"],
           ],
@@ -305,14 +305,14 @@ const CHARTS = {
           colorByCategory: true,
           yDomain: [0, 100],
           mhRef: "score",
-          tooltipExtras: [["latest_rate", "In-time %"], ["rank", "Rank"], ["category", "Category"]],
+          tooltipExtras: [["latest_rate", "Within-Time %"], ["rank", "Rank"], ["category", "Category"]],
         },
         {
           id: "intime",
-          label: "In-time %",
+          label: "Within-Time %",
           title: "Every unit, ranked",
           unit: "% · high → low · colour = category",
-          keys: [["latest_rate", "In-time %"]],
+          keys: [["latest_rate", "Within-Time %"]],
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_rate",
@@ -347,7 +347,7 @@ const CHARTS = {
           signed: true,
           mhRef: "change",
           compareOnly: true,
-          tooltipExtras: [["latest_rate", "In-time %"], ["overall_score", "Overall Score"], ["rank", "Rank"]],
+          tooltipExtras: [["latest_rate", "Within-Time %"], ["overall_score", "Overall Score"], ["rank", "Rank"]],
         },
         {
           id: "pending",

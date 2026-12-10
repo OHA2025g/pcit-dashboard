@@ -922,7 +922,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi testId="kpi-base-den" label={`${scope} base ${labels.den.toLowerCase()}`} value={fmtInt(s.base_den)} sub={f.base}
                 formula={{ description: `Total ${labels.den.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.den} (base period)`, example: `${f.base}: ${fmtInt(s.base_den)}` }} />
               <Kpi testId="kpi-base-num" label={`${scope} base ${labels.num.toLowerCase()}`} value={fmtInt(s.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.base_beyond)}` : f.base}
-                formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.num} (base period)`, example: domain === "timeliness" ? `${f.base}: ${fmtInt(s.base_num)} within time · ${fmtInt(s.base_beyond)} beyond time` : `${f.base}: ${fmtInt(s.base_num)}` }} />
+                formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the base period.`, expression: `Σ ${labels.num} (base period)`, example: domain === "timeliness" ? `${f.base}: ${fmtInt(s.base_num)} Within-Time · ${fmtInt(s.base_beyond)} beyond time` : `${f.base}: ${fmtInt(s.base_num)}` }} />
               <Kpi testId="kpi-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(s.base_rate)}%`} sub={f.base}
                 formula={{ description: `${labels.rate} for the base period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.base_num)} ÷ ${fmtInt(s.base_den)}) × 100 = ${fmt(s.base_rate)}%` }} />
             </>
@@ -930,7 +930,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
           <Kpi testId="kpi-latest-den" label={showBaseCompare ? `${scope} latest ${labels.den.toLowerCase()}` : `${scope} ${labels.den.toLowerCase()}`} value={fmtInt(s.latest_den)} sub={f.latest}
             formula={{ description: `Total ${labels.den.toLowerCase()} statewide for the latest period.`, expression: `Σ ${labels.den} (latest period)`, example: `${f.latest}: ${fmtInt(s.latest_den)}` }} />
           <Kpi testId="kpi-latest-num" label={showBaseCompare ? `${scope} latest ${labels.num.toLowerCase()}` : `${scope} ${labels.num.toLowerCase()}`} value={fmtInt(s.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(s.latest_beyond)}` : f.latest}
-            formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the latest period.`, expression: `Σ ${labels.num} (latest period)`, example: domain === "timeliness" ? `${f.latest}: ${fmtInt(s.latest_num)} within time · ${fmtInt(s.latest_beyond)} beyond time` : `${f.latest}: ${fmtInt(s.latest_num)}` }} />
+            formula={{ description: `Total ${labels.num.toLowerCase()} statewide for the latest period.`, expression: `Σ ${labels.num} (latest period)`, example: domain === "timeliness" ? `${f.latest}: ${fmtInt(s.latest_num)} Within-Time · ${fmtInt(s.latest_beyond)} beyond time` : `${f.latest}: ${fmtInt(s.latest_num)}` }} />
           <Kpi testId="kpi-latest-rate" label={showBaseCompare ? `Latest ${labels.rate.toLowerCase()}` : labels.rate} value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent
             formula={{ description: `${labels.rate} for the latest period from summed statewide counts.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(s.latest_num)} ÷ ${fmtInt(s.latest_den)}) × 100 = ${fmt(s.latest_rate)}%` }} />
           {showBaseCompare && (
@@ -967,7 +967,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi testId="kpi-unit-base-den" label={`Base ${labels.den.toLowerCase()}`} value={fmtInt(sel.base_den)} sub={f.base}
                   formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.den} over selected units (base)`, example: `${singleUnit ? unitName : selName}: ${fmtInt(sel.base_den)}` }} />
                 <Kpi testId="kpi-unit-base-num" label={`Base ${labels.num.toLowerCase()}`} value={fmtInt(sel.base_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.base_beyond)}` : f.base}
-                  formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.num} over selected units (base)`, example: domain === "timeliness" ? `${fmtInt(sel.base_num)} within time · ${fmtInt(sel.base_beyond)} beyond time` : `${fmtInt(sel.base_num)}` }} />
+                  formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the base period.`, expression: `Σ ${labels.num} over selected units (base)`, example: domain === "timeliness" ? `${fmtInt(sel.base_num)} Within-Time · ${fmtInt(sel.base_beyond)} beyond time` : `${fmtInt(sel.base_num)}` }} />
                 <Kpi testId="kpi-unit-base-rate" label={`Base ${labels.rate.toLowerCase()}`} value={`${fmt(sel.base_rate)}%`} sub={f.base}
                   formula={{ description: `${labels.rate} for the filtered selection in the base period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.base_num)} ÷ ${fmtInt(sel.base_den)}) × 100 = ${fmt(sel.base_rate)}%` }} />
               </>
@@ -975,7 +975,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             <Kpi testId="kpi-unit-latest-den" label={showBaseCompare ? `Latest ${labels.den.toLowerCase()}` : labels.den} value={fmtInt(sel.latest_den)} sub={f.latest}
               formula={{ description: `Sum of ${labels.den.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.den} over selected units (latest)`, example: `${fmtInt(sel.latest_den)}` }} />
             <Kpi testId="kpi-unit-latest-num" label={showBaseCompare ? `Latest ${labels.num.toLowerCase()}` : labels.num} value={fmtInt(sel.latest_num)} sub={domain === "timeliness" ? `Beyond time: ${fmtInt(sel.latest_beyond)}` : f.latest}
-              formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.num} over selected units (latest)`, example: domain === "timeliness" ? `${fmtInt(sel.latest_num)} within time · ${fmtInt(sel.latest_beyond)} beyond time` : `${fmtInt(sel.latest_num)}` }} />
+              formula={{ description: `Sum of ${labels.num.toLowerCase()} for the filtered selection in the latest period.`, expression: `Σ ${labels.num} over selected units (latest)`, example: domain === "timeliness" ? `${fmtInt(sel.latest_num)} Within-Time · ${fmtInt(sel.latest_beyond)} beyond time` : `${fmtInt(sel.latest_num)}` }} />
             <Kpi testId="kpi-unit-latest-rate" label={showBaseCompare ? `Latest ${labels.rate.toLowerCase()}` : labels.rate} value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent
               formula={{ description: `${labels.rate} for the filtered selection in the latest period.`, expression: `(Σ ${labels.num} ÷ Σ ${labels.den}) × 100`, example: `(${fmtInt(sel.latest_num)} ÷ ${fmtInt(sel.latest_den)}) × 100 = ${fmt(sel.latest_rate)}%` }} />
             {showBaseCompare && (
@@ -1089,7 +1089,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 ) : domain === "timeliness" ? (
                   <>
                     <Kpi testId="kpi-pending" label={`${scope} pending charge sheets`} value={fmtInt(s.latest_pending)} sub={`${fmt(s.latest_pending_rate)}% of registered · base ${fmtInt(s.base_pending)}`}
-                      formula={{ description: "Registered cases neither within time nor beyond time.", expression: "Registered − Within time − Beyond time", example: `${fmtInt(s.latest_pending)} (${fmt(s.latest_pending_rate)}%)` }} />
+                      formula={{ description: "Registered cases neither Within-Time nor beyond time.", expression: "Registered − Within-Time − Beyond time", example: `${fmtInt(s.latest_pending)} (${fmt(s.latest_pending_rate)}%)` }} />
                     <Kpi testId="kpi-late-rate" label="Late charge-sheet rate" value={`${fmt(s.latest_beyond_rate)}%`} sub={`Base ${fmt(s.base_beyond_rate)}% · lower is better`}
                       formula={{ description: "Share charge-sheeted beyond prescribed time.", expression: "(Beyond-time ÷ Registered) × 100", example: `(${fmtInt(s.latest_beyond)} ÷ ${fmtInt(s.latest_den)}) × 100 = ${fmt(s.latest_beyond_rate)}%` }} />
                   </>

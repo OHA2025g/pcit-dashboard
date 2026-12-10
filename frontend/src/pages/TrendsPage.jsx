@@ -55,7 +55,7 @@ export default function TrendsPage() {
   const cols = [
     { key: "period", label: "Period" },
     { key: "conviction", label: "Conviction rate %" }, { key: "conviction_benchmark", label: `Conviction ${bench} %` },
-    { key: "timeliness", label: "Within-time rate %" }, { key: "timeliness_benchmark", label: `Within-time ${bench} %` },
+    { key: "timeliness", label: "Within-Time rate %" }, { key: "timeliness_benchmark", label: `Within-Time ${bench} %` },
     { key: "emergency112", label: "112 % ≤100m" }, { key: "emergency112_benchmark", label: `112 ${bench} %` },
     { key: "hsp", label: "HSP fatalities / accidents %" }, { key: "hsp_benchmark", label: `HSP ${bench} %` },
     { key: "training", label: "% people trained" }, { key: "training_benchmark", label: `Training ${bench} %` },
@@ -94,8 +94,8 @@ export default function TrendsPage() {
                   <Legend wrapperStyle={{ fontSize: 11 }} content={<OrderedLegend />} />
                   <Line type="linear" dataKey="conviction" name="Conviction rate" stroke={CHART.navy} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="conviction_benchmark" name={`Conviction · ${bench}`} stroke={CHART.navy} strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                  <Line type="linear" dataKey="timeliness" name="Within-time rate" stroke={CHART.amber} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
-                  <Line type="linear" dataKey="timeliness_benchmark" name={`Within-time · ${bench}`} stroke={CHART.amber} strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Line type="linear" dataKey="timeliness" name="Within-Time rate" stroke={CHART.amber} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
+                  <Line type="linear" dataKey="timeliness_benchmark" name={`Within-Time · ${bench}`} stroke={CHART.amber} strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="emergency112" name="112 % ≤100m" stroke="#0F766E" strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="emergency112_benchmark" name={`112 · ${bench}`} stroke="#0F766E" strokeDasharray="5 5" strokeWidth={1.5} dot={false} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                   <Line type="linear" dataKey="hsp" name="HSP fatalities / accidents %" stroke="#C2410C" strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />

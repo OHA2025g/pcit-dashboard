@@ -221,11 +221,11 @@ const DOMAIN_OVERRIDES = {
     "rate% = 100 × convicted_cases ÷ trial_cases",
   ),
   "timeliness:workload": explain(
-    "Side-by-side bars of each unit’s (or range’s) workload share and latest within-time rate. Use this to spot high-volume units that underperform on timeliness.",
+    "Side-by-side bars of each unit’s (or range’s) workload share and latest Within-Time rate. Use this to spot high-volume units that underperform on timeliness.",
     "workload_share% = 100 × unit_latest_registered ÷ state_latest_registered\nlatest_rate% = 100 × within_time ÷ registered",
-    "A unit with 8% share and 55% within-time rate shows high caseload relative to peers but a mid-tier disposal rate.",
+    "A unit with 8% share and 55% Within-Time rate shows high caseload relative to peers but a mid-tier disposal rate.",
     [
-      "Light/secondary bar = workload share; dark/primary bar = latest within-time rate.",
+      "Light/secondary bar = workload share; dark/primary bar = latest Within-Time rate.",
       "Both series are percentages so they share one axis for comparison.",
     ],
   ),

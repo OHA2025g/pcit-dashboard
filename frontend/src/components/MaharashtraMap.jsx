@@ -259,7 +259,7 @@ function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
 
 const DOMAIN_CARD_META = {
   conviction: { label: "Conviction", rateLabel: "Conviction rate" },
-  timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-time rate" },
+  timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-Time rate" },
   emergency112: { label: "112", rateLabel: "% closed ≤100m" },
   hsp: { label: "HSP", rateLabel: "Fatalities / accidents" },
   cybercrime: { label: "Cyber", rateLabel: "Detection rate" },

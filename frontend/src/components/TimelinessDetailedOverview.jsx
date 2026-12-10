@@ -136,7 +136,7 @@ function rankWithinRange(rows, row) {
   return idx >= 0 ? idx + 1 : null;
 }
 
-/** Places gained/lost in within-time rate rank (base → latest). Positive = improved. */
+/** Places gained/lost in Within-Time rate rank (base → latest). Positive = improved. */
 function rateRankMovement(rows, unit) {
   const byLatest = rows
     .filter((r) => r.latest_rate != null)
@@ -159,7 +159,7 @@ function RankMoveMark({ value }) {
   return <span className="text-slate-500 font-semibold">=</span>;
 }
 
-/** Highest / lowest within-time rate units for Selected period KPI cards. */
+/** Highest / lowest Within-Time rate units for Selected period KPI cards. */
 function bestLowestByRate(rows) {
   const scored = (rows || []).filter((r) => r?.latest_rate != null && !Number.isNaN(Number(r.latest_rate)));
   if (!scored.length) return { best: null, lowest: null };
@@ -429,17 +429,17 @@ export default function TimelinessDetailedOverview() {
         ? `${selectionKind} And Beyond-time filing trend (lower is better)`
         : "Beyond-time filing trend (lower is better)")
       : (showSelectionLines
-        ? `${selectionKind} And In-time filing trend`
-        : "In-time filing trend");
+        ? `${selectionKind} And Within-Time Filing Trend`
+        : "Within-Time Filing Trend");
   const clubbedChartSubtitle = showVolumes
-    ? `Registered, within-time, and beyond-time counts · ${grainLabel} · shaded = Base / Latest`
+    ? `Registered, Within-Time, and beyond-time counts · ${grainLabel} · shaded = Base / Latest`
     : showBeyondRates
       ? (showSelectionLines
         ? `Selected unit/range vs statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
         : `Statewide beyond-time ÷ registered · ${grainLabel} · shaded = Base / Latest`)
       : (showSelectionLines
-        ? `Selected unit/range vs statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`
-        : `Statewide within-time ÷ registered · ${grainLabel} · shaded = Base / Latest`);
+        ? `Selected unit/range vs statewide Within-Time ÷ registered · ${grainLabel} · shaded = Base / Latest`
+        : `Statewide Within-Time ÷ registered · ${grainLabel} · shaded = Base / Latest`);
   const clubbedExplainId = showVolumes ? "volumes" : (showBeyondRates ? "beyond" : "rates");
   const axisPeriods = (showVolumes ? volumeTrend : trend).map((p) => p.period || p.label);
   const baseShade = shadeBounds(axisPeriods, f.base || d?.base, { shorten: true });
@@ -511,38 +511,38 @@ export default function TimelinessDetailedOverview() {
                     }}
                   />
                   <Kpi
-                    label="Charge-sheeted within time"
+                    label="Charge-sheeted Within-Time"
                     value={fmtInt(sk.latest_within)}
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_within)}` : undefined}
                     tone="latest"
                     testId="tim-det-kpi-state-within"
                     formula={{
-                      description: "Statewide latest-period within-time chargesheets (large) vs base-period within-time counts (subtitle).",
+                      description: "Statewide latest-period Within-Time chargesheets (large) vs base-period Within-Time counts (subtitle).",
                       expression: "Latest Σ within · Base Σ within",
                       example: `Latest ${fmtInt(sk.latest_within)} · Base ${fmtInt(sk.base_within)}`,
                     }}
                   />
                   <Kpi
-                    label="Statewide within-time rate"
+                    label="Statewide Within-Time rate"
                     value={`${fmt(sk.latest_rate)}%`}
                     sub={showBaseCompare ? `Base period ${fmt(sk.base_rate)}%` : undefined}
                     accent
                     tone="latest"
                     testId="tim-det-kpi-state-rate"
                     formula={{
-                      description: "Statewide latest-period within-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
+                      description: "Statewide latest-period Within-Time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
                       expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
                       example: `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_within)} ÷ ${fmtInt(sk.latest_registered)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_within)} ÷ ${fmtInt(sk.base_registered)})`,
                     }}
                   />
                   {showBaseCompare ? (
                   <Kpi
-                    label="Change in within-time rate"
+                    label="Change in Within-Time rate"
                     value={<Delta value={sk.improvement} />}
                     sub="Statewide change vs base"
                     testId="tim-det-kpi-state-change"
                     formula={{
-                      description: "Statewide latest within-time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change).",
+                      description: "Statewide latest Within-Time rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change).",
                       expression: "Latest − Base",
                       example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
                     }}
@@ -555,8 +555,8 @@ export default function TimelinessDetailedOverview() {
                       sub={unitRateSub(stateBestLowest.best)}
                       testId="tim-det-kpi-state-best-unit"
                       formula={{
-                        description: "Unit with the highest within-time rate in the selected period (statewide).",
-                        expression: "argmax(unit within-time rate)",
+                        description: "Unit with the highest Within-Time rate in the selected period (statewide).",
+                        expression: "argmax(unit Within-Time rate)",
                         example: stateBestLowest.best
                           ? `${stateBestLowest.best.unit} · ${fmt(stateBestLowest.best.latest_rate)}%`
                           : "No units with rate",
@@ -568,8 +568,8 @@ export default function TimelinessDetailedOverview() {
                       sub={unitRateSub(stateBestLowest.lowest)}
                       testId="tim-det-kpi-state-lowest-unit"
                       formula={{
-                        description: "Unit with the lowest within-time rate in the selected period (statewide).",
-                        expression: "argmin(unit within-time rate)",
+                        description: "Unit with the lowest Within-Time rate in the selected period (statewide).",
+                        expression: "argmin(unit Within-Time rate)",
                         example: stateBestLowest.lowest
                           ? `${stateBestLowest.lowest.unit} · ${fmt(stateBestLowest.lowest.latest_rate)}%`
                           : "No units with rate",
@@ -630,33 +630,33 @@ export default function TimelinessDetailedOverview() {
                       }}
                     />
                     <Kpi
-                      label="Charge-sheeted within time"
+                      label="Charge-sheeted Within-Time"
                       value={fmtInt(k.latest_within)}
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_within)}` : undefined}
                       tone="latest"
                       testId="tim-det-kpi-sel-within"
                       formula={{
-                        description: "Latest-period within-time chargesheets (large) vs base-period within-time counts (subtitle) for the current unit/range selection.",
+                        description: "Latest-period Within-Time chargesheets (large) vs base-period Within-Time counts (subtitle) for the current unit/range selection.",
                         expression: "Latest Σ within · Base Σ within",
                         example: `Latest ${fmtInt(k.latest_within)} · Base ${fmtInt(k.base_within)}`,
                       }}
                     />
                     <Kpi
-                      label={isSingle ? "Unit within-time rate" : "Selection within-time rate"}
+                      label={isSingle ? "Unit Within-Time rate" : "Selection Within-Time rate"}
                       value={`${fmt(k.latest_rate)}%`}
                       sub={showBaseCompare ? `Base period ${fmt(k.base_rate)}%` : undefined}
                       accent
                       tone="latest"
                       testId="tim-det-kpi-sel-rate"
                       formula={{
-                        description: "Selection latest-period within-time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
+                        description: "Selection latest-period Within-Time rate (large) vs base-period rate (subtitle). Rate = within ÷ registered × 100.",
                         expression: "Latest (Within ÷ Registered) × 100 · Base (Within ÷ Registered) × 100",
                         example: `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_within)} ÷ ${fmtInt(k.base_registered)})`,
                       }}
                     />
                     {showBaseCompare ? (
                     <Kpi
-                      label="Change in within-time rate"
+                      label="Change in Within-Time rate"
                       value={<Delta value={k.improvement} />}
                       sub={`Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
                       testId="tim-det-kpi-sel-change"
@@ -674,8 +674,8 @@ export default function TimelinessDetailedOverview() {
                         sub={unitRateSub(selectionBestLowest.best)}
                         testId="tim-det-kpi-sel-best-unit"
                         formula={{
-                          description: "Unit with the highest within-time rate in the selected period within the current selection.",
-                          expression: "argmax(unit within-time rate in selection)",
+                          description: "Unit with the highest Within-Time rate in the selected period within the current selection.",
+                          expression: "argmax(unit Within-Time rate in selection)",
                           example: selectionBestLowest.best
                             ? `${selectionBestLowest.best.unit} · ${fmt(selectionBestLowest.best.latest_rate)}%`
                             : "No units with rate",
@@ -687,8 +687,8 @@ export default function TimelinessDetailedOverview() {
                         sub={unitRateSub(selectionBestLowest.lowest)}
                         testId="tim-det-kpi-sel-lowest-unit"
                         formula={{
-                          description: "Unit with the lowest within-time rate in the selected period within the current selection.",
-                          expression: "argmin(unit within-time rate in selection)",
+                          description: "Unit with the lowest Within-Time rate in the selected period within the current selection.",
+                          expression: "argmin(unit Within-Time rate in selection)",
                           example: selectionBestLowest.lowest
                             ? `${selectionBestLowest.lowest.unit} · ${fmt(selectionBestLowest.lowest.latest_rate)}%`
                             : "No units with rate",
@@ -738,7 +738,7 @@ export default function TimelinessDetailedOverview() {
                         )}
                         testId="tim-det-kpi-sel-rank"
                         formula={{
-                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in within-time rate rank vs the base period.",
+                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in Within-Time rate rank vs the base period.",
                           expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
                           example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
                         }}
@@ -852,7 +852,7 @@ export default function TimelinessDetailedOverview() {
                         <Tooltip content={<TipBox />} />
                         <Legend content={<OrderedLegend />} />
                         <Bar dataKey="registered" name="Registered" fill={EXEC.tertiary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
-                        <Bar dataKey="within" name="Within time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
+                        <Bar dataKey="within" name="Within-Time" fill={EXEC.within} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                         <Bar dataKey="beyond" name="Beyond time" fill={EXEC.beyond} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                       </BarChart>
                     </ResponsiveContainer>

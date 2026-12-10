@@ -141,17 +141,17 @@ const CONV_SEL = [
 
 const TM_STATE = [
   "Registered cases",
-  "Charge-sheeted within time",
-  "Statewide within-time rate",
-  "Change in within-time rate",
+  "Charge-sheeted Within-Time",
+  "Statewide Within-Time rate",
+  "Change in Within-Time rate",
   "Maharashtra Overall Score",
   "Unit Improved",
 ];
 const TM_SEL = [
   "Registered cases",
-  "Charge-sheeted within time",
-  "Unit / Selection within-time rate",
-  "Change in within-time rate",
+  "Charge-sheeted Within-Time",
+  "Unit / Selection Within-Time rate",
+  "Change in Within-Time rate",
   "Unit / Selection Overall Score",
   "Rank OR Best/worst rank OR Unit Improved",
 ];
@@ -613,12 +613,12 @@ export const UAT_CASES = [
     title: "KPI cards — Comparison = Selected period",
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
     statewideCards: [
-      ...TM_STATE.filter((l) => l !== "Change in within-time rate"),
+      ...TM_STATE.filter((l) => l !== "Change in Within-Time rate"),
       "Best Unit",
       "Lowest Unit",
     ],
-    selectionCards: TM_SEL.filter((l) => l !== "Change in within-time rate"),
-    extraExpected: "Change in within-time rate KPI is hidden. Statewide shows separate equal-size Best Unit and Lowest Unit cards (within-time rate). Single-unit selection shows Rank (Best/Lowest appear for multi-unit/range). Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+    selectionCards: TM_SEL.filter((l) => l !== "Change in Within-Time rate"),
+    extraExpected: "Change in Within-Time rate KPI is hidden. Statewide shows separate equal-size Best Unit and Lowest Unit cards (Within-Time rate). Single-unit selection shows Rank (Best/Lowest appear for multi-unit/range). Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── Timeliness graphs ──────────────────────────────────────────
@@ -653,7 +653,7 @@ export const UAT_CASES = [
     id: "TM-G05",
     section: "60-90 — Graphs",
     area: "Filing status / Improvement",
-    title: "In-time % | Beyond time % | Status mix | Improvement",
+    title: "Within-Time % | Beyond time % | Status mix | Improvement",
     steps: "Screenshot each of the four clubbed tabs. Use Unit Charts Range|Unit header toggle once.",
     expected: "One chart; all tabs follow the Unit Charts Range|Unit header; Improvement shows signed pp bars.",
     href: "/timeliness",
@@ -662,9 +662,9 @@ export const UAT_CASES = [
     id: "TM-G06",
     section: "60-90 — Graphs",
     area: "Every unit, ranked",
-    title: "Every unit, ranked · Score | In-time % | Beyond time % | Change | Pending",
+    title: "Every unit, ranked · Score | Within-Time % | Beyond time % | Change | Pending",
     steps: "Screenshot each of the five tabs. Pending is last.",
-    expected: "Score/In-time/Beyond/Change as before; Pending shows base vs latest % bars (A–Z). One clubbed chart.",
+    expected: "Score/Within-Time/Beyond/Change as before; Pending shows base vs latest % bars (A–Z). One clubbed chart.",
     href: "/timeliness",
   }),
   c({
