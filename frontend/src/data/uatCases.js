@@ -910,7 +910,7 @@ export const UAT_CASES = [
     area: "Every unit ranked",
     title: "Every unit, ranked — Score | Fatalities/100 | Accidents | Fatality reduction",
     steps: "Scroll to last Unit Chart. Toggle each tab. Screenshot Score.",
-    expected: "Last chart; category colours on Score/rate/accidents; signed Fatality reduction; MH line.",
+    expected: "Distinct titles: HSP Overall Score Ranking · HSP Fatalities per 100 Accidents Ranking · HSP Accidents Ranking · HSP Fatality Reduction Ranking (compare only). Category colours; MH line.",
     href: "/hsp",
   }),
   c({

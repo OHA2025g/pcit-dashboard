@@ -661,8 +661,7 @@ const CHARTS = {
         {
           id: "score",
           label: "Score",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "HSP Overall Score Ranking",
           unit: "overall score (0–100) · high → low · colour = category",
           keys: [["overall_score", "Overall Score"]],
           forceGeometry: "bar",
@@ -682,8 +681,7 @@ const CHARTS = {
         {
           id: "fatality_rate",
           label: "Fatalities / 100 acc.",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "HSP Fatalities per 100 Accidents Ranking",
           unit: "fatalities / 100 accidents · lower is better · colour = category",
           keys: [["latest_rate", "Fatalities / 100"]],
           forceGeometry: "bar",
@@ -703,8 +701,7 @@ const CHARTS = {
         {
           id: "accidents_ranked",
           label: "Accidents",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "HSP Accidents Ranking",
           unit: "accidents (lower is better) · colour = category",
           keys: [["latest_accidents", "Accidents"]],
           forceGeometry: "bar",
@@ -722,8 +719,7 @@ const CHARTS = {
         {
           id: "fatality_reduction",
           label: "Fatality reduction",
-          title: "Every unit, ranked",
-          titleByScope: (scope) => `Every ${scope}, ranked`,
+          title: "HSP Fatality Reduction Ranking",
           unit: "% fewer fatalities vs base · high → low",
           keys: [["killed_reduction_pct", "Fatality reduction %"]],
           forceGeometry: "bar",
