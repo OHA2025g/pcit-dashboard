@@ -316,15 +316,17 @@ function angleDelta(a, b) {
 }
 
 /**
- * Spread multiple units around a district centroid so dots stay distinct.
+ * Spread multiple units around a district centroid in screen pixels so dots stay
+ * distinct without drifting into neighbouring districts.
+ * (Older lon/lat offsets of ~0.58° pushed Nagpur City onto Wardha, etc.)
  * City → west, Rural → east, Railway → north when those roles are present.
  */
-function multiUnitOffsets(ordered) {
+function multiUnitPixelOffsets(ordered, mapW) {
   const n = ordered.length;
-  if (n <= 1) return [{ dLon: 0, dLat: 0, angle: -Math.PI / 2 }];
+  if (n <= 1) return [{ dx: 0, dy: 0, angle: -Math.PI / 2 }];
 
-  // Degrees of lon/lat — wide enough to read separate dots on the Overview map.
-  const baseR = n === 2 ? 0.58 : n === 3 ? 0.68 : 0.58 + Math.min(0.42, (n - 3) * 0.1);
+  // ~8–14px — enough to separate City/Rural/Rly without leaving the home polygon.
+  const baseR = Math.max(8, Math.min(14, Math.round(mapW * 0.014))) * (n >= 3 ? 1.12 : 1);
   const roleAngles = {
     city: Math.PI, // west
     rural: 0, // east
@@ -359,8 +361,8 @@ function multiUnitOffsets(ordered) {
   }
 
   return angles.map((angle) => ({
-    dLon: Math.cos(angle) * baseR,
-    dLat: Math.sin(angle) * baseR * 0.92,
+    dx: Math.cos(angle) * baseR,
+    dy: Math.sin(angle) * baseR,
     angle,
   }));
 }
@@ -936,17 +938,45 @@ function labelSize(name, fontSize = 11) {
   return { w, h };
 }
 
-/** Push label boxes apart until none overlap (or max passes). */
+/**
+ * Push label boxes apart until none overlap (or max passes), but never let a
+ * label drift farther than maxLeader from its marker — otherwise names land on
+ * neighbouring districts (e.g. Amravati (R) over Nagpur).
+ */
 function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
+  const maxLeader = Math.max(28, Math.min(48, Math.round(mapW * 0.05)));
   const items = points.map((p) => {
     const { w, h } = labelSize(p.unit);
-    return { ...p, lw: w, lh: h, lx: p.lx, ly: p.ly };
+    return {
+      ...p,
+      lw: w,
+      lh: h,
+      lx: p.lx,
+      ly: p.ly,
+      homeLx: p.lx,
+      homeLy: p.ly,
+    };
   });
-  const clamp = (p) => {
+  const clampBox = (p) => {
     p.lx = Math.max(2, Math.min(mapW - p.lw - 2, p.lx));
     p.ly = Math.max(p.lh, Math.min(mapH - 2, p.ly));
   };
-  items.forEach(clamp);
+  const clampLeader = (p) => {
+    const dx = p.lx - p.x;
+    const dy = p.ly - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > maxLeader && d > 0.01) {
+      const s = maxLeader / d;
+      p.lx = p.x + dx * s;
+      p.ly = p.y + dy * s;
+    }
+  };
+  const settle = (p) => {
+    clampBox(p);
+    clampLeader(p);
+    clampBox(p);
+  };
+  items.forEach(settle);
 
   for (let pass = 0; pass < 40; pass += 1) {
     let moved = false;
@@ -986,11 +1016,17 @@ function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
           a.ly += pushY;
           b.ly -= pushY;
         }
-        clamp(a);
-        clamp(b);
+        settle(a);
+        settle(b);
         moved = true;
       }
     }
+    // Soft pull back toward the preferred (near-marker) slot so labels don't wander.
+    items.forEach((p) => {
+      p.lx += (p.homeLx - p.lx) * 0.08;
+      p.ly += (p.homeLy - p.ly) * 0.08;
+      settle(p);
+    });
     if (!moved) break;
   }
   return items;
@@ -1124,18 +1160,20 @@ export default function MaharashtraMap({
     // District fill still uses the district composite score / category.
     Object.entries(byDist).forEach(([dist, list]) => {
       const [lon, lat] = centroids[dist];
+      const [cx, cy] = project([lon, lat]);
       const n = list.length;
       const ordered = [...list].sort((a, b) => (
         unitMarkerSortKey(a.unit).localeCompare(unitMarkerSortKey(b.unit))
       ));
-      const offsets = multiUnitOffsets(ordered);
+      const offsets = multiUnitPixelOffsets(ordered, size.w);
       ordered.forEach((r, i) => {
-        const off = offsets[i] || { dLon: 0, dLat: 0, angle: -Math.PI / 2 };
-        const lon2 = lon + off.dLon;
-        const lat2 = lat + off.dLat;
-        const [x, y] = project([lon2, lat2]);
-        const lx = x + (n === 1 ? 8 : Math.cos(off.angle) * 20 + 6);
-        const ly = y + (n === 1 ? 3 : Math.sin(off.angle) * 16);
+        const off = offsets[i] || { dx: 0, dy: 0, angle: -Math.PI / 2 };
+        // Pixel fan-out from the district centroid (not lon/lat) keeps dots home.
+        const x = cx + off.dx;
+        const y = cy + off.dy;
+        const labelR = n === 1 ? 0 : Math.max(10, Math.min(16, Math.round(size.w * 0.016)));
+        const lx = x + (n === 1 ? 8 : Math.cos(off.angle) * labelR + 4);
+        const ly = y + (n === 1 ? 3 : Math.sin(off.angle) * labelR * 0.85);
         raw.push({
           ...r,
           district: dist,
@@ -1151,7 +1189,7 @@ export default function MaharashtraMap({
     });
 
     // Enforce a minimum pixel gap between dots that share a district.
-    separateClusterDots(raw, Math.max(16, Math.round(size.w * 0.024)));
+    separateClusterDots(raw, Math.max(12, Math.round(size.w * 0.016)));
     const points = resolveLabelOverlaps(raw, size.w, size.h);
     return {
       points,
