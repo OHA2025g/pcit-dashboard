@@ -46,6 +46,22 @@ const UNIT_METRIC_OPTS = {
   ],
 };
 
+const UNIT_RANKED_TITLES = {
+  training: {
+    score: "Training Overall Score Ranking",
+    rate: "Training % Trained Ranking",
+  },
+  firing: {
+    score: "Firing Overall Score Ranking",
+    rate: "Firing % Completed Ranking",
+  },
+  combined: {
+    score: "Training Combined Score Ranking",
+    training_score: "Training Score Ranking",
+    firing_score: "Firing Score Ranking",
+  },
+};
+
 function categoryAxisProps(count, narrow = false) {
   if (narrow) {
     if (count <= 10) return { angle: -45, fontSize: 10, height: 78 };
@@ -221,12 +237,14 @@ export default function TrainingUnitLevelCharts({
   };
 
   const subtitle = `${unitBarRows.length} units shown · sorted high → low · colour = category · click a bar to add/remove it${useRelativeScore ? " · score = relative 0–100 within this set (best = 100)" : ""}`;
+  const rankedTitle = UNIT_RANKED_TITLES[domainKey]?.[activeUnitMetric]
+    || UNIT_RANKED_TITLES.training.score;
 
   return (
     <div data-testid="training-unit-level-charts">
       <Panel
         testId="training-unit-ranked-chart"
-        title="Every unit, ranked"
+        title={rankedTitle}
         subtitle={subtitle}
         right={(
           <PillSwitch

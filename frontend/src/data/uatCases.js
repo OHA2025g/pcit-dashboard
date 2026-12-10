@@ -1184,8 +1184,8 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Every unit",
     title: "Every unit, ranked (last)",
-    steps: "Confirm last on page. Screenshot Every unit, ranked. Confirm Vs target / % trained by range chart is absent.",
-    expected: "Metrics include score/%/Combined; Vs target view gone.",
+    steps: "Confirm last on page. Toggle Overall score | % trained. Screenshot each. Confirm Vs target / % trained by range chart is absent.",
+    expected: "Titles flip with toggle (Training Overall Score Ranking | Training % Trained Ranking).",
     href: "/training",
   }),
   c({
