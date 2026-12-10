@@ -432,7 +432,7 @@ export default function TrainingDetailedOverview() {
     return `Selection · ${fmtInt(count)} · ${names}`;
   })();
   const firePeriodLabel = payload?.detailed?.firing_period || "YTD";
-  const kpiGridClass = "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3";
+  const kpiGridClass = "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
 
   const selectionSignalKpi = (() => {
     if (selectedUnitCount === 1 && singleUnitRank != null) {

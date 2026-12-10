@@ -145,8 +145,9 @@ const KpiRowLabel = ({ children }) => (
   </div>
 );
 
-/** One row on xl+ for 6 or 7 KPI cards — equal flex widths, no horizontal scroll. */
-const KPI_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:flex-nowrap gap-3 [&>*]:min-w-0 [&>*]:h-full xl:[&>*]:flex-1 xl:[&>*]:basis-0";
+/** Equal-height KPI row; 6 cols for Base vs Latest, 7 for Selected period (Best + Lowest). */
+const KPI_GRID_6 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
+const KPI_GRID_7 = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3 items-stretch [&>*]:min-w-0 [&>*]:h-full";
 
 function filterParam(v) {
   if (Array.isArray(v)) return v.length ? v.join(",") : "All";
@@ -430,7 +431,7 @@ export default function ConvictionDetailedOverview({
             <div className="space-y-4">
               <div>
                 {showSelection && <KpiRowLabel>Statewide</KpiRowLabel>}
-                <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                <motion.div variants={staggerFast} initial="hidden" animate="show" className={showBaseCompare ? KPI_GRID_6 : KPI_GRID_7}>
                   <Kpi
                     label="Trial cases"
                     value={fmtInt(sk.latest_trials)}
@@ -563,7 +564,7 @@ export default function ConvictionDetailedOverview({
               {showSelection && (
                 <div>
                   <KpiRowLabel>{selectionHeader}</KpiRowLabel>
-                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={KPI_GRID}>
+                  <motion.div variants={staggerFast} initial="hidden" animate="show" className={showBaseCompare ? KPI_GRID_6 : KPI_GRID_7}>
                     <Kpi
                       label="Trial cases"
                       value={fmtInt(k.latest_trials)}
