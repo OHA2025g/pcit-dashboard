@@ -397,6 +397,9 @@ def score_emergency112(facts, units, base, latest, policy):
     dp = policy["emergency112"]
     w = dp["perf_weight"]
     tw, pw = dp.get("time_weight", 0.8), dp.get("pct_weight", 0.2)
+    # Selected Period uses base == latest; improvement is undefined (always 0) and must
+    # not zero out (1 - perf_weight) of the score or absolute category bands collapse.
+    same_period = base == latest
     rows = []
     for unit, rng in units:
         bf, lf = facts.get((unit, base)), facts.get((unit, latest))
@@ -450,12 +453,20 @@ def score_emergency112(facts, units, base, latest, policy):
             r["latest_rate"] - r["base_rate"]
             if r["base_rate"] is not None and r["latest_rate"] is not None else 0.0
         )
-        r["improvement"] = r["pct_improvement"]
+        r["improvement"] = None if same_period else r["pct_improvement"]
         r["time_improvement_score"] = improvement_marks(r["time_improvement_pct"], dp) * 10
         r["pct_improvement_score"] = improvement_marks(r["pct_improvement"], dp) * 10
         r["improvement_marks"] = None
         r["improvement_score"] = tw * r["time_improvement_score"] + pw * r["pct_improvement_score"]
-        r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
+        if same_period:
+            r["time_improvement_pct"] = None
+            r["pct_improvement"] = None
+            r["time_improvement_score"] = None
+            r["pct_improvement_score"] = None
+            r["improvement_score"] = None
+            r["overall_score"] = r["performance_score"]
+        else:
+            r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
         r["category"] = score_category_112(r["overall_score"], dp)
 
     ordered = sorted(elig, key=lambda x: -x["overall_score"])
