@@ -239,7 +239,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_rate",
           yDomain: [0, 100],
-          mhRef: "rate",
+          mhRef: "within_time_rate",
           compareOnly: true,
         },
         {
@@ -320,7 +320,7 @@ const CHARTS = {
           sortKey: "latest_rate",
           colorByCategory: true,
           yDomain: [0, 100],
-          mhRef: "rate",
+          mhRef: "within_time_rate",
           tooltipExtras: [["overall_score", "Overall Score"], ["rank", "Rank"], ["category", "Category"]],
         },
         {
@@ -1263,7 +1263,7 @@ function mhRefTick(kind, {
 } = {}) {
   if (kind === "score") return mhScoreTick(score);
   if (kind === "perf") return mhScoreTick(perf ?? score);
-  if (kind === "rate" || kind === "conviction_rate" || kind === "detection") {
+  if (kind === "rate" || kind === "conviction_rate" || kind === "within_time_rate" || kind === "detection") {
     const n = Number(rate);
     return Number.isFinite(n) ? n : null;
   }
@@ -1300,6 +1300,7 @@ function mhRefTick(kind, {
 
 function mhRefLabel(kind) {
   if (kind === "conviction_rate") return "Maharashtra conviction rate";
+  if (kind === "within_time_rate") return "Maharashtra Within-Time rate";
   if (kind === "rate") return "Maharashtra ≤100m %";
   if (kind === "detection") return "Maharashtra detection %";
   if (kind === "beyond") return "Maharashtra beyond-time %";
@@ -1320,8 +1321,8 @@ function mhRefValueText(kind, y) {
   if (kind === "score_delta") return `${n > 0 ? "+" : ""}${fmt(n, 1)}`;
   if (kind === "time_imp") return `${n > 0 ? "+" : ""}${fmt(n, 1)}%`;
   if (kind === "time") return fmtDuration(n);
-  if (kind === "rate" || kind === "conviction_rate" || kind === "beyond" || kind === "detection"
-    || kind === "freeze" || kind === "recovery") {
+  if (kind === "rate" || kind === "conviction_rate" || kind === "within_time_rate"
+    || kind === "beyond" || kind === "detection" || kind === "freeze" || kind === "recovery") {
     return `${fmt(n, 1)}%`;
   }
   return fmt(n, 1);
@@ -2284,8 +2285,9 @@ function ChartCard({
                         ? `${mhTick > 0 ? "+" : ""}${fmt(mhTick, 1)}%`
                         : mhKind === "time"
                           ? fmtDuration(mhTick)
-                          : (mhKind === "rate" || mhKind === "conviction_rate" || mhKind === "beyond"
-                            || mhKind === "detection" || mhKind === "freeze" || mhKind === "recovery")
+                          : (mhKind === "rate" || mhKind === "conviction_rate" || mhKind === "within_time_rate"
+                            || mhKind === "beyond" || mhKind === "detection" || mhKind === "freeze"
+                            || mhKind === "recovery")
                             ? `${fmt(mhTick, 1)}%`
                             : fmt(mhTick, 1)}
               </span>
