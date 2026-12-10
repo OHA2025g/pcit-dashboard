@@ -13,6 +13,7 @@ import {
 } from "@/lib/convictionNewDashboard";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
 import { fmtDuration } from "@/lib/format";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 import { isRangeSelected } from "@/lib/rangeUnitFilters";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +104,9 @@ function yDomain(metric, rows, keys) {
     const hi = Math.max(...vals, 0);
     const pad = Math.max(30, hi * 0.1);
     return [0, Math.ceil(hi + pad)];
+  }
+  if (PCT_METRIC_IDS.has(metric)) {
+    return steppedPctYDomain(Math.max(...vals, 0));
   }
   return [0, 100];
 }

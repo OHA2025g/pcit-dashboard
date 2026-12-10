@@ -11,6 +11,7 @@ import { resolveChartExplain } from "@/lib/chartExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
 import { shortPeriod } from "@/lib/periodFilters";
+import { PCT_Y_DOMAIN_DYNAMIC, steppedPctYDomain } from "@/lib/pctYDomain";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
@@ -161,6 +162,7 @@ const CHARTS = {
           titleByScope: (scope) => `Conviction rate by ${scope}: base vs latest`,
           unit: "%",
           keys: [["base_rate", "Base Rate %"], ["latest_rate", "Latest Rate %"]],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "conviction_rate",
           compareOnly: true,
         },
@@ -203,6 +205,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           colorByCategory: true,
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "conviction_rate",
           tooltipExtras: [["overall_score", "Overall Score"], ["category", "Category"]],
         },
@@ -238,7 +241,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_rate",
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "within_time_rate",
           compareOnly: true,
         },
@@ -252,8 +255,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortAsc: true,
           sortKey: "latest_beyond_rate",
-          // Zoom to 50% while beyond-time rates stay low; open to 100% once Base/Latest/MH exceeds 46%.
-          yDomainDynamic: { softMax: 50, hardMax: 100, openAbove: 46 },
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "beyond",
           compareOnly: true,
         },
@@ -320,7 +322,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_rate",
           colorByCategory: true,
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "within_time_rate",
           tooltipExtras: [["overall_score", "Overall Score"], ["rank", "Rank"], ["category", "Category"]],
         },
@@ -334,7 +336,7 @@ const CHARTS = {
           sortAsc: true,
           sortKey: "latest_beyond_rate",
           colorByCategory: true,
-          yDomainDynamic: { softMax: 50, hardMax: 100, openAbove: 46 },
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "beyond",
           tooltipExtras: [["overall_score", "Overall Score"], ["rank", "Rank"], ["category", "Category"]],
         },
@@ -359,7 +361,7 @@ const CHARTS = {
           unit: "% of registered (lower is better)",
           keys: [["base_pending_rate", "Base Pending %"], ["latest_pending_rate", "Latest Pending %"]],
           sortAlpha: true,
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           compareOnly: true,
         },
       ],
@@ -478,8 +480,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_rate",
           colorByCategory: true,
-          // Zoom to 50% while ≤100m rates stay low; open to 100% once any unit/MH exceeds 46%.
-          yDomainDynamic: { softMax: 50, hardMax: 100, openAbove: 46 },
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "rate",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
@@ -530,8 +531,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_rate",
-          // Stay zoomed to 40% while rates are low; open to 100% once any bar exceeds 40%.
-          yDomainDynamic: { softMax: 40, hardMax: 100 },
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "rate",
         },
         {
@@ -565,6 +565,7 @@ const CHARTS = {
           keys: [["latest_rate", "Completion %"]],
           sort: true,
           forceGeometry: "bar",
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
         },
         {
           id: "remaining",
@@ -776,7 +777,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_detection_pct",
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "detection",
         },
         {
@@ -794,7 +795,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_freeze_pct",
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "freeze",
         },
         {
@@ -812,7 +813,7 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_recovery_pct",
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "recovery",
         },
         {
@@ -871,7 +872,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_detection_pct",
           colorByCategory: true,
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "detection",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
@@ -890,7 +891,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_freeze_pct",
           colorByCategory: true,
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "freeze",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
@@ -909,7 +910,7 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_recovery_pct",
           colorByCategory: true,
-          yDomain: [0, 100],
+          yDomainDynamic: PCT_Y_DOMAIN_DYNAMIC,
           mhRef: "recovery",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
@@ -1381,17 +1382,9 @@ function MhReferenceLine({ y, yAxisId, kind = "score" }) {
   );
 }
 
-/** Fixed or data-driven Y domain (e.g. Training %: 0–40 until a bar exceeds 40, then 0–100).
- *  Optional openAbove: switch to hardMax when any series/MH value exceeds that threshold
- *  (defaults to softMax when omitted). */
+/** Fixed or data-driven Y domain for % charts (stepped 25→40→60→100, or legacy soft/hard). */
 function resolveYDomain(c, data, mhTick = null) {
   if (c?.yDomainDynamic) {
-    const softMax = Number(c.yDomainDynamic.softMax);
-    const hardMax = Number(c.yDomainDynamic.hardMax);
-    const openAboveRaw = Number(c.yDomainDynamic.openAbove);
-    const soft = Number.isFinite(softMax) ? softMax : 40;
-    const hard = Number.isFinite(hardMax) ? hardMax : 100;
-    const openAbove = Number.isFinite(openAboveRaw) ? openAboveRaw : soft;
     const keys = (c.keys || []).map(([k]) => k);
     let max = 0;
     (data || []).forEach((row) => {
@@ -1402,7 +1395,7 @@ function resolveYDomain(c, data, mhTick = null) {
     });
     const mh = mhTick == null || mhTick === "" ? null : Number(mhTick);
     if (mh != null && Number.isFinite(mh)) max = Math.max(max, mh);
-    return [0, max > openAbove ? hard : soft];
+    return steppedPctYDomain(max, c.yDomainDynamic);
   }
   return c?.yDomain;
 }
