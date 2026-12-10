@@ -519,7 +519,8 @@ const CHARTS = {
           forceGeometry: "bar",
           sortDesc: true,
           sortKey: "latest_rate",
-          yDomain: [0, 40],
+          // Stay zoomed to 40% while rates are low; open to 100% once any bar exceeds 40%.
+          yDomainDynamic: { softMax: 40, hardMax: 100 },
           mhRef: "rate",
         },
         {
@@ -1326,6 +1327,28 @@ function MhReferenceLine({ y, yAxisId }) {
   );
 }
 
+/** Fixed or data-driven Y domain (e.g. Training %: 0–40 until a bar exceeds 40, then 0–100). */
+function resolveYDomain(c, data, mhTick = null) {
+  if (c?.yDomainDynamic) {
+    const softMax = Number(c.yDomainDynamic.softMax);
+    const hardMax = Number(c.yDomainDynamic.hardMax);
+    const soft = Number.isFinite(softMax) ? softMax : 40;
+    const hard = Number.isFinite(hardMax) ? hardMax : 100;
+    const keys = (c.keys || []).map(([k]) => k);
+    let max = 0;
+    (data || []).forEach((row) => {
+      keys.forEach((k) => {
+        const v = Number(row?.[k]);
+        if (Number.isFinite(v)) max = Math.max(max, v);
+      });
+    });
+    const mh = mhTick == null || mhTick === "" ? null : Number(mhTick);
+    if (mh != null && Number.isFinite(mh)) max = Math.max(max, mh);
+    return [0, max > soft ? hard : soft];
+  }
+  return c?.yDomain;
+}
+
 /** Rank 1 (best) → tallest bar; keep true rank on the row for tooltips/labels. */
 function withRankBarHeights(rows, rankKey = "rank") {
   const ranks = (rows || [])
@@ -1398,7 +1421,10 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
         }
         reversed={yReversed}
         width={c.durationAxis ? 48 : 42}
-        domain={c.yDomain || (c.durationAxis ? [0, "auto"] : (c.rank && maxRank > 0 ? [0, maxRank] : undefined))}
+        domain={
+          resolveYDomain(c, plotData, mhTick)
+          || (c.durationAxis ? [0, "auto"] : (c.rank && maxRank > 0 ? [0, maxRank] : undefined))
+        }
       />
       <Tooltip
         content={
