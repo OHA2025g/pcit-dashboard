@@ -1157,8 +1157,8 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Trend",
     title: "Cumulative | Monthly training rate trend",
-    steps: "Training type: confirm Cumulative is first/default (Cumulative % trained vs target + Target line). Switch to Monthly, then Month/Quarter. Switch to Firing.",
-    expected: "Cumulative first; Monthly keeps Month/Quarter; trend hidden on Firing.",
+    steps: "Training type: confirm Cumulative is first/default (Cumulative % trained vs target + Target line). Switch to Monthly, then Month/Quarter. Switch to Firing. Switch Type = Combined.",
+    expected: "Training: Cumulative first; Monthly keeps Month/Quarter; trend hidden on Firing. Combined: Training vs firing scatter replaces Cumulative (MH orange crosshairs; Strong/Weak labels; category colours).",
     href: "/training",
   }),
   graphCase({

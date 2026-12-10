@@ -347,6 +347,16 @@ const OVERVIEW_EXPLAIN = {
       "Switch to Monthly for the month-by-month rate trend (Month / Quarter).",
     ],
   ),
+  training_vs_firing: explain(
+    "Scatter of every unit’s training % (X) against firing completion % (Y). Orange dashed lines mark Maharashtra on each axis.",
+    "X = training_rate % · Y = firing_rate %\nMaharashtra lines = statewide mean training % and firing %",
+    "A unit at 20% trained and 40% firing sits right of a 12.5% MH training line and above a 25% MH firing line → Strong on both.",
+    [
+      "Dot colour = combined performance category.",
+      "Top-right of the Maharashtra cross = Strong on both; bottom-left = Weak on both.",
+      "Click a dot to add or remove that unit in the filters; other dots dim when a selection is active.",
+    ],
+  ),
   rates: explain(
     "Half-year conviction rates for the current filter selection. When a subset of units is selected, a dashed statewide line is shown for comparison.",
     "rate% = 100 × convicted ÷ trials  (for the selection in each half-year)\nstate_rate% = 100 × statewide_convicted ÷ statewide_trials",

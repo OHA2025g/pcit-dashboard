@@ -12,11 +12,12 @@ import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import ChartsPanel from "@/components/ChartsPanel";
 import TrainingUnitLevelCharts from "@/components/TrainingUnitLevelCharts";
+import TrainingVsFiringScatterChart from "@/components/TrainingVsFiringScatterChart";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
-import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, shortPeriod } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import {
   buildCumulativeTrainingTrend,
@@ -696,7 +697,26 @@ export default function TrainingDetailedOverview() {
               onToggleRange={onToggleRange}
             />
 
-            {!firing && (
+            {combined ? (
+              <TrainingVsFiringScatterChart
+                rows={dashRows}
+                selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                maharashtraTrainingRate={sk.training_rate ?? sk.latest_rate ?? k.training_rate ?? k.latest_rate}
+                maharashtraFiringRate={sk.firing_rate ?? k.firing_rate}
+                trainingPeriodLabel={(() => {
+                  const base = shortPeriod(f.base);
+                  const latest = shortPeriod(f.latest);
+                  if (base && latest && f.base !== f.latest) {
+                    const bm = String(f.base || "").match(/^([A-Za-z]{3})/);
+                    const lm = String(f.latest || "").match(/^([A-Za-z]{3})/);
+                    if (bm && lm) return `${bm[1]}–${lm[1]}`;
+                    return `${base} → ${latest}`;
+                  }
+                  return latest || base || "";
+                })()}
+                onToggleUnit={onToggleUnit}
+              />
+            ) : !firing ? (
               <Panel
                 title={(
                   <span className="inline-flex items-center gap-2 min-w-0">
@@ -858,7 +878,7 @@ export default function TrainingDetailedOverview() {
                   </ResponsiveContainer>
                 </div>
               </Panel>
-            )}
+            ) : null}
           </div>
 
           {includedRows(dashRows).length > 0 && (
