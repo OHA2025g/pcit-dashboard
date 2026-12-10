@@ -1,4 +1,23 @@
-import { fmt } from "@/lib/format";
+import { fmt, fmtInt } from "@/lib/format";
+
+function pickCount(row, keys) {
+  if (!row || !keys?.length) return null;
+  for (const k of keys) {
+    const v = row?.[k];
+    if (v != null && v !== "" && Number.isFinite(Number(v))) return Number(v);
+  }
+  return null;
+}
+
+function countPairText(row, pair) {
+  if (!pair) return "";
+  const baseKeys = pair.base || (pair[0] != null ? [pair[0]] : []);
+  const latestKeys = pair.latest || (pair[1] != null ? [pair[1]] : []);
+  const b = pickCount(row, baseKeys);
+  const l = pickCount(row, latestKeys);
+  if (b == null && l == null) return "";
+  return ` · ${b == null ? "—" : fmtInt(b)} → ${l == null ? "—" : fmtInt(l)}`;
+}
 
 /** Shared Recharts theme — cool command-centre steel + teal. */
 
@@ -87,7 +106,7 @@ export function OrderedLegend({ payload }) {
   );
 }
 
-export const TipBox = ({ active, payload, label, unit = "", extras = [] }) => {
+export const TipBox = ({ active, payload, label, unit = "", extras = [], countKeys = null }) => {
   if (!active || !payload?.length) return null;
   const rows = tooltipItemsInSeriesOrder(payload);
   const row = payload[0]?.payload;
@@ -98,7 +117,11 @@ export const TipBox = ({ active, payload, label, unit = "", extras = [] }) => {
         <div key={p.dataKey} className="font-num flex items-center gap-2">
           <span className="h-2 w-2 rounded-full shrink-0" style={{ background: p.color || CHART.navy }} />
           <span className="text-slate-400">{p.name}:</span>
-          <span className="font-semibold">{p.value == null || p.value === undefined ? "—" : `${fmt(p.value)}${unit}`}</span>
+          <span className="font-semibold">
+            {p.value == null || p.value === undefined
+              ? "—"
+              : `${fmt(p.value)}${unit}${countPairText(row, countKeys?.[p.dataKey])}`}
+          </span>
         </div>
       ))}
       {(extras || []).map((extra) => {

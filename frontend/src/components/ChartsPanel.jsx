@@ -628,6 +628,11 @@ const CHARTS = {
           titleByScope: (scope) => `Reduction vs base by ${scope} (%)`,
           unit: "positive = fewer than base",
           tooltipUnit: "%",
+          tooltipCountKeys: {
+            killed_reduction_pct: { base: ["base_killed", "base_num"], latest: ["latest_killed", "latest_num"] },
+            accident_reduction_pct: { base: ["base_accidents", "base_den"], latest: ["latest_accidents", "latest_den"] },
+            injured_reduction_pct: { base: ["base_injured"], latest: ["latest_injured"] },
+          },
           keys: [
             ["killed_reduction_pct", "Fatalities"],
             ["accident_reduction_pct", "Accidents"],
@@ -1497,6 +1502,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
               <TipBox
                 {...tipProps}
                 unit={c.tooltipUnit || ""}
+                countKeys={c.tooltipCountKeys || null}
                 payload={(tipProps.payload || []).filter((p) => p.dataKey !== "_rank_bar")}
                 extras={c.rank
                   ? [[rankKey, "Overall rank"], ...(c.tooltipExtras || []), ["category", "Category"]]
