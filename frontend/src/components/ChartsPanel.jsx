@@ -240,6 +240,7 @@ const CHARTS = {
           sortKey: "latest_rate",
           yDomain: [0, 100],
           mhRef: "rate",
+          compareOnly: true,
         },
         {
           id: "beyond",
@@ -253,6 +254,7 @@ const CHARTS = {
           sortKey: "latest_beyond_rate",
           yDomain: [0, 100],
           mhRef: "beyond",
+          compareOnly: true,
         },
         {
           id: "mix",
@@ -357,6 +359,7 @@ const CHARTS = {
           keys: [["base_pending_rate", "Base Pending %"], ["latest_pending_rate", "Latest Pending %"]],
           sortAlpha: true,
           yDomain: [0, 100],
+          compareOnly: true,
         },
       ],
     },
