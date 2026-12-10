@@ -242,11 +242,11 @@ export default function RankingTable({ domain, labels, rows, onExplain, exportCo
             <tr>
               {cols.map((c) => (
                 <th key={c.key} onClick={() => toggle(c.key)} data-testid={`sort-${c.key}`}
-                  className="text-left text-[10px] tracking-[0.02em] font-bold text-slate-600 px-3 py-2.5 whitespace-nowrap cursor-pointer select-none hover:text-slate-900 border-b border-slate-200">
+                  className="text-left text-[11px] tracking-[0.02em] font-bold text-slate-600 px-3 py-2.5 whitespace-nowrap cursor-pointer select-none hover:text-slate-900 border-b border-slate-200">
                   <span className="inline-flex items-center gap-1">{c.label}{sort.key === c.key && <ArrowUpDown className="h-3 w-3" />}</span>
                 </th>
               ))}
-              <th className="px-3 py-2.5 border-b border-slate-200 text-[10px] tracking-[0.02em] font-bold text-slate-600">Explain</th>
+              <th className="px-3 py-2.5 border-b border-slate-200 text-[11px] tracking-[0.02em] font-bold text-slate-600">Explain</th>
             </tr>
           </thead>
           <tbody>

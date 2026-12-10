@@ -126,7 +126,7 @@ function UatCaseGuide({ c }) {
           <span className="inline-flex items-center gap-2">
             <ListChecks className="h-3.5 w-3.5 text-teal-700 shrink-0" />
             How to perform this UAT test
-            <span className="font-num text-[10px] font-bold text-slate-500">
+            <span className="font-num text-[11px] font-bold text-slate-500">
               {steps.length} step{steps.length === 1 ? "" : "s"}
             </span>
           </span>
@@ -135,7 +135,7 @@ function UatCaseGuide({ c }) {
           <ol className="space-y-2 list-none m-0 p-0">
             {steps.map((step, i) => (
               <li key={`${c.id}-step-${i}`} className="flex gap-2.5 text-xs text-slate-700">
-                <span className="font-num shrink-0 mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-brand-navy text-[10px] font-bold text-white px-1">
+                <span className="font-num shrink-0 mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-brand-navy text-[11px] font-bold text-white px-1">
                   {i + 1}
                 </span>
                 <span className="leading-relaxed pt-0.5">{step}</span>
@@ -144,7 +144,7 @@ function UatCaseGuide({ c }) {
           </ol>
           {expectedLines.length > 0 && (
             <div className="mt-3 rounded-sm border border-emerald-200/80 bg-emerald-50/50 px-2.5 py-2 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-emerald-800">
+              <div className="text-[11px] uppercase tracking-[0.12em] font-semibold text-emerald-800">
                 Expected result
               </div>
               <ul className="space-y-1 m-0 pl-0 list-none">
@@ -296,7 +296,7 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
           onClick={() => setOpen((v) => !v)}
           data-testid={`uat-evidence-toggle-${caseId}`}
         >
-          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">
+          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">
             Screenshots {required ? <span className="text-rose-700">· required</span> : <span className="text-slate-400">· optional</span>}
             {displayCount > 0 ? (
               <span className="ml-1 normal-case tracking-normal text-emerald-700 font-semibold">
@@ -308,7 +308,7 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
             </span>
           </div>
           {hint ? <p className="text-[11px] text-slate-600 mt-0.5">{hint}</p> : null}
-          <p className="text-[10px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-slate-500 mt-0.5">
             Up to {UAT_EVIDENCE_LIMITS.maxPerCase} images · multi-select · saved on server for your login
           </p>
         </button>
@@ -745,15 +745,15 @@ export default function UatPage() {
               {me.name || me.email}
               <span className="text-slate-500 font-normal"> · {me.email}</span>
               {myTester ? (
-                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-teal-200 bg-teal-50 text-teal-900 text-[10px] uppercase tracking-[0.12em] font-semibold">
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-teal-200 bg-teal-50 text-teal-900 text-[11px] uppercase tracking-[0.12em] font-semibold">
                   UAT · {myTester.name}
                 </span>
               ) : isAdmin ? (
-                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-slate-200 bg-slate-50 text-slate-700 text-[10px] uppercase tracking-[0.12em] font-semibold">
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-slate-200 bg-slate-50 text-slate-700 text-[11px] uppercase tracking-[0.12em] font-semibold">
                   Admin · tracker view
                 </span>
               ) : (
-                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-amber-200 bg-amber-50 text-amber-900 text-[10px] uppercase tracking-[0.12em] font-semibold">
+                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-sm border border-amber-200 bg-amber-50 text-amber-900 text-[11px] uppercase tracking-[0.12em] font-semibold">
                   Not a UAT tester login
                 </span>
               )}
@@ -775,7 +775,7 @@ export default function UatPage() {
               <div className="font-semibold text-slate-900">{t.name}</div>
               <div className="font-num text-slate-600 break-all mt-0.5">{t.email}</div>
               {activeTesterId === t.id ? (
-                <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-teal-800 mt-1">Your session</div>
+                <div className="text-[11px] uppercase tracking-[0.12em] font-semibold text-teal-800 mt-1">Your session</div>
               ) : null}
             </div>
           ))}
@@ -871,7 +871,7 @@ export default function UatPage() {
                 ].map((s) => (
                   <div key={s.label} className="surface-panel rounded-sm px-3 py-2.5">
                     <div className={cn("font-display text-2xl font-bold tracking-tight font-num", s.cls)}>{s.value}</div>
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-slate-500 font-semibold mt-0.5">{s.label}</div>
+                    <div className="text-[11px] uppercase tracking-[0.14em] text-slate-500 font-semibold mt-0.5">{s.label}</div>
                   </div>
                 ))}
               </div>
@@ -893,7 +893,7 @@ export default function UatPage() {
                           data-testid={`uat-tab-${t.id}`}
                         >
                           <span>{t.label}</span>
-                          <span className="font-num text-[10px] text-slate-500">
+                          <span className="font-num text-[11px] text-slate-500">
                             {st.pass || 0}/{st.total || 0}
                             {st.evidenceMissing ? ` · ${st.evidenceMissing} shots` : ""}
                           </span>
@@ -977,19 +977,19 @@ export default function UatPage() {
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="font-num text-xs font-bold text-brand-navy">{c.id}</span>
-                                  <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", PRIORITY_CLS[c.priority])}>
+                                  <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[11px] font-semibold", PRIORITY_CLS[c.priority])}>
                                     {c.priority}
                                   </span>
-                                  <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">
+                                  <span className="text-[11px] uppercase tracking-[0.12em] text-slate-500 font-semibold">
                                     {c.section} · {c.area}
                                   </span>
-                                  <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_META[result.status].cls)}>
+                                  <span className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[11px] font-semibold", STATUS_META[result.status].cls)}>
                                     {STATUS_META[result.status].label} · {testerName(activeTesterId)}
                                     {savingIds[c.id] ? " · saving…" : ""}
                                   </span>
                                   {(c.evidence || shotN > 0) && (
                                     <span className={cn(
-                                      "inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold",
+                                      "inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[11px] font-semibold",
                                       shotN > 0
                                         ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                                         : "border-amber-200 bg-amber-50 text-amber-900",
@@ -1010,7 +1010,7 @@ export default function UatPage() {
                                     {others.map((o) => (
                                       <span
                                         key={o.id}
-                                        className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_META[o.entry.status].cls)}
+                                        className={cn("inline-flex items-center px-1.5 py-0.5 rounded-sm border text-[11px] font-semibold", STATUS_META[o.entry.status].cls)}
                                         title={o.entry.notes || undefined}
                                       >
                                         {o.name}: {STATUS_META[o.entry.status].label}

@@ -10,7 +10,7 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 
 const Pick = ({ label, value, onChange, options, testId }) => (
   <div className="min-w-0">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
+    <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="h-9 rounded-sm bg-white focus:ring-2 focus:ring-teal-600/35" data-testid={testId}><SelectValue /></SelectTrigger>
       <SelectContent className="max-h-72 rounded-sm">{options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
@@ -88,8 +88,8 @@ export default function TrendsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.points} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke={CHART.grid} />
-                  <XAxis dataKey="period" tick={{ fontSize: 10, fill: CHART.tick }} interval="preserveStartEnd" />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: CHART.tick }} unit="%" width={36} />
+                  <XAxis dataKey="period" tick={{ fontSize: 11, fill: CHART.tick }} interval="preserveStartEnd" />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: CHART.tick }} unit="%" width={36} />
                   <Tooltip content={<Tip />} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line type="linear" dataKey="conviction" name="Conviction rate" stroke={CHART.navy} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
@@ -110,7 +110,7 @@ export default function TrendsPage() {
             <p className="sm:hidden text-[11px] text-slate-500 mt-3">Swipe horizontally to see all columns.</p>
             <div className="table-scroll mt-2 sm:mt-4 -mx-3 sm:-mx-5 -mb-3 sm:-mb-5 border-t border-slate-100">
               <table className="w-full min-w-[720px] sm:min-w-[960px] text-sm" data-testid="trend-table">
-                <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{cols.map((c) => <th key={c.key} className="text-left px-3 sm:px-4 py-2 whitespace-nowrap">{c.label}</th>)}</tr></thead>
+                <thead className="bg-slate-50 text-[11px] tracking-[0.02em] text-slate-500"><tr>{cols.map((c) => <th key={c.key} className="text-left px-3 sm:px-4 py-2 whitespace-nowrap">{c.label}</th>)}</tr></thead>
                 <tbody>{data.points.map((p) => <tr key={p.period} className="border-t border-slate-100">{cols.map((c) => <td key={c.key} className="px-3 sm:px-4 py-2 font-num text-xs whitespace-nowrap">{c.key === "period" ? p.period : fmt(p[c.key])}</td>)}</tr>)}</tbody>
               </table>
             </div>

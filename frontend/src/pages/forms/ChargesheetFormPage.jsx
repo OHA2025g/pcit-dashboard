@@ -521,13 +521,13 @@ export default function ChargesheetFormPage() {
         <div className="relative flex items-start gap-3">
           <Timer className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
               Chargesheet
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[11px] md:text-xs leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -691,7 +691,7 @@ export default function ChargesheetFormPage() {
             <div className="table-scroll">
             <table className="w-full text-xs min-w-[1680px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
@@ -699,7 +699,7 @@ export default function ChargesheetFormPage() {
                   <th colSpan={7} className="text-center font-semibold px-3 py-1.5 border-b border-slate-200 text-brand-navy">90 Day</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
                   {[
                     ["a-reg", "Registered"], ["a-in", "Within"], ["a-out", "Beyond"], ["a-pend", "Pending"], ["a-pi", "% in time"], ["a-po", "% beyond"], ["a-pp", "% pending"],
                     ["b-reg", "Registered"], ["b-in", "Within"], ["b-out", "Beyond"], ["b-pend", "Pending"], ["b-pi", "% in time"], ["b-po", "% beyond"], ["b-pp", "% pending"],

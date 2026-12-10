@@ -639,6 +639,36 @@ def _training_trend(facts, unit_pairs, periods):
     return out
 
 
+def training_executive(data, rows, periods, base, latest, type_="Training", totals_override=None):
+    """Overview executive payload: KPIs + statewide monthly % people trained trend."""
+    entry = (data or {}).get(type_) or {"facts": {}, "units": []}
+    facts = entry.get("facts") or {}
+    units = entry.get("units") or []
+    if totals_override is not None:
+        tot = totals_override
+    elif rows:
+        tot = totals("training", rows)
+    else:
+        tot = {}
+    return {
+        "base": base,
+        "latest": latest,
+        "type": type_,
+        "kpis": {
+            "base_rate": tot.get("base_rate"),
+            "latest_rate": tot.get("latest_rate"),
+            "base_den": tot.get("base_den"),
+            "base_num": tot.get("base_num"),
+            "latest_den": tot.get("latest_den"),
+            "latest_num": tot.get("latest_num"),
+            "improvement": tot.get("improvement"),
+            "unit_count": tot.get("unit_count"),
+            "scored_count": tot.get("scored_count"),
+        },
+        "period_trend": _training_trend(facts, units, periods),
+    }
+
+
 def _training_period_totals(facts, unit_names, period):
     """Sum den/num/beyond for named units in one period."""
     den = num = beyond = 0.0

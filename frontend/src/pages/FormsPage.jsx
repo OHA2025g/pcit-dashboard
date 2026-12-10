@@ -58,7 +58,7 @@ export default function FormsPage() {
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
               Forms
             </h1>
-            <p className="text-slate-400 mt-1 max-w-xl text-[10px] md:text-[11px] leading-snug">
+            <p className="text-slate-400 mt-1 max-w-xl text-[11px] md:text-xs leading-snug">
               Data collection and submission forms for unit monthly entry.
             </p>
           </div>

@@ -49,7 +49,7 @@ export default function AuthLayout({ children }) {
         <div className="lg:hidden flex items-center gap-2.5 mb-6 w-full max-w-sm" data-testid="auth-mobile-brand">
           <img src="/maharashtra-police-logo.png" alt="Maharashtra Police" className="h-9 w-9 rounded-full object-cover shrink-0" />
           <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Performance Directorate</div>
+            <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">Performance Directorate</div>
             <div className="font-display text-sm font-semibold text-slate-900 leading-tight">Police Unit Performance Dashboard</div>
           </div>
         </div>

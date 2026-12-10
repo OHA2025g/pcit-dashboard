@@ -45,7 +45,7 @@ export default function PillSwitch({ value, onChange, options, testId, ariaLabel
               if (disabled) return;
               onChange(opt.id);
             }}
-            className={`relative z-[2] min-w-0 sm:min-w-[3.75rem] px-2 sm:px-3 py-1.5 text-[12px] sm:text-[13px] leading-tight sm:leading-none truncate transition-colors ${
+            className={`relative z-[2] min-w-0 sm:min-w-[3.75rem] px-2 sm:px-3 py-1.5 text-[13px] sm:text-sm leading-tight sm:leading-none truncate transition-colors ${
               disabled
                 ? "text-slate-400 font-medium cursor-not-allowed opacity-60"
                 : active

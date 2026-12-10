@@ -35,7 +35,7 @@ function shortPeriod(p) {
 
 const FilterField = ({ label, value, onChange, options, testId, disabledOptions = [] }) => (
   <div className="min-w-0">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
+    <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="h-9 rounded-sm bg-white text-sm border-slate-200 focus:ring-2 focus:ring-teal-600/35" data-testid={testId}>
         <SelectValue />
@@ -196,7 +196,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
           testId="ov-112-filter-latest"
         />
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Coverage</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Coverage</div>
           <div className="h-9 flex items-center px-3 rounded-sm border border-slate-200 bg-slate-50 text-sm font-num text-slate-800" data-testid="ov-112-filter-coverage">
             {ex.unit_count} police units
           </div>
@@ -329,7 +329,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
                 <BarChart data={slowest} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit=" min" />
-                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox unit=" min" />} />
                   <Legend content={<OrderedLegend />} />
                   <Bar dataKey="base_minutes" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
@@ -346,7 +346,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit=" sec" />
-                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox unit=" sec" />} />
                   <ReferenceLine x={0} stroke={EXEC.zero} />
                   <Bar dataKey="seconds_saved" name="Seconds saved" radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration}>

@@ -111,7 +111,7 @@ export default function CombinedIndex() {
       <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-5 items-start" data-testid="combined-radar">
         <div className="space-y-4">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Unit</div>
+            <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Unit</div>
             <Select value={activeUnit} onValueChange={setUnit}>
               <SelectTrigger
                 className="h-9 rounded-sm bg-white text-sm border-slate-200 focus:ring-2 focus:ring-teal-600/35"
@@ -132,16 +132,16 @@ export default function CombinedIndex() {
           {selected && (
             <div className="space-y-3 rounded-sm border border-slate-200 bg-slate-50/70 p-3">
               <div>
-                <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Range</div>
+                <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Range</div>
                 <div className="text-sm text-slate-800 mt-0.5">{selected.range || "—"}</div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Combined</div>
+                  <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Combined</div>
                   <div className="font-num text-xl font-bold text-brand-navy mt-0.5">{fmt(selected.combined_score)}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">Rank</div>
+                  <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Rank</div>
                   <div className="font-num text-xl font-bold text-slate-800 mt-0.5">
                     {selected.rank == null ? "—" : `#${selected.rank}`}
                   </div>
@@ -149,7 +149,7 @@ export default function CombinedIndex() {
               </div>
               {selected.category && (
                 <div>
-                  <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-1">Category</div>
+                  <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500 mb-1">Category</div>
                   <CategoryBadge value={selected.category} />
                 </div>
               )}
@@ -177,7 +177,7 @@ export default function CombinedIndex() {
                 <PolarRadiusAxis
                   angle={90}
                   domain={[0, 100]}
-                  tick={{ fill: CHART.tick, fontSize: 10 }}
+                  tick={{ fill: CHART.tick, fontSize: 11 }}
                   tickCount={5}
                 />
                 <Tooltip content={<TipBox />} />

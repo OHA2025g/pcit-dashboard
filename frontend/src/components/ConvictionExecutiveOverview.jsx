@@ -50,7 +50,7 @@ function courtLabel(type, courtOptions) {
 
 const FilterField = ({ label, value, onChange, options, testId, disabledOptions = [] }) => (
   <div className="min-w-0">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
+    <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="h-9 rounded-sm bg-white text-sm border-slate-200 focus:ring-2 focus:ring-teal-600/35" data-testid={testId}>
         <SelectValue />
@@ -220,7 +220,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     angle: isQuarterly ? -25 : -45,
     textAnchor: "end",
     height: isQuarterly ? 48 : 58,
-    tick: { fill: EXEC.tick, fontSize: 10 },
+    tick: { fill: EXEC.tick, fontSize: 11 },
     minTickGap: 0,
   };
   const trendRates = trend.map((p) => p.rate).filter((v) => v != null && !Number.isNaN(v));
@@ -304,7 +304,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
           testId="ov-conv-filter-latest"
         />
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Statewide coverage</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Statewide coverage</div>
           <div className="h-9 flex items-center px-3 rounded-sm border border-slate-200 bg-slate-50 text-sm font-num text-slate-800" data-testid="ov-conv-filter-coverage">
             {ex.unit_count} police units
           </div>
@@ -450,7 +450,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
                 <BarChart data={rangeRates} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" />
-                  <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
                   <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
@@ -467,7 +467,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit=" pp" />
-                  <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox unit=" pp" />} />
                   <ReferenceLine x={0} stroke={EXEC.zero} />
                   <Bar dataKey="improvement" name="Rate change" radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration}>

@@ -510,13 +510,13 @@ export default function DeradicalizationFormPage() {
         <div className="relative flex items-start gap-3">
           <Shield className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
               ATS – NATGRID &amp; ATC / ATB Meeting
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[11px] md:text-xs leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -819,7 +819,7 @@ export default function DeradicalizationFormPage() {
             <div className="table-scroll">
             <table className="w-full text-xs min-w-[1280px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />

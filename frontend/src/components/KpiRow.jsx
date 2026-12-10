@@ -111,7 +111,7 @@ function RankMoveMark({ value }) {
 
 const RowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
-    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
+    <span className="text-[11px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
     <span className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
   </div>
 );
@@ -647,7 +647,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <button type="button" onClick={() => setShowSignals((v) => !v)} aria-expanded={showSignals} data-testid="signals-toggle"
-              className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 rounded-sm">
+              className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.16em] font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 rounded-sm">
               Signals
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${showSignals ? "rotate-0" : "-rotate-90"}`} aria-hidden />
             </button>
@@ -815,7 +815,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <button type="button" onClick={() => setShowSignals((v) => !v)} aria-expanded={showSignals} data-testid="signals-toggle"
-              className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 rounded-sm">
+              className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.16em] font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 rounded-sm">
               Signals
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${showSignals ? "rotate-0" : "-rotate-90"}`} aria-hidden />
             </button>
@@ -838,7 +838,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                       value={(
                         <span>
                           #{rankSignalRow.rank}
-                          <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                          <span className="text-sm font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
                         </span>
                       )}
                       sub={(
@@ -866,7 +866,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                       value={(
                         <span>
                           #{rankSignalRange.rank}
-                          <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(rangeRanks.length)}</span>
+                          <span className="text-sm font-medium text-slate-400 ml-1.5">/ {fmtInt(rangeRanks.length)}</span>
                         </span>
                       )}
                       sub="Among ranges"
@@ -996,7 +996,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             onClick={() => setShowSignals((v) => !v)}
             aria-expanded={showSignals}
             data-testid="signals-toggle"
-            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 rounded-sm"
+            className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.16em] font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 rounded-sm"
           >
             Signals
             <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${showSignals ? "rotate-0" : "-rotate-90"}`} aria-hidden />
@@ -1027,7 +1027,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                     value={(
                       <span>
                         #{rankSignalRow.rank}
-                        <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                        <span className="text-sm font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
                       </span>
                     )}
                     sub={(
@@ -1055,7 +1055,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                     value={(
                       <span>
                         #{rankSignalRange.rank}
-                        <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(rangeRanks.length)}</span>
+                        <span className="text-sm font-medium text-slate-400 ml-1.5">/ {fmtInt(rangeRanks.length)}</span>
                       </span>
                     )}
                     sub="Among ranges"

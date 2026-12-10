@@ -30,7 +30,7 @@ export default function AuditTab() {
       }>
       <div className="overflow-auto max-h-[600px] -mx-5 -mb-5">
         <table className="w-full text-sm" data-testid="audit-table">
-          <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500 sticky top-0"><tr>{COLS.map((c) => <th key={c.key} className="text-left px-4 py-2.5">{c.label}</th>)}</tr></thead>
+          <thead className="bg-slate-50 text-[11px] tracking-[0.02em] text-slate-500 sticky top-0"><tr>{COLS.map((c) => <th key={c.key} className="text-left px-4 py-2.5">{c.label}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-slate-100">

@@ -15,7 +15,7 @@ export default function SemiCircularGauge({
   const stroke = Math.max(9, Math.round(size * 0.08));
   // Round stroke caps hang stroke/2 below the arc baseline; keep labels clear of them.
   const endLabelGap = 6;
-  const endLabelSize = 9;
+  const endLabelSize = 10;
   const labelPad = Math.ceil(stroke / 2) + endLabelGap + endLabelSize + 2;
   const pad = stroke / 2 + 2;
   const width = size;

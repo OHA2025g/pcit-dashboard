@@ -111,7 +111,7 @@ export default function CategoryDistributionChart({ dist = {}, unitsByCategory =
           <div className="font-num text-2xl font-bold text-brand-navy leading-none tabular-nums">
             {centerCount}
           </div>
-          <div className="mt-1 text-[10px] font-semibold text-slate-500 leading-snug max-w-[5.5rem] line-clamp-2">
+          <div className="mt-1 text-[11px] font-semibold text-slate-500 leading-snug max-w-[5.5rem] line-clamp-2">
             {centerLabel}
           </div>
         </div>

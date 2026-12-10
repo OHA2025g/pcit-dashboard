@@ -118,7 +118,7 @@ function ValueLabel(props) {
       dy={-6}
       textAnchor="middle"
       className="fill-slate-700 font-num"
-      style={{ fontSize: 10, fontWeight: 700 }}
+      style={{ fontSize: 11, fontWeight: 700 }}
     >
       {formatMetric(value, metric)}
     </text>
@@ -406,7 +406,7 @@ export default function ConvictionHierarchyCompareChart({
               <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: CHART.tick, fontSize: 10 }}
+                tick={{ fill: CHART.tick, fontSize: 11 }}
                 interval={0}
                 angle={chartRows.length > 5 ? -35 : 0}
                 textAnchor={chartRows.length > 5 ? "end" : "middle"}

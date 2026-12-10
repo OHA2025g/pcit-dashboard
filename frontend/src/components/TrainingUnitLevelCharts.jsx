@@ -31,13 +31,13 @@ const UNIT_METRIC_OPTS = {
 
 function categoryAxisProps(count, narrow = false) {
   if (narrow) {
-    if (count <= 10) return { angle: -45, fontSize: 9, height: 78 };
-    if (count <= 20) return { angle: -60, fontSize: 8, height: 100 };
-    return { angle: -90, fontSize: 7, height: 120 };
+    if (count <= 10) return { angle: -45, fontSize: 10, height: 78 };
+    if (count <= 20) return { angle: -60, fontSize: 9, height: 100 };
+    return { angle: -90, fontSize: 8, height: 120 };
   }
-  if (count <= 14) return { angle: -35, fontSize: 10, height: 72 };
-  if (count <= 28) return { angle: -55, fontSize: 9, height: 100 };
-  return { angle: -60, fontSize: 8, height: 110 };
+  if (count <= 14) return { angle: -35, fontSize: 11, height: 72 };
+  if (count <= 28) return { angle: -55, fontSize: 10, height: 100 };
+  return { angle: -60, fontSize: 9, height: 110 };
 }
 
 function chartHeight(count, narrow = false) {
@@ -241,7 +241,7 @@ export default function TrainingUnitLevelCharts({
                   minTickGap={0}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: CHART.tick }}
+                  tick={{ fontSize: 11, fill: CHART.tick }}
                   width={40}
                   domain={unitYDomain}
                   unit={isRateMetric ? "%" : undefined}
@@ -294,7 +294,7 @@ export default function TrainingUnitLevelCharts({
                       value: ref.label,
                       position: "insideTopRight",
                       fill: ref.stroke,
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: 700,
                     }}
                   />

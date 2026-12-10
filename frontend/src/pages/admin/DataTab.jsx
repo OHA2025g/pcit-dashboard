@@ -53,7 +53,7 @@ export default function DataTab() {
       <Panel title="Dataset Versions" subtitle={`${list.length} versions`}>
         <div className="table-scroll -mx-5 -mb-5">
           <table className="w-full text-sm" data-testid="datasets-table">
-            <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Domain", "File / Source", "Periods", "Records", "Uploaded", "Issues", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-[11px] tracking-[0.02em] text-slate-500"><tr>{["Domain", "File / Source", "Periods", "Records", "Uploaded", "Issues", ""].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
             <tbody>
               {list.map((d) => (
                 <tr key={d.id} className="border-t border-slate-100" data-testid={`dataset-row-${d.id}`}>

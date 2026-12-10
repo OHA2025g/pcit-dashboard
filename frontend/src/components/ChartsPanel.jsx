@@ -1101,13 +1101,13 @@ function aggregateByRange(rows) {
 /** Fit every unit label without skipping ticks or scrolling the chart. */
 function categoryAxisProps(count, narrow = false) {
   if (narrow) {
-    if (count <= 10) return { angle: -45, fontSize: 9, height: 78 };
-    if (count <= 20) return { angle: -60, fontSize: 8, height: 100 };
-    return { angle: -90, fontSize: 7, height: 130 };
+    if (count <= 10) return { angle: -45, fontSize: 10, height: 78 };
+    if (count <= 20) return { angle: -60, fontSize: 9, height: 100 };
+    return { angle: -90, fontSize: 8, height: 130 };
   }
-  if (count <= 14) return { angle: -35, fontSize: 10, height: 72 };
-  if (count <= 28) return { angle: -55, fontSize: 9, height: 100 };
-  return { angle: -90, fontSize: 8, height: 140 };
+  if (count <= 14) return { angle: -35, fontSize: 11, height: 72 };
+  if (count <= 28) return { angle: -55, fontSize: 10, height: 100 };
+  return { angle: -90, fontSize: 9, height: 140 };
 }
 
 function labelColumnWidth(rows, narrow = false) {
@@ -1136,7 +1136,7 @@ function ComboCategoryLegend({
 }) {
   return (
     <div
-      className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5 w-full text-[10px] text-slate-600"
+      className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5 w-full text-[11px] text-slate-600"
       data-testid={testId}
     >
       {(items || MAP_LEGEND).map((item) => {
@@ -1318,7 +1318,7 @@ function MhReferenceLine({ y, yAxisId }) {
         value: "MH",
         position: "insideTopRight",
         fill: MH_SCORE_LINE.stroke,
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: 700,
       }}
     />
@@ -1387,7 +1387,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
         minTickGap={0}
       />
       <YAxis
-        tick={{ fontSize: 10, fill: CHART.tick }}
+        tick={{ fontSize: 11, fill: CHART.tick }}
         tickFormatter={
           c.durationAxis
             ? ((v) => fmtDuration(v))
@@ -1452,7 +1452,7 @@ function VerticalBarChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
               dataKey="_stack_total"
               position="top"
               formatter={(v) => fmtDuration(v)}
-              style={{ fill: CHART.tick, fontSize: 9, fontWeight: 600 }}
+              style={{ fill: CHART.tick, fontSize: 10, fontWeight: 600 }}
             />
           ) : null}
         </Bar>
@@ -1497,7 +1497,7 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
       />
       <YAxis
         yAxisId="left"
-        tick={{ fontSize: 10, fill: CHART.tick }}
+        tick={{ fontSize: 11, fill: CHART.tick }}
         tickFormatter={
           c.rank && maxRank > 0
             ? ((v) => String(Math.max(1, maxRank - Number(v) + 1)))
@@ -1510,7 +1510,7 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
       <YAxis
         yAxisId="right"
         orientation="right"
-        tick={{ fontSize: 10, fill: CHART.tick }}
+        tick={{ fontSize: 11, fill: CHART.tick }}
         width={44}
         domain={[0, 100]}
       />
@@ -1583,7 +1583,7 @@ function HorizontalBarChart({ data, c, byRange, onSelectUnit }) {
       }}
     >
       <CartesianGrid strokeDasharray="2 4" stroke={CHART.grid} horizontal={false} />
-      <XAxis type="number" tick={{ fontSize: 10, fill: CHART.tick }} />
+      <XAxis type="number" tick={{ fontSize: 11, fill: CHART.tick }} />
       <YAxis
         type="category"
         dataKey="unit"
@@ -1639,7 +1639,7 @@ function LinePlotChart({ data, c, byRange, onSelectUnit }) {
         tick={{ fontSize: axis.fontSize, fill: CHART.tick }}
         minTickGap={0}
       />
-      <YAxis tick={{ fontSize: 10, fill: CHART.tick }} width={42} reversed={!!c.rank} />
+      <YAxis tick={{ fontSize: 11, fill: CHART.tick }} width={42} reversed={!!c.rank} />
       <Tooltip content={<TipBox />} cursor={{ stroke: CHART.navySoft, strokeWidth: 1 }} />
       {c.signed && <ReferenceLine y={0} stroke="#334155" />}
       {c.keys.map(([k, name], i) => (
@@ -1685,7 +1685,7 @@ function AreaPlotChart({ data, c, byRange, onSelectUnit }) {
         tick={{ fontSize: axis.fontSize, fill: CHART.tick }}
         minTickGap={0}
       />
-      <YAxis tick={{ fontSize: 10, fill: CHART.tick }} width={42} />
+      <YAxis tick={{ fontSize: 11, fill: CHART.tick }} width={42} />
       <Tooltip content={<TipBox />} cursor={{ stroke: CHART.navySoft, strokeWidth: 1 }} />
       {c.keys.length > 1 && (
         <Legend wrapperStyle={{ fontSize: 11 }} verticalAlign="top" height={28} content={<OrderedLegend />} />
@@ -1758,7 +1758,7 @@ function DotPlotChart({ data, c, byRange, onSelectUnit }) {
         type="number"
         dataKey="_value"
         name={primaryName}
-        tick={{ fontSize: 10, fill: CHART.tick }}
+        tick={{ fontSize: 11, fill: CHART.tick }}
       />
       <ZAxis range={[80, 80]} />
       <Tooltip
@@ -1847,7 +1847,7 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
         dataKey="_x"
         name={xLabel}
         domain={[0, xHi]}
-        tick={{ fontSize: 10, fill: CHART.tick }}
+        tick={{ fontSize: 11, fill: CHART.tick }}
         label={{ value: xLabel, position: "insideBottom", offset: -8, style: { fill: CHART.tick, fontSize: 11 } }}
       />
       <YAxis
@@ -1855,7 +1855,7 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
         dataKey="_y"
         name={yLabel}
         domain={[0, 100]}
-        tick={{ fontSize: 10, fill: CHART.tick }}
+        tick={{ fontSize: 11, fill: CHART.tick }}
         width={48}
         label={{ value: yLabel, angle: -90, position: "insideLeft", style: { fill: CHART.tick, fontSize: 11 } }}
       />
@@ -1878,10 +1878,10 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
         }}
       />
       {xMid != null && (
-        <ReferenceLine x={xMid} stroke="#64748B" strokeDasharray="4 4" label={{ value: "Median share", position: "insideTopRight", fill: "#64748B", fontSize: 10 }} />
+        <ReferenceLine x={xMid} stroke="#64748B" strokeDasharray="4 4" label={{ value: "Median share", position: "insideTopRight", fill: "#64748B", fontSize: 11 }} />
       )}
       {yMid != null && (
-        <ReferenceLine y={yMid} stroke="#64748B" strokeDasharray="4 4" label={{ value: "Median rate", position: "insideTopLeft", fill: "#64748B", fontSize: 10 }} />
+        <ReferenceLine y={yMid} stroke="#64748B" strokeDasharray="4 4" label={{ value: "Median rate", position: "insideTopLeft", fill: "#64748B", fontSize: 11 }} />
       )}
       <Scatter
         name="Units"

@@ -52,7 +52,7 @@ function pctVsBase(change) {
 
 const FilterField = ({ label, value, onChange, options, testId, disabledOptions = [] }) => (
   <div className="min-w-0">
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
+    <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">{label}</div>
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="h-9 rounded-sm bg-white text-sm border-slate-200 focus:ring-2 focus:ring-teal-600/35" data-testid={testId}>
         <SelectValue />
@@ -225,7 +225,7 @@ export default function HspExecutiveOverview({ d: initial }) {
         <FilterField label="Base period" value={base} onChange={onBaseChange} options={periodOptions} testId="ov-hsp-filter-base" />
         <FilterField label="Latest period" value={latest} onChange={setLatest} options={periodOptions} disabledOptions={latestDisabled} testId="ov-hsp-filter-latest" />
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Coverage</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500 mb-1.5">Coverage</div>
           <div className="h-9 flex items-center px-3 rounded-sm border border-slate-200 bg-slate-50 text-sm font-num text-slate-800">
             {ex.unit_count} police units
           </div>
@@ -346,7 +346,7 @@ export default function HspExecutiveOverview({ d: initial }) {
                 <BarChart data={topFatal} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox />} />
                   <Bar dataKey="killed" name="Fatalities" fill={EXEC.killed} radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration} />
                 </BarChart>
@@ -361,7 +361,7 @@ export default function HspExecutiveOverview({ d: initial }) {
                 <BarChart data={movers} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={120} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox />} />
                   <ReferenceLine x={0} stroke={EXEC.zero} />
                   <Bar dataKey="fatalities_reduced" name="Fatalities reduced" radius={[0, 2, 2, 0]} isAnimationActive animationDuration={CHART.animationDuration}>

@@ -16,7 +16,7 @@ const Row = ({ label, before, after }) => {
   const list = (v) => (Array.isArray(v) ? v : [v]).map((x, i) => <div key={i}>{x}</div>);
   return (
     <tr className={`border-t border-slate-100 align-top ${changed ? "bg-teal-50/60" : ""}`}>
-      <td className="px-4 py-2.5 font-medium text-sm whitespace-nowrap">{label}{changed && <span className="ml-2 text-[10px] font-bold text-teal-700">CHANGED</span>}</td>
+      <td className="px-4 py-2.5 font-medium text-sm whitespace-nowrap">{label}{changed && <span className="ml-2 text-[11px] font-bold text-teal-700">CHANGED</span>}</td>
       <td className="px-4 py-2.5 font-num text-xs text-slate-600">{list(before)}</td>
       <td className={`px-4 py-2.5 font-num text-xs ${changed ? "text-slate-900 font-semibold" : "text-slate-600"}`}>{list(after)}</td>
     </tr>
@@ -25,7 +25,7 @@ const Row = ({ label, before, after }) => {
 
 const Diff = ({ current, proposed }) => (
   <table className="w-full" data-testid="proposal-diff">
-    <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr><th className="text-left px-4 py-2">Rule</th><th className="text-left px-4 py-2">Live (v{current.version})</th><th className="text-left px-4 py-2">Proposed</th></tr></thead>
+    <thead className="bg-slate-50 text-[11px] tracking-[0.02em] text-slate-500"><tr><th className="text-left px-4 py-2">Rule</th><th className="text-left px-4 py-2">Live (v{current.version})</th><th className="text-left px-4 py-2">Proposed</th></tr></thead>
     <tbody>
       {["conviction", "timeliness", "emergency112"].filter((d) => current[d]?.bands && proposed[d]?.bands).map((d) => {
         const label = d === "conviction" ? "Conviction" : d === "timeliness" ? "Timeliness" : "112";
@@ -119,7 +119,7 @@ export default function ApprovalsPage() {
       <Panel title="Decision History" subtitle="Last 30 proposals">
         <div className="table-scroll -mx-5 -mb-5">
           <table className="w-full text-sm" data-testid="proposals-table">
-            <thead className="bg-slate-50 text-[10px] tracking-[0.02em] text-slate-500"><tr>{["Proposed", "By", "Note", "Status", "Decided By", "Comment"].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-[11px] tracking-[0.02em] text-slate-500"><tr>{["Proposed", "By", "Note", "Status", "Decided By", "Comment"].map((h) => <th key={h} className="text-left px-4 py-2.5">{h}</th>)}</tr></thead>
             <tbody>
               {data.proposals.map((x) => (
                 <tr key={x.id} className="border-t border-slate-100">

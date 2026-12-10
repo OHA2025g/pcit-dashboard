@@ -23,7 +23,7 @@ export default function ChartExplainButton({ explain, testId, eyebrow = "How thi
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto rounded-sm" data-testid={testId ? `${testId}-dialog` : "chart-explain-dialog"}>
           <DialogHeader>
-            <div className="text-[10px] tracking-[0.02em] font-semibold text-teal-700">{eyebrow}</div>
+            <div className="text-[11px] tracking-[0.02em] font-semibold text-teal-700">{eyebrow}</div>
             <DialogTitle className="font-display text-xl leading-snug pr-6">{explain.title}</DialogTitle>
             <DialogDescription className="text-sm text-slate-600 leading-relaxed">
               {explain.description}
@@ -32,7 +32,7 @@ export default function ChartExplainButton({ explain, testId, eyebrow = "How thi
 
           {explain.expression && (
             <div className="space-y-1.5">
-              <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">Calculation</div>
+              <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Calculation</div>
               <pre className="rounded-sm bg-brand-chrome text-teal-100 px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap overflow-x-auto">
                 {explain.expression}
               </pre>
@@ -41,7 +41,7 @@ export default function ChartExplainButton({ explain, testId, eyebrow = "How thi
 
           {Array.isArray(explain.steps) && explain.steps.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">Notes</div>
+              <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Notes</div>
               <ol className="list-decimal pl-4 space-y-1.5 text-sm text-slate-700 leading-relaxed">
                 {explain.steps.map((step) => (
                   <li key={step}>{step}</li>

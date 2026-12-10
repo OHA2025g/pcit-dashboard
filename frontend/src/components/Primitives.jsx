@@ -162,7 +162,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" side="bottom" className="w-80 p-3.5 rounded-sm border-slate-200 shadow-lg bg-white surface-panel">
-          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-teal-700">How it’s calculated</div>
+          <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-teal-700">How it’s calculated</div>
           <div className="text-sm font-semibold text-slate-900 mt-1 leading-snug">{label}</div>
           {typeof formula === "string" ? (
             <p className="text-xs text-slate-600 mt-2 leading-relaxed whitespace-pre-wrap">{formula}</p>
@@ -182,7 +182,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     )}
     <div
       className={cn(
-        "kpi-label text-[10px] sm:text-[10.5px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-snug break-words whitespace-normal line-clamp-2 h-[2.6em]",
+        "kpi-label text-[11px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-snug break-words whitespace-normal line-clamp-2 h-[2.6em]",
         formula ? "pr-7" : "pr-0",
       )}
       title={typeof label === "string" ? label : undefined}
@@ -192,7 +192,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-snug h-[3.1rem] sm:h-[3.5rem] min-w-0 break-words whitespace-normal [overflow-wrap:anywhere] flex items-end [&>*]:min-w-0 [&>*]:max-w-full [&>*]:break-words [&>*]:whitespace-normal [&>*]:line-clamp-2">
       {value}
     </div>
-    <div className="kpi-sub text-[11px] text-slate-500 mt-auto pt-1.5 min-h-[2.5rem] leading-snug break-words whitespace-normal line-clamp-2">{sub || "\u00A0"}</div>
+    <div className="kpi-sub text-xs text-slate-500 mt-auto pt-1.5 min-h-[2.5rem] leading-snug break-words whitespace-normal line-clamp-2">{sub || "\u00A0"}</div>
     {showUnitList && unitsOpen && tipPos && typeof document !== "undefined" && createPortal(
       <KpiUnitsTooltip
         title={hoverTitle || label}

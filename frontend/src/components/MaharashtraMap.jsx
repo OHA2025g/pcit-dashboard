@@ -217,9 +217,9 @@ function rankExtremes(rows) {
   return { top, bottom };
 }
 
-const MAP_PANEL_TITLE = "text-[10px] font-semibold tracking-normal text-slate-500";
+const MAP_PANEL_TITLE = "text-[11px] font-semibold tracking-normal text-slate-500";
 /** Shared body type for Top 5 / Bottom 5 / Legend rows. */
-const MAP_PANEL_ITEM = "text-[10px] leading-tight text-slate-700";
+const MAP_PANEL_ITEM = "text-[11px] leading-tight text-slate-700";
 
 function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
   if (!rows.length) return null;
@@ -552,49 +552,68 @@ function trendFallbackPair(domainKey, overviewSnap, filterBase, filterLatest) {
  * shorter series, so clamping often collapses Base→Latest to one month and hides the sparkline.
  * When the filter Base label is missing from a domain series, sliceTrendByFilter starts at the
  * first available period so the overlap still plots.
+ * Returns { values, startPeriod, endPeriod } so labels can follow the plotted months
+ * (e.g. Training monthly series may start after the Overview Base filter).
  */
-function statewideTrendValues(domainKey, overviewSnap, filterWindow) {
+function statewideTrendSeries(domainKey, overviewSnap, filterWindow) {
   const ex = overviewSnap?.executive;
   const field = trendFieldForDomain(domainKey);
   const winBase = filterWindow?.base || overviewSnap?.base;
   const winLatest = filterWindow?.latest || overviewSnap?.latest;
   let sliced = sliceTrendByFilter(ex?.period_trend, winBase, winLatest);
-  let vals = sliced
-    .map((p) => p?.[field])
-    .map((v) => (v == null || v === "" ? null : Number(v)))
-    .filter((v) => v != null && Number.isFinite(v));
+  let points = sliced
+    .map((p) => ({ period: p?.period, value: p?.[field] }))
+    .map((p) => ({
+      period: p.period,
+      value: (p.value == null || p.value === "" ? null : Number(p.value)),
+    }))
+    .filter((p) => p.value != null && Number.isFinite(p.value));
   // Domain-clamped single period (or empty overlap): retry with domain endpoints, then KPI pair.
-  if (vals.length < 2) {
+  if (points.length < 2) {
     sliced = sliceTrendByFilter(ex?.period_trend, overviewSnap?.base, overviewSnap?.latest);
-    vals = sliced
-      .map((p) => p?.[field])
-      .map((v) => (v == null || v === "" ? null : Number(v)))
-      .filter((v) => v != null && Number.isFinite(v));
+    points = sliced
+      .map((p) => ({ period: p?.period, value: p?.[field] }))
+      .map((p) => ({
+        period: p.period,
+        value: (p.value == null || p.value === "" ? null : Number(p.value)),
+      }))
+      .filter((p) => p.value != null && Number.isFinite(p.value));
   }
-  if (vals.length >= 2) return vals;
-  return trendFallbackPair(domainKey, overviewSnap, winBase, winLatest);
+  if (points.length >= 2) {
+    return {
+      values: points.map((p) => p.value),
+      startPeriod: points[0].period || winBase,
+      endPeriod: points[points.length - 1].period || winLatest,
+    };
+  }
+  const fallback = trendFallbackPair(domainKey, overviewSnap, winBase, winLatest);
+  return {
+    values: fallback,
+    startPeriod: winBase,
+    endPeriod: winLatest,
+  };
 }
 
-/** Compact trend line for domain cards (replaces score-out-of-100). */
-function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, startLabel, endLabel }) {
+/** Trend line for domain cards — ~56% of card width (30% less than prior 80%); unit count on the right. */
+function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, startLabel, endLabel, trailing }) {
   const pts = (values || [])
     .map((v) => (v == null || v === "" ? null : Number(v)))
     .filter((v) => v != null && Number.isFinite(v));
   if (pts.length < 2) {
     return (
-      <span
-        className="inline-flex h-7 min-w-[5.5rem] items-center text-[10px] text-slate-400"
-        data-testid={testId}
-      >
-        No trend
-      </span>
+      <div className="flex items-center justify-between gap-3 min-w-0" data-testid={testId}>
+        <span className="inline-flex h-9 w-[56%] min-w-0 items-center text-[11px] text-slate-400">
+          No trend
+        </span>
+        {trailing}
+      </div>
     );
   }
   const min = Math.min(...pts);
   const max = Math.max(...pts);
-  const w = 96;
-  const h = 28;
-  const pad = 4; // room for point dots at the edges
+  const w = 160;
+  const h = 36;
+  const pad = 5; // room for point dots at the edges
   const span = max - min || 1;
   const coords = pts.map((v, i) => ({
     x: pad + (i / (pts.length - 1)) * (w - pad * 2),
@@ -609,48 +628,61 @@ function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, s
   const color = favorable ? stroke : "#9B2C2C";
   const showEnds = !!(startLabel && endLabel && startLabel !== endLabel);
   return (
-    <div className="shrink-0 w-[5.5rem]" data-testid={testId}>
-      <svg
-        viewBox={`0 0 ${w} ${h}`}
-        className="h-7 w-full"
-        role="img"
-        aria-label={
-          showEnds
-            ? `Domain trend from ${startLabel} to ${endLabel}`
-            : "Domain trend for selected periods"
-        }
-      >
-        <path
-          d={path}
-          fill="none"
-          stroke={color}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {coords.map((c, i) => (
-          <circle
-            key={`dot-${i}`}
-            cx={c.x}
-            cy={c.y}
-            r={i === coords.length - 1 ? 2.4 : 1.8}
-            fill={color}
-            stroke="#fff"
-            strokeWidth="0.8"
+    <div className="flex items-center justify-between gap-3 min-w-0" data-testid={testId}>
+      <div className="w-[56%] min-w-0">
+        <svg
+          viewBox={`0 0 ${w} ${h}`}
+          className="h-9 w-full"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={
+            showEnds
+              ? `Domain trend from ${startLabel} to ${endLabel}`
+              : "Domain trend for selected periods"
+          }
+        >
+          <path
+            d={path}
+            fill="none"
+            stroke={color}
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
           />
-        ))}
-      </svg>
-      {showEnds ? (
-        <div className="flex justify-between gap-0.5 mt-0.5 text-[8px] leading-tight text-slate-400 font-medium">
-          <span className="truncate max-w-[48%]" title={startLabel}>{startLabel}</span>
-          <span className="truncate max-w-[48%] text-right" title={endLabel}>{endLabel}</span>
-        </div>
-      ) : null}
+          {coords.map((c, i) => (
+            <circle
+              key={`dot-${i}`}
+              cx={c.x}
+              cy={c.y}
+              r={i === coords.length - 1 ? 2.6 : 1.9}
+              fill={color}
+              stroke="#fff"
+              strokeWidth="0.9"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </svg>
+        {showEnds ? (
+          <div className="flex justify-between gap-1 mt-0.5 text-[9px] leading-tight text-slate-400 font-medium">
+            <span className="truncate max-w-[48%]" title={startLabel}>{startLabel}</span>
+            <span className="truncate max-w-[48%] text-right" title={endLabel}>{endLabel}</span>
+          </div>
+        ) : null}
+      </div>
+      {trailing}
     </div>
   );
 }
 
-function DomainSnapshotCard({ domainKey, row, trendValues, trendStartLabel, trendEndLabel }) {
+function DomainSnapshotCard({
+  domainKey,
+  row,
+  trendValues,
+  trendStartLabel,
+  trendEndLabel,
+  showTrend = true,
+}) {
   const meta = DOMAIN_CARD_META[domainKey];
   const href = DOMAIN_DASHBOARD_PATH[domainKey];
   const missing = !row || row.overall_score == null;
@@ -662,32 +694,50 @@ function DomainSnapshotCard({ domainKey, row, trendValues, trendStartLabel, tren
       metric = `${fmt(row.latest_rate)}%`;
     }
   }
+  const unitOrRank = row?.rank != null
+    ? `#${row.rank}`
+    : (row?.scored_count != null || row?.unit_count != null
+      ? `${row.scored_count ?? row.unit_count} units`
+      : "avg");
   const body = (
     <>
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-slate-500 truncate">{meta.label}</div>
+        <div className="text-[11px] uppercase tracking-[0.12em] font-bold text-slate-500 truncate">{meta.label}</div>
         {row?.category ? <CategoryBadge value={row.category} /> : null}
       </div>
       {missing ? (
         <div className="text-xs text-slate-400 mt-1">No matching unit</div>
       ) : (
-        <div className="mt-1 space-y-0.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="mt-1.5 space-y-1">
+          {showTrend ? (
             <DomainSparkline
               values={trendValues}
               invert={domainKey === "hsp"}
               startLabel={trendStartLabel}
               endLabel={trendEndLabel}
               testId={`map-domain-trend-${domainKey}`}
+              trailing={(
+                <span className="font-num text-xs text-slate-600 shrink-0 tabular-nums">
+                  {unitOrRank}
+                </span>
+              )}
             />
-            <span className="font-num text-xs text-slate-600 shrink-0">
-              {row.rank != null
-                ? `#${row.rank}`
-                : (row.scored_count != null || row.unit_count != null
-                  ? `${row.scored_count ?? row.unit_count} units`
-                  : "avg")}
-            </span>
-          </div>
+          ) : (
+            <div
+              className="flex items-end justify-between gap-3 min-w-0"
+              data-testid={`map-domain-score-${domainKey}`}
+            >
+              <div className="min-w-0">
+                <div className="text-[11px] text-slate-400 font-medium">Performance score</div>
+                <div className="font-num text-xl font-semibold text-slate-900 tabular-nums leading-tight mt-0.5">
+                  {fmt(row.overall_score)}
+                </div>
+              </div>
+              <span className="font-num text-xs text-slate-600 shrink-0 tabular-nums pb-0.5">
+                {unitOrRank}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
             <span className="truncate">{meta.rateLabel}</span>
             <span className="font-num font-semibold text-slate-800 shrink-0">{metric}</span>
@@ -736,12 +786,12 @@ function UnitDomainRadar({ snapshots }) {
           <PolarGrid stroke={CHART.grid} />
           <PolarAngleAxis
             dataKey="subject"
-            tick={{ fill: CHART.tick, fontSize: 9, fontWeight: 600 }}
+            tick={{ fill: CHART.tick, fontSize: 10, fontWeight: 600 }}
           />
           <PolarRadiusAxis
             angle={90}
             domain={[0, 100]}
-            tick={{ fill: CHART.tick, fontSize: 9 }}
+            tick={{ fill: CHART.tick, fontSize: 10 }}
             tickCount={5}
           />
           <Tooltip content={<TipBox />} />
@@ -879,7 +929,7 @@ function resolveDistrict(unit, districtNames) {
   return null;
 }
 
-function labelSize(name, fontSize = 10) {
+function labelSize(name, fontSize = 11) {
   // Approx Source Sans glyph width — keep boxes conservative so names never overlap
   const w = Math.max(28, String(name).length * fontSize * 0.58);
   const h = fontSize + 4;
@@ -946,7 +996,13 @@ function resolveLabelOverlaps(points, mapW, mapH, pad = 4) {
   return items;
 }
 
-export default function MaharashtraMap({ overview, domain: domainProp, trendBase, trendLatest }) {
+export default function MaharashtraMap({
+  overview,
+  domain: domainProp,
+  trendBase,
+  trendLatest,
+  comparison = "base_vs_latest",
+}) {
   const api = useApi();
   const [domainInternal, setDomainInternal] = useState(domainProp || "disha");
   const domain = domainProp ?? domainInternal;
@@ -955,6 +1011,8 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
   const [size, setSize] = useState({ w: 720, h: 520 });
+  // Selected period (single month): hide sparklines; show domain performance score instead.
+  const showDomainTrend = comparison !== "selected" && !!(trendBase && trendLatest && trendBase !== trendLatest);
 
   // Domain is selected via Overview DISHA gauge cards.
   useEffect(() => {
@@ -1116,11 +1174,16 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
   );
 
   const stateSnapshots = useMemo(
-    () => DOMAIN_OPTIONS.map((o) => ({
-      key: o.key,
-      row: stateDomainRow(o.key, domainRows[o.key], overview?.[o.key]?.totals),
-      trendValues: statewideTrendValues(o.key, overview?.[o.key], filterWindow),
-    })),
+    () => DOMAIN_OPTIONS.map((o) => {
+      const series = statewideTrendSeries(o.key, overview?.[o.key], filterWindow);
+      return {
+        key: o.key,
+        row: stateDomainRow(o.key, domainRows[o.key], overview?.[o.key]?.totals),
+        trendValues: series.values,
+        trendStart: series.startPeriod,
+        trendEnd: series.endPeriod,
+      };
+    }),
     [domainRows, overview, filterWindow],
   );
 
@@ -1268,7 +1331,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                         <text
                           x={m.lx}
                           y={m.ly}
-                          fontSize={10}
+                          fontSize={11}
                           fontWeight={active ? 700 : 600}
                           fill={active ? "#0F3D5E" : "#0F172A"}
                           stroke="#FFFFFF"
@@ -1367,7 +1430,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
         >
           <div className="space-y-3" data-testid={detailMode === "unit" ? "map-unit-detail" : "map-state-detail"}>
             <div className="space-y-1.5" data-testid="map-domain-cards">
-              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
+              <div className="font-semibold text-slate-900">
                 {detailMode === "unit"
                   ? `${selectedInfo.district || selectedInfo.unit} Project Performance Score`
                   : "Statewide Project Performance Score"}
@@ -1378,14 +1441,15 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                   domainKey={d.key}
                   row={d.row}
                   trendValues={d.trendValues}
-                  trendStartLabel={shortPeriod(filterWindow.base)}
-                  trendEndLabel={shortPeriod(filterWindow.latest)}
+                  trendStartLabel={shortPeriod(d.trendStart || filterWindow.base)}
+                  trendEndLabel={shortPeriod(d.trendEnd || filterWindow.latest)}
+                  showTrend={showDomainTrend}
                 />
               ))}
             </div>
 
             <div data-testid="map-radar-scope">
-              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
+              <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">
                 {detailMode === "unit" ? "Unit" : "Scope"}
               </div>
               {detailMode === "unit" ? (
@@ -1397,7 +1461,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
                       : (selectedInfo.district || "—")}
                   </div>
                   {selectedInfo.districtScore != null && (
-                    <div className="text-[10px] text-slate-500 mt-0.5">
+                    <div className="text-[11px] text-slate-500 mt-0.5">
                       District avg {fmt(selectedInfo.districtScore)}
                       {selectedInfo.districtCategory ? ` · ${selectedInfo.districtCategory}` : ""}
                     </div>
@@ -1418,7 +1482,7 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
             </div>
 
             <div className="rounded-sm border border-slate-200 bg-white px-1 pt-1 pb-1 shadow-sm shadow-slate-900/5" data-testid="map-domain-radar-block">
-              <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
+              <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
                 Domain radar
               </div>
               <UnitDomainRadar snapshots={domainSnapshots} />

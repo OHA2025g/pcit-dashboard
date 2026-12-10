@@ -14,14 +14,14 @@ import { fmt } from "@/lib/format";
 
 const ChartCard = ({ title, subtitle, children, testId }) => (
   <div className="surface-panel rounded-sm border border-slate-200/80 p-3" data-testid={testId}>
-    <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-slate-500">{title}</div>
+    <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">{title}</div>
     {subtitle && <div className="text-[11px] text-slate-500 mt-0.5 mb-2">{subtitle}</div>}
     <div className="h-[148px] w-full">{children}</div>
   </div>
 );
 
 const Axis = {
-  tick: { fill: CHART.tick, fontSize: 10 },
+  tick: { fill: CHART.tick, fontSize: 11 },
   axisLine: false,
   tickLine: false,
 };
@@ -233,7 +233,7 @@ export default function ExplainVisuals({ domain, row, cohort, labels, base, late
 
   return (
     <div className="mt-4 mb-2" data-testid="explain-visuals">
-      <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500 mb-2">Visual Summary</div>
+      <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500 mb-2">Visual Summary</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{shown}</div>
       <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
         Charts mirror the calculation steps below — useful when sharing this unit&apos;s score story at a glance.

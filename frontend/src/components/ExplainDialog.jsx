@@ -83,7 +83,7 @@ export default function ExplainDialog({ open, onOpenChange, params, labels }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto overflow-x-hidden rounded-sm" data-testid="explain-dialog">
         <DialogHeader>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-teal-700 font-semibold">{labels.label} · worked explanation</div>
+          <div className="text-[11px] uppercase tracking-[0.2em] text-teal-700 font-semibold">{labels.label} · worked explanation</div>
           <DialogTitle className="font-display text-2xl" data-testid="explain-unit-name">{params?.unit}</DialogTitle>
           <DialogDescription>{params?.type} · {params?.base} → {params?.latest}</DialogDescription>
         </DialogHeader>
@@ -95,8 +95,8 @@ export default function ExplainDialog({ open, onOpenChange, params, labels }) {
             {data.steps.length > 0 && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-4 bg-slate-50 border p-4 rounded-sm">
-                  <div><div className="text-[10px] uppercase text-slate-500 font-semibold">Overall score</div><div className="font-num text-2xl font-bold text-brand-navy" data-testid="explain-overall-score">{fmt(data.row.overall_score)}</div></div>
-                  <div><div className="text-[10px] uppercase text-slate-500 font-semibold">Rank</div><div className="font-num text-2xl font-bold" data-testid="explain-rank">#{data.row.rank}</div></div>
+                  <div><div className="text-[11px] uppercase text-slate-500 font-semibold">Overall score</div><div className="font-num text-2xl font-bold text-brand-navy" data-testid="explain-overall-score">{fmt(data.row.overall_score)}</div></div>
+                  <div><div className="text-[11px] uppercase text-slate-500 font-semibold">Rank</div><div className="font-num text-2xl font-bold" data-testid="explain-rank">#{data.row.rank}</div></div>
                   <CategoryBadge value={data.row.category} testId="explain-category" />
                   <div className="ml-auto flex flex-wrap items-center gap-2">
                     <Button

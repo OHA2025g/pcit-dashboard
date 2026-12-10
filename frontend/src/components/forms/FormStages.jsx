@@ -46,7 +46,7 @@ function CircleProgress({ value = 0, testId }) {
           className="transition-[stroke-dashoffset] duration-300 ease-out"
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-num text-[10px] font-bold text-brand-navy leading-none">
+      <span className="absolute inset-0 flex items-center justify-center font-num text-[11px] font-bold text-brand-navy leading-none">
         {pct}
       </span>
     </div>
@@ -106,7 +106,7 @@ export default function FormStages({
                 >
                   <span
                     className={cn(
-                      "inline-flex h-5 w-5 items-center justify-center rounded-sm text-[10px] font-bold",
+                      "inline-flex h-5 w-5 items-center justify-center rounded-sm text-[11px] font-bold",
                       active && "bg-white/20 text-white",
                       !active && unlocked && "bg-slate-100 text-brand-navy",
                       !unlocked && "bg-slate-100 text-slate-400",
@@ -125,7 +125,7 @@ export default function FormStages({
             {statusLabel && (
               <span
                 className={cn(
-                  "text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
+                  "text-[11px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
                   statusOk
                     ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                     : "bg-slate-50 text-slate-600 border-slate-200",

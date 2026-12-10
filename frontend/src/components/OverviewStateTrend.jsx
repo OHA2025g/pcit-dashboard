@@ -125,7 +125,7 @@ function ScoreLabel({ x, y, value }) {
       dy={-10}
       textAnchor="middle"
       className="fill-brand-navy font-num"
-      style={{ fontSize: 10, fontWeight: 700 }}
+      style={{ fontSize: 11, fontWeight: 700 }}
     >
       {fmt(value, 1)}
     </text>
@@ -236,7 +236,7 @@ export default function OverviewStateTrend({
               <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: CHART.tick, fontSize: 10 }}
+                tick={{ fill: CHART.tick, fontSize: 11 }}
                 interval={0}
                 angle={rows.length > 8 ? -35 : 0}
                 textAnchor={rows.length > 8 ? "end" : "middle"}
@@ -244,7 +244,7 @@ export default function OverviewStateTrend({
               />
               <YAxis
                 domain={yDomain}
-                tick={{ fill: CHART.tick, fontSize: 10 }}
+                tick={{ fill: CHART.tick, fontSize: 11 }}
                 width={36}
               />
               <Tooltip content={<TipBox unit="" />} />

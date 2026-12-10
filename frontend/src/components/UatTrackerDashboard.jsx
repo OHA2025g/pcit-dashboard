@@ -75,25 +75,25 @@ export default function UatTrackerDashboard({
                   {t.email ? <div className="font-num text-[11px] text-slate-500 break-all">{t.email}</div> : null}
                 </div>
                 {active ? (
-                  <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-teal-800">Focus</span>
+                  <span className="text-[11px] uppercase tracking-[0.12em] font-semibold text-teal-800">Focus</span>
                 ) : null}
               </div>
               <div className="mt-2 grid grid-cols-4 gap-2">
                 <div>
                   <div className={cn("font-num text-xl font-bold", STATUS_CLS.pass)}>{s.pass}</div>
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Pass</div>
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Pass</div>
                 </div>
                 <div>
                   <div className={cn("font-num text-xl font-bold", STATUS_CLS.fail)}>{s.fail}</div>
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Fail</div>
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Fail</div>
                 </div>
                 <div>
                   <div className={cn("font-num text-xl font-bold", STATUS_CLS.blocked)}>{s.blocked}</div>
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Blocked</div>
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Blocked</div>
                 </div>
                 <div>
                   <div className="font-num text-xl font-bold text-slate-800">{s.coveragePct}%</div>
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Done</div>
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-slate-500 font-semibold">Done</div>
                 </div>
               </div>
               <div className="mt-2 text-xs text-slate-600">
@@ -118,7 +118,7 @@ export default function UatTrackerDashboard({
         <div className="overflow-x-auto">
           <table className="w-full text-xs min-w-[640px]">
             <thead>
-              <tr className="text-left text-[10px] uppercase tracking-[0.12em] text-slate-500 border-b border-slate-200">
+              <tr className="text-left text-[11px] uppercase tracking-[0.12em] text-slate-500 border-b border-slate-200">
                 <th className="py-2 pr-3 font-semibold">Domain</th>
                 {UAT_TESTERS.map((t) => (
                   <th key={t.id} className="py-2 px-2 font-semibold">{t.name}</th>
@@ -137,7 +137,7 @@ export default function UatTrackerDashboard({
                           {cell.tested}/{cell.total}
                           <span className="text-slate-500"> · {cell.coveragePct}%</span>
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-500 mt-0.5">
                           <span className="text-emerald-700">P{cell.pass}</span>
                           {" · "}
                           <span className="text-rose-700">F{cell.fail}</span>
@@ -171,10 +171,10 @@ export default function UatTrackerDashboard({
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-num text-xs font-bold text-brand-navy">{f.caseId}</span>
-                    <span className={cn("inline-flex px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_PILL[f.status])}>
+                    <span className={cn("inline-flex px-1.5 py-0.5 rounded-sm border text-[11px] font-semibold", STATUS_PILL[f.status])}>
                       {f.status}
                     </span>
-                    <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500 font-semibold">
+                    <span className="text-[11px] uppercase tracking-[0.12em] text-slate-500 font-semibold">
                       {f.testerName} · {tabLabel(f.tab)}
                     </span>
                   </div>
@@ -185,7 +185,7 @@ export default function UatTrackerDashboard({
                     <p className="text-xs text-slate-400 mt-1 italic">No notes</p>
                   )}
                   <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-slate-400 font-num">{fmtWhen(f.updatedAt)}</span>
+                    <span className="text-[11px] text-slate-400 font-num">{fmtWhen(f.updatedAt)}</span>
                     {onJumpToCase ? (
                       <button
                         type="button"
@@ -218,8 +218,8 @@ export default function UatTrackerDashboard({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500">{a.testerName}</span>
-                      <span className={cn("inline-flex px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold", STATUS_PILL[a.status])}>
+                      <span className="text-[11px] uppercase tracking-[0.12em] font-semibold text-slate-500">{a.testerName}</span>
+                      <span className={cn("inline-flex px-1.5 py-0.5 rounded-sm border text-[11px] font-semibold", STATUS_PILL[a.status])}>
                         {a.status}
                       </span>
                       <span className="font-num text-xs font-bold text-brand-navy">{a.caseId}</span>
@@ -227,7 +227,7 @@ export default function UatTrackerDashboard({
                     <div className="text-sm text-slate-800 mt-0.5 truncate">{a.title}</div>
                     {a.notes ? <p className="text-xs text-slate-600 mt-1 line-clamp-2">{a.notes}</p> : null}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-num shrink-0">{fmtWhen(a.updatedAt)}</div>
+                  <div className="text-[11px] text-slate-400 font-num shrink-0">{fmtWhen(a.updatedAt)}</div>
                 </li>
               ))}
             </ul>

@@ -47,7 +47,8 @@ try:
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
-        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed, training_detailed, antf_detailed,
+        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
+        training_executive, training_detailed, antf_detailed,
     )
     from backend.workbook import parse_workbook, WorkbookError, _normalize_range
     from backend.emailer import send_email
@@ -85,7 +86,8 @@ except ModuleNotFoundError:
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
         timeliness_executive, timeliness_detailed, emergency112_executive, emergency112_detailed,
-        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed, training_detailed, antf_detailed,
+        hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
+        training_executive, training_detailed, antf_detailed,
     )
     from workbook import parse_workbook, WorkbookError, _normalize_range
     from period_grain import (
@@ -2253,6 +2255,35 @@ async def overview(
                     "period_grain_options": payload["period_grain_options"],
                     "period_grains": payload["period_grains"],
                     "default_period_grain": cc_meta["default_period_grain"],
+                    "periods": periods_f,
+                    "default_base": g_block.get("default_base") or db,
+                    "default_latest": g_block.get("default_latest") or dl,
+                }
+        elif domain == "training":
+            data = await load_facts(ds)
+            entry = data.get(type_) or {"facts": {}, "units": []}
+            grain_norm = cohort.get("period_grain") or grain_for_domain or "monthly"
+            facts_tr, periods_tr = aggregate_training_facts(entry.get("facts") or {}, grain_norm)
+            data_view = {type_: {"facts": facts_tr, "units": entry.get("units") or []}}
+            periods_use = periods_tr or periods_view
+            payload["executive"] = training_executive(
+                data_view, rows, periods_use, b, l, type_,
+                totals_override=payload.get("totals"),
+            )
+            payload["types"] = ds["types"]
+            payload["periods"] = periods_use
+            payload["period_grain"] = grain_norm
+            payload["period_grains"] = grain_meta_payload(ds.get("periods") or [])
+            payload["period_grain_options"] = [{"id": g, "label": GRAIN_LABELS[g]} for g in GRAINS]
+            payload["default_period_grain"] = grain_norm
+            if filter_meta is None:
+                g_block = (payload["period_grains"] or {}).get(grain_norm) or {}
+                periods_f = g_block.get("periods") or periods_use
+                db, dl = default_grain_window(periods_f, grain_norm)
+                filter_meta = {
+                    "period_grain_options": payload["period_grain_options"],
+                    "period_grains": payload["period_grains"],
+                    "default_period_grain": grain_norm,
                     "periods": periods_f,
                     "default_base": g_block.get("default_base") or db,
                     "default_latest": g_block.get("default_latest") or dl,

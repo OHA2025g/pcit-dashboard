@@ -200,7 +200,7 @@ export default function AppShell() {
                 <FORMS_SECTION.icon className="h-4 w-4 shrink-0" />
                 {navExpanded && (
                   <>
-                    <span className="truncate leading-tight font-semibold uppercase tracking-[0.12em] text-[10px] flex-1 text-left">
+                    <span className="truncate leading-tight font-semibold uppercase tracking-[0.12em] text-[11px] flex-1 text-left">
                       {FORMS_SECTION.label}
                     </span>
                     <ChevronDown
@@ -228,10 +228,10 @@ export default function AppShell() {
       <div className={cn("relative shrink-0 border-t border-white/5 py-2.5 space-y-1.5", (isMobile || drawerOpen) ? "px-2" : "px-1.5")}>
         {me && (isMobile || drawerOpen) && (
           <div className="px-0.5 space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-[10px] border border-teal-500/40 text-teal-300 px-1.5 py-0.5 rounded-sm bg-teal-500/5">
+            <div className="inline-flex items-center gap-1.5 text-[11px] border border-teal-500/40 text-teal-300 px-1.5 py-0.5 rounded-sm bg-teal-500/5">
               {ROLE_LABELS[me.role]}{me.range ? ` · ${me.range}` : ""}
             </div>
-            <div className="text-[10px] text-slate-400 truncate" title={me.email}>
+            <div className="text-[11px] text-slate-400 truncate" title={me.email}>
               {me.email}
             </div>
           </div>
@@ -279,8 +279,8 @@ export default function AppShell() {
               data-testid="app-logo"
             />
             <div className="leading-tight min-w-0 text-left">
-              <div className="font-display font-bold text-[13px] sm:text-[14px] tracking-tight truncate">Police Performance</div>
-              <div className="text-[10px] uppercase tracking-[0.2em] text-teal-400">Dashboard</div>
+              <div className="font-display font-bold text-sm tracking-tight truncate">Police Performance</div>
+              <div className="text-[11px] uppercase tracking-[0.2em] text-teal-400">Dashboard</div>
             </div>
           </button>
 

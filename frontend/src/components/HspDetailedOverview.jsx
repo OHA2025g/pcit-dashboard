@@ -162,7 +162,7 @@ function RankMoveMark({ value }) {
 
 const KpiRowLabel = ({ children }) => (
   <div className="flex items-center gap-2 mb-2">
-    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
+    <span className="text-[11px] uppercase tracking-[0.16em] font-bold text-slate-500">{children}</span>
     <span className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
   </div>
 );
@@ -680,7 +680,7 @@ export default function HspDetailedOverview() {
                         value={(
                           <span>
                             #{singleUnitRank}
-                            <span className="text-[13px] font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
+                            <span className="text-sm font-medium text-slate-400 ml-1.5">/ {fmtInt(poolSize)}</span>
                           </span>
                         )}
                         sub={(

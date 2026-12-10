@@ -105,7 +105,7 @@ const RateCard = ({ title, pct, barClass, sub, value, explain, explainTestId }) 
             />
           ) : null}
         </div>
-        {sub ? <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{sub}</div> : null}
+        {sub ? <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">{sub}</div> : null}
       </div>
       <div className="font-num text-xl font-bold text-brand-navy leading-none shrink-0">
         {value ?? fmtPct(pct)}
@@ -474,13 +474,13 @@ export default function TrainingFormPage() {
         <div className="relative flex items-start gap-3">
           <GraduationCap className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
               Training &amp; Firing
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[10px] md:text-[11px] leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[11px] md:text-xs leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -738,7 +738,7 @@ export default function TrainingFormPage() {
             <div className="table-scroll">
             <table className="w-full text-xs min-w-[1420px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
@@ -746,7 +746,7 @@ export default function TrainingFormPage() {
                   <th colSpan={4} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">Firing</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[10px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
                   {[
                     ["men", "Officers & Staff"], ["courses", "Courses"], ["trained", "Trained"], ["trainers", "Trainers"],
                     ["tpct", "% trained"], ["tytd", "YTD %"], ["tgt", "Target"],

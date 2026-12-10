@@ -313,7 +313,7 @@ export default function Overview() {
             <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
               Sr. Police Officers Dashboard
             </h1>
-            <p className="text-slate-400 mt-1 max-w-xl text-[10px] md:text-[11px] leading-snug">
+            <p className="text-slate-400 mt-1 max-w-xl text-[11px] md:text-xs leading-snug">
               Conviction, charge-sheet timeliness, 112, and HSP are scored separately, then combined.
             </p>
           </div>
@@ -389,6 +389,7 @@ export default function Overview() {
                   domain={mapDomain}
                   trendBase={base}
                   trendLatest={latest}
+                  comparison={comparison}
                 />
               </TabsContent>
             </Tabs>
@@ -398,6 +399,7 @@ export default function Overview() {
               domain={mapDomain}
               trendBase={base}
               trendLatest={latest}
+              comparison={comparison}
             />
           )}
           <OverviewNonSubmissionDefaulters />
