@@ -1393,7 +1393,9 @@ export default function MaharashtraMap({ overview, domain: domainProp, trendBase
 
             <div className="space-y-1.5" data-testid="map-domain-cards">
               <div className="text-[10px] tracking-[0.02em] font-bold text-slate-500">
-                {detailMode === "unit" ? "Domain scores" : "Statewide Project Performance Score"}
+                {detailMode === "unit"
+                  ? `${selectedInfo.district || selectedInfo.unit} Project Performance Score`
+                  : "Statewide Project Performance Score"}
               </div>
               {domainSnapshots?.map((d) => (
                 <DomainSnapshotCard
