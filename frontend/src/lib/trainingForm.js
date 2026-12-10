@@ -60,21 +60,119 @@ const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep
 
 /** Portal period label "Aug 2026" → "2026-08", or null. */
 export function periodLabelToYm(period) {
-  const mon = String(period || "").trim().match(/^([A-Za-z]{3})\s+(20\d{2})$/);
+  const mon = String(period || "").trim().replace(/\s+/g, " ").match(/^([A-Za-z]{3})\s+(20\d{2})$/);
   if (!mon) return null;
-  const mi = MONTH_ABBR.indexOf(mon[1]);
+  const abbr = mon[1].charAt(0).toUpperCase() + mon[1].slice(1).toLowerCase();
+  const mi = MONTH_ABBR.indexOf(abbr);
   if (mi < 0) return null;
   return `${mon[2]}-${String(mi + 1).padStart(2, "0")}`;
 }
 
+const QUARTER_END_MONTH = {
+  "Jan-Mar": "Mar",
+  "Apr-Jun": "Jun",
+  "Jul-Sep": "Sep",
+  "Oct-Dec": "Dec",
+};
+
+/** Normalize period text (en/em dashes → ASCII hyphen; collapse whitespace). */
+function normalizePeriodLabel(period) {
+  return String(period || "")
+    .trim()
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ");
+}
+
+function parseQuarterPeriod(period) {
+  const text = normalizePeriodLabel(period);
+  const q = text.match(/^(Jan-Mar|Apr-Jun|Jul-Sep|Oct-Dec)\s+(20\d{2})$/i);
+  if (!q) return null;
+  const label = Object.keys(QUARTER_END_MONTH).find((k) => k.toLowerCase() === q[1].toLowerCase());
+  if (!label) return null;
+  return { label, year: q[2] };
+}
+
+function parseYtdPeriod(period) {
+  const text = normalizePeriodLabel(period);
+  // "YTD Oct 2026" (also allow "YTD: Oct 2026")
+  const ytd = text.match(/^YTD[:\s]+([A-Za-z]{3})\s+(20\d{2})$/i);
+  if (!ytd) return null;
+  const mon = ytd[1].charAt(0).toUpperCase() + ytd[1].slice(1).toLowerCase();
+  return { mon, year: ytd[2] };
+}
+
 /**
- * Pro-rated annual training target % for a portal period (FY Apr–Mar).
- * Matches HTML dashboard: target = FY month index ÷ 12 × 100.
+ * Training target % for a portal period (annual goal = 100%, FY Apr–Mar).
+ *
+ * Default / Base vs Latest / YTD: cumulative FY pro-rata → (FY month index ÷ 12) × 100
+ *   e.g. Aug → 5/12 × 100 = 41.67%
+ *
+ * Selected period + monthly label: that month only → (1 ÷ 12) × 100 ≈ 8.33%
+ * Selected period + quarterly label: that quarter only → (3 ÷ 12) × 100 = 25%
+ *
+ * Grain is inferred from the period label when it clearly identifies month/quarter/YTD.
+ *
+ * @param {string} period  e.g. "Aug 2026", "Apr-Jun 2026", "YTD Aug 2026"
+ * @param {{ comparison?: string, grain?: string }} [opts]
  */
-export function trainingPeriodTargetPct(period) {
-  const ym = periodLabelToYm(period);
-  if (!ym) return null;
-  return (yearIdx(ym) / 12) * 100;
+export function trainingPeriodTargetPct(period, opts = {}) {
+  const comparison = opts.comparison;
+  const grainHint = opts.grain || "monthly";
+  const selected = comparison === "selected";
+  const text = normalizePeriodLabel(period);
+
+  const q = parseQuarterPeriod(text);
+  if (q) {
+    // Selected period → one quarter's share of the annual 100% (25%).
+    if (selected) return (3 / 12) * 100;
+    const endYm = periodLabelToYm(`${QUARTER_END_MONTH[q.label]} ${q.year}`);
+    if (!endYm) return null;
+    return (yearIdx(endYm) / 12) * 100;
+  }
+
+  const ytd = parseYtdPeriod(text);
+  if (ytd) {
+    const endYm = periodLabelToYm(`${ytd.mon} ${ytd.year}`);
+    if (!endYm) return null;
+    // YTD = cumulative from FY start through end month (same as Base vs Latest pro-rata).
+    return (yearIdx(endYm) / 12) * 100;
+  }
+
+  const ym = periodLabelToYm(text);
+  if (ym) {
+    // Selected + monthly grain → one month only; YTD grain with a plain month label → cumulative.
+    if (selected && grainHint === "monthly") return (1 / 12) * 100;
+    return (yearIdx(ym) / 12) * 100;
+  }
+
+  // Last resort: grain is ytd and label embeds a month somewhere (e.g. odd formatting).
+  if (grainHint === "ytd") {
+    const embedded = text.match(/([A-Za-z]{3})\s+(20\d{2})/);
+    if (embedded) {
+      const endYm = periodLabelToYm(`${embedded[1]} ${embedded[2]}`);
+      if (endYm) return (yearIdx(endYm) / 12) * 100;
+    }
+  }
+
+  return null;
+}
+
+/** Subtitle under the Target KPI card. */
+export function trainingPeriodTargetSub(period, targetPct, opts = {}) {
+  if (targetPct == null) return period || "";
+  const selected = opts.comparison === "selected";
+  const text = normalizePeriodLabel(period);
+  if (selected && parseQuarterPeriod(text)) {
+    return `100% a year · 1/4 for ${period}`;
+  }
+  if (selected && (opts.grain || "monthly") === "monthly" && periodLabelToYm(text) && !parseYtdPeriod(text)) {
+    return `100% a year · 1/12 for ${period}`;
+  }
+  const ytd = parseYtdPeriod(text);
+  if (ytd) {
+    return `100% a year · pro-rated through ${ytd.mon} ${ytd.year}`;
+  }
+  return `100% a year · pro-rated for ${period}`;
 }
 
 /** "Oct 2026" → "FY 2026-27". */

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Kpi, Delta } from "@/components/Primitives";
 import { fmt, fmtInt, fmtDuration } from "@/lib/format";
 import { staggerFast } from "@/lib/motion";
-import { countUnitsOnTrack, trainingPeriodTargetPct } from "@/lib/trainingForm";
+import { countUnitsOnTrack, trainingPeriodTargetPct, trainingPeriodTargetSub } from "@/lib/trainingForm";
 import { unitNamesFromRows } from "@/lib/kpiUnits";
 
 function listLabel(v) {
@@ -432,7 +432,8 @@ export default function KpiRow({ domain, data, f, labels, included }) {
     const combined = f.type === "Combined";
     const selHead = selectionHeaderLabel(f, sel);
     const scoreSub = `${fmtInt(s.scored_count)} of ${fmtInt(s.unit_count)} units scored`;
-    const targetPct = trainingPeriodTargetPct(f.latest);
+    const targetOpts = { comparison: f.comparison, grain: f.period_grain || "monthly" };
+    const targetPct = trainingPeriodTargetPct(f.latest, targetOpts);
     const stateGap = (s.latest_rate != null && targetPct != null) ? (s.latest_rate - targetPct) : null;
     const stateStill = (s.latest_den != null && s.latest_num != null && targetPct != null)
       ? Math.max(0, Math.round((targetPct / 100) * s.latest_den - s.latest_num))
@@ -451,9 +452,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
       included,
       (r) => targetPct != null && r.latest_rate != null && Number(r.latest_rate) >= Number(targetPct),
     );
-    const targetSub = targetPct == null
-      ? f.latest
-      : `100% a year · pro-rated for ${f.latest}`;
+    const targetSub = trainingPeriodTargetSub(f.latest, targetPct, targetOpts);
     const firingPool = allRows.filter((r) => r?.latest_rate != null);
     const firingRanked = [...firingPool].sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));
     const firingBest = firingRanked[0] || null;

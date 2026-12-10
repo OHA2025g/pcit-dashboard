@@ -23,6 +23,7 @@ import {
   countUnitsOnTrack,
   trainingFyLabel,
   trainingPeriodTargetPct,
+  trainingPeriodTargetSub,
 } from "@/lib/trainingForm";
 import { includedRows, unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
@@ -344,7 +345,8 @@ export default function TrainingDetailedOverview() {
   const topState = sk.top_unit ? `#1 ${sk.top_unit}` : "";
   const topSel = k.top_unit ? `#1 ${k.top_unit}` : "";
   const combined = f.type === "Combined" || d?.combined;
-  const targetPct = trainingPeriodTargetPct(f.latest);
+  const targetOpts = { comparison: f.comparison, grain: f.period_grain || "monthly" };
+  const targetPct = trainingPeriodTargetPct(f.latest, targetOpts);
   const gapState = (sk.latest_rate != null && targetPct != null) ? (sk.latest_rate - targetPct) : null;
   const gapSel = (k.latest_rate != null && targetPct != null) ? (k.latest_rate - targetPct) : null;
   const stillToTrainState = (sk.latest_den != null && sk.latest_num != null && targetPct != null)
@@ -356,7 +358,7 @@ export default function TrainingDetailedOverview() {
   const selectedRows = includedRows(dashRows);
   const onTrackState = countUnitsOnTrack(dashRows.length ? dashRows : [], targetPct);
   const onTrackSel = countUnitsOnTrack(selectedRows.length ? selectedRows : [], targetPct);
-  const targetSub = targetPct == null ? f.latest : `100% a year · pro-rated for ${f.latest}`;
+  const targetSub = trainingPeriodTargetSub(f.latest, targetPct, targetOpts);
   const firingPoolState = (dashRows || []).filter((r) => r?.latest_rate != null);
   const firingPoolSel = selectedRows.filter((r) => r?.latest_rate != null);
   const firingRankedState = [...firingPoolState].sort((a, b) => (b.latest_rate || 0) - (a.latest_rate || 0));

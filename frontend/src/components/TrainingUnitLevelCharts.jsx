@@ -100,7 +100,9 @@ export default function TrainingUnitLevelCharts({
     ? unitMetric
     : metricOpts[0].id;
 
-  const targetPct = firing || combined ? null : trainingPeriodTargetPct(f?.latest);
+  const targetPct = firing || combined
+    ? null
+    : trainingPeriodTargetPct(f?.latest, { comparison: f?.comparison, grain: f?.period_grain || "monthly" });
   const mhRate = state?.latest_rate ?? null;
   const mhScore = state?.avg_overall_score ?? null;
 
