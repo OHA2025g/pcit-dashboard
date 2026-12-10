@@ -387,6 +387,7 @@ const CHARTS = {
           sortKey: "latest_total_sec",
           mhRef: "time",
           tooltipExtras: [["time_improvement_pct", "Time improvement %", "%"]],
+          compareOnly: true,
         },
         {
           id: "closed_100m",
@@ -402,6 +403,7 @@ const CHARTS = {
             ["base_rate", "Base ≤100m %", "%"],
             ["latest_rate", "Latest ≤100m %", "%"],
           ],
+          compareOnly: true,
         },
         {
           id: "components",
@@ -476,7 +478,8 @@ const CHARTS = {
           sortDesc: true,
           sortKey: "latest_rate",
           colorByCategory: true,
-          yDomain: [0, 100],
+          // Zoom to 50% while ≤100m rates stay low; open to 100% once any unit/MH exceeds 46%.
+          yDomainDynamic: { softMax: 50, hardMax: 100, openAbove: 46 },
           mhRef: "rate",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
@@ -496,6 +499,7 @@ const CHARTS = {
           sortKey: "time_improvement_pct",
           signed: true,
           mhRef: "time_imp",
+          compareOnly: true,
           tooltipExtras: [
             ["overall_score", "Overall Score"],
             ["rank", "Rank"],

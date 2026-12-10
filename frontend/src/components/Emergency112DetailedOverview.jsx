@@ -927,8 +927,8 @@ export default function Emergency112DetailedOverview() {
                 hideChange
                 includeResponseTime
                 includeTimeImprovement
-                compareMode={f.base !== f.latest}
-                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                compareMode={showBaseCompare && f.base !== f.latest}
+                periodLabel={showBaseCompare && f.base && f.latest ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}
                 rateMetricLabel="≤100m %"
                 rateAxisLabel="≤100m %"
                 onToggleUnit={onToggleUnit}
@@ -1052,11 +1052,12 @@ export default function Emergency112DetailedOverview() {
                   domain="emergency112"
                   rows={includedRows(dashRows)}
                   onSelectUnit={onToggleUnit}
-                  filterLabel={`${f.base} → ${f.latest}`}
+                  filterLabel={showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}
                   maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                   maharashtraRate={sk.latest_closure_rate ?? k.latest_closure_rate ?? null}
                   maharashtraTime={sk.latest_mean_sec ?? k.latest_mean_sec ?? null}
                   maharashtraTimeImprovement={sk.time_improvement_pct ?? k.time_improvement_pct ?? null}
+                  compareMode={showBaseCompare}
                   testId="112-det-chart-panel-emergency112"
                   footnote="Same unit charts as Rankings · click a bar to select or deselect that unit in the filters."
                 />
