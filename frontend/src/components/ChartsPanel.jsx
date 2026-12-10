@@ -709,6 +709,7 @@ const CHARTS = {
           sortKey: "latest_accidents",
           colorByCategory: true,
           categoryLegend: HSP_CATEGORY_LEGEND,
+          mhRef: "accidents",
           tooltipExtras: [
             ["overall_score", "Overall Score"],
             ["latest_rate", "Fatalities / 100"],
@@ -1274,7 +1275,7 @@ function mhScoreTick(maharashtraScore) {
 }
 
 function mhRefTick(kind, {
-  score, rate, beyond, change, time, timeImp, freeze, recovery, scoreDelta, perf,
+  score, rate, beyond, change, time, timeImp, freeze, recovery, scoreDelta, perf, accidents,
 } = {}) {
   if (kind === "score") return mhScoreTick(score);
   if (kind === "perf") return mhScoreTick(perf ?? score);
@@ -1311,6 +1312,10 @@ function mhRefTick(kind, {
     const n = Number(scoreDelta);
     return Number.isFinite(n) ? n : null;
   }
+  if (kind === "accidents") {
+    const n = Number(accidents);
+    return Number.isFinite(n) ? n : null;
+  }
   return null;
 }
 
@@ -1320,6 +1325,7 @@ function mhRefLabel(kind) {
   if (kind === "rate") return "Maharashtra ≤100m %";
   if (kind === "fatality_rate") return "Maharashtra fatalities / 100 accidents";
   if (kind === "training_rate") return "Maharashtra % trained";
+  if (kind === "accidents") return "Maharashtra avg accidents";
   if (kind === "detection") return "Maharashtra detection %";
   if (kind === "beyond") return "Maharashtra beyond-time %";
   if (kind === "change") return "Maharashtra change";
@@ -1340,12 +1346,22 @@ function mhRefValueText(kind, y) {
   if (kind === "time_imp") return `${n > 0 ? "+" : ""}${fmt(n, 1)}%`;
   if (kind === "time") return fmtDuration(n);
   if (kind === "fatality_rate") return fmt(n, 1);
+  if (kind === "accidents") return fmt(n, 1);
   if (kind === "rate" || kind === "conviction_rate" || kind === "within_time_rate"
     || kind === "beyond" || kind === "detection" || kind === "freeze" || kind === "recovery"
     || kind === "training_rate") {
     return `${fmt(n, 1)}%`;
   }
   return fmt(n, 1);
+}
+
+/** Mean unit accidents — comparable Y-scale for HSP Accidents ranking (state total would be off-scale). */
+function meanUnitAccidents(rows) {
+  const vals = (rows || [])
+    .map((r) => Number(r?.latest_accidents))
+    .filter((n) => Number.isFinite(n));
+  if (!vals.length) return null;
+  return vals.reduce((s, n) => s + n, 0) / vals.length;
 }
 
 /** Custom Recharts label: parameter above the line; number below. */
@@ -2065,6 +2081,7 @@ function ChartCard({
   maharashtraRecovery,
   maharashtraScoreDelta,
   maharashtraPerf,
+  maharashtraAccidents,
   compareMode = true,
 }) {
   const narrow = useIsNarrow();
@@ -2162,6 +2179,11 @@ function ChartCard({
   const countLabel = cardByRange ? `${data.length} ranges` : `${data.length} units`;
   const height = chartBodyHeight(data.length, activeGeometry, narrow);
   const mhKind = activeDef.mhRef || (activeDef.mhScoreLine ? "score" : null);
+  const mhAccidentsTick = (() => {
+    const n = Number(maharashtraAccidents);
+    if (Number.isFinite(n)) return n;
+    return meanUnitAccidents(sourceData);
+  })();
   const mhTick = mhRefTick(mhKind, {
     score: maharashtraScore,
     rate: maharashtraRate,
@@ -2173,6 +2195,7 @@ function ChartCard({
     recovery: maharashtraRecovery,
     scoreDelta: maharashtraScoreDelta,
     perf: maharashtraPerf,
+    accidents: mhAccidentsTick,
   });
 
   let chart;
@@ -2344,6 +2367,7 @@ export default function ChartsPanel({
   maharashtraRecovery,
   maharashtraScoreDelta,
   maharashtraPerf,
+  maharashtraAccidents,
   chartVariant,
   footnote,
   hideGroupSwitch = false,
@@ -2389,6 +2413,7 @@ export default function ChartsPanel({
     maharashtraRecovery,
     maharashtraScoreDelta,
     maharashtraPerf,
+    maharashtraAccidents,
     compareMode,
   };
   const note = footnote ?? (byRange

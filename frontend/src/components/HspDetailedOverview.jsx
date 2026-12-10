@@ -296,6 +296,13 @@ export default function HspDetailedOverview() {
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
   const maharashtraAccidentReduction = reductionPct(sk.base_accidents, sk.latest_accidents);
   const maharashtraFatalityReduction = reductionPct(sk.base_killed, sk.latest_killed);
+  const maharashtraAvgAccidents = (() => {
+    const vals = (dashRows || [])
+      .map((r) => Number(r?.latest_accidents))
+      .filter((n) => Number.isFinite(n));
+    if (!vals.length) return null;
+    return vals.reduce((s, n) => s + n, 0) / vals.length;
+  })();
   const unitFatalityPer100 = (r) => {
     if (r?.fatality_per_100 != null && !Number.isNaN(Number(r.fatality_per_100))) return Number(r.fatality_per_100);
     const killed = r?.latest_killed;
@@ -864,6 +871,7 @@ export default function HspDetailedOverview() {
                   maharashtraScore={k.maharashtra_overall_score}
                   maharashtraRate={sk.fatality_per_100}
                   maharashtraChange={maharashtraFatalityReduction}
+                  maharashtraAccidents={maharashtraAvgAccidents}
                   compareMode={showBaseCompare}
                   testId="hsp-det-chart-panel-hsp"
                   footnote="Fatalities/100 accidents = fatalities ÷ accidents × 100 (lower is better). Fatality reduction = % fewer fatalities vs base (positive = improvement). Click a bar to select or deselect that unit."
