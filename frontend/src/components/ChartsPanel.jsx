@@ -1972,25 +1972,25 @@ function ChartCard({
   compareMode = true,
 }) {
   const narrow = useIsNarrow();
-  // Keep all tab labels in the toggle; Selected period disables compare-only views (Improvement / Change).
-  const tabOptions = chartDef.tabs || null;
+  // Selected period: hide compare-only tabs (Improvement / Change) entirely; Base vs Latest shows them.
+  const tabOptions = useMemo(() => {
+    const tabs = chartDef.tabs || null;
+    if (!tabs?.length) return null;
+    if (compareMode) return tabs;
+    const kept = tabs.filter((t) => !t.compareOnly);
+    return kept.length ? kept : tabs;
+  }, [chartDef.tabs, compareMode]);
   const [tabId, setTabId] = useState(tabOptions?.[0]?.id || null);
   useEffect(() => {
-    if (!tabOptions?.length || compareMode) return;
-    const active = tabOptions.find((t) => t.id === tabId);
-    if (active?.compareOnly) {
-      const fallback = tabOptions.find((t) => !t.compareOnly) || tabOptions[0];
-      setTabId(fallback.id);
+    if (!tabOptions?.length) return;
+    if (!tabOptions.some((t) => t.id === tabId)) {
+      setTabId(tabOptions[0].id);
     }
-  }, [tabOptions, tabId, compareMode]);
+  }, [tabOptions, tabId]);
   const activeDef = useMemo(() => {
     if (!tabOptions?.length) return chartDef;
-    const hit = tabOptions.find((t) => t.id === tabId) || tabOptions[0];
-    if (!compareMode && hit.compareOnly) {
-      return tabOptions.find((t) => !t.compareOnly) || hit;
-    }
-    return hit;
-  }, [chartDef, tabOptions, tabId, compareMode]);
+    return tabOptions.find((t) => t.id === tabId) || tabOptions[0];
+  }, [chartDef, tabOptions, tabId]);
 
   const effectiveGroupBy = groupBy;
   const lockedToRange = !!(activeDef.forceRange && hasRanges);
@@ -2111,11 +2111,7 @@ function ChartCard({
     <PillSwitch
       value={activeDef.id}
       onChange={setTabId}
-      options={tabOptions.map((t) => ({
-        id: t.id,
-        label: t.label,
-        disabled: !compareMode && !!t.compareOnly,
-      }))}
+      options={tabOptions.map((t) => ({ id: t.id, label: t.label }))}
       testId={`chart-tab-${chartDef.id}`}
       ariaLabel={`${chartDef.label || chartDef.id} chart view`}
       cols={tabOptions.length}
