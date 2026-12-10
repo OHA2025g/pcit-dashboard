@@ -874,7 +874,7 @@ export const UAT_CASES = [
     area: "Snapshot",
     title: "Top/Bottom · Category · Range Comparison",
     steps: "Screenshot three panels.",
-    expected: "MH tick; click filters.",
+    expected: "MH tick; click filters. Range ranking meta = Fatalities /100 only (no Change pp).",
     href: "/hsp",
   }),
   graphCase({

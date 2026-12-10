@@ -762,8 +762,10 @@ export default function HspDetailedOverview() {
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
-                compareMode={showBaseCompare}
-              />
+                  compareMode={showBaseCompare}
+                  showRangeChange={false}
+                  rangeRateSuffix=" /100"
+                />
               </div>
             )}
 

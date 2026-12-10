@@ -135,7 +135,12 @@ export default function ConvictionDashboardPanels({
   selectedRanges = [],
   onToggleRange = null,
   compareMode = true,
+  /** When false, Range ranking omits pp change even in Base vs Latest. */
+  showRangeChange = null,
+  /** Suffix after latest_rate in Range ranking (e.g. "%" or " /100"). */
+  rangeRateSuffix = "%",
 }) {
+  const showChange = showRangeChange == null ? compareMode : showRangeChange;
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist } = buildPanels(included);
   const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
@@ -204,8 +209,9 @@ export default function ConvictionDashboardPanels({
                     <span className={cn("block truncate text-[12.5px] text-slate-800", isSelected && !rangesFiltered && "font-semibold text-brand-navy")}>
                       {r.range}{" "}
                       <span className="text-slate-400 font-normal">
-                        ({r.unit_count}) · {r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}%`}
-                        {compareMode ? (
+                        ({r.unit_count}) ·{" "}
+                        {r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}${rangeRateSuffix}`}
+                        {showChange ? (
                           <>
                             {" · "}
                             <span className={deltaTone}>{delta == null ? "—" : `${fmtPP(delta)} pp`}</span>
