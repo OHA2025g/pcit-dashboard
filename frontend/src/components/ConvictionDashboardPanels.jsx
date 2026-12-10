@@ -141,7 +141,11 @@ export default function ConvictionDashboardPanels({
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist } = buildPanels(included);
   const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
-  const { ranges } = buildPanels(rangeSource);
+  const { ranges: allRanges } = buildPanels(rangeSource);
+  // When ranges are selected in the filter, show only those (hide the rest) — same as Range Vs Maharashtra.
+  const ranges = selectedRanges?.length
+    ? allRanges.filter((r) => isRangeSelected(selectedRanges, r.range))
+    : allRanges;
   const unitsByCategory = unitsByCategoryFromRows(
     included.filter((r) => r.rank != null && r.category && r.category !== "Not scored"),
   );
@@ -149,6 +153,7 @@ export default function ConvictionDashboardPanels({
   const mahScore = statewideOverallScore(rangeRows || rows);
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
   const filterable = typeof onToggleRange === "function";
+  const rangesFiltered = !!(selectedRanges?.length);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="conviction-dashboard-panels">
@@ -180,9 +185,11 @@ export default function ConvictionDashboardPanels({
       <Panel
         title="Range Comparison"
         subtitle={
-          filterable
-            ? "Average Overall Score Per Range · Orange Tick = Maharashtra · Click A Range To Filter"
-            : "Average Overall Score Per Range · Orange Tick = Maharashtra"
+          rangesFiltered
+            ? "Selected ranges · Average Overall Score · Orange Tick = Maharashtra · Click To Remove"
+            : filterable
+              ? "Average Overall Score Per Range · Orange Tick = Maharashtra · Click A Range To Filter"
+              : "Average Overall Score Per Range · Orange Tick = Maharashtra"
         }
       >
         <div className="space-y-2.5" data-testid="conviction-dash-ranges">
@@ -192,12 +199,12 @@ export default function ConvictionDashboardPanels({
             const rowClass = cn(
               "w-full text-left text-xs rounded-sm px-1 -mx-1 py-0.5 transition-colors",
               filterable && "hover:bg-sky-50/80 cursor-pointer",
-              isSelected && "bg-sky-50 ring-1 ring-sky-200",
+              isSelected && !rangesFiltered && "bg-sky-50 ring-1 ring-sky-200",
             );
             const body = (
               <>
                 <div className="flex justify-between mb-1 gap-2">
-                  <span className={cn("truncate", isSelected ? "font-semibold text-brand-navy" : "text-slate-700")}>
+                  <span className={cn("truncate", isSelected && !rangesFiltered ? "font-semibold text-brand-navy" : "text-slate-700")}>
                     {r.range} <span className="text-slate-400 font-normal">({r.unit_count})</span>
                   </span>
                   <span className="font-num font-semibold shrink-0">{fmt(r.avg_overall_score, 1)}</span>
@@ -237,7 +244,7 @@ export default function ConvictionDashboardPanels({
           <p className="pt-1 text-[11px] text-slate-500">
             Maharashtra score{" "}
             <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>
-            {filterable ? " · click a range to filter" : ""}
+            {filterable ? (rangesFiltered ? " · click a range to remove it" : " · click a range to filter") : ""}
           </p>
         </div>
       </Panel>
