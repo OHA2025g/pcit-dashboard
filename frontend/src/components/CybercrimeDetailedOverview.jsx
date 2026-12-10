@@ -803,8 +803,14 @@ export default function CybercrimeDetailedOverview() {
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
-                compareMode={showBaseCompare}
-              />
+                  compareMode={showBaseCompare}
+                  showRangeChange={false}
+                  formatRangeMeta={(r) => {
+                    const freeze = r.latest_freeze_pct;
+                    const recovery = r.latest_recovery_pct;
+                    return `Freeze ${freeze == null ? "—" : `${fmt(freeze)}%`} · Recovery ${recovery == null ? "—" : `${fmt(recovery)}%`}`;
+                  }}
+                />
               </div>
             )}
 

@@ -995,7 +995,7 @@ export const UAT_CASES = [
     area: "Snapshot",
     title: "Top/Bottom · Category · Range Comparison",
     steps: "Screenshot three panels.",
-    expected: "MH tick; Commissionerates alias.",
+    expected: "MH tick; Commissionerates alias. Range ranking meta = Freeze % · Recovery % (no Detection % / Change pp).",
     href: "/cybercrime",
   }),
   graphCase({

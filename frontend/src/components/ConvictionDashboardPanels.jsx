@@ -139,6 +139,8 @@ export default function ConvictionDashboardPanels({
   showRangeChange = null,
   /** Suffix after latest_rate in Range ranking (e.g. "%" or " /100"). */
   rangeRateSuffix = "%",
+  /** Optional custom Range ranking meta (overrides rate + change). */
+  formatRangeMeta = null,
 }) {
   const showChange = showRangeChange == null ? compareMode : showRangeChange;
   const included = rows.filter((r) => r.included !== false);
@@ -210,13 +212,19 @@ export default function ConvictionDashboardPanels({
                       {r.range}{" "}
                       <span className="text-slate-400 font-normal">
                         ({r.unit_count}) ·{" "}
-                        {r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}${rangeRateSuffix}`}
-                        {showChange ? (
+                        {typeof formatRangeMeta === "function" ? (
+                          formatRangeMeta(r)
+                        ) : (
                           <>
-                            {" · "}
-                            <span className={deltaTone}>{delta == null ? "—" : `${fmtPP(delta)} pp`}</span>
+                            {r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}${rangeRateSuffix}`}
+                            {showChange ? (
+                              <>
+                                {" · "}
+                                <span className={deltaTone}>{delta == null ? "—" : `${fmtPP(delta)} pp`}</span>
+                              </>
+                            ) : null}
                           </>
-                        ) : null}
+                        )}
                       </span>
                     </span>
                     <span className="relative mt-1 block h-1.5 rounded-sm bg-slate-100">
