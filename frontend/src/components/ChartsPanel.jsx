@@ -519,12 +519,11 @@ const CHARTS = {
         {
           id: "rates",
           label: "% Trained",
-          title: "% trained vs target",
+          title: "Training % Trained vs Target",
           titleByScope: (scope, { filterLabel } = {}) => {
             const period = trainingVsTargetPeriodLabel(filterLabel);
-            return period
-              ? `% trained by ${scope} vs target: ${period}`
-              : `% trained by ${scope} vs target`;
+            const base = `Training % Trained vs Target by ${scope === "range" ? "Range" : "Unit"}`;
+            return period ? `${base} · ${period}` : base;
           },
           unit: "sorted high → low · higher is better",
           keys: [["base_rate", "Base %"], ["latest_rate", "Latest %"]],

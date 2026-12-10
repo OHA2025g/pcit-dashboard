@@ -1166,7 +1166,7 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Headcount club",
     title: "% Trained (first) | People Trained | Headcount",
-    steps: "Confirm % Trained is first/default. Title is “% trained by range vs target: {period}” (Ranges default). Screenshot all three tabs.",
+    steps: "Confirm % Trained is first/default. Title is “Training % Trained vs Target by Range · {period}” (Ranges default). Screenshot all three tabs.",
     expected: "% Trained first; vs-target period title; People Trained and Headcount still available.",
     href: "/training",
   }),
