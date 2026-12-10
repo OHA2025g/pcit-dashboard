@@ -165,19 +165,32 @@ const KpiRowLabel = ({ children }) => (
   </div>
 );
 
-/** Percent + ₹ amount with durable spacing (KPI figure line-clamp can collapse flex gap). */
-function PctAmtValue({ pct, amt }) {
+/** Percent + secondary figure with durable spacing (KPI figure line-clamp can collapse flex gap). */
+function PctSecondaryValue({ pct, secondary }) {
   if (pct == null) return "—";
   return (
     <span className="min-w-0 max-w-full">
       <span className="whitespace-nowrap">{fmt(pct)}%</span>
-      {amt != null ? (
+      {secondary != null && secondary !== "" ? (
         <>
           <span className="mx-1.5 opacity-70" aria-hidden>·</span>
-          <span className="text-sm font-medium opacity-80 break-words">{fmtInr(amt)}</span>
+          <span className="text-sm font-medium opacity-80 break-words">{secondary}</span>
         </>
       ) : null}
     </span>
+  );
+}
+
+function PctAmtValue({ pct, amt }) {
+  return <PctSecondaryValue pct={pct} secondary={amt == null ? null : fmtInr(amt)} />;
+}
+
+function PctDetectedValue({ pct, detected }) {
+  return (
+    <PctSecondaryValue
+      pct={pct}
+      secondary={detected == null ? null : `Detected ${fmtInt(detected)}`}
+    />
   );
 }
 
@@ -526,10 +539,10 @@ export default function CybercrimeDetailedOverview() {
                   />
                   <Kpi
                     label="Detection %"
-                    value={sk.latest_detection_pct == null ? "—" : `${fmt(sk.latest_detection_pct)}%`}
+                    value={<PctDetectedValue pct={sk.latest_detection_pct} detected={sk.latest_detected} />}
                     sub={showBaseCompare
-                      ? `Detected ${fmtInt(sk.latest_detected)} · Base ${sk.base_detection_pct == null ? "—" : `${fmt(sk.base_detection_pct)}%`} · Detected ${fmtInt(sk.base_detected)}`
-                      : `Detected ${fmtInt(sk.latest_detected)}`}
+                      ? `Base ${sk.base_detection_pct == null ? "—" : `${fmt(sk.base_detection_pct)}%`} · Detected ${fmtInt(sk.base_detected)}`
+                      : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-detection"
                     formula={{
@@ -639,10 +652,10 @@ export default function CybercrimeDetailedOverview() {
                     />
                     <Kpi
                       label="Detection %"
-                      value={k.latest_detection_pct == null ? "—" : `${fmt(k.latest_detection_pct)}%`}
+                      value={<PctDetectedValue pct={k.latest_detection_pct} detected={k.latest_detected} />}
                       sub={showBaseCompare
-                        ? `Detected ${fmtInt(k.latest_detected)} · Base ${k.base_detection_pct == null ? "—" : `${fmt(k.base_detection_pct)}%`} · Detected ${fmtInt(k.base_detected)}`
-                        : `Detected ${fmtInt(k.latest_detected)}`}
+                        ? `Base ${k.base_detection_pct == null ? "—" : `${fmt(k.base_detection_pct)}%`} · Detected ${fmtInt(k.base_detected)}`
+                        : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-detection"
                       formula={{
