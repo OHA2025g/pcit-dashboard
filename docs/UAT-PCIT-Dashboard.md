@@ -90,6 +90,7 @@ Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 
 ### Cyber Crime
 **Statewide:** Registered cases · Detection % · Freeze % · Recovery % · Maharashtra score · Units with higher detection  
+**Selected period:** Units with higher detection stays visible (count above MH detection %)  
 **Selection:** same rates + Overall Score · Rank signal
 
 ### Training

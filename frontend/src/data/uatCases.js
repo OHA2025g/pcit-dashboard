@@ -983,9 +983,9 @@ export const UAT_CASES = [
     area: "Selected period",
     title: "KPI cards — Comparison = Selected period",
     filterSteps: "Set Comparison = Selected period. Pick one Period. Clear Range/Unit, then select a unit.",
-    statewideCards: CY_STATE.filter((l) => l !== "Units with higher detection"),
-    selectionCards: CY_SEL.filter((l) => !l.includes("Units with higher detection")),
-    extraExpected: "Units with higher detection KPI is hidden. Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
+    statewideCards: CY_STATE,
+    selectionCards: CY_SEL,
+    extraExpected: "Units with higher detection stays visible (Selected period = units above MH/selection detection %). Volume/rate cards do not show Base period subtitles. Period line shows a single period (not Base → Latest). No crash.",
   }),
 
   // ── Cyber graphs ───────────────────────────────────────────────

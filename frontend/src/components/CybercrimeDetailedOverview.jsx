@@ -312,15 +312,42 @@ export default function CybercrimeDetailedOverview() {
   const categorySummary = d?.category && d.category !== "All" ? d.category : "All categories";
   const k = d?.kpis || {};
   const sk = d?.state_kpis || (isAll || !showSelection ? k : null) || {};
-  const higherDetectionPredicate = (r) => r.base_detection_pct != null
-    && r.latest_detection_pct != null
-    && Number(r.latest_detection_pct) > Number(r.base_detection_pct);
-  const stateImprovedList = Array.isArray(sk.units_improved_names) && sk.units_improved_names.length
+  // Base vs Latest: latest detection % > base. Selected period: detection % above Maharashtra avg.
+  const higherDetectionPredicate = showBaseCompare
+    ? (r) => r.base_detection_pct != null
+      && r.latest_detection_pct != null
+      && Number(r.latest_detection_pct) > Number(r.base_detection_pct)
+    : (r) => r.latest_detection_pct != null
+      && sk.latest_detection_pct != null
+      && !Number.isNaN(Number(sk.latest_detection_pct))
+      && Number(r.latest_detection_pct) > Number(sk.latest_detection_pct);
+  const selectionHigherDetectionPredicate = showBaseCompare
+    ? higherDetectionPredicate
+    : (r) => {
+      const bench = k.latest_detection_pct ?? sk.latest_detection_pct;
+      return r.latest_detection_pct != null
+        && bench != null
+        && !Number.isNaN(Number(bench))
+        && Number(r.latest_detection_pct) > Number(bench);
+    };
+  const stateImprovedList = showBaseCompare
+    && Array.isArray(sk.units_improved_names)
+    && sk.units_improved_names.length
     ? sk.units_improved_names
     : unitNamesFromRows(dashRows, higherDetectionPredicate);
-  const unitsImprovedList = Array.isArray(k.units_improved_names) && k.units_improved_names.length
+  const unitsImprovedList = showBaseCompare
+    && Array.isArray(k.units_improved_names)
+    && k.units_improved_names.length
     ? k.units_improved_names
-    : unitNamesFromRows(includedRows(dashRows), higherDetectionPredicate);
+    : unitNamesFromRows(includedRows(dashRows), selectionHigherDetectionPredicate);
+  const stateHigherCount = showBaseCompare ? sk.units_improved : stateImprovedList.length;
+  const selectionHigherCount = showBaseCompare ? k.units_improved : unitsImprovedList.length;
+  const stateComparedCount = showBaseCompare
+    ? sk.units_compared
+    : dashRows.filter((r) => r?.latest_detection_pct != null).length || null;
+  const selectionComparedCount = showBaseCompare
+    ? k.units_compared
+    : includedRows(dashRows).filter((r) => r?.latest_detection_pct != null).length || null;
   const selectedUnits = selectedFilterValues(f?.unit);
   const selectedUnitCount = selectedUnits.length;
   const poolSize = dashRows.filter((r) => r?.rank != null).length
@@ -501,7 +528,7 @@ export default function CybercrimeDetailedOverview() {
                     label="Detection %"
                     value={sk.latest_detection_pct == null ? "—" : `${fmt(sk.latest_detection_pct)}%`}
                     sub={showBaseCompare
-                      ? `Base ${sk.base_detection_pct == null ? "—" : `${fmt(sk.base_detection_pct)}%`} · Detected ${fmtInt(sk.latest_detected)}`
+                      ? `Detected ${fmtInt(sk.latest_detected)} · Base ${sk.base_detection_pct == null ? "—" : `${fmt(sk.base_detection_pct)}%`} · Detected ${fmtInt(sk.base_detected)}`
                       : `Detected ${fmtInt(sk.latest_detected)}`}
                     tone="latest"
                     testId="cyber-det-kpi-state-detection"
@@ -558,27 +585,39 @@ export default function CybercrimeDetailedOverview() {
                         : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
                     }}
                   />
-                  {showBaseCompare && (
                   <Kpi
                     label="Units with higher detection"
-                    value={sk.units_improved == null ? "—" : fmtInt(sk.units_improved)}
+                    value={stateHigherCount == null ? "—" : fmtInt(stateHigherCount)}
                     sub={
-                      sk.units_compared == null
-                        ? "Latest detection % > base"
-                        : `${fmtInt(sk.units_improved)} of ${fmtInt(sk.units_compared)} compared units`
+                      showBaseCompare
+                        ? (
+                          stateComparedCount == null
+                            ? "Latest detection % > base"
+                            : `${fmtInt(stateHigherCount)} of ${fmtInt(stateComparedCount)} compared units`
+                        )
+                        : (
+                          stateComparedCount == null
+                            ? "Above Maharashtra detection %"
+                            : `${fmtInt(stateHigherCount)} of ${fmtInt(stateComparedCount)} units · above MH detection %`
+                        )
                     }
                     testId="cyber-det-kpi-state-improved"
                     hoverUnits={stateImprovedList}
                     hoverTitle="Units with higher detection · Statewide"
                     formula={{
-                      description: "Count of statewide units whose latest detection % is strictly greater than base detection %.",
-                      expression: "Count(latest detection % > base detection %)",
-                      example: sk.units_compared == null
+                      description: showBaseCompare
+                        ? "Count of statewide units whose latest detection % is strictly greater than base detection %."
+                        : "Count of statewide units whose detection % is strictly above the Maharashtra average in the selected period.",
+                      expression: showBaseCompare
+                        ? "Count(latest detection % > base detection %)"
+                        : "Count(unit detection % > Maharashtra detection %)",
+                      example: stateComparedCount == null
                         ? "No comparable units"
-                        : `${fmtInt(sk.units_improved)} of ${fmtInt(sk.units_compared)} units`,
+                        : showBaseCompare
+                          ? `${fmtInt(stateHigherCount)} of ${fmtInt(stateComparedCount)} units`
+                          : `${fmtInt(stateHigherCount)} of ${fmtInt(stateComparedCount)} above ${fmt(sk.latest_detection_pct)}%`,
                     }}
                   />
-                  )}
                 </motion.div>
               </div>
 
@@ -602,7 +641,7 @@ export default function CybercrimeDetailedOverview() {
                       label="Detection %"
                       value={k.latest_detection_pct == null ? "—" : `${fmt(k.latest_detection_pct)}%`}
                       sub={showBaseCompare
-                        ? `Base ${k.base_detection_pct == null ? "—" : `${fmt(k.base_detection_pct)}%`} · Detected ${fmtInt(k.latest_detected)}`
+                        ? `Detected ${fmtInt(k.latest_detected)} · Base ${k.base_detection_pct == null ? "—" : `${fmt(k.base_detection_pct)}%`} · Detected ${fmtInt(k.base_detected)}`
                         : `Detected ${fmtInt(k.latest_detected)}`}
                       tone="latest"
                       testId="cyber-det-kpi-sel-detection"
@@ -704,27 +743,41 @@ export default function CybercrimeDetailedOverview() {
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
                       />
-                    ) : showBaseCompare ? (
+                    ) : (
                       <Kpi
                         label="Units with higher detection"
-                        value={k.units_improved == null ? "—" : fmtInt(k.units_improved)}
+                        value={selectionHigherCount == null ? "—" : fmtInt(selectionHigherCount)}
                         sub={
-                          k.units_compared == null
-                            ? "Latest detection % > base"
-                            : `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} compared units`
+                          showBaseCompare
+                            ? (
+                              selectionComparedCount == null
+                                ? "Latest detection % > base"
+                                : `${fmtInt(selectionHigherCount)} of ${fmtInt(selectionComparedCount)} compared units`
+                            )
+                            : (
+                              selectionComparedCount == null
+                                ? "Above selection detection %"
+                                : `${fmtInt(selectionHigherCount)} of ${fmtInt(selectionComparedCount)} units · above selection detection %`
+                            )
                         }
                         testId="cyber-det-kpi-sel-improved"
                         hoverUnits={unitsImprovedList}
                         hoverTitle="Units with higher detection · Selection"
                         formula={{
-                          description: "Count of units in the current selection whose latest detection % is strictly greater than base detection %.",
-                          expression: "Count(latest detection % > base detection %)",
-                          example: k.units_compared == null
+                          description: showBaseCompare
+                            ? "Count of units in the current selection whose latest detection % is strictly greater than base detection %."
+                            : "Count of units in the current selection whose detection % is strictly above the selection average in the selected period.",
+                          expression: showBaseCompare
+                            ? "Count(latest detection % > base detection %)"
+                            : "Count(unit detection % > selection detection %)",
+                          example: selectionComparedCount == null
                             ? "No comparable units"
-                            : `${fmtInt(k.units_improved)} of ${fmtInt(k.units_compared)} units`,
+                            : showBaseCompare
+                              ? `${fmtInt(selectionHigherCount)} of ${fmtInt(selectionComparedCount)} units`
+                              : `${fmtInt(selectionHigherCount)} of ${fmtInt(selectionComparedCount)} above ${fmt(k.latest_detection_pct)}%`,
                         }}
                       />
-                    ) : null}
+                    )}
                   </motion.div>
                 </div>
               )}
