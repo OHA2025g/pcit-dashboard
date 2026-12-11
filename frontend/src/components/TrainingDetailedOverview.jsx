@@ -577,7 +577,7 @@ export default function TrainingDetailedOverview() {
                   </>
                 ) : (
                   <>
-                    <Kpi testId="training-ov-state-officers" tone="latest" label="Total Officers and Men" value={fmtInt(sk.latest_den)} sub={f.latest} />
+                    <Kpi testId="training-ov-state-officers" tone="latest" label="Approved strength (Men)" value={fmtInt(sk.latest_den)} sub={f.latest} />
                     <Kpi testId="training-ov-state-completed" tone="latest" label="Completed Training" value={fmtInt(sk.latest_num)} sub={f.latest} />
                     <Kpi testId="training-ov-state-rate" tone="latest" label="% Training Completed" value={`${fmt(sk.latest_rate)}%`} sub={f.latest} accent />
                     <Kpi testId="training-ov-state-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
@@ -646,7 +646,7 @@ export default function TrainingDetailedOverview() {
                     </>
                   ) : (
                     <>
-                      <Kpi testId="training-ov-sel-officers" tone="latest" label="Total Officers and Men" value={fmtInt(k.latest_den)} sub={f.latest} />
+                      <Kpi testId="training-ov-sel-officers" tone="latest" label="Approved strength (Men)" value={fmtInt(k.latest_den)} sub={f.latest} />
                       <Kpi testId="training-ov-sel-completed" tone="latest" label="Completed Training" value={fmtInt(k.latest_num)} sub={f.latest} />
                       <Kpi testId="training-ov-sel-rate" tone="latest" label="% Training Completed" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
                       <Kpi testId="training-ov-sel-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />

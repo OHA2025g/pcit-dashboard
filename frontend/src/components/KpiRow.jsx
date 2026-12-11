@@ -558,7 +558,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
             </motion.div>
           ) : (
             <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-row">
-              <Kpi testId="kpi-latest-den" label="Total Officers and Men" value={fmtInt(s.latest_den)} sub={f.latest} />
+              <Kpi testId="kpi-latest-den" label="Approved strength (Men)" value={fmtInt(s.latest_den)} sub={f.latest} />
               <Kpi testId="kpi-latest-num" label="Completed Training" value={fmtInt(s.latest_num)} sub={f.latest} />
               <Kpi testId="kpi-latest-rate" label="% Training Completed" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
               <Kpi testId="kpi-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
@@ -626,7 +626,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               </motion.div>
             ) : (
               <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[repeat(7,minmax(max-content,1fr))] xl:overflow-x-auto gap-3" data-testid="kpi-unit-row">
-                <Kpi testId="kpi-sel-latest-den" label="Total Officers and Men" value={fmtInt(sel.latest_den)} sub={f.latest} />
+                <Kpi testId="kpi-sel-latest-den" label="Approved strength (Men)" value={fmtInt(sel.latest_den)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-num" label="Completed Training" value={fmtInt(sel.latest_num)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-rate" label="% Training Completed" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
                 <Kpi testId="kpi-sel-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />

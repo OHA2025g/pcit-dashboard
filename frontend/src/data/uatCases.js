@@ -208,7 +208,7 @@ const CY_SEL = [
 ];
 
 const TR_TRAIN_STATE = [
-  "Total Officers and Men",
+  "Approved strength (Men)",
   "Completed Training",
   "% Training Completed",
   "Target for this period",
@@ -217,7 +217,7 @@ const TR_TRAIN_STATE = [
   "Units on track",
 ];
 const TR_TRAIN_SEL = [
-  "Total Officers and Men",
+  "Approved strength (Men)",
   "Completed Training",
   "% Training Completed",
   "Target for this period",
