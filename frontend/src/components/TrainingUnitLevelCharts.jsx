@@ -8,6 +8,7 @@ import PillSwitch from "@/components/PillSwitch";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
 import { trainingPeriodTargetPct } from "@/lib/trainingForm";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 const MH = { stroke: "#E07B12", dash: "6 4" };
@@ -203,12 +204,12 @@ export default function TrainingUnitLevelCharts({
   })();
   const unitMetricLabel = metricOpts.find((o) => o.id === activeUnitMetric)?.label || "Overall score";
   const unitYDomain = isRateMetric
-    ? (() => {
-      const vals = unitBarRows.map((r) => r.value).filter((v) => v != null);
-      const hi = Math.max(10, ...(vals.length ? vals : [0]), mhRate || 0, targetPct || 0);
-      if ((targetPct || 0) >= 40) return [0, 100];
-      return [0, Math.min(100, Math.ceil((hi + 2) / 5) * 5)];
-    })()
+    ? steppedPctYDomain(Math.max(
+      0,
+      ...unitBarRows.map((r) => r.value).filter((v) => v != null),
+      mhRate || 0,
+      targetPct || 0,
+    ))
     : [0, 100];
 
   const unitRefs = [];

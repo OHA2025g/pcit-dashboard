@@ -21,6 +21,7 @@ import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "detection", label: "Detection %" },
@@ -472,6 +473,14 @@ export default function CybercrimeDetailedOverview() {
   const outcomeSeriesKey = (seriesKey) => (
     outcomeMetric.seriesSuffix ? `${seriesKey}${outcomeMetric.seriesSuffix}` : seriesKey
   );
+  const outcomeRates = trend.flatMap((p) => {
+    const vals = hasOverlaySeries
+      ? [p[outcomeMetric.stateKey]]
+      : [p[outcomeMetric.dataKey], p[outcomeMetric.stateKey]];
+    for (const s of trendSeries) vals.push(p[outcomeSeriesKey(s.key)]);
+    return vals;
+  }).filter((v) => v != null && !Number.isNaN(Number(v))).map(Number);
+  const outcomeYDomain = steppedPctYDomain(outcomeRates.length ? Math.max(...outcomeRates) : 0);
   const outcomeViewControl = (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <PillSwitch
@@ -848,7 +857,7 @@ export default function CybercrimeDetailedOverview() {
                     <LineChart key={`${outcomeView}-${outcomeGran}`} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={48} domain={[0, 100]} />
+                      <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={48} domain={outcomeYDomain} />
                       <Tooltip content={<TipBox unit="%" />} />
                       {periodBands}
                       <Legend content={hasOverlaySeries ? <AccidentsCompareLegend /> : <OrderedLegend />} />

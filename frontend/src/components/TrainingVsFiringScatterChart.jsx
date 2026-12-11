@@ -8,21 +8,9 @@ import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { MAP_LEGEND, mapCategoryColor, fmt, toProperCase } from "@/lib/format";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
+import { steppedPctYMax } from "@/lib/pctYDomain";
 
 const MH = { stroke: "#E07B12", dash: "5 4" };
-
-function niceCeil(value, step = 1) {
-  if (!Number.isFinite(value) || value <= 0) return step;
-  return Math.ceil(value / step) * step;
-}
-
-function axisMax(values, floor = 1) {
-  const nums = (values || []).filter((v) => v != null && Number.isFinite(Number(v))).map(Number);
-  if (!nums.length) return floor;
-  const hi = Math.max(...nums, floor);
-  const step = hi > 40 ? 10 : hi > 15 ? 5 : hi > 5 ? 2.5 : 1;
-  return Math.min(100, niceCeil(hi * 1.08, step));
-}
 
 function LegendDot({ color, dashed, label }) {
   return (
@@ -77,11 +65,11 @@ export default function TrainingVsFiringScatterChart({
   ), [rows, selectedSet, anySelected]);
 
   const xMax = useMemo(
-    () => axisMax([...points.map((p) => p._x), maharashtraTrainingRate], 1),
+    () => steppedPctYMax(Math.max(0, ...points.map((p) => p._x), Number(maharashtraTrainingRate) || 0)),
     [points, maharashtraTrainingRate],
   );
   const yMax = useMemo(
-    () => Math.min(100, axisMax([...points.map((p) => p._y), maharashtraFiringRate], 1)),
+    () => steppedPctYMax(Math.max(0, ...points.map((p) => p._y), Number(maharashtraFiringRate) || 0)),
     [points, maharashtraFiringRate],
   );
 

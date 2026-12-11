@@ -7,6 +7,7 @@ import ExportMenu from "@/components/ExportMenu";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const Pick = ({ label, value, onChange, options, testId }) => (
   <div className="min-w-0">
@@ -52,6 +53,24 @@ export default function TrendsPage() {
   if (!meta || !sel) return <div className="flex items-center gap-2 text-slate-500 mt-20 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Loading…</div>;
   const upd = (k) => (v) => setSel((s) => ({ ...s, [k]: v }));
   const bench = data?.benchmark_label || "State average";
+  const trendYDomain = (() => {
+    if (!data?.points?.length) return steppedPctYDomain(0);
+    const keys = [
+      "conviction", "conviction_benchmark",
+      "timeliness", "timeliness_benchmark",
+      "emergency112", "emergency112_benchmark",
+      "hsp", "hsp_benchmark",
+      "training", "training_benchmark",
+      "antf", "antf_benchmark",
+    ];
+    const vals = [];
+    for (const p of data.points) {
+      for (const k of keys) {
+        if (p[k] != null && !Number.isNaN(Number(p[k]))) vals.push(Number(p[k]));
+      }
+    }
+    return steppedPctYDomain(vals.length ? Math.max(...vals) : 0);
+  })();
   const cols = [
     { key: "period", label: "Period" },
     { key: "conviction", label: "Conviction rate %" }, { key: "conviction_benchmark", label: `Conviction ${bench} %` },
@@ -89,7 +108,7 @@ export default function TrendsPage() {
                 <LineChart data={data.points} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke={CHART.grid} />
                   <XAxis dataKey="period" tick={{ fontSize: 11, fill: CHART.tick }} interval="preserveStartEnd" />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: CHART.tick }} unit="%" width={36} />
+                  <YAxis domain={trendYDomain} tick={{ fontSize: 11, fill: CHART.tick }} unit="%" width={36} />
                   <Tooltip content={<Tip />} />
                   <Legend wrapperStyle={{ fontSize: 11 }} content={<OrderedLegend />} />
                   <Line type="linear" dataKey="conviction" name="Conviction rate" stroke={CHART.navy} strokeWidth={2.5} dot={{ r: 4 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />

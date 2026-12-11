@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { fmt } from "@/lib/format";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const ChartCard = ({ title, subtitle, children, testId }) => (
   <div className="surface-panel rounded-sm border border-slate-200/80 p-3" data-testid={testId}>
@@ -31,13 +32,14 @@ function RateChart({ row, base, latest, rateLabel }) {
     { name: base || "Base", value: row.base_rate, fill: CHART.navySoft },
     { name: latest || "Latest", value: row.latest_rate, fill: CHART.navy },
   ];
+  const yDomain = steppedPctYDomain(Math.max(0, ...[row.base_rate, row.latest_rate].filter((v) => v != null && !Number.isNaN(v))));
   return (
     <ChartCard title={`${rateLabel} · base vs latest`} subtitle="Higher is better" testId="explain-chart-rates">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid stroke={CHART.grid} vertical={false} />
           <XAxis dataKey="name" {...Axis} interval={0} />
-          <YAxis {...Axis} unit="%" width={40} />
+          <YAxis {...Axis} unit="%" width={40} domain={yDomain} />
           <Tooltip content={<TipBox unit="%" />} cursor={{ fill: CHART.cursor }} />
           <Bar dataKey="value" name={rateLabel} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration}>
             {data.map((d) => <Cell key={d.name} fill={d.fill} />)}
@@ -78,6 +80,7 @@ function CohortChart({ row, cohort, rateLabel }) {
     { name: "This unit", value: row.latest_rate, fill: CHART.navy },
     { name: "Cohort max", value: cohort.max_rate, fill: CHART.emerald },
   ];
+  const yDomain = steppedPctYDomain(Math.max(cohort.min_rate, row.latest_rate, cohort.max_rate));
   return (
     <ChartCard
       title="Latest rate in cohort"
@@ -88,7 +91,7 @@ function CohortChart({ row, cohort, rateLabel }) {
         <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid stroke={CHART.grid} vertical={false} />
           <XAxis dataKey="name" {...Axis} interval={0} />
-          <YAxis {...Axis} unit="%" width={40} />
+          <YAxis {...Axis} unit="%" width={40} domain={yDomain} />
           <Tooltip content={<TipBox unit="%" />} cursor={{ fill: CHART.cursor }} />
           <Bar dataKey="value" name={rateLabel} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration}>
             {data.map((d) => <Cell key={d.name} fill={d.fill} />)}

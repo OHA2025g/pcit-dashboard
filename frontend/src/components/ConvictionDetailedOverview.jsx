@@ -21,6 +21,7 @@ import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, sliceTrendByWindow } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 function OverviewChartTitle({ title, explainId, testId }) {
   const displayTitle = toProperCase(title);
@@ -366,14 +367,7 @@ export default function ConvictionDetailedOverview({
     for (const key of seriesKeys) vals.push(p[key]);
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
-  const rateYDomain = (() => {
-    if (!trendRates.length) return [0, 100];
-    const lo = Math.min(...trendRates);
-    const hi = Math.max(...trendRates);
-    const yMin = lo >= 20 ? 20 : Math.max(0, Math.floor(lo / 5) * 5 - 5);
-    const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5);
-    return [yMin, yMax];
-  })();
+  const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const rateChartTitle = !hasOverlaySeries && isAll
     ? "Conviction rate trend"

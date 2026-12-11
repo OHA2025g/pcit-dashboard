@@ -21,6 +21,7 @@ import { MAP_CATEGORY_COLORS, fmt, fmtPP } from "@/lib/format";
 import { aggregateByRange, pp, shadeBounds, shortPeriod } from "@/lib/convictionNewDashboard";
 import { cn } from "@/lib/utils";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const METRIC_OPTS = [
   { id: "score", label: "Score" },
@@ -309,13 +310,7 @@ export default function NewDashboardCharts({
         if (row[line.key] != null) vals.push(row[line.key]);
       }
     }
-    if (!vals.length) return [0, 100];
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
-    return [
-      Math.max(0, Math.floor((lo - 3) / 5) * 5),
-      Math.min(100, Math.ceil((hi + 3) / 5) * 5),
-    ];
+    return steppedPctYDomain(vals.length ? Math.max(...vals) : 0);
   }, [trendData, trendLines]);
 
   const baseShade = useMemo(

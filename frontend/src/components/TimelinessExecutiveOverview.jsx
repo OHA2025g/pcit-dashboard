@@ -13,6 +13,7 @@ import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const EXEC = {
   primary: "#0F3D5E",
@@ -152,14 +153,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
   const k = ex.kpis || {};
   const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
   const trendRates = trend.flatMap((p) => [p.rate, p.beyond_rate]).filter((v) => v != null && !Number.isNaN(v));
-  const rateYDomain = (() => {
-    if (!trendRates.length) return [0, 100];
-    const lo = Math.min(...trendRates);
-    const hi = Math.max(...trendRates);
-    const yMin = lo >= 20 ? 20 : Math.max(0, Math.floor(lo / 5) * 5 - 5);
-    const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5, 100);
-    return [yMin, Math.min(100, yMax)];
-  })();
+  const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const rangeRates = (ex.range_rates || []).map((r) => ({
     ...r,
     label: r.range.replace(/ Range$/i, ""),
@@ -169,6 +163,18 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
     label: m.unit.length > 22 ? `${m.unit.slice(0, 20)}…` : m.unit,
   }));
   const typeRates = ex.type_rates || [];
+  const rangeRateDomain = steppedPctYDomain(
+    Math.max(
+      0,
+      ...rangeRates.flatMap((r) => [r.base_rate, r.latest_rate]).filter((v) => v != null && !Number.isNaN(v)),
+    ),
+  );
+  const typeRateDomain = steppedPctYDomain(
+    Math.max(
+      0,
+      ...typeRates.flatMap((r) => [r.base_rate, r.latest_rate]).filter((v) => v != null && !Number.isNaN(v)),
+    ),
+  );
   const lateUnits = (ex.late_units || []).map((u) => ({
     ...u,
     label: u.unit.length > 22 ? `${u.unit.slice(0, 20)}…` : u.unit,
@@ -329,7 +335,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
               <ResponsiveContainer>
                 <BarChart data={rangeRates} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" />
+                  <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" domain={rangeRateDomain} />
                   <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
@@ -367,7 +373,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
                 <BarChart data={typeRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="type" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} />
+                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={typeRateDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
                   <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />

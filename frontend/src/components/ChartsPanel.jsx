@@ -1940,6 +1940,10 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
     const xMax = Math.max(...points.map((p) => p._x));
     return niceCeil(Math.max(xMax * 1.08, (xMid || 0) * 1.5), xMax > 8 ? 1 : 0.5);
   }, [points, xMid]);
+  const yDomain = useMemo(
+    () => steppedPctYDomain(points.length ? Math.max(...points.map((p) => p._y)) : 0),
+    [points],
+  );
 
   return (
     <ScatterChart
@@ -1963,7 +1967,7 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
         type="number"
         dataKey="_y"
         name={yLabel}
-        domain={[0, 100]}
+        domain={yDomain}
         tick={{ fontSize: 11, fill: CHART.tick }}
         width={48}
         label={{ value: yLabel, angle: -90, position: "insideLeft", style: { fill: CHART.tick, fontSize: 11 } }}

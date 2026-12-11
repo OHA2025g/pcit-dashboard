@@ -27,6 +27,7 @@ import {
   trainingPeriodTargetSub,
 } from "@/lib/trainingForm";
 import { includedRows, unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const TREND_MODE_OPTS = [
   { id: "cumulative", label: "Cumulative" },
@@ -296,15 +297,7 @@ export default function TrainingDetailedOverview() {
     for (const key of seriesKeys) vals.push(p[key]);
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
-  const rateYDomain = (() => {
-    if (isCumulative) return [0, 100];
-    if (!trendRates.length) return [0, 10];
-    const lo = Math.min(...trendRates);
-    const hi = Math.max(...trendRates);
-    const yMin = Math.max(0, Math.floor(lo / 2) * 2 - 2);
-    const yMax = Math.max(yMin + 4, Math.ceil(hi / 2) * 2 + 2);
-    return [yMin, yMax];
-  })();
+  const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selection";
   const fyLabel = trainingFyLabel(f.latest || d?.latest || trend[trend.length - 1]?.period);
   const rateChartTitle = firing

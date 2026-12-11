@@ -21,6 +21,7 @@ import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const TREND_GRAN_OPTS = [
   { id: "monthly", label: "Month" },
@@ -458,13 +459,7 @@ export default function Emergency112DetailedOverview() {
     const yMax = Math.max(3, Math.ceil(hi / 3) * 3 + 3);
     return [0, yMax];
   })();
-  const closureYDomain = (() => {
-    if (!closureRates.length) return [0, 10];
-    const lo = Math.min(...closureRates);
-    const hi = Math.max(...closureRates);
-    const pad = Math.max(0.5, (hi - lo) * 0.2);
-    return [Math.max(0, Math.floor((lo - pad) * 10) / 10), Math.ceil((hi + pad) * 10) / 10];
-  })();
+  const closureYDomain = steppedPctYDomain(closureRates.length ? Math.max(...closureRates) : 0);
   const showMhBenchmark = !isAll || hasOverlaySeries;
   const volumesTitle = isAll
     ? "Statewide Call Volumes"

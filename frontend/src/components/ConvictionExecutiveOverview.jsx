@@ -21,6 +21,7 @@ import {
   periodsAtOrBefore,
   shadeBounds,
 } from "@/lib/periodFilters";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 /** Settled professional palette — navy / slate / teal, clear but restrained. */
 const EXEC = {
@@ -224,15 +225,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     minTickGap: 0,
   };
   const trendRates = trend.map((p) => p.rate).filter((v) => v != null && !Number.isNaN(v));
-  // Prefer a 20% floor when rates sit above it; otherwise drop so Session (~11–15%) still plots.
-  const rateYDomain = (() => {
-    if (!trendRates.length) return [0, 100];
-    const lo = Math.min(...trendRates);
-    const hi = Math.max(...trendRates);
-    const yMin = lo >= 20 ? 20 : Math.max(0, Math.floor(lo / 5) * 5 - 5);
-    const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5);
-    return [yMin, yMax];
-  })();
+  const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
   const rateSubtitle = isQuarterly
     ? "Quarterly trend · shaded = Base / Latest"
@@ -249,6 +242,18 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
     label: m.unit.length > 22 ? `${m.unit.slice(0, 20)}…` : m.unit,
   }));
   const typeRates = ex.type_rates || [];
+  const rangeRateDomain = steppedPctYDomain(
+    Math.max(
+      0,
+      ...rangeRates.flatMap((r) => [r.base_rate, r.latest_rate]).filter((v) => v != null && !Number.isNaN(v)),
+    ),
+  );
+  const typeRateDomain = steppedPctYDomain(
+    Math.max(
+      0,
+      ...typeRates.flatMap((r) => [r.base_rate, r.latest_rate]).filter((v) => v != null && !Number.isNaN(v)),
+    ),
+  );
   const share = (ex.type_trial_share || []).map((t) => ({ name: t.type, value: t.trials || 0 }));
   const shareTotal = share.reduce((a, b) => a + b.value, 0);
 
@@ -447,7 +452,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
               <ResponsiveContainer>
                 <BarChart data={rangeRates} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" />
+                  <XAxis type="number" tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" domain={rangeRateDomain} />
                   <YAxis type="category" dataKey="label" width={110} tick={{ fill: EXEC.tick, fontSize: 11 }} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
@@ -485,7 +490,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
                 <BarChart data={typeRates} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="type" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} />
+                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={typeRateDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
                   <Bar dataKey="base_rate" name="Base" fill={EXEC.secondary} radius={[2, 2, 0, 0]} isAnimationActive animationDuration={CHART.animationDuration} />

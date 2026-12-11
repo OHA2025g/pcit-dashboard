@@ -13,6 +13,7 @@ import { fmt, fmtInt, fmtDate, fmtDuration } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const EXEC = {
   primary: "#0F3D5E",
@@ -136,6 +137,12 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
 
   const k = ex.kpis || {};
   const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  const responseRateDomain = steppedPctYDomain(
+    Math.max(0, ...trend.map((p) => p.response_rate).filter((v) => v != null && !Number.isNaN(v))),
+  );
+  const closureRateDomain = steppedPctYDomain(
+    Math.max(0, ...trend.map((p) => p.closure_rate).filter((v) => v != null && !Number.isNaN(v))),
+  );
   const slowest = (ex.slowest_units || []).map((u) => ({
     ...u,
     label: u.unit.length > 22 ? `${u.unit.slice(0, 20)}…` : u.unit,
@@ -295,7 +302,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={[0, 100]} />
+                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={responseRateDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Line type="monotone" dataKey="response_rate" name="Statewide" stroke={EXEC.responded} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.responded, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                 </LineChart>
@@ -310,7 +317,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
-                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} />
+                  <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={closureRateDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Line type="monotone" dataKey="closure_rate" name="Statewide" stroke={EXEC.closure} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.closure, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
                 </LineChart>

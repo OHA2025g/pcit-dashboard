@@ -21,6 +21,7 @@ import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
+import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const TREND_VIEW_OPTS = [
   { id: "intime", label: "Within-Time" },
@@ -407,14 +408,7 @@ export default function TimelinessDetailedOverview() {
     }
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
-  const rateYDomain = (() => {
-    if (!trendRates.length) return [0, 100];
-    const lo = Math.min(...trendRates);
-    const hi = Math.max(...trendRates);
-    const yMin = lo >= 20 ? 20 : Math.max(0, Math.floor(lo / 5) * 5 - 5);
-    const yMax = Math.max(yMin + 10, Math.ceil(hi / 5) * 5 + 5, 100);
-    return [yMin, Math.min(100, yMax)];
-  })();
+  const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const hasRangeSeries = trendSeries.some((s) => s.kind === "range");
   const hasUnitSeries = trendSeries.some((s) => s.kind === "unit");
   const selectionKind = hasRangeSeries && hasUnitSeries
