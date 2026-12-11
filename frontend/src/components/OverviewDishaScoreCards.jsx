@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import SemiCircularGauge from "@/components/SemiCircularGauge";
-import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt } from "@/lib/format";
+import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt, toProperCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training"];
@@ -8,7 +8,7 @@ const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp", "cybercr
 const CARD_META = {
   disha: {
     key: "disha",
-    title: "Overall DISHA score",
+    title: "Overall DISHA Score",
     mapDomain: "disha",
     scoreCaption: null,
     footer: () => "Average of the 6 domain scores",
@@ -115,7 +115,7 @@ function ScoreCard({
       )}
     >
       <div className="font-display text-sm font-semibold text-brand-navy tracking-tight leading-tight">
-        {meta.title}
+        {toProperCase(meta.title)}
       </div>
       <div className="mt-0.5 text-[11px] text-slate-500 flex items-center justify-center gap-1.5 leading-tight">
         {selected ? (

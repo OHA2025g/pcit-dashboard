@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
 import { motion } from "framer-motion";
-import { CATEGORY_STYLES } from "@/lib/format";
+import { CATEGORY_STYLES, toProperCase } from "@/lib/format";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fadeUp } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,9 @@ export const CategoryBadge = ({ value, testId }) => {
   );
 };
 
-export const Panel = ({ title, subtitle, right, children, className = "", bodyClassName = "", testId, tone = "default" }) => (
+export const Panel = ({ title, subtitle, right, children, className = "", bodyClassName = "", testId, tone = "default" }) => {
+  const displayTitle = typeof title === "string" ? toProperCase(title) : title;
+  return (
   <motion.section
     variants={fadeUp}
     initial="hidden"
@@ -28,10 +30,10 @@ export const Panel = ({ title, subtitle, right, children, className = "", bodyCl
       className,
     )}
   >
-    {(title || right) && (
+    {(displayTitle || right) && (
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 border-b border-slate-100/90 bg-gradient-to-b from-white to-slate-50/40 shrink-0">
         <div className="min-w-0">
-          <h3 className="font-display text-sm sm:text-base font-semibold text-slate-900 tracking-tight">{title}</h3>
+          <h3 className="font-display text-sm sm:text-base font-semibold text-slate-900 tracking-tight">{displayTitle}</h3>
           {subtitle && <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{subtitle}</p>}
         </div>
         {right ? <div className="w-full sm:w-auto shrink-0 min-w-0">{right}</div> : null}
@@ -39,7 +41,8 @@ export const Panel = ({ title, subtitle, right, children, className = "", bodyCl
     )}
     <div className={cn("p-3 sm:p-5 flex-1 min-w-0", bodyClassName)}>{children}</div>
   </motion.section>
-);
+  );
+};
 
 /** Dark unit-list tip — same look as category-distribution legend hover. */
 function KpiUnitsTooltip({ title, units, testId, style, onMouseEnter, onMouseLeave }) {
@@ -73,6 +76,8 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
   const closeTimer = useRef(null);
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [tipPos, setTipPos] = useState(null);
+  const displayLabel = typeof label === "string" ? toProperCase(label) : label;
+  const displayHoverTitle = typeof hoverTitle === "string" ? toProperCase(hoverTitle) : hoverTitle;
   const isBase = tone === "base" || (typeof testId === "string" && /(^|-)base(-|$)/.test(testId));
   const isLatest = tone === "latest" || (typeof testId === "string" && /(^|-)latest(-|$)/.test(testId));
   const isChange =
@@ -155,7 +160,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
           <button
             type="button"
             data-testid={testId ? `${testId}-info` : undefined}
-            aria-label={`How ${label} is calculated`}
+            aria-label={`How ${displayLabel} is calculated`}
             className="kpi-info-btn absolute top-2 right-2 z-10 h-6 w-6 inline-flex items-center justify-center rounded-sm border border-slate-200 bg-white text-slate-500 hover:text-brand-navy hover:border-teal-600 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 transition-colors"
           >
             <Info className="h-3.5 w-3.5" strokeWidth={2.25} />
@@ -163,7 +168,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
         </PopoverTrigger>
         <PopoverContent align="end" side="bottom" className="w-80 p-3.5 rounded-sm border-slate-200 shadow-lg bg-white surface-panel">
           <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-teal-700">How it’s calculated</div>
-          <div className="text-sm font-semibold text-slate-900 mt-1 leading-snug">{label}</div>
+          <div className="text-sm font-semibold text-slate-900 mt-1 leading-snug">{displayLabel}</div>
           {typeof formula === "string" ? (
             <p className="text-xs text-slate-600 mt-2 leading-relaxed whitespace-pre-wrap">{formula}</p>
           ) : (
@@ -182,12 +187,12 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     )}
     <div
       className={cn(
-        "kpi-label text-[11px] uppercase tracking-[0.06em] font-semibold text-slate-500 leading-snug break-words whitespace-normal line-clamp-2 h-[2.6em]",
+        "kpi-label text-[11px] tracking-[0.02em] font-semibold text-slate-600 leading-snug break-words whitespace-normal line-clamp-2 h-[2.6em]",
         formula ? "pr-7" : "pr-0",
       )}
-      title={typeof label === "string" ? label : undefined}
+      title={typeof displayLabel === "string" ? displayLabel : undefined}
     >
-      {label}
+      {displayLabel}
     </div>
     <div className="kpi-figure font-num text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight leading-snug h-[3.1rem] sm:h-[3.5rem] min-w-0 break-words whitespace-normal [overflow-wrap:anywhere] flex items-end [&>*]:min-w-0 [&>*]:max-w-full [&>*]:break-words [&>*]:whitespace-normal [&>*]:line-clamp-2">
       {value}
@@ -195,7 +200,7 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     <div className="kpi-sub text-xs text-slate-500 mt-auto pt-1.5 min-h-[2.5rem] leading-snug break-words whitespace-normal line-clamp-2">{sub || "\u00A0"}</div>
     {showUnitList && unitsOpen && tipPos && typeof document !== "undefined" && createPortal(
       <KpiUnitsTooltip
-        title={hoverTitle || label}
+        title={displayHoverTitle || displayLabel}
         units={units}
         testId={testId ? `${testId}-units` : "kpi-units-tooltip"}
         style={tipPos}

@@ -14,7 +14,7 @@ import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt } from "@/lib/format";
+import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -80,10 +80,11 @@ function RateCompareLegend({ payload }) {
 }
 
 function OverviewChartTitle({ title, explainId, testId }) {
-  const explain = resolveOverviewChartExplain(explainId, title);
+  const displayTitle = toProperCase(title);
+  const explain = resolveOverviewChartExplain(explainId, displayTitle);
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
-      <span className="min-w-0">{title}</span>
+      <span className="min-w-0">{displayTitle}</span>
       <ChartExplainButton explain={explain} testId={testId} />
     </span>
   );

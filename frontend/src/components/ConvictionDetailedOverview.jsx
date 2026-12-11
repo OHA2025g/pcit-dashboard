@@ -14,7 +14,7 @@ import ChartsPanel from "@/components/ChartsPanel";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt } from "@/lib/format";
+import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
@@ -23,10 +23,11 @@ import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/ra
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 
 function OverviewChartTitle({ title, explainId, testId }) {
-  const explain = resolveOverviewChartExplain(explainId, title);
+  const displayTitle = toProperCase(title);
+  const explain = resolveOverviewChartExplain(explainId, displayTitle);
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
-      <span className="min-w-0">{title}</span>
+      <span className="min-w-0">{displayTitle}</span>
       <ChartExplainButton explain={explain} testId={testId} />
     </span>
   );

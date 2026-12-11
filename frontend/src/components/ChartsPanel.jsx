@@ -8,7 +8,7 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder, tooltipItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
-import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration } from "@/lib/format";
+import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration, toProperCase } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
 import { shortPeriod } from "@/lib/periodFilters";
 import { PCT_Y_DOMAIN_DYNAMIC, steppedPctYDomain } from "@/lib/pctYDomain";
@@ -2253,7 +2253,7 @@ function ChartCard({
 
   const titleNode = (
     <span className="inline-flex items-center gap-2 min-w-0">
-      <span className="min-w-0">{title}</span>
+      <span className="min-w-0">{toProperCase(title)}</span>
       <ChartExplainButton explain={explain} testId={`chart-info-${chartDef.id}-${activeDef.id}`} />
     </span>
   );

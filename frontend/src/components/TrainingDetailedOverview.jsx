@@ -14,7 +14,7 @@ import ChartsPanel from "@/components/ChartsPanel";
 import TrainingUnitLevelCharts from "@/components/TrainingUnitLevelCharts";
 import TrainingVsFiringScatterChart from "@/components/TrainingVsFiringScatterChart";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt } from "@/lib/format";
+import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, shortPeriod } from "@/lib/periodFilters";
@@ -720,7 +720,7 @@ export default function TrainingDetailedOverview() {
               <Panel
                 title={(
                   <span className="inline-flex items-center gap-2 min-w-0">
-                    <span>{rateChartTitle}</span>
+                    <span>{toProperCase(rateChartTitle)}</span>
                     {rateExplain && <ChartExplainButton explain={rateExplain} testId="training-trend-info" />}
                   </span>
                 )}

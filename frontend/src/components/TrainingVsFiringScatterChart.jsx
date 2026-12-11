@@ -6,7 +6,7 @@ import {
 import { Panel } from "@/components/Primitives";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox } from "@/lib/chartTheme";
-import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
+import { MAP_LEGEND, mapCategoryColor, fmt, toProperCase } from "@/lib/format";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 
 const MH = { stroke: "#E07B12", dash: "5 4" };
@@ -112,7 +112,7 @@ export default function TrainingVsFiringScatterChart({
       testId="training-vs-firing-scatter"
       title={(
         <span className="inline-flex items-center gap-2 min-w-0">
-          <span>Training vs firing: where each unit stands</span>
+          <span>{toProperCase("Training vs firing: where each unit stands")}</span>
           {explain && <ChartExplainButton explain={explain} testId="training-vs-firing-info" />}
         </span>
       )}

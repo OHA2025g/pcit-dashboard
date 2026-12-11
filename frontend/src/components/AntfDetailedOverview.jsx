@@ -10,7 +10,7 @@ import PillSwitch from "@/components/PillSwitch";
 import ConvictionDashboardPanels from "@/components/ConvictionDashboardPanels";
 import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCompareChart";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtInt } from "@/lib/format";
+import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
@@ -243,7 +243,7 @@ export default function AntfDetailedOverview() {
             <Panel
               title={(
                 <span className="inline-flex items-center gap-2 min-w-0">
-                  <span>Meetings by period</span>
+                  <span>{toProperCase("Meetings by period")}</span>
                   {rateExplain && <ChartExplainButton explain={rateExplain} testId="antf-trend-info" />}
                 </span>
               )}

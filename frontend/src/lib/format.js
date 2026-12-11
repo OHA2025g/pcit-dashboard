@@ -74,15 +74,45 @@ export const fmtDuration = (sec) => {
 
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-/** Title-case a label for display (ALL CAPS unit names → Proper Case). */
+/** Conjunctions kept lowercase in Proper Case titles (except as first word). */
+const PROPER_CASE_SMALL = new Set(["and", "is", "are"]);
+
+/** Domain / metric acronyms preserved when title-casing graph and KPI labels. */
+const PROPER_CASE_ACRONYMS = {
+  hsp: "HSP",
+  antf: "ANTF",
+  ncord: "NCORD",
+  jmfc: "JMFC",
+  mdt: "MDT",
+  disha: "DISHA",
+  ytd: "YTD",
+  mh: "MH",
+  ats: "ATS",
+  mom: "MoM",
+  co: "CO",
+  do: "DO",
+};
+
+/**
+ * Title-case a label for display (ALL CAPS unit names → Proper Case).
+ * Keeps conjunctions and / is / are lowercase except when they start the phrase.
+ * Preserves known acronyms and tokens that already contain digits or currency/metric symbols.
+ */
 export function toProperCase(text) {
   if (text == null || text === "") return "";
+  let wordIndex = 0;
   return String(text)
-    .toLowerCase()
-    .split(/(\s+|-|\/|\(|\)|\.)/g)
+    .split(/(\s+|-|\/|\(|\)|\.|:|·|,)/g)
     .map((part) => {
-      if (!part || /^[\s\-/.()]+$/.test(part)) return part;
-      return part.charAt(0).toUpperCase() + part.slice(1);
+      if (!part || /^[\s\-/.():·,]+$/.test(part)) return part;
+      const lower = part.toLowerCase();
+      const isFirst = wordIndex === 0;
+      wordIndex += 1;
+      if (PROPER_CASE_ACRONYMS[lower]) return PROPER_CASE_ACRONYMS[lower];
+      // Keep metric / numeric tokens as authored (≤100m, 112, ₹, %).
+      if (/[0-9≤≥₹%]/.test(part)) return part;
+      if (!isFirst && PROPER_CASE_SMALL.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
     })
     .join("");
 }
