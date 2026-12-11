@@ -45,20 +45,20 @@ export const TRAINING_RANK_BANDS = [
 
 /** Overall DISHA map colours units by composite score (not rank). */
 export const DISHA_SCORE_BANDS = [
-  { label: "Top Performer", logic: "Score ≥ 90" },
-  { label: "Good Performer", logic: "Score 75–89" },
-  { label: "Moderate Performer", logic: "Score 60–74" },
-  { label: "Needs Improvement", logic: "Score 40–59" },
-  { label: "Low Performer", logic: "Score < 40" },
+  { label: "Top Performer", logic: "≥ 90" },
+  { label: "Good Performer", logic: "75–89" },
+  { label: "Moderate Performer", logic: "60–74" },
+  { label: "Needs Improvement", logic: "40–59" },
+  { label: "Low Performer", logic: "< 40" },
 ];
 
 /** Cyber Crime uses equal quintiles over the ranked pool (not fixed rank caps). */
 export const CYBER_QUINTILE_BANDS = [
-  { label: "Top Performer", logic: "Top 20% by overall rank" },
-  { label: "Good Performer", logic: "Next 20% by overall rank" },
-  { label: "Moderate Performer", logic: "Middle 20% by overall rank" },
-  { label: "Needs Improvement", logic: "Next 20% by overall rank" },
-  { label: "Low Performer", logic: "Bottom 20% by overall rank" },
+  { label: "Top Performer", logic: "Top 20%" },
+  { label: "Good Performer", logic: "Next 20%" },
+  { label: "Moderate Performer", logic: "Middle 20%" },
+  { label: "Needs Improvement", logic: "Next 20%" },
+  { label: "Low Performer", logic: "Bottom 20%" },
 ];
 
 /**
@@ -102,13 +102,13 @@ export function formatRankBandLogic(bands, rankDefault = DEFAULT_RANK_DEFAULT) {
     prev = to;
     return {
       label: b.label,
-      logic: from === to ? `Rank ${from}` : `Rank ${from}–${to}`,
+      logic: from === to ? String(from) : `${from}–${to}`,
     };
   });
   if (rankDefault) {
     items.push({
       label: rankDefault,
-      logic: `Rank ≥ ${prev + 1}`,
+      logic: `≥ ${prev + 1}`,
     });
   }
   return items;

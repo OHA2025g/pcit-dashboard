@@ -1473,23 +1473,35 @@ export default function MaharashtraMap({
                       ? "Based on overall score"
                       : "Based on overall rank"}
                   </div>
-                  <div className={`mt-1.5 flex flex-col gap-1 ${MAP_PANEL_ITEM}`}>
-                    {legendItems.map((item) => (
-                      <div key={item.label} className="inline-flex items-start gap-1.5 font-normal">
-                        <span
-                          className="mt-0.5 h-2 w-2 shrink-0 rounded-full border border-black/10"
-                          style={{ background: item.color }}
-                          aria-hidden
-                        />
-                        <span className="min-w-0">
-                          <span>{toProperCase(item.label)}</span>
-                          {item.logic ? (
-                            <span className="text-slate-500"> — {item.logic}</span>
-                          ) : null}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  <table className={`mt-1.5 w-full border-collapse ${MAP_PANEL_ITEM}`}>
+                    <thead>
+                      <tr className="border-b border-slate-100 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                        <th scope="col" className="pb-1 pr-2 text-left font-semibold">Category</th>
+                        <th scope="col" className="pb-1 text-left font-semibold whitespace-nowrap">
+                          {legendItems[0]?.basis === "overall score" ? "Score" : "Rank"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {legendItems.map((item) => (
+                        <tr key={item.label} className="border-b border-slate-50 last:border-0">
+                          <td className="py-1 pr-2 align-middle">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full border border-black/10"
+                                style={{ background: item.color }}
+                                aria-hidden
+                              />
+                              <span>{toProperCase(item.label)}</span>
+                            </span>
+                          </td>
+                          <td className="py-1 align-middle font-num text-slate-500 whitespace-nowrap">
+                            {item.logic || "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
               {!isOverviewDeferredPanelsVisible() && (
