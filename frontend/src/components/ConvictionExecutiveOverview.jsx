@@ -333,8 +333,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
               description: "Statewide Conviction Rate for the latest period (sum of convictions ÷ sum of trials).",
               expression: "(Σ convicted ÷ Σ trial) × 100",
               example: `(${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) × 100 = ${fmt(k.latest_rate)}%`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Change in conviction rate"
             value={<Delta value={k.improvement} />}
@@ -345,6 +344,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
               expression: "Latest rate − Base rate",
               example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
             }}
+            titleSize="sm"
           />
           <Kpi
             label="Trial cases"
@@ -355,8 +355,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
               description: "Statewide total of trial cases in the latest period for the selected case type (sum across all police units). The subtitle shows the same total for the base period.",
               expression: "Σ Trial cases (all units, latest period)",
               example: `Latest ${ex.latest}: ${fmtInt(k.latest_trials)} · Base ${ex.base}: ${fmtInt(k.base_trials)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Convicted cases"
             value={fmtInt(k.latest_convicted)}
@@ -366,8 +365,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
               description: "Statewide total of convicted cases in the latest period for the selected case type (sum across all police units). The subtitle shows the same total for the base period. Conviction rate uses these counts as the numerator over trial cases.",
               expression: "Σ Convicted cases (all units, latest period)",
               example: `Latest ${ex.latest}: ${fmtInt(k.latest_convicted)} · Base ${ex.base}: ${fmtInt(k.base_convicted)}`,
-            }}
-          />
+            }} titleSize="sm" />
         </motion.div>
 
         <div className="grid grid-cols-1 gap-4 mt-4">

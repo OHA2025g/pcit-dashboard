@@ -252,8 +252,7 @@ export default function HspExecutiveOverview({ d: initial }) {
               description: "Statewide sum of accidents in the latest quarter vs base.",
               expression: "Σ accidents",
               example: `Latest ${fmtInt(k.latest_accidents)} · Base ${fmtInt(k.base_accidents)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Fatalities"
             value={fmtInt(k.latest_killed)}
@@ -263,8 +262,7 @@ export default function HspExecutiveOverview({ d: initial }) {
               description: "Statewide sum of fatalities in the latest quarter.",
               expression: "Σ fatalities",
               example: `Latest ${fmtInt(k.latest_killed)} · Base ${fmtInt(k.base_killed)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="People injured"
             value={fmtInt(k.latest_injured)}
@@ -274,8 +272,7 @@ export default function HspExecutiveOverview({ d: initial }) {
               description: "Statewide sum of people injured in the latest quarter.",
               expression: "Σ injured",
               example: `Latest ${fmtInt(k.latest_injured)} · Base ${fmtInt(k.base_injured)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Fatalities per 100 accidents"
             value={fmt(k.latest_fatality_per_100, 1)}
@@ -285,8 +282,7 @@ export default function HspExecutiveOverview({ d: initial }) {
               description: "Severity ratio for the latest quarter.",
               expression: "(Σ fatalities ÷ Σ accidents) × 100",
               example: `(${fmtInt(k.latest_killed)} ÷ ${fmtInt(k.latest_accidents)}) × 100 = ${fmt(k.latest_fatality_per_100, 1)}`,
-            }}
-          />
+            }} titleSize="sm" />
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">

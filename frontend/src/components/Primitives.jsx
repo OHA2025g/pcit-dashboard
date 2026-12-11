@@ -71,13 +71,26 @@ function KpiUnitsTooltip({ title, units, testId, style, onMouseEnter, onMouseLea
   );
 }
 
-export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUnits, hoverTitle }) => {
+export const Kpi = ({
+  label,
+  value,
+  sub,
+  accent,
+  tone,
+  testId,
+  formula,
+  hoverUnits,
+  hoverTitle,
+  /** Overview keeps compact titles; domain sections use the larger default. */
+  titleSize = "md",
+}) => {
   const cardRef = useRef(null);
   const closeTimer = useRef(null);
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [tipPos, setTipPos] = useState(null);
   const displayLabel = typeof label === "string" ? toProperCase(label) : label;
   const displayHoverTitle = typeof hoverTitle === "string" ? toProperCase(hoverTitle) : hoverTitle;
+  const compactTitle = titleSize === "sm";
   const isBase = tone === "base" || (typeof testId === "string" && /(^|-)base(-|$)/.test(testId));
   const isLatest = tone === "latest" || (typeof testId === "string" && /(^|-)latest(-|$)/.test(testId));
   const isChange =
@@ -187,7 +200,8 @@ export const Kpi = ({ label, value, sub, accent, tone, testId, formula, hoverUni
     )}
     <div
       className={cn(
-        "kpi-label text-[11px] tracking-[0.02em] font-semibold text-slate-600 leading-snug break-words whitespace-normal line-clamp-2 h-[2.6em]",
+        "kpi-label tracking-[0.02em] font-semibold text-slate-600 leading-snug break-words whitespace-normal line-clamp-2",
+        compactTitle ? "text-[11px] h-[2.6em]" : "text-sm h-[2.75em]",
         formula ? "pr-7" : "pr-0",
       )}
       title={typeof displayLabel === "string" ? displayLabel : undefined}

@@ -255,8 +255,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
               description: "Statewide Within-Time rate for the latest period (sum of Within-Time ÷ sum of registered).",
               expression: "(Σ Within-Time ÷ Σ registered) × 100",
               example: `(${fmtInt(k.latest_within)} ÷ ${fmtInt(k.latest_registered)}) × 100 = ${fmt(k.latest_rate)}%`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Change in Within-Time rate"
             value={<Delta value={k.improvement} />}
@@ -267,6 +266,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
               expression: "Latest rate − Base rate",
               example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
             }}
+            titleSize="sm"
           />
           <Kpi
             label="Registered cases"
@@ -277,8 +277,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
               description: "Statewide total of registered cases in the latest period. Subtitle shows the base-period total.",
               expression: "Σ Registered cases (all units, latest period)",
               example: `Latest ${ex.latest}: ${fmtInt(k.latest_registered)} · Base ${ex.base}: ${fmtInt(k.base_registered)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Chargesheeted beyond time"
             value={fmtInt(k.latest_beyond)}
@@ -288,8 +287,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
               description: "Statewide beyond-time chargesheets in the latest period, with beyond-time rate vs registered cases.",
               expression: "Σ beyond · (Σ beyond ÷ Σ registered) × 100",
               example: `${fmtInt(k.latest_beyond)} · ${fmt(k.latest_beyond_rate)}%`,
-            }}
-          />
+            }} titleSize="sm" />
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">

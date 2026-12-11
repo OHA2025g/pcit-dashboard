@@ -225,8 +225,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
               description: "Statewide sum of actionable calls in the latest month.",
               expression: "Σ actionable calls",
               example: `Latest ${fmtInt(k.latest_actionable)} · Base ${fmtInt(k.base_actionable)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Calls responded"
             value={fmtInt(k.latest_responded)}
@@ -236,8 +235,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
               description: "Statewide responded calls; subtitle is response rate vs actionable.",
               expression: "Σ responded · (Σ responded ÷ Σ actionable) × 100",
               example: `${fmtInt(k.latest_responded)} · ${fmt(k.latest_response_rate)}%`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Average response time"
             value={fmtDuration(k.latest_mean_sec)}
@@ -247,8 +245,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
               description: "Unweighted mean of unit average response times (Excel statewide method).",
               expression: "Avg(unit total response time)",
               example: `Latest ${fmtDuration(k.latest_mean_sec)} · Base ${fmtDuration(k.base_mean_sec)}`,
-            }}
-          />
+            }} titleSize="sm" />
           <Kpi
             label="Closures within 100m"
             value={`${fmt(k.latest_closure_rate)}%`}
@@ -258,8 +255,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
               description: "Events closed within 100m ÷ actionable calls × 100.",
               expression: "(Σ closed ≤100m ÷ Σ actionable) × 100",
               example: `(${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) × 100 = ${fmt(k.latest_closure_rate)}%`,
-            }}
-          />
+            }} titleSize="sm" />
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">

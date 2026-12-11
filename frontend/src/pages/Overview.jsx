@@ -60,17 +60,17 @@ const DomainBlock = ({ domain, d, compareMode = true }) => {
     <motion.div variants={staggerFast} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       {domain === "antf" ? (
         <>
-          <Kpi label="Total meetings from Jan 2026" value={fmtInt(d.totals.total_meetings)} sub={d.latest} accent testId={`ov-${domain}-meetings`} />
-          <Kpi label="MoM uploaded (NCORD)" value={fmtInt(d.totals.total_mom_uploaded)} sub="Months with minutes" testId={`ov-${domain}-mom`} />
-          <Kpi label="Total marks scored" value={fmtInt(d.totals.total_marks)} sub="Meetings×3 + MoM×2" accent testId={`ov-${domain}-marks`} />
-          <Kpi label="Avg marks / unit" value={fmt(d.totals.avg_marks, 1)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} />
+          <Kpi label="Total meetings from Jan 2026" value={fmtInt(d.totals.total_meetings)} sub={d.latest} accent testId={`ov-${domain}-meetings`} titleSize="sm" />
+          <Kpi label="MoM uploaded (NCORD)" value={fmtInt(d.totals.total_mom_uploaded)} sub="Months with minutes" testId={`ov-${domain}-mom`} titleSize="sm" />
+          <Kpi label="Total marks scored" value={fmtInt(d.totals.total_marks)} sub="Meetings×3 + MoM×2" accent testId={`ov-${domain}-marks`} titleSize="sm" />
+          <Kpi label="Avg marks / unit" value={fmt(d.totals.avg_marks, 1)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} titleSize="sm" />
         </>
       ) : domain === "hsp" ? (
         <>
-          <Kpi label="Latest accidents" value={fmtInt(d.totals.total_accidents)} sub={d.latest} accent testId={`ov-${domain}-accidents`} />
-          <Kpi label="Latest fatalities" value={fmtInt(d.totals.total_killed)} sub={d.latest} accent testId={`ov-${domain}-killed`} />
-          <Kpi label="Latest injured" value={fmtInt(d.totals.total_injured)} sub={d.latest} testId={`ov-${domain}-injured`} />
-          <Kpi label="Maharashtra Overall Score" value={fmt(d.totals.avg_overall_score)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} />
+          <Kpi label="Latest accidents" value={fmtInt(d.totals.total_accidents)} sub={d.latest} accent testId={`ov-${domain}-accidents`} titleSize="sm" />
+          <Kpi label="Latest fatalities" value={fmtInt(d.totals.total_killed)} sub={d.latest} accent testId={`ov-${domain}-killed`} titleSize="sm" />
+          <Kpi label="Latest injured" value={fmtInt(d.totals.total_injured)} sub={d.latest} testId={`ov-${domain}-injured`} titleSize="sm" />
+          <Kpi label="Maharashtra Overall Score" value={fmt(d.totals.avg_overall_score)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units`} testId={`ov-${domain}-avg`} titleSize="sm" />
         </>
       ) : (
         <>
@@ -79,25 +79,25 @@ const DomainBlock = ({ domain, d, compareMode = true }) => {
               description: `${RATE[domain]} for the base period from summed statewide counts (not an average of unit rates).`,
               expression: "(Σ numerator ÷ Σ denominator) × 100",
               example: `(${fmtInt(d.totals.base_num)} ÷ ${fmtInt(d.totals.base_den)}) × 100 = ${fmt(d.totals.base_rate)}%`,
-            }} />
+            }} titleSize="sm" />
           <Kpi label={`Latest ${RATE[domain].toLowerCase()}`} value={`${fmt(d.totals.latest_rate)}%`} sub={`${fmtInt(d.totals.latest_num)} / ${fmtInt(d.totals.latest_den)}`} accent testId={`ov-${domain}-latest-rate`}
             formula={{
               description: `${RATE[domain]} for the latest period from summed statewide counts.`,
               expression: "(Σ numerator ÷ Σ denominator) × 100",
               example: `(${fmtInt(d.totals.latest_num)} ÷ ${fmtInt(d.totals.latest_den)}) × 100 = ${fmt(d.totals.latest_rate)}%`,
-            }} />
+            }} titleSize="sm" />
           <Kpi label="Improvement" value={<Delta value={d.totals.improvement} />} sub="percentage points" testId={`ov-${domain}-improvement`}
             formula={{
               description: "Change in the statewide rate between latest and base periods, in percentage points.",
               expression: "Latest rate − Base rate",
               example: `${fmt(d.totals.latest_rate)}% − ${fmt(d.totals.base_rate)}% = ${d.totals.improvement == null ? "—" : `${d.totals.improvement >= 0 ? "+" : ""}${fmt(d.totals.improvement)} pp`}`,
-            }} />
+            }} titleSize="sm" />
           <Kpi label="Avg overall score" value={fmt(d.totals.avg_overall_score)} sub={`${d.totals.scored_count} of ${d.totals.unit_count} units scored`} testId={`ov-${domain}-avg`}
             formula={{
               description: "Mean of unit overall scores. Each unit score blends performance against the statewide cohort with improvement over the base period (default 70% / 30%).",
               expression: "Avg(unit overall score)\nUnit overall = (perf weight × performance score) + (improvement weight × improvement score)",
               example: `${d.totals.scored_count} of ${d.totals.unit_count} units scored · average ${fmt(d.totals.avg_overall_score)}`,
-            }} />
+            }} titleSize="sm" />
         </>
       )}
     </motion.div>
