@@ -1,219 +1,248 @@
 /**
- * Info-panel copy for Overview DISHA gauge cards.
- * Each entry lists the on-card parameters and how they are calculated.
+ * Overview DISHA gauge-card explanations (info “i” popup).
+ * Each entry documents every value shown on the card and how it is derived.
  */
 
-const BANDS = [
-  "Score ≥ 90 → Excellent / Top performer (dark green)",
-  "Score ≥ 75 → Good performer (green)",
-  "Score ≥ 60 → Moderate performer (amber)",
-  "Score ≥ 40 → Needs improvement (burgundy)",
-  "Score < 40 → Low performer (red)",
+const SCORE_BANDS = [
+  "≥ 90 → Excellent / Top Performer",
+  "75–89 → Good Performer",
+  "60–74 → Moderate Performer",
+  "40–59 → Needs Improvement",
+  "< 40 → Low Performer",
 ];
 
-const COMMON_SCORE = {
-  name: "Domain score (gauge centre)",
-  logic:
-    "Statewide mean of each unit’s overall_score (0–100) for the active Overview filters (period grain, base/latest or selected period, and domain type filters when shown).",
-  expression:
-    "domain_score = Avg(unit overall_score)\nover unit rows that have an overall_score",
-};
+const DOMAIN_SCORE_BLEND =
+  "Unit overall score = (70% × Performance score) + (30% × Improvement score).\n"
+  + "Domain score on the gauge = average of unit overall scores statewide (scored units only).";
 
-const COMMON_BADGE = {
-  name: "Performer badge",
-  logic:
-    "Colour band from the domain score only (not from the footer rate). Same thresholds as the Overview DISHA score cards.",
-  expression: BANDS.join("\n"),
-};
-
-const COMMON_MAP = {
-  name: "Click / Shown on map",
-  logic:
-    "Selecting the card colours the Maharashtra map from that domain’s unit scores and rank categories. Overview period filters still apply.",
-};
-
-/**
- * @typedef {{ name: string, logic: string, expression?: string }} GaugeParam
- * @typedef {{ title: string, summary: string, parameters: GaugeParam[] }} GaugeExplain
- */
-
-/** @type {Record<string, GaugeExplain>} */
 export const OVERVIEW_GAUGE_EXPLAIN = {
   disha: {
     title: "Overall DISHA Score",
-    summary:
-      "Single statewide composite of the six domain gauges. It is not a separate scoring engine — it averages the six domain scores already shown on the other cards.",
+    description:
+      "Composite statewide score shown on the leftmost gauge. It summarises the six domain gauges below.",
+    expression:
+      "DISHA score = average of the six domain scores\n"
+      + "(Conviction, 60-90 Charge Sheet, 112, HSP, Cyber, Training)",
     parameters: [
       {
-        name: "Gauge value",
+        name: "Gauge value (0–100)",
         logic:
-          "Equal-weight average of Conviction, 60-90 Charge Sheet, 112, HSP, Cyber, and Training domain scores (any domain missing a score is skipped).",
-        expression:
-          "DISHA = (Σ domain_score) ÷ (number of domains with a score)\nEach domain_score = Avg(unit overall_score) for that domain",
+          "Equal-weight mean of each domain’s statewide average overall score for the active Overview filters (period grain, base/latest or selected period, and domain-specific type filters when those gauges are active).",
       },
-      COMMON_BADGE,
+      {
+        name: "Performance badge",
+        logic:
+          `Band from the composite score (same absolute score bands as domain gauges):\n${SCORE_BANDS.join("\n")}`,
+      },
       {
         name: "Footer — Average of the 6 domain scores",
-        logic: "Plain-language reminder that DISHA is the mean of the six domain gauges, not a seventh independent KPI.",
+        logic:
+          "Confirms the composite definition. Domains with no score are omitted from the average.",
       },
-      COMMON_MAP,
+      {
+        name: "Map link",
+        logic:
+          "Selecting this card colours the Maharashtra map by each unit’s equal average of the six domain scores (Overall DISHA map view).",
+      },
     ],
+    example:
+      "If the six domain gauges are 40, 50, 60, 55, 45 and 20, DISHA = (40+50+60+55+45+20) ÷ 6 = 45.",
   },
 
   conviction: {
     title: "Conviction",
-    summary:
-      "Measures how units convert trial cases into convictions, then blends current performance with improvement over the base period.",
+    description:
+      "Statewide Conviction domain score and the underlying conviction rate for the selected court type and periods.",
+    expression: DOMAIN_SCORE_BLEND,
     parameters: [
       {
-        ...COMMON_SCORE,
-        expression:
-          "unit overall_score = 0.70 × performance_score + 0.30 × improvement_score\nperformance_score = min–max scale of latest conviction rate in the cohort (0–100)\nimprovement_score = marks from (latest_rate − base_rate) pp bands × 10\ndomain_score = Avg(unit overall_score)",
+        name: "Domain score (gauge)",
+        logic:
+          "Mean of unit overall scores. Each unit is ranked after scoring:\n"
+          + "• Performance score = unit’s latest conviction rate scaled 0–100 vs the statewide min/max cohort.\n"
+          + "• Improvement = latest rate − base rate (percentage points), converted to marks then ×10 → improvement score (0–100).\n"
+          + "• Overall = 70% performance + 30% improvement (policy weights).",
       },
       {
         name: "Footer — Conviction rate",
         logic:
-          "Statewide latest conviction rate from summed counts (not an average of unit rates).",
-        expression:
-          "conviction_rate% = 100 × Σ convicted_cases ÷ Σ trial_cases\n(for the Latest / selected period)",
+          "Statewide rate for Latest: (Σ convicted cases ÷ Σ trial cases) × 100 for the active court type (JMFC / Session / Both).",
       },
-      COMMON_BADGE,
       {
-        name: "Court type filter (when this gauge is active)",
+        name: "Performance badge",
         logic:
-          "JMFC, Session, or Both scopes which case types enter the score and the footer rate.",
+          `From the domain score using absolute bands:\n${SCORE_BANDS.join("\n")}`,
       },
-      COMMON_MAP,
+      {
+        name: "Map",
+        logic:
+          "Colours districts by unit category from overall rank clubbing (e.g. ranks 1–10 Top Performer), not from these absolute score bands.",
+      },
+    ],
+    steps: [
+      "Court type filter (when this gauge is selected) scopes both the rate and the domain score.",
+      "Base vs Latest uses two periods; Selected period sets base = latest so improvement is zeroed appropriately in scoring.",
     ],
   },
 
   timeliness: {
     title: "60-90 Charge Sheet",
-    summary:
-      "Measures charge-sheets filed within the 60/90-day deadline, then blends latest performance with improvement versus base.",
+    description:
+      "Charge-sheet timeliness domain score and the share of cases filed within the 60/90-day deadline.",
+    expression: DOMAIN_SCORE_BLEND,
     parameters: [
       {
-        ...COMMON_SCORE,
-        expression:
-          "unit overall_score = 0.70 × performance_score + 0.30 × improvement_score\nperformance from latest within-time rate (cohort min–max)\nimprovement from (latest − base) pp mark bands\ndomain_score = Avg(unit overall_score)",
+        name: "Domain score (gauge)",
+        logic:
+          "Same 70/30 blend as Conviction, using within-time filing rate instead of conviction rate. Performance is cohort-scaled on latest within-time %; improvement uses change in that rate vs base.",
       },
       {
         name: "Footer — Filed within 60/90 days",
         logic:
-          "Statewide share of registered cases charge-sheeted within time in the Latest / selected period.",
-        expression:
-          "within_time_rate% = 100 × Σ charge-sheeted_within_time ÷ Σ registered_cases",
+          "Statewide Latest within-time rate: (Σ charge-sheeted within time ÷ Σ registered cases) × 100 for the active case deadline type (60 Day / 90 Day / Both).",
       },
-      COMMON_BADGE,
       {
-        name: "Case type filter (when this gauge is active)",
-        logic: "60 Day, 90 Day, or Both scopes the deadline cohort used for scoring and the footer rate.",
+        name: "Performance badge",
+        logic:
+          `From the domain score:\n${SCORE_BANDS.join("\n")}`,
       },
-      COMMON_MAP,
+      {
+        name: "Map",
+        logic:
+          "District colours follow overall-rank categories for this domain under the active filters.",
+      },
     ],
   },
 
   emergency112: {
     title: "112",
-    summary:
-      "Emergency 112 response quality: response-time marks and share of actionable calls closed within the target window, blended into an overall score.",
+    description:
+      "Emergency 112 domain score and the share of actionable calls closed within the target attendance time.",
+    expression:
+      "Unit score blends response-time performance and % closed ≤100m (policy time/pct weights),\n"
+      + "then overall = 70% performance + 30% improvement (when base ≠ latest).",
     parameters: [
       {
-        ...COMMON_SCORE,
-        expression:
-          "unit performance mixes time marks (response seconds bands) and % closed ≤100m marks (policy weights, default ~80/20 of performance)\noverall_score = 0.70 × performance + 0.30 × improvement\n(when Base = Latest / selected period, improvement is undefined and overall uses performance only)\ndomain_score = Avg(unit overall_score)",
+        name: "Domain score (gauge)",
+        logic:
+          "Statewide average of unit overall scores. Performance combines time marks (faster total response → higher) and % of events closed ≤100 minutes, weighted per policy (default ~80% time / 20% %). Improvement compares base → latest; Selected period does not dilute the score with a zero improvement term.",
       },
       {
         name: "Footer — Calls attended in target time",
         logic:
-          "Statewide % of actionable calls closed within the target time window for the Latest / selected period (the % closed ≤100m style rate used on Overview).",
-        expression:
-          "closure_rate% = 100 × Σ events_closed_in_target ÷ Σ actionable_calls",
+          "Statewide Latest closure rate: events closed within the target time window ÷ actionable calls (shown as %).",
       },
-      COMMON_BADGE,
-      COMMON_MAP,
+      {
+        name: "Performance badge",
+        logic:
+          `From the domain score:\n${SCORE_BANDS.join("\n")}`,
+      },
+      {
+        name: "Map",
+        logic:
+          "Uses overall-rank category clubbing for 112 units (Conviction-style labels).",
+      },
     ],
   },
 
   hsp: {
     title: "HSP",
-    summary:
-      "Highway Safety Patrol score from accident and fatality burden (lower counts are better), combining performance and improvement.",
+    description:
+      "Highway Safety Patrol domain score and the fatality burden per 100 accidents.",
+    expression:
+      "Lower accidents / fatalities score better.\n"
+      + "Overall ≈ 70% performance + 30% improvement (policy), with accident vs killed weights inside performance.",
     parameters: [
       {
-        ...COMMON_SCORE,
-        expression:
-          "Performance blends accident and killed components (policy weights; killed weighted higher)\nImprovement uses change in those counts/rates versus base\noverall_score = 0.70 × performance + 0.30 × improvement (policy)\ndomain_score = Avg(unit overall_score)",
+        name: "Domain score (gauge)",
+        logic:
+          "Average unit overall score. Performance rewards lower accident and fatality counts (policy splits accident vs killed weights). Improvement reflects change vs the base period.",
       },
       {
         name: "Footer — Deaths per 100 accidents",
         logic:
-          "Statewide fatality intensity in the Latest / selected period.",
-        expression:
-          "deaths_per_100 = 100 × Σ fatalities ÷ Σ accidents",
+          "Statewide Latest: (Σ fatalities ÷ Σ accidents) × 100. Higher is worse for road safety; it is a context metric, not the gauge score itself.",
       },
-      COMMON_BADGE,
-      COMMON_MAP,
+      {
+        name: "Performance badge",
+        logic:
+          `From the domain score:\n${SCORE_BANDS.join("\n")}`,
+      },
+      {
+        name: "Map",
+        logic:
+          "District fills use HSP overall-rank categories under the active period filters.",
+      },
     ],
   },
 
   cybercrime: {
     title: "Cyber",
-    summary:
-      "Financial-fraud cyber performance from Detection, Freeze, and Recovery, with a minimum registered-cases rule for ranking.",
+    description:
+      "Financial-fraud Cyber Crime domain score and the statewide detection rate.",
+    expression:
+      "Unit performance = weighted mix of Detection / Freeze / Recovery (default 40% / 40% / 20%),\n"
+      + "then overall = 70% performance + 30% improvement.\n"
+      + "Category on the map uses rank quintiles over eligible units.",
     parameters: [
       {
-        ...COMMON_SCORE,
-        expression:
-          "performance = 0.40×detection_norm + 0.40×freeze_norm + 0.20×recovery_norm\n(each metric min–max scaled in the eligible pool)\noverall_score = 0.70 × performance + 0.30 × improvement\nUnits below min registered cases (scaled by period grain) or nodal units are Not scored\ndomain_score = Avg(scored unit overall_score)",
+        name: "Domain score (gauge)",
+        logic:
+          "Average overall score of rank-eligible units. Units need enough registered cases in the window (min-cases rule; scaled down for short monthly/quarterly grains). Nodal cyber stations are excluded from ranking.",
       },
       {
         name: "Footer — Detection rate",
         logic:
-          "Statewide latest detection rate from summed registered/detected cases.",
-        expression:
-          "detection_rate% = 100 × Σ detected ÷ Σ registered\n(capped at 100% per unit before statewide roll-up where applicable)",
+          "Statewide Latest: (Σ detected ÷ Σ registered) × 100 for financial-fraud rows in the active period grain.",
       },
-      COMMON_BADGE,
       {
-        name: "Map categories (when Cyber is on the map)",
+        name: "Performance badge",
         logic:
-          "Unit map colours use equal quintiles of overall rank among eligible units (Top 20% … Bottom 20%), which can differ from this gauge’s score-band badge.",
+          `From the domain score:\n${SCORE_BANDS.join("\n")}`,
       },
-      COMMON_MAP,
+      {
+        name: "Map",
+        logic:
+          "Eligible units are split into five equal rank bands (top 20% → Top Performer … bottom 20% → Low Performer).",
+      },
     ],
   },
 
   training: {
     title: "Training",
-    summary:
-      "Refresher training / firing / combined score for the Overview Training Type filter. The footer metric follows the selected type.",
+    description:
+      "Training domain score for the Training Type selected in Overview filters (Training / Firing / Combined).",
+    expression:
+      "Training type: marks from % people trained → overall score & rank.\n"
+      + "Firing type: completion % drives score.\n"
+      + "Combined: blends Training and Firing unit scores.",
     parameters: [
       {
-        name: "Domain score (gauge centre)",
+        name: "Domain score (gauge)",
         logic:
-          "Mean of unit overall scores for the active Training Type (Training, Firing, or Combined) under Overview period filters.",
-        expression:
-          "Training: marks from % people trained bands → ranked overall_score\nFiring: completion % ranked into overall_score\nCombined: blend of Training and Firing unit scores\ndomain_score = Avg(unit overall_score)",
+          "Statewide average overall score for the active Training Type. Training uses ranking marks from % of approved strength trained; Firing uses firing completion; Combined merges both per scoring rules.",
       },
       {
-        name: "Footer — % people trained / % firing completed / Combined score",
+        name: "Footer metric",
         logic:
-          "Training: statewide people trained ÷ approved strength (men).\nFiring: statewide completed firing ÷ officers & staff.\nCombined: shows the combined domain score caption when that type is selected.",
-        expression:
-          "Training: rate% = 100 × Σ trained ÷ Σ approved_strength\nFiring: rate% = 100 × Σ completed_firing ÷ Σ strength",
+          "Training → % people trained (Latest).\n"
+          + "Firing → % firing completed (Latest).\n"
+          + "Combined → combined domain score caption.\n"
+          + "Change Training Type in the filter bar (when this gauge is selected) to refresh gauge, footer, and map.",
       },
-      COMMON_BADGE,
       {
-        name: "Training type filter (when this gauge is active)",
+        name: "Performance badge",
         logic:
-          "Switches the gauge, footer, and map between Training, Firing, and Combined scoring.",
+          `From the domain score:\n${SCORE_BANDS.join("\n")}`,
       },
-      COMMON_MAP,
+      {
+        name: "Map",
+        logic:
+          "Shows units included for the selected Training Type. Categories follow Training rank bands (Top / Good / Needs Improvement / Low — no Moderate band).",
+      },
+    ],
+    steps: [
+      "Annual refresher target is 100% of approved strength in FY Apr–Mar; KPI “Target for this period” on the Training dashboard is a separate pro-rata figure and is not shown on this Overview gauge.",
     ],
   },
 };
-
-export function overviewGaugeExplain(key) {
-  return OVERVIEW_GAUGE_EXPLAIN[key] || null;
-}
