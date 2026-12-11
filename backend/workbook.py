@@ -59,6 +59,19 @@ def _clean_unit(v) -> str:
     return re.sub(r"\s+", " ", str(v or "").replace("\n", " ")).strip()
 
 
+# Cyber Mastersheet typos → spellings that match Conviction / Overview map aliases.
+CYBER_UNIT_ALIASES = {
+    "Mira-Bhaindar-Vasai-Virar": "Mira-Bhayandar Vasai-Virar",
+    "Mira Bhaindar Vasai Virar": "Mira-Bhayandar Vasai-Virar",
+    "Pimpari Chinchwad": "Pimpri Chinchwad",
+}
+
+
+def _normalize_cyber_unit(v) -> str:
+    cleaned = _clean_unit(v)
+    return CYBER_UNIT_ALIASES.get(cleaned, cleaned)
+
+
 def _normalize_hsp_unit(v) -> str:
     cleaned = _clean_unit(v)
     return HSP_UNIT_ALIASES.get(cleaned, cleaned)
@@ -670,7 +683,7 @@ def parse_cybercrime(wb) -> dict:
         for i, r in enumerate(rows[1:], start=2):
             if not r or r[1] in (None, ""):
                 continue
-            unit = _clean_unit(r[1])
+            unit = _normalize_cyber_unit(r[1])
             try:
                 # Cols: Unit, Month name, Reg, Det, Arr, Fraud, Freeze, Recovered, Month#, Year, …
                 period = _period_label(r[9], r[10])

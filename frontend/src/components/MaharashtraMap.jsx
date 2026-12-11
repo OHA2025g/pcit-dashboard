@@ -65,10 +65,12 @@ function canonicalizePlace(place) {
     [/\bnashik\b/g, "nasik"],
     // HSP "Amaravati ®" vs Conviction "Amravati (R)".
     [/\bamaravati\b/g, "amravati"],
-    // MiraBhayander / Mira Bhyander V.V. / Mira-Bhayandar, Vasai-Virar Police Commissioner.
-    [/\bmira[\s-]*bh[ay]+nd[ae]r(?:[\s.]*v[\s.]*v)?\b.*/g, "mirabhyander"],
-    [/\bmirabh[ay]+nd[ae]r\b/g, "mirabhyander"],
+    // MiraBhayander / Mira Bhyander V.V. / Mira-Bhayandar / Cyber "Mira-Bhaindar-Vasai-Virar".
+    [/\bmira[\s-]*bh(?:aindar|ayandar|ayender|yander)(?:[\s.\-]*v[\s.\-]*v)?\b.*/g, "mirabhyander"],
+    [/\bmirabh(?:aindar|ayandar|ayender|yander)\b/g, "mirabhyander"],
     [/\bmb\s+vv\b/g, "mirabhyander"],
+    // Pimpri Chinchwad / Cyber typo "Pimpari Chinchwad" / PCMC.
+    [/\bpimpar[iy]\s+chinchwad\b/g, "pimprichinchwad"],
     [/\bpimpri\s+chinchwad\b/g, "pimprichinchwad"],
     [/\bpcmc\b|\bpcpc\b/g, "pimprichinchwad"],
   ];
@@ -276,6 +278,8 @@ const UNIT_DISTRICT = {
   "Chh. Sambhaji N. Rly": "Aurangabad",
   "Dharashiv": "Osmanabad",
   "Mira Bhyander V.V. (C)": "Thane",
+  "Mira-Bhayandar Vasai-Virar": "Thane",
+  "Mira-Bhaindar-Vasai-Virar": "Thane",
   "Mumbai (C)": "Mumbai",
   "Mumbai Rly": "Mumbai",
   "Nagpur (C)": "Nagpur",
@@ -285,6 +289,8 @@ const UNIT_DISTRICT = {
   "Nasik (R)": "Nashik",
   "Navi Mumbai (C)": "Thane",
   "Pimpri Chinchwad (C)": "Pune",
+  "Pimpri Chinchwad": "Pune",
+  "Pimpari Chinchwad": "Pune",
   "Pune (C)": "Pune",
   "Pune (R)": "Pune",
   "Pune Rly": "Pune",
@@ -412,8 +418,11 @@ const ALIASES = {
   osmanabad: ["dharashiv"],
   nashik: ["nasik"],
   mumbai: ["mumbai city", "mumbai suburban"],
-  thane: ["mira bhyander", "mira bhayander", "mira bhayandar", "mb vv", "navi mumbai"],
-  pune: ["pimpri chinchwad", "pcpc"],
+  thane: [
+    "mira bhyander", "mira bhayander", "mira bhayandar", "mira bhaindar",
+    "mira bhayandar vasai virar", "mira bhaindar vasai virar", "mb vv", "navi mumbai",
+  ],
+  pune: ["pimpri chinchwad", "pimpari chinchwad", "pcpc", "pcmc"],
 };
 
 function norm(s) {

@@ -50,7 +50,7 @@ try:
         hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
         training_executive, training_detailed, antf_detailed,
     )
-    from backend.workbook import parse_workbook, WorkbookError, _normalize_range
+    from backend.workbook import parse_workbook, WorkbookError, _normalize_range, _normalize_cyber_unit
     from backend.emailer import send_email
     from backend.reports import build_section, render_pdf, render_email, render_explain_email
     from backend.period_grain import (
@@ -89,7 +89,7 @@ except ModuleNotFoundError:
         hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
         training_executive, training_detailed, antf_detailed,
     )
-    from workbook import parse_workbook, WorkbookError, _normalize_range
+    from workbook import parse_workbook, WorkbookError, _normalize_range, _normalize_cyber_unit
     from period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_training_facts, aggregate_antf_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
@@ -375,6 +375,8 @@ async def load_facts(ds: dict) -> dict:
             unit = f.get("unit", "")
             if domain == "hsp":
                 unit = _normalize_hsp_unit(unit)
+            elif domain == "cybercrime":
+                unit = _normalize_cyber_unit(unit)
             f = {**f, "unit": unit, "range": _normalize_range(f.get("range", ""))}
             t = by_type.setdefault(f["type"], {"facts": {}, "units": []})
             if (f["unit"], f["range"]) not in t["units"]:
@@ -2858,12 +2860,13 @@ UNIT_MAP_CYBERCRIME = {
     "Amravati (C)": "Amaravati City", "Amravati (R)": "Amaravati Rural",
     "Chh. Sambhaji N. (C)": "Aurangabad City", "Chh. Sambhaji N. (R)": "Aurangabad Rural",
     "Chh. Sambhaji N. Rly": "Aurangabad Railways",
-    "Mira Bhyander V.V. (C)": "Mira-Bhaindar-Vasai-Virar",
+    # Corrected spellings (workbook typos Bhaindar / Pimpari normalised on parse + load).
+    "Mira Bhyander V.V. (C)": "Mira-Bhayandar Vasai-Virar",
     "Mumbai (C)": "Mumbai City", "Mumbai Rly": "Mumbai Railways",
     "Nagpur (C)": "Nagpur City", "Nagpur (R)": "Nagpur Rural", "Nagpur Rly": "Nagpur Railway",
     "Nasik (C)": "Nashik City", "Nasik (R)": "Nashik Rural",
     "Navi Mumbai (C)": "Navi Mumbai",
-    "Pimpri Chinchwad (C)": "Pimpari Chinchwad",
+    "Pimpri Chinchwad (C)": "Pimpri Chinchwad",
     "Pune (C)": "Pune City", "Pune (R)": "Pune Rural", "Pune Rly": "Pune Railway",
     "Solapur (C)": "Solapur City", "Solapur (R)": "Solapur Rural",
     "Thane (C)": "Thane City", "Thane (R)": "Thane Rural",
