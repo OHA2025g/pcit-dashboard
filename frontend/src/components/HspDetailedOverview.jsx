@@ -484,7 +484,7 @@ export default function HspDetailedOverview() {
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="hsp-detailed">
       <FilterBar
-        meta={{ ...meta, period_grain_options: undefined, period_grains: undefined }}
+        meta={meta}
         f={f}
         set={setF}
         onReset={() => setF(initialFilters(meta))}

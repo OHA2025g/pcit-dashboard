@@ -147,7 +147,9 @@ export default function FilterBar({
   const hasPeriodGrain = (meta.domain === "emergency112" || meta.domain === "hsp" || meta.domain === "cybercrime" || meta.domain === "conviction" || meta.domain === "timeliness" || (meta.domain === "training" && !firingMode) || antfMonthly)
     && Array.isArray(meta.period_grain_options) && meta.period_grain_options.length > 0;
   const grainId = f.period_grain || meta.default_period_grain || "monthly";
-  const grainMeta = hasPeriodGrain ? (meta.period_grains?.[grainId] || null) : null;
+  // Always resolve periods from the active grain block when present so Selected Period
+  // still gets a Period dropdown even if Period view options were stripped upstream.
+  const grainMeta = meta.period_grains?.[grainId] || null;
   const periods = firingMode
     ? (meta.firing_periods || (meta.firing_period ? [meta.firing_period] : ["YTD 2026"]))
     : (grainMeta?.periods || meta.periods || []);
@@ -441,7 +443,7 @@ export default function FilterBar({
         {unitField}
         {hasPeriodGrain && (
           <Field
-            label="Period type"
+            label="Period view"
             value={grainId}
             onChange={setPeriodGrain}
             options={(meta.period_grain_options || []).map((o) => ({ value: o.id, label: o.label }))}
