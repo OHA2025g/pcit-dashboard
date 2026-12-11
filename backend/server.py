@@ -2545,9 +2545,15 @@ async def update_policy(body: PolicyIn, member: dict = Depends(admin_only)):
         data["cybercrime"] = cur.get("cybercrime") or DEFAULT_POLICY["cybercrime"]
     elif not data["cybercrime"].get("rank_bands"):
         raise HTTPException(status_code=422, detail="cybercrime: at least one rank band is required")
-    for extra in ("time_weight", "pct_weight", "score_bands", "score_default"):
+    for extra in ("time_weight", "pct_weight", "rank_bands", "rank_default", "score_bands", "score_default"):
         if extra in cur.get("emergency112", {}) and extra not in data["emergency112"]:
             data["emergency112"][extra] = cur["emergency112"][extra]
+    # Ensure 112 Rank category uses overall-rank clubbing (Conviction/HSP-style).
+    if not data["emergency112"].get("rank_bands"):
+        data["emergency112"]["rank_bands"] = copy.deepcopy(
+            DEFAULT_POLICY["emergency112"]["rank_bands"]
+        )
+        data["emergency112"]["rank_default"] = DEFAULT_POLICY["emergency112"]["rank_default"]
     if data.get("combined_weights"):
         cw = data["combined_weights"]
         total = sum(cw.values())

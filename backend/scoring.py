@@ -107,13 +107,14 @@ DEFAULT_POLICY = {
             {"op": "<", "value": 10, "marks": 9},
         ],
         "default_marks": 10,
-        "score_bands": [
-            {"min": 90, "label": "Excellent Performer"},
-            {"min": 75, "label": "Good Performer"},
-            {"min": 60, "label": "Moderate Performer"},
-            {"min": 40, "label": "Needs Improvement"},
+        # Category Distribution / Rank category = overall rank (same clubbing as Conviction/HSP)
+        "rank_bands": [
+            {"max_rank": 10, "label": "Top Performer"},
+            {"max_rank": 20, "label": "Good Performer"},
+            {"max_rank": 30, "label": "Moderate Performer"},
+            {"max_rank": 40, "label": "Needs Improvement"},
         ],
-        "score_default": "Low Performer",
+        "rank_default": "Low Performer",
     },
     "hsp": {
         # Excel Chart / Explanation: Accidents + Killed (lower counts = better)
@@ -189,9 +190,8 @@ DEFAULT_POLICY = {
 }
 
 CATEGORIES = ["Top Performer", "Good Performer", "Moderate Performer", "Needs Improvement", "Low Performer"]
-EMERGENCY112_CATEGORIES = [
-    "Excellent Performer", "Good Performer", "Moderate Performer", "Needs Improvement", "Low Performer",
-]
+# 112 Rank category uses the same Conviction-style labels (overall rank clubbing).
+EMERGENCY112_CATEGORIES = list(CATEGORIES)
 TRAINING_CATEGORIES = ["Top Performer", "Good Performer", "Needs Improvement", "Low Performer"]
 ANTF_CATEGORIES = ["Top Performer", "Good Performer", "Needs Improvement", "Low Performer"]
 # HSP / Cyber Crime share Conviction category labels for Category Distribution.
@@ -244,10 +244,25 @@ def rank_category(rank, policy):
 
 
 def score_category_112(score, dp):
+    """Legacy overall-score bands (kept for older policy payloads / explain fallbacks)."""
     for b in dp.get("score_bands", []):
         if score >= b["min"]:
             return b["label"]
     return dp.get("score_default", "Low Performer")
+
+
+def emergency112_rank_category(rank, dp, policy=None):
+    """Map overall rank → category (Conviction/HSP-style clubbing)."""
+    bands = (dp or {}).get("rank_bands")
+    if not bands and policy:
+        bands = policy.get("rank_bands")
+    if not bands:
+        bands = DEFAULT_POLICY["emergency112"]["rank_bands"]
+    default = (dp or {}).get("rank_default") or (policy or {}).get("rank_default") or "Low Performer"
+    for b in bands:
+        if rank <= b["max_rank"]:
+            return b["label"]
+    return default
 
 
 def _period_vals(facts, unit, period):
@@ -467,11 +482,11 @@ def score_emergency112(facts, units, base, latest, policy):
             r["overall_score"] = r["performance_score"]
         else:
             r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
-        r["category"] = score_category_112(r["overall_score"], dp)
 
     ordered = sorted(elig, key=lambda x: -x["overall_score"])
     for i, r in enumerate(ordered, 1):
         r["rank"] = i
+        r["category"] = emergency112_rank_category(i, dp, policy)
     cohort = {
         "min_rate": mn, "max_rate": mx, "min_unit": min_unit, "max_unit": max_unit,
         "eligible": len(elig), "covered": len(rows), "weight": w,
@@ -4139,10 +4154,11 @@ def explain_emergency112(row, cohort, policy, base, latest):
          "formula": f"({f2(row.get('time_improvement_score'))} × {round(tw*100)}%) + ({f2(row.get('pct_improvement_score'))} × {round(pw*100)}%) = {f2(row.get('improvement_score'))}"},
         {"step": 10, "title": "Final score",
          "formula": f"({f2(row.get('performance_score'))} × {round(w*100)}%) + ({f2(row.get('improvement_score'))} × {round((1-w)*100)}%) = {f2(row.get('overall_score'))}"},
-        {"step": 11, "title": "Category (score bands)",
-         "table": [[f"Score ≥ {b['min']}", b["label"]] for b in dp.get("score_bands", [])] + [["Otherwise", dp.get("score_default", "Low Performer")]],
-         "formula": f"Final score {f2(row.get('overall_score'))} → {row.get('category')}"},
-        {"step": 12, "title": "Rank", "formula": f"Rank {row.get('rank')} of {cohort['eligible']} scored districts"},
+        {"step": 11, "title": "Rank", "formula": f"Rank {row.get('rank')} of {cohort['eligible']} scored districts"},
+        {"step": 12, "title": "Category (overall rank)",
+         "table": [[f"Rank ≤ {b['max_rank']}", b["label"]] for b in (dp.get("rank_bands") or DEFAULT_POLICY["emergency112"]["rank_bands"])]
+         + [["Otherwise", dp.get("rank_default", "Low Performer")]],
+         "formula": f"Rank {row.get('rank')} → {row.get('category')}"},
     ]
     return steps
 
