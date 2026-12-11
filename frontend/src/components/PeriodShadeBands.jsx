@@ -12,6 +12,12 @@ const LATEST = {
   label: "Latest",
   labelFill: "#0F3D5E",
 };
+const SELECTED = {
+  fill: "#C5D4E3",
+  fillOpacity: 0.4,
+  label: "Selected",
+  labelFill: "#0F3D5E",
+};
 
 /** Minimum pixel width so a single-category Base/Latest still shows a visible strip. */
 const MIN_BAND_PX = 28;
@@ -42,6 +48,10 @@ function expandBandShape(props) {
   );
 }
 
+function sameBand(a, b) {
+  return !!(a?.x1 && a?.x2 && b?.x1 && b?.x2 && a.x1 === b.x1 && a.x2 === b.x2);
+}
+
 function Shade({ shade, style }) {
   if (!shade?.x1 || !shade?.x2) return null;
   const single = shade.x1 === shade.x2;
@@ -69,8 +79,19 @@ function Shade({ shade, style }) {
   );
 }
 
-/** Base (beige) + Latest (blue-grey) period highlights for conviction / timeliness charts. */
-export default function PeriodShadeBands({ baseShade, latestShade }) {
+/**
+ * Period highlights for overview trend charts.
+ * - Base (beige) + Latest (blue-grey) when comparing two periods
+ * - Selected (blue-grey, single label) for Selected Period mode
+ * - If Base and Latest land on the same tick, collapse to one "Selected" band
+ */
+export default function PeriodShadeBands({ baseShade, latestShade, selectedShade }) {
+  if (selectedShade?.x1 && selectedShade?.x2) {
+    return <Shade shade={selectedShade} style={SELECTED} />;
+  }
+  if (sameBand(baseShade, latestShade)) {
+    return <Shade shade={latestShade || baseShade} style={SELECTED} />;
+  }
   return (
     <>
       <Shade shade={baseShade} style={BASE} />

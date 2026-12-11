@@ -462,14 +462,29 @@ export default function CybercrimeDetailedOverview() {
         ? `Range And Maharashtra ${outcomeMetric.label}`
         : `Unit And Maharashtra ${outcomeMetric.label}`)
     : outcomeMetric.plainTitle;
+  const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = Selected";
   const outcomeSubtitle = hasOverlaySeries
-    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()} · shaded = Base / Latest`
-    : `${grainLabel} Rates · shaded = Base / Latest`;
+    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()} · ${shadeNote}`
+    : `${grainLabel} Rates · ${shadeNote}`;
   // Use full period labels for span matching; shadeBounds shortens x1/x2 to match axis ticks.
   const outcomeAxisPeriods = trend.map((p) => p.period || p.label);
-  const baseShade = shadeBounds(outcomeAxisPeriods, f.base || d?.base, { shorten: true });
-  const latestShade = shadeBounds(outcomeAxisPeriods, f.latest || d?.latest, { shorten: true });
-  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const selectedPeriodKey = f.latest || d?.latest || f.base || d?.base;
+  const baseShade = showBaseCompare
+    ? shadeBounds(outcomeAxisPeriods, f.base || d?.base, { shorten: true })
+    : null;
+  const latestShade = showBaseCompare
+    ? shadeBounds(outcomeAxisPeriods, f.latest || d?.latest, { shorten: true })
+    : null;
+  const selectedShade = showBaseCompare
+    ? null
+    : shadeBounds(outcomeAxisPeriods, selectedPeriodKey, { shorten: true });
+  const periodBands = (
+    <PeriodShadeBands
+      baseShade={baseShade}
+      latestShade={latestShade}
+      selectedShade={selectedShade}
+    />
+  );
   const outcomeSeriesKey = (seriesKey) => (
     outcomeMetric.seriesSuffix ? `${seriesKey}${outcomeMetric.seriesSuffix}` : seriesKey
   );
