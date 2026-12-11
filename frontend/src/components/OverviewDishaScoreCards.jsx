@@ -1,6 +1,9 @@
 import { useMemo } from "react";
+import { Info } from "lucide-react";
 import SemiCircularGauge from "@/components/SemiCircularGauge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt, toProperCase } from "@/lib/format";
+import { overviewGaugeExplain } from "@/lib/overviewGaugeExplain";
 import { cn } from "@/lib/utils";
 
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training"];
@@ -99,6 +102,56 @@ function badgeLabel(category) {
   return category;
 }
 
+function GaugeInfoButton({ explain, testId }) {
+  if (!explain) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-testid={testId}
+          aria-label={`How ${explain.title} is calculated`}
+          className="absolute top-1.5 right-1.5 z-10 h-5 w-5 inline-flex items-center justify-center rounded-sm border border-slate-200 bg-white text-slate-500 hover:text-brand-navy hover:border-teal-600 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 transition-colors"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <Info className="h-3 w-3" strokeWidth={2.25} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side="bottom"
+        className="w-[22rem] max-w-[min(22rem,calc(100vw-1.5rem))] p-3.5 rounded-sm border-slate-200 shadow-lg bg-white surface-panel max-h-[min(28rem,70vh)] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-teal-700">
+          How it’s calculated
+        </div>
+        <div className="text-sm font-semibold text-slate-900 mt-1 leading-snug">
+          {explain.title}
+        </div>
+        <p className="text-xs text-slate-600 mt-2 leading-relaxed">{explain.summary}</p>
+        <div className="mt-3 space-y-3">
+          {(explain.parameters || []).map((p) => (
+            <div key={p.name} className="border-t border-slate-100 pt-2.5 first:border-0 first:pt-0">
+              <div className="text-[11px] font-semibold text-slate-800 leading-snug">{p.name}</div>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{p.logic}</p>
+              {p.expression ? (
+                <div className="mt-1.5 rounded-sm bg-slate-50 border border-slate-100 px-2.5 py-2 font-mono text-[10px] text-slate-800 leading-relaxed whitespace-pre-wrap">
+                  {p.expression}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function ScoreCard({
   meta,
   score,
@@ -113,6 +166,7 @@ function ScoreCard({
     ? (MAP_CATEGORY_COLORS[band]
       || (band === "Excellent Performer" ? MAP_CATEGORY_COLORS["Top Performer"] : "#FFBF00"))
     : "#FFBF00";
+  const explain = overviewGaugeExplain(meta.key);
 
   return (
     <button
@@ -121,12 +175,13 @@ function ScoreCard({
       data-testid={testId}
       aria-pressed={selected}
       className={cn(
-        "text-center rounded-sm bg-white px-2.5 py-2 transition-shadow w-full h-full",
+        "relative text-center rounded-sm bg-white px-2.5 py-2 pt-3 transition-shadow w-full h-full",
         "border shadow-sm shadow-slate-900/5 hover:shadow-md hover:shadow-slate-900/10",
         selected ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200",
       )}
     >
-      <div className="font-display text-sm font-semibold text-brand-navy tracking-tight leading-tight">
+      <GaugeInfoButton explain={explain} testId={`${testId}-info`} />
+      <div className="font-display text-sm font-semibold text-brand-navy tracking-tight leading-tight pr-5">
         {toProperCase(meta.title)}
       </div>
       <div className="mt-0.5 text-[11px] text-slate-500 flex items-center justify-center gap-1.5 leading-tight">
