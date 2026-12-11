@@ -27,6 +27,93 @@ export const MAP_LEGEND = [
   { label: "Needs Improvement", color: MAP_CATEGORY_COLORS["Needs Improvement"] },
 ];
 
+/** Fallback overall-rank clubbing (matches backend DEFAULT_POLICY). */
+export const DEFAULT_RANK_BANDS = [
+  { max_rank: 10, label: "Top Performer" },
+  { max_rank: 20, label: "Good Performer" },
+  { max_rank: 30, label: "Moderate Performer" },
+  { max_rank: 40, label: "Needs Improvement" },
+];
+export const DEFAULT_RANK_DEFAULT = "Low Performer";
+
+/** Training / ANTF omit Moderate Performer. */
+export const TRAINING_RANK_BANDS = [
+  { max_rank: 10, label: "Top Performer" },
+  { max_rank: 20, label: "Good Performer" },
+  { max_rank: 30, label: "Needs Improvement" },
+];
+
+/** Overall DISHA map colours units by composite score (not rank). */
+export const DISHA_SCORE_BANDS = [
+  { label: "Top Performer", logic: "Score ≥ 90" },
+  { label: "Good Performer", logic: "Score 75–89" },
+  { label: "Moderate Performer", logic: "Score 60–74" },
+  { label: "Needs Improvement", logic: "Score 40–59" },
+  { label: "Low Performer", logic: "Score < 40" },
+];
+
+/** Cyber Crime uses equal quintiles over the ranked pool (not fixed rank caps). */
+export const CYBER_QUINTILE_BANDS = [
+  { label: "Top Performer", logic: "Top 20% by overall rank" },
+  { label: "Good Performer", logic: "Next 20% by overall rank" },
+  { label: "Moderate Performer", logic: "Middle 20% by overall rank" },
+  { label: "Needs Improvement", logic: "Next 20% by overall rank" },
+  { label: "Low Performer", logic: "Bottom 20% by overall rank" },
+];
+
+/**
+ * Resolve rank_bands + rank_default for an Overview map domain from live /policy.
+ * Conviction / Timeliness use top-level policy.rank_bands; 112 / HSP / Training nest under the domain.
+ */
+export function rankBandsForMapDomain(domain, policy) {
+  if (!domain || domain === "disha" || domain === "cybercrime") return null;
+  // Conviction + Charge Sheet share the portal-wide Rank Categories block.
+  if (domain === "conviction" || domain === "timeliness") {
+    if (policy?.rank_bands?.length) {
+      return {
+        bands: policy.rank_bands,
+        rankDefault: policy.rank_default || DEFAULT_RANK_DEFAULT,
+      };
+    }
+    return { bands: DEFAULT_RANK_BANDS, rankDefault: DEFAULT_RANK_DEFAULT };
+  }
+  const nested = policy?.[domain];
+  if (nested?.rank_bands?.length) {
+    return {
+      bands: nested.rank_bands,
+      rankDefault: nested.rank_default || DEFAULT_RANK_DEFAULT,
+    };
+  }
+  if (domain === "training" || domain === "antf") {
+    return { bands: TRAINING_RANK_BANDS, rankDefault: DEFAULT_RANK_DEFAULT };
+  }
+  return { bands: DEFAULT_RANK_BANDS, rankDefault: DEFAULT_RANK_DEFAULT };
+}
+
+/** Human-readable overall-rank range for each clubbing band. */
+export function formatRankBandLogic(bands, rankDefault = DEFAULT_RANK_DEFAULT) {
+  const sorted = [...(bands || [])]
+    .filter((b) => b?.label && b.max_rank != null)
+    .sort((a, b) => Number(a.max_rank) - Number(b.max_rank));
+  let prev = 0;
+  const items = sorted.map((b) => {
+    const from = prev + 1;
+    const to = Number(b.max_rank);
+    prev = to;
+    return {
+      label: b.label,
+      logic: from === to ? `Rank ${from}` : `Rank ${from}–${to}`,
+    };
+  });
+  if (rankDefault) {
+    items.push({
+      label: rankDefault,
+      logic: `Rank ≥ ${prev + 1}`,
+    });
+  }
+  return items;
+}
+
 const MAP_CATEGORY_ALIASES = {
   "Excellent Performer": "Top Performer",
   Excellent: "Top Performer",
@@ -47,6 +134,44 @@ export function mapCategoryColor(category) {
   if (!category || category === "Not scored") return "#E2E8F0";
   const label = legendCategoryLabel(category);
   return (label && MAP_CATEGORY_COLORS[label]) || "#94A3B8";
+}
+
+/**
+ * Legend rows for the selected Overview gauge: colour + label + clubbing logic.
+ * DISHA uses score bands; Cyber uses rank quintiles; others use overall-rank bands from policy.
+ */
+export function mapLegendForDomain(domain, policy) {
+  if (domain === "disha") {
+    return DISHA_SCORE_BANDS.map((item) => ({
+      label: item.label,
+      color: MAP_CATEGORY_COLORS[item.label],
+      logic: item.logic,
+      basis: "overall score",
+    }));
+  }
+  if (domain === "cybercrime") {
+    return CYBER_QUINTILE_BANDS.map((item) => ({
+      label: item.label,
+      color: MAP_CATEGORY_COLORS[item.label],
+      logic: item.logic,
+      basis: "overall rank",
+    }));
+  }
+  const cfg = rankBandsForMapDomain(domain, policy);
+  const logicRows = formatRankBandLogic(cfg?.bands, cfg?.rankDefault);
+  return logicRows
+    .map((row) => {
+      const mapped = legendCategoryLabel(row.label) || row.label;
+      const color = MAP_CATEGORY_COLORS[mapped];
+      if (!color) return null;
+      return {
+        label: mapped,
+        color,
+        logic: row.logic,
+        basis: "overall rank",
+      };
+    })
+    .filter(Boolean);
 }
 
 export const CATEGORY_STYLES = {

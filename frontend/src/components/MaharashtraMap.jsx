@@ -6,7 +6,7 @@ import {
 } from "recharts";
 import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, slug, MAP_LEGEND, mapCategoryColor, toProperCase } from "@/lib/format";
+import { fmt, slug, mapCategoryColor, mapLegendForDomain, toProperCase } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { shortPeriod } from "@/lib/periodFilters";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
@@ -1060,6 +1060,7 @@ export default function MaharashtraMap({
   const [domainInternal, setDomainInternal] = useState(domainProp || "disha");
   const domain = domainProp ?? domainInternal;
   const [domainRows, setDomainRows] = useState({});
+  const [policy, setPolicy] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -1077,6 +1078,24 @@ export default function MaharashtraMap({
     setDomainInternal(domainProp);
     return undefined;
   }, [domainProp]);
+
+  // Live rank-clubbing rules so Legend matches Admin Policy for the selected gauge.
+  useEffect(() => {
+    let cancelled = false;
+    api("get", "/policy")
+      .then((r) => {
+        if (!cancelled) setPolicy(r?.policy || null);
+      })
+      .catch(() => {
+        if (!cancelled) setPolicy(null);
+      });
+    return () => { cancelled = true; };
+  }, [api]);
+
+  const legendItems = useMemo(
+    () => mapLegendForDomain(domain, policy),
+    [domain, policy],
+  );
 
   useEffect(() => {
     const onResize = () => {
@@ -1449,15 +1468,25 @@ export default function MaharashtraMap({
                   data-testid="map-category-legend"
                 >
                   <div className={MAP_PANEL_TITLE}>Legend</div>
+                  <div className="mt-0.5 text-[9px] leading-tight text-slate-400">
+                    {legendItems[0]?.basis === "overall score"
+                      ? "Based on overall score"
+                      : "Based on overall rank"}
+                  </div>
                   <div className={`mt-1.5 flex flex-col gap-1 ${MAP_PANEL_ITEM}`}>
-                    {MAP_LEGEND.map((item) => (
-                      <div key={item.label} className="inline-flex items-center gap-1.5 font-normal">
+                    {legendItems.map((item) => (
+                      <div key={item.label} className="inline-flex items-start gap-1.5 font-normal">
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full border border-black/10"
+                          className="mt-0.5 h-2 w-2 shrink-0 rounded-full border border-black/10"
                           style={{ background: item.color }}
                           aria-hidden
                         />
-                        <span>{toProperCase(item.label)}</span>
+                        <span className="min-w-0">
+                          <span>{toProperCase(item.label)}</span>
+                          {item.logic ? (
+                            <span className="text-slate-500"> — {item.logic}</span>
+                          ) : null}
+                        </span>
                       </div>
                     ))}
                   </div>
