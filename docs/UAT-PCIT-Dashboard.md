@@ -6,9 +6,11 @@
 
 `/uat` is divided into **7 tabs**: Overview · Conviction · Chargesheet · 112 · HSP · Cyber · Training.  
 
+ANTF cases and some Forms / Cross-cutting cases also appear under the **Overview** tab on `/uat` (by section mapping).
+
 ### Tester logins (separate accounts)
 
-Each tester signs in on the normal portal login. Results are stored on the server under that account — they cannot overwrite each other.
+Each tester signs in on the normal portal login. Results are stored on the server under that account — they cannot overwrite each other. The Tracker and case cards may **show** other testers’ statuses for coordination; saves never overwrite another login.
 
 | Tester | Email | Password (default) |
 |--------|-------|--------------------|
@@ -40,7 +42,8 @@ Primary domains show **{Domain} Dashboard** + **Unit Level Table** only (Unit Le
 | Rule | Detail |
 |------|--------|
 | Who | Every UAT case can attach screenshots; KPI + graph cases are **required** |
-| How | On `/uat` → **Paste screenshot** (or Ctrl/Cmd+V after copying) / **Add screenshots** (PNG/JPG/WebP, multi-select) |
+| How | On `/uat` → **Paste screenshot** (clipboard read) or **Ctrl/Cmd+V** (armed ~20s after Paste if browser blocks clipboard API) / **Add screenshots** (PNG/JPG/WebP) |
+| Copy tip | Mac: **Ctrl+Cmd+Shift+4** · Windows: **Win+Shift+S** (image must be on clipboard, not only a Desktop file) |
 | Limit | Up to 12 images per case; auto-compressed |
 | Persist | Server under your UAT tester login (survives browser clear / device switch) |
 | Export | **Export JSON** embeds screenshot data URLs for the evidence pack |
@@ -56,12 +59,14 @@ For each domain Dashboard, run KPI cases that cover:
 |-------------|-------------|
 | Statewide | Range + Unit cleared |
 | Each type value | Conviction: JMFC / Session / Both · Timeliness: 60 / 90 / Both · Training: Training / Firing / Combined |
+| Overview type filters | When gauge selected: Court type (Conviction), Case type (60-90), **Training Type** (Training) |
 | Range = Commissionerates | Must show **Commissionerates** (not Total Commrs.) |
+| Range = Railway Range | Training (and aliases): **Railway Range** (not long Railway Police Commissionerate & Units) |
 | Other range | e.g. Nagpur Range |
 | Single unit | Parent range auto-fills; last card = Rank |
 | Multi unit/range | Selection labels; Best/worst rank when applicable |
 | Rank category | Top / Good / … |
-| Comparison | Base vs Latest and Selected period (Selected period: no Base period KPI subtitles / Change / Improvement / base-only cards) |
+| Comparison | Base vs Latest and Selected period (Selected period: no Base period KPI subtitles / Change / Improvement / base-only cards; trend shade label **Selected**) |
 | Period grain | Monthly ↔ Quarterly (where available) |
 
 Screenshot **both** Statewide and Selection KPI rows when a selection is active.
@@ -91,12 +96,15 @@ Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 ### Cyber Crime
 **Statewide:** Registered cases · Detection % · Freeze % · Recovery % · Maharashtra score · Units with higher detection  
 **Selected period:** Units with higher detection stays visible (count above MH detection %)  
-**Selection:** same rates + Overall Score · Rank signal
+**Selection:** same rates + Overall Score · Rank signal  
+**Unit names:** Mira-Bhayandar Vasai-Virar · Pimpri Chinchwad (not Bhaindar / Pimpari)
 
 ### Training
-**Training type:** Officers · Completed Training · % Training Completed · Target · Gap · Maharashtra score · Units on track  
-**Firing type:** Officers · Completed Firing · % Firing Completed · Still to Complete · Best/Lowest · Maharashtra score · Units Above State Rate  
-**Combined:** Training % · Firing % · Training Score · Firing Score · Combined Score · Best Unit · Units Above State Rate
+**Training type:** Approved strength (Men) · Completed Training · % Training Completed · **Target for this period** · Gap to target · Maharashtra score · Units on track  
+**Firing type:** Total Officers and Men · Completed Firing · % Firing Completed · Still to Complete · Best/Lowest · Maharashtra score · Units Above State Rate  
+**Combined:** Training % · Firing % · Training Score · Firing Score · Combined Score · Best Unit · Units Above State Rate  
+
+**Target for this period:** FY Apr–Mar pro-rata (`monthIndex / 12 × 100`). Example: December → **75%**. Not a flat 100% every month.
 
 ### ANTF (Overview)
 Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improvement · Units needing attention · Maharashtra Overall Score · Units improved  
@@ -108,14 +116,27 @@ Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improve
 
 | Domain | Graphs |
 |--------|--------|
-| Home `/` | District-Wise map · DISHA cards |
-| Conviction | Top/Bottom · Category · Range Comparison · Hierarchy · Rate trend · Improvement/Rates · Overall Rank |
+| Home `/` | District-Wise map · DISHA cards · Training Type filter · Gauge info (i) dialogs · Legend rank bands |
+| Conviction | Top/Bottom · Category · Range Comparison · Hierarchy · Rate trend (**Selected** shade + stepped % Y) · Improvement/Rates · Overall Rank |
 | 60-90 | Snapshot trio · Hierarchy · Within/Beyond trend · Volumes · Improvement/Rates · Rank/Pending |
 | 112 | Snapshot trio · Hierarchy · Response time · Call volumes · Improvement tabs · Rank/Components |
 | HSP | Snapshot trio · Hierarchy · Accidents/Fatalities/Injured · Accidents\|Fatalities club · Every unit ranked (last) |
-| Cyber | Snapshot trio · Hierarchy (Score\|Detection\|Frozen\|Recovered\|Δ Score) · Detection/Freeze/Recovery trend · Score by range base vs latest · Every unit ranked (last) |
-| Training | Snapshot trio · Hierarchy · Trend Cumulative\|Monthly · % Trained vs target (first) | People Trained | Headcount · Firing Completion/Remaining · Every unit ranked (last) |
+| Cyber | Snapshot trio · Hierarchy · Detection/Freeze/Recovery trend (**Selected** shade + stepped % Y) · Score by range · Every unit ranked |
+| Training | Snapshot trio · Hierarchy · Trend Cumulative\|Monthly · % Trained vs target · Firing Completion/Remaining · Every unit ranked · Railway Range |
 | ANTF | Overview hierarchy + meetings trend · Unit Level Details cards |
+
+### Dynamic % Y-axis (rate charts)
+
+If max plotted % value is… → Y-axis becomes:
+
+| Max value | Y-axis |
+|-----------|--------|
+| ≤ 24 | 0–25 |
+| > 24 | 0–40 |
+| > 36 | 0–60 |
+| > 56 | 0–100 |
+
+Score charts may remain 0–100.
 
 ---
 
@@ -130,10 +151,12 @@ Per form: Conviction · Chargesheet · Cyber · Anti-Narcotics · Training · De
 
 1. All **P0** Pass  
 2. Screenshots attached on all evidence cases (**Shots missing = 0**)  
-3. Commissionerates alias verified  
+3. Commissionerates + Railway Range aliases verified  
 4. Dual Statewide + Selection KPI rows verified under range/unit filters  
-5. Each of 6 forms: submit + edit + clear once  
-6. **Export JSON** saved as evidence pack  
+5. Selected Period shade labeled **Selected** on Conviction + Cyber trends  
+6. Dynamic % Y-axis spot-checked  
+7. Each of 6 forms: submit + edit + clear once  
+8. **Export JSON** saved as evidence pack  
 
 | Role | Name | Login | Date | Result |
 |------|------|-------|------|--------|
