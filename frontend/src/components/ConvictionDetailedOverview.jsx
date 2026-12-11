@@ -352,8 +352,17 @@ export default function ConvictionDetailedOverview({
   const axisPeriods = trend.map((p) => p.label || p.period);
   // Bands follow filter Base/Latest (any grain: month / quarter / half / year / YTD).
   const baseShade = showBaseCompare ? shadeBounds(axisPeriods, filterBase, { shorten: false }) : null;
-  const latestShade = shadeBounds(axisPeriods, filterLatest, { shorten: false });
-  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const latestShade = showBaseCompare ? shadeBounds(axisPeriods, filterLatest, { shorten: false }) : null;
+  const selectedShade = showBaseCompare
+    ? null
+    : shadeBounds(axisPeriods, filterLatest || filterBase, { shorten: false });
+  const periodBands = (
+    <PeriodShadeBands
+      baseShade={baseShade}
+      latestShade={latestShade}
+      selectedShade={selectedShade}
+    />
+  );
   const trendAxis = {
     interval: 0,
     angle: isQuarterly ? -25 : -45,
@@ -376,7 +385,7 @@ export default function ConvictionDetailedOverview({
       : hasRangeSeries
         ? "Range And Maharashtra Conviction Rates"
         : "Unit And Maharashtra Conviction Rates";
-  const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = selected period";
+  const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = Selected";
   const periodNote = showBaseCompare && filterBase && filterLatest && filterBase !== filterLatest
     ? `${filterBase} → ${filterLatest}`
     : (filterLatest || filterBase || null);
