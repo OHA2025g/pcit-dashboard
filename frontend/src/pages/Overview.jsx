@@ -211,9 +211,11 @@ export default function Overview() {
   const [latest, setLatest] = useState(null);
   const [courtType, setCourtType] = useState("Both JMFC and Session");
   const [caseType, setCaseType] = useState("Both 60 Day & 90 Day");
+  const [trainingType, setTrainingType] = useState("Training");
   const [filtersReady, setFiltersReady] = useState(false);
   const showCourtType = selectedScoreKey === "conviction" || mapDomain === "conviction";
   const showCaseType = selectedScoreKey === "timeliness" || mapDomain === "timeliness";
+  const showTrainingType = selectedScoreKey === "training" || mapDomain === "training";
 
   useEffect(() => {
     let cancelled = false;
@@ -234,6 +236,8 @@ export default function Overview() {
     // Domain-specific filters only scope when that gauge/map is active.
     if (showCourtType && courtType) params.conviction_type = courtType;
     if (showCaseType && caseType) params.timeliness_type = caseType;
+    // Training Type always scopes the Training gauge score (and map when Training is shown).
+    if (trainingType) params.training_type = trainingType;
     api("get", "/overview", { params })
       .then((res) => {
         if (cancelled) return;
@@ -278,6 +282,16 @@ export default function Overview() {
         ) {
           setCaseType(timTypes[timTypes.length - 1]);
         }
+        const trainTypes = domains?.training?.types;
+        if (
+          showTrainingType
+          && Array.isArray(trainTypes)
+          && trainTypes.length
+          && trainingType
+          && !trainTypes.includes(trainingType)
+        ) {
+          setTrainingType(trainTypes.includes("Training") ? "Training" : trainTypes[0]);
+        }
         setError(null);
       })
       .catch((e) => {
@@ -287,7 +301,7 @@ export default function Overview() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [api, filtersReady, comparison, periodType, base, latest, courtType, showCourtType, caseType, showCaseType]);
+  }, [api, filtersReady, comparison, periodType, base, latest, courtType, showCourtType, caseType, showCaseType, trainingType]);
 
   const domainPayload = data;
   const domains = useMemo(
@@ -321,9 +335,26 @@ export default function Overview() {
     return ["60 Day", "90 Day", "Both 60 Day & 90 Day"];
   }, [domainPayload]);
 
+  const trainingTypeOptions = useMemo(() => {
+    const fromApi = domainPayload?.training?.training_type_options
+      || (domainPayload?.training?.types || []).map((t) => ({ value: t, label: t }));
+    if (fromApi?.length) return fromApi;
+    return [
+      { value: "Training", label: "Training" },
+      { value: "Firing", label: "Firing" },
+      { value: "Combined", label: "Combined" },
+    ];
+  }, [domainPayload]);
+
   const onSelectScoreCard = (meta) => {
     setSelectedScoreKey(meta.key);
     if (meta.mapDomain) setMapDomain(meta.mapDomain);
+  };
+
+  const onTrainingTypeChange = (next) => {
+    setTrainingType(next);
+    setSelectedScoreKey("training");
+    setMapDomain("training");
   };
 
   const onComparisonChange = (mode) => {
@@ -404,6 +435,9 @@ export default function Overview() {
             overview={domainPayload}
             selectedKey={selectedScoreKey}
             onSelect={onSelectScoreCard}
+            trainingType={trainingType}
+            trainingTypeOptions={trainingTypeOptions}
+            onTrainingTypeChange={onTrainingTypeChange}
           />
           {showTabBar ? (
             <Tabs value={activeTab} onValueChange={setTab} data-testid="overview-domain-tabs">

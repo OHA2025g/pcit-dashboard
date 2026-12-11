@@ -1245,6 +1245,23 @@ def resolve_timeliness_type(raw: Optional[str], types: list) -> str:
     raise HTTPException(status_code=400, detail="Unknown case deadline")
 
 
+def resolve_training_type(raw: Optional[str], types: list) -> str:
+    """Overview / dashboard Training Type: Training | Firing | Combined."""
+    allowed = list(types or [])
+    for extra in ("Training", "Firing", "Combined"):
+        if extra not in allowed:
+            allowed.append(extra)
+    if not raw:
+        return "Training" if "Training" in allowed else allowed[0]
+    if raw in allowed:
+        return raw
+    low = str(raw).lower()
+    for t in allowed:
+        if t.lower() == low or t.lower().startswith(low):
+            return t
+    raise HTTPException(status_code=400, detail="Unknown training type")
+
+
 @api_router.get("/conviction/executive")
 async def conviction_executive_view(
     type: str = Query(None),
@@ -2036,6 +2053,7 @@ async def overview(
     grain: Optional[str] = Query(None),
     conviction_type: Optional[str] = Query(None),
     timeliness_type: Optional[str] = Query(None),
+    training_type: Optional[str] = Query(None),
 ):
     out = {}
     filter_meta = None
@@ -2052,8 +2070,8 @@ async def overview(
             type_ = resolve_conviction_type(conviction_type, ds["types"])
         elif domain == "timeliness":
             type_ = resolve_timeliness_type(timeliness_type, ds["types"])
-        elif domain == "training" and "Training" in (ds.get("types") or []):
-            type_ = "Training"
+        elif domain == "training":
+            type_ = resolve_training_type(training_type, ds.get("types") or [])
         grain_for_domain = None
         if domain == "cybercrime":
             # Cyber Crime defaults to Monthly unless the client sends an explicit grain.
@@ -2263,16 +2281,30 @@ async def overview(
                 }
         elif domain == "training":
             data = await load_facts(ds)
-            entry = data.get(type_) or {"facts": {}, "units": []}
+            # Combined scores from Training+Firing; executive trend uses Training facts.
+            entry_key = "Training" if type_ == "Combined" else type_
+            entry = data.get(entry_key) or data.get("Training") or {"facts": {}, "units": []}
             grain_norm = cohort.get("period_grain") or grain_for_domain or "monthly"
-            facts_tr, periods_tr = aggregate_training_facts(entry.get("facts") or {}, grain_norm)
+            if type_ == "Firing" or grain_norm == "ytd":
+                facts_tr = entry.get("facts") or {}
+                periods_tr = cohort.get("periods") or sorted({p for (_, p) in facts_tr}) or periods_view
+            else:
+                facts_tr, periods_tr = aggregate_training_facts(entry.get("facts") or {}, grain_norm)
             data_view = {type_: {"facts": facts_tr, "units": entry.get("units") or []}}
             periods_use = periods_tr or periods_view
             payload["executive"] = training_executive(
                 data_view, rows, periods_use, b, l, type_,
                 totals_override=payload.get("totals"),
             )
-            payload["types"] = ds["types"]
+            # Always expose the three Overview Training Type options.
+            train_types = list(ds.get("types") or [])
+            for extra in ("Training", "Firing", "Combined"):
+                if extra not in train_types:
+                    train_types.append(extra)
+            payload["types"] = train_types
+            payload["training_type_options"] = [
+                {"value": t, "label": t} for t in ("Training", "Firing", "Combined")
+            ]
             payload["periods"] = periods_use
             payload["period_grain"] = grain_norm
             payload["period_grains"] = grain_meta_payload(ds.get("periods") or [])
