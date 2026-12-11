@@ -1,16 +1,9 @@
 import { useMemo } from "react";
 import SemiCircularGauge from "@/components/SemiCircularGauge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt, toProperCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training"];
-
-export const DEFAULT_TRAINING_TYPE_OPTIONS = [
-  { value: "Training", label: "Training" },
-  { value: "Firing", label: "Firing" },
-  { value: "Combined", label: "Combined" },
-];
 
 const CARD_META = {
   disha: {
@@ -75,7 +68,9 @@ const CARD_META = {
           : `% firing completed ${fmt(t.latest_rate)}%`;
       }
       if (type === "Combined") {
-        return "Average of training + firing scores";
+        return t?.avg_overall_score == null
+          ? "Combined domain score —"
+          : `Combined score ${fmt(t.avg_overall_score)}`;
       }
       return t?.latest_rate == null
         ? "% people trained —"
@@ -111,7 +106,6 @@ function ScoreCard({
   selected,
   onSelect,
   testId,
-  footerFilter = null,
 }) {
   const band = performerFromScore(score);
   const styles = band ? CATEGORY_STYLES[band] : null;
@@ -121,78 +115,67 @@ function ScoreCard({
     : "#FFBF00";
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={onSelect}
       data-testid={testId}
       aria-pressed={selected}
       className={cn(
-        "text-center rounded-sm bg-white px-2.5 py-2 transition-shadow w-full h-full flex flex-col",
+        "text-center rounded-sm bg-white px-2.5 py-2 transition-shadow w-full h-full",
         "border shadow-sm shadow-slate-900/5 hover:shadow-md hover:shadow-slate-900/10",
         selected ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200",
       )}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        className="w-full text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 rounded-sm"
-        data-testid={`${testId}-select`}
-      >
-        <div className="font-display text-sm font-semibold text-brand-navy tracking-tight leading-tight">
-          {toProperCase(meta.title)}
-        </div>
-        <div className="mt-0.5 text-[11px] text-slate-500 flex items-center justify-center gap-1.5 leading-tight">
-          {selected ? (
-            <>
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden />
-              <span className="text-emerald-700 font-medium">Shown on map</span>
-            </>
-          ) : (
-            <span>Click to show on map</span>
-          )}
-        </div>
+      <div className="font-display text-sm font-semibold text-brand-navy tracking-tight leading-tight">
+        {toProperCase(meta.title)}
+      </div>
+      <div className="mt-0.5 text-[11px] text-slate-500 flex items-center justify-center gap-1.5 leading-tight">
+        {selected ? (
+          <>
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden />
+            <span className="text-emerald-700 font-medium">Shown on map</span>
+          </>
+        ) : (
+          <span>Click to show on map</span>
+        )}
+      </div>
 
-        <div className="mt-1">
-          <SemiCircularGauge
-            value={score}
-            color={arcColor}
-            size={124}
-            testId={`${testId}-gauge`}
-          />
-        </div>
+      <div className="mt-1">
+        <SemiCircularGauge
+          value={score}
+          color={arcColor}
+          size={124}
+          testId={`${testId}-gauge`}
+        />
+      </div>
 
-        {meta.scoreCaption ? (
-          <div className="mt-0.5 text-center text-[11px] font-medium text-slate-500 tracking-wide" data-testid={`${testId}-score-caption`}>
-            {meta.scoreCaption}
-          </div>
-        ) : null}
-
-        <div className="mt-0.5 flex justify-center">
-          {band ? (
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full border px-2 py-px text-[11px] font-semibold",
-                styles?.cls || "bg-amber-50 text-amber-900 border-amber-200",
-              )}
-            >
-              {badgeLabel(band)}
-            </span>
-          ) : (
-            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-px text-[11px] font-semibold text-slate-500">
-              Not scored
-            </span>
-          )}
-        </div>
-
-        <div className="mt-1 text-center text-xs text-slate-600 leading-snug">
-          {footer}
-        </div>
-      </button>
-
-      {footerFilter ? (
-        <div className="mt-auto pt-2 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-          {footerFilter}
+      {meta.scoreCaption ? (
+        <div className="mt-0.5 text-center text-[11px] font-medium text-slate-500 tracking-wide" data-testid={`${testId}-score-caption`}>
+          {meta.scoreCaption}
         </div>
       ) : null}
-    </div>
+
+      <div className="mt-0.5 flex justify-center">
+        {band ? (
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full border px-2 py-px text-[11px] font-semibold",
+              styles?.cls || "bg-amber-50 text-amber-900 border-amber-200",
+            )}
+          >
+            {badgeLabel(band)}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-px text-[11px] font-semibold text-slate-500">
+            Not scored
+          </span>
+        )}
+      </div>
+
+      <div className="mt-1 text-center text-xs text-slate-600 leading-snug">
+        {footer}
+      </div>
+    </button>
   );
 }
 
@@ -200,9 +183,6 @@ export default function OverviewDishaScoreCards({
   overview,
   selectedKey = "disha",
   onSelect,
-  trainingType = "Training",
-  trainingTypeOptions = DEFAULT_TRAINING_TYPE_OPTIONS,
-  onTrainingTypeChange,
 }) {
   const cards = useMemo(() => {
     const scores = DOMAIN_KEYS.map((k) => overview?.[k]?.totals?.avg_overall_score)
@@ -211,7 +191,6 @@ export default function OverviewDishaScoreCards({
     const dishaScore = scores.length
       ? scores.reduce((a, b) => a + b, 0) / scores.length
       : null;
-    const trainingTypeLive = overview?.training?.type || trainingType;
 
     return [
       {
@@ -220,22 +199,16 @@ export default function OverviewDishaScoreCards({
         footer: CARD_META.disha.footer(),
       },
       ...DOMAIN_KEYS.map((k) => {
-        const tot = overview?.[k]?.totals;
-        const footer = k === "training"
-          ? CARD_META[k].footer(tot, trainingTypeLive)
-          : CARD_META[k].footer(tot);
+        const snap = overview?.[k];
+        const tot = snap?.totals;
         return {
           meta: CARD_META[k],
           score: tot?.avg_overall_score ?? null,
-          footer,
+          footer: CARD_META[k].footer(tot, snap?.type),
         };
       }),
     ];
-  }, [overview, trainingType]);
-
-  const typeOptions = trainingTypeOptions?.length
-    ? trainingTypeOptions
-    : DEFAULT_TRAINING_TYPE_OPTIONS;
+  }, [overview]);
 
   return (
     <div
@@ -251,33 +224,6 @@ export default function OverviewDishaScoreCards({
           selected={selectedKey === c.meta.key}
           onSelect={() => onSelect?.(c.meta)}
           testId={`overview-score-card-${c.meta.key}`}
-          footerFilter={c.meta.key === "training" && onTrainingTypeChange ? (
-            <div className="text-left">
-              <div className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500 mb-1">
-                Training type
-              </div>
-              <Select value={trainingType} onValueChange={onTrainingTypeChange}>
-                <SelectTrigger
-                  className="h-8 rounded-sm bg-white text-xs border-slate-200 focus:ring-2 focus:ring-teal-600/35"
-                  data-testid="overview-training-type"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm">
-                  {typeOptions.map((o) => {
-                    const value = typeof o === "object" ? o.value : o;
-                    const label = typeof o === "object" ? (o.label ?? o.value) : o;
-                    return (
-                      <SelectItem key={value} value={value} className="text-xs">
-                        {label}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
         />
       ))}
     </div>

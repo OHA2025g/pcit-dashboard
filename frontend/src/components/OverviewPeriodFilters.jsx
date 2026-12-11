@@ -35,6 +35,7 @@ const Field = ({ label, value, onChange, options, testId, disabledOptions = [] }
 
 const DEFAULT_COURT_TYPE_OPTIONS = ["JMFC", "Session", "Both JMFC and Session"];
 const DEFAULT_CASE_TYPE_OPTIONS = ["60 Day", "90 Day", "Both 60 Day & 90 Day"];
+const DEFAULT_TRAINING_TYPE_OPTIONS = ["Training", "Firing", "Combined"];
 
 export default function OverviewPeriodFilters({
   comparison,
@@ -56,18 +57,24 @@ export default function OverviewPeriodFilters({
   caseType,
   caseTypeOptions = DEFAULT_CASE_TYPE_OPTIONS,
   onCaseTypeChange,
+  showTrainingType = false,
+  trainingType,
+  trainingTypeOptions = DEFAULT_TRAINING_TYPE_OPTIONS,
+  onTrainingTypeChange,
 }) {
   const latestDisabled = comparison === "base_vs_latest"
     ? periodsAtOrBefore(periods, base)
     : [];
   const periodFieldCount = comparison === "selected" ? 1 : 2;
-  const domainFilterCount = (showCourtType ? 1 : 0) + (showCaseType ? 1 : 0);
+  const domainFilterCount = (showCourtType ? 1 : 0) + (showCaseType ? 1 : 0) + (showTrainingType ? 1 : 0);
   const extraFields = (periodTypeOptions.length > 0 ? 1 : 0) + periodFieldCount + domainFilterCount;
   const gridClass = cn(
     "grid grid-cols-1 sm:grid-cols-2 gap-3 items-end",
     extraFields <= 3
       ? "lg:grid-cols-[auto_repeat(3,minmax(0,1fr))]"
-      : "lg:grid-cols-[auto_repeat(4,minmax(0,1fr))]",
+      : extraFields <= 4
+        ? "lg:grid-cols-[auto_repeat(4,minmax(0,1fr))]"
+        : "lg:grid-cols-[auto_repeat(5,minmax(0,1fr))]",
   );
 
   return (
@@ -166,6 +173,16 @@ export default function OverviewPeriodFilters({
             onChange={onCaseTypeChange}
             options={caseTypeOptions?.length ? caseTypeOptions : DEFAULT_CASE_TYPE_OPTIONS}
             testId="overview-filter-case-type"
+          />
+        )}
+
+        {showTrainingType && trainingType && onTrainingTypeChange && (
+          <Field
+            label="Training type"
+            value={trainingType}
+            onChange={onTrainingTypeChange}
+            options={trainingTypeOptions?.length ? trainingTypeOptions : DEFAULT_TRAINING_TYPE_OPTIONS}
+            testId="overview-filter-training-type"
           />
         )}
       </div>

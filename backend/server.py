@@ -1245,21 +1245,39 @@ def resolve_timeliness_type(raw: Optional[str], types: list) -> str:
     raise HTTPException(status_code=400, detail="Unknown case deadline")
 
 
+TRAINING_TYPE_OPTIONS = ("Training", "Firing", "Combined")
+
+
 def resolve_training_type(raw: Optional[str], types: list) -> str:
-    """Overview / dashboard Training Type: Training | Firing | Combined."""
-    allowed = list(types or [])
-    for extra in ("Training", "Firing", "Combined"):
-        if extra not in allowed:
-            allowed.append(extra)
+    """Overview / dashboard Training Type: Training, Firing, or Combined."""
+    available = list(types or [])
+    # Combined is synthetic when both source types exist.
+    if "Training" in available and "Firing" in available and "Combined" not in available:
+        available = available + ["Combined"]
     if not raw:
-        return "Training" if "Training" in allowed else allowed[0]
-    if raw in allowed:
+        if "Training" in available:
+            return "Training"
+        return available[-1] if available else "Training"
+    if raw in TRAINING_TYPE_OPTIONS and (raw in available or raw == "Combined"):
+        if raw == "Combined" and ("Training" not in (types or []) or "Firing" not in (types or [])):
+            raise HTTPException(status_code=400, detail="Combined requires both Training and Firing data")
         return raw
     low = str(raw).lower()
-    for t in allowed:
+    for t in TRAINING_TYPE_OPTIONS:
         if t.lower() == low or t.lower().startswith(low):
-            return t
+            return resolve_training_type(t, types)
     raise HTTPException(status_code=400, detail="Unknown training type")
+
+
+def training_type_options(types: list) -> list:
+    opts = []
+    for t in TRAINING_TYPE_OPTIONS:
+        if t == "Combined":
+            if "Training" in (types or []) and "Firing" in (types or []):
+                opts.append({"value": t, "label": t})
+        elif t in (types or []):
+            opts.append({"value": t, "label": t})
+    return opts or [{"value": "Training", "label": "Training"}]
 
 
 @api_router.get("/conviction/executive")
@@ -1789,9 +1807,11 @@ async def _overview_domain_periods(domain, ds, type_, grain):
         return periods
     if domain == "training":
         data = await load_facts(ds)
-        entry = data.get(type_) or {"facts": {}, "units": []}
         if type_ == "Firing":
+            entry = data.get("Firing") or {"facts": {}, "units": []}
             return sorted({p for (_, p) in (entry.get("facts") or {})}) or ["YTD 2026"]
+        # Training + Combined use refresher month grains.
+        entry = data.get("Training") or data.get(type_) or {"facts": {}, "units": []}
         _facts, periods = aggregate_training_facts(entry.get("facts") or {}, grain)
         return periods or list(ds.get("periods") or [])
     if domain == "antf":
@@ -2281,30 +2301,40 @@ async def overview(
                 }
         elif domain == "training":
             data = await load_facts(ds)
-            # Combined scores from Training+Firing; executive trend uses Training facts.
-            entry_key = "Training" if type_ == "Combined" else type_
-            entry = data.get(entry_key) or data.get("Training") or {"facts": {}, "units": []}
             grain_norm = cohort.get("period_grain") or grain_for_domain or "monthly"
-            if type_ == "Firing" or grain_norm == "ytd":
-                facts_tr = entry.get("facts") or {}
-                periods_tr = cohort.get("periods") or sorted({p for (_, p) in facts_tr}) or periods_view
+            periods_use = cohort.get("periods") or periods_view
+            if type_ == "Combined":
+                train_entry = data.get("Training") or {"facts": {}, "units": []}
+                facts_tr, periods_tr = aggregate_training_facts(
+                    train_entry.get("facts") or {}, grain_norm,
+                )
+                data_view = {
+                    "Training": {"facts": facts_tr, "units": train_entry.get("units") or []},
+                    "Firing": data.get("Firing") or {"facts": {}, "units": []},
+                    "Combined": {"facts": facts_tr, "units": train_entry.get("units") or []},
+                }
+                periods_use = periods_tr or periods_use
+            elif type_ == "Firing":
+                entry = data.get("Firing") or {"facts": {}, "units": []}
+                data_view = {"Firing": entry}
+                periods_use = cohort.get("periods") or sorted(
+                    {p for (_, p) in (entry.get("facts") or {})}
+                ) or periods_use
             else:
-                facts_tr, periods_tr = aggregate_training_facts(entry.get("facts") or {}, grain_norm)
-            data_view = {type_: {"facts": facts_tr, "units": entry.get("units") or []}}
-            periods_use = periods_tr or periods_view
+                entry = data.get(type_) or data.get("Training") or {"facts": {}, "units": []}
+                facts_tr, periods_tr = aggregate_training_facts(
+                    entry.get("facts") or {}, grain_norm,
+                )
+                data_view = {type_: {"facts": facts_tr, "units": entry.get("units") or []}}
+                periods_use = periods_tr or periods_use
             payload["executive"] = training_executive(
                 data_view, rows, periods_use, b, l, type_,
                 totals_override=payload.get("totals"),
             )
-            # Always expose the three Overview Training Type options.
-            train_types = list(ds.get("types") or [])
-            for extra in ("Training", "Firing", "Combined"):
-                if extra not in train_types:
-                    train_types.append(extra)
-            payload["types"] = train_types
-            payload["training_type_options"] = [
-                {"value": t, "label": t} for t in ("Training", "Firing", "Combined")
-            ]
+            payload["types"] = ["Training", "Firing", "Combined"] if (
+                "Training" in (ds.get("types") or []) and "Firing" in (ds.get("types") or [])
+            ) else list(ds.get("types") or ["Training"])
+            payload["training_type_options"] = training_type_options(ds.get("types") or [])
             payload["periods"] = periods_use
             payload["period_grain"] = grain_norm
             payload["period_grains"] = grain_meta_payload(ds.get("periods") or [])

@@ -236,8 +236,7 @@ export default function Overview() {
     // Domain-specific filters only scope when that gauge/map is active.
     if (showCourtType && courtType) params.conviction_type = courtType;
     if (showCaseType && caseType) params.timeliness_type = caseType;
-    // Training Type always scopes the Training gauge score (and map when Training is shown).
-    if (trainingType) params.training_type = trainingType;
+    if (showTrainingType && trainingType) params.training_type = trainingType;
     api("get", "/overview", { params })
       .then((res) => {
         if (cancelled) return;
@@ -282,7 +281,12 @@ export default function Overview() {
         ) {
           setCaseType(timTypes[timTypes.length - 1]);
         }
-        const trainTypes = domains?.training?.types;
+        const trainOpts = (domains?.training?.training_type_options || [])
+          .map((o) => (typeof o === "object" ? o.value : o))
+          .filter(Boolean);
+        const trainTypes = trainOpts.length
+          ? trainOpts
+          : (domains?.training?.types || []);
         if (
           showTrainingType
           && Array.isArray(trainTypes)
@@ -301,7 +305,7 @@ export default function Overview() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [api, filtersReady, comparison, periodType, base, latest, courtType, showCourtType, caseType, showCaseType, trainingType]);
+  }, [api, filtersReady, comparison, periodType, base, latest, courtType, showCourtType, caseType, showCaseType, trainingType, showTrainingType]);
 
   const domainPayload = data;
   const domains = useMemo(
@@ -339,22 +343,12 @@ export default function Overview() {
     const fromApi = domainPayload?.training?.training_type_options
       || (domainPayload?.training?.types || []).map((t) => ({ value: t, label: t }));
     if (fromApi?.length) return fromApi;
-    return [
-      { value: "Training", label: "Training" },
-      { value: "Firing", label: "Firing" },
-      { value: "Combined", label: "Combined" },
-    ];
+    return ["Training", "Firing", "Combined"];
   }, [domainPayload]);
 
   const onSelectScoreCard = (meta) => {
     setSelectedScoreKey(meta.key);
     if (meta.mapDomain) setMapDomain(meta.mapDomain);
-  };
-
-  const onTrainingTypeChange = (next) => {
-    setTrainingType(next);
-    setSelectedScoreKey("training");
-    setMapDomain("training");
   };
 
   const onComparisonChange = (mode) => {
@@ -424,6 +418,10 @@ export default function Overview() {
               caseType={caseType}
               caseTypeOptions={caseTypeOptions}
               onCaseTypeChange={setCaseType}
+              showTrainingType={showTrainingType}
+              trainingType={trainingType}
+              trainingTypeOptions={trainingTypeOptions}
+              onTrainingTypeChange={setTrainingType}
             />
           )}
           {loading && (
@@ -435,9 +433,6 @@ export default function Overview() {
             overview={domainPayload}
             selectedKey={selectedScoreKey}
             onSelect={onSelectScoreCard}
-            trainingType={trainingType}
-            trainingTypeOptions={trainingTypeOptions}
-            onTrainingTypeChange={onTrainingTypeChange}
           />
           {showTabBar ? (
             <Tabs value={activeTab} onValueChange={setTab} data-testid="overview-domain-tabs">
