@@ -337,14 +337,18 @@ export default function ConvictionDetailedOverview({
   const filterLatest = f.latest || d?.latest;
   const monthlyTrendFull = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
-  // X-axis follows top filter Base→Latest (Selected period = single point window).
-  const monthlyTrend = sliceTrendByWindow(monthlyTrendFull, filterBase, filterLatest);
+  // Base vs Latest: zoom X-axis to the compare window.
+  // Selected Period: keep the full monthly/quarterly series and shade the chosen period
+  // (same pattern as 60-90 Within-Time Filing Trend).
+  const monthlyTrend = showBaseCompare
+    ? sliceTrendByWindow(monthlyTrendFull, filterBase, filterLatest)
+    : monthlyTrendFull;
   const trend = trendGran === "quarterly"
     ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
     : monthlyTrend;
   const isQuarterly = trendGran === "quarterly";
   const axisPeriods = trend.map((p) => p.label || p.period);
-  // Bands follow filter Base/Latest (any grain); trend series stays monthly/quarterly.
+  // Bands follow filter Base/Latest (any grain: month / quarter / half / year / YTD).
   const baseShade = showBaseCompare ? shadeBounds(axisPeriods, filterBase, { shorten: false }) : null;
   const latestShade = shadeBounds(axisPeriods, filterLatest, { shorten: false });
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
@@ -377,13 +381,15 @@ export default function ConvictionDetailedOverview({
       : hasRangeSeries
         ? "Range And Maharashtra Conviction Rates"
         : "Unit And Maharashtra Conviction Rates";
-  const windowLabel = showBaseCompare && filterBase && filterLatest && filterBase !== filterLatest
+  const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = selected period";
+  const periodNote = showBaseCompare && filterBase && filterLatest && filterBase !== filterLatest
     ? `${filterBase} → ${filterLatest}`
-    : (filterLatest || filterBase || "selected period");
+    : (filterLatest || filterBase || null);
+  const subtitleTail = [periodNote, shadeNote].filter(Boolean).join(" · ");
   const rateSubtitleMulti = hasOverlaySeries
     ? (isQuarterly
-      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${windowLabel}`
-      : `Monthly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${windowLabel}`)
+      ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${subtitleTail}`
+      : `Monthly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${subtitleTail}`)
     : null;
   const trendGranControl = (
     <PillSwitch
@@ -396,8 +402,12 @@ export default function ConvictionDetailedOverview({
     />
   );
   const rateSubtitle = rateSubtitleMulti || (isQuarterly
-    ? (isAll ? `Quarterly statewide trend · ${windowLabel}` : `Quarterly trend for the current selection · ${windowLabel}`)
-    : (isAll ? `Monthly statewide trend · ${windowLabel}` : `Monthly trend for the current selection · ${windowLabel}`));
+    ? (isAll
+      ? `Quarterly statewide trend · ${subtitleTail}`
+      : `Quarterly trend for the current selection · ${subtitleTail}`)
+    : (isAll
+      ? `Monthly statewide trend · ${subtitleTail}`
+      : `Monthly trend for the current selection · ${subtitleTail}`));
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
