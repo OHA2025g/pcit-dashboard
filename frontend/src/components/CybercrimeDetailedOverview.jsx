@@ -16,12 +16,22 @@ import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtInrLakh, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
-import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import {
+  buildCyberHierarchyExplain,
+  buildCyberOutcomeTrendExplain,
+  cyberDetectionFormula,
+  cyberFreezeFormula,
+  cyberHigherDetectionFormula,
+  cyberMhScoreFormula,
+  cyberRecoveryFormula,
+  cyberRegisteredFormula,
+  cyberSelectionScoreFormula,
+} from "@/lib/cyberExplain";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "detection", label: "Detection %" },
@@ -34,9 +44,8 @@ const TREND_GRAN_OPTS = [
   { id: "quarterly", label: "Quarter" },
 ];
 
-function OverviewChartTitle({ title, explainId, testId }) {
+function OverviewChartTitle({ title, explain, testId }) {
   const displayTitle = toProperCase(title);
-  const explain = resolveOverviewChartExplain(explainId, displayTitle);
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
       <span className="min-w-0">{displayTitle}</span>
@@ -425,10 +434,10 @@ export default function CybercrimeDetailedOverview() {
       stateKey: "state_freeze_pct",
       seriesSuffix: "_freeze",
       stroke: EXEC.freeze,
-      explainId: "rates",
       testId: "cyber-det-chart-outcomes",
       infoTestId: "cyber-det-chart-outcomes-info",
       plainTitle: isAll ? "Maharashtra Freeze Rate By Period" : "Unit Freeze Rate By Period",
+      mhPct: sk.latest_freeze_pct ?? k.latest_freeze_pct,
     }
     : outcomeView === "recovery"
       ? {
@@ -438,10 +447,10 @@ export default function CybercrimeDetailedOverview() {
         stateKey: "state_recovery_pct",
         seriesSuffix: "_recovery",
         stroke: EXEC.recovery,
-        explainId: "rates",
         testId: "cyber-det-chart-outcomes",
         infoTestId: "cyber-det-chart-outcomes-info",
         plainTitle: isAll ? "Maharashtra Recovery Rate By Period" : "Unit Recovery Rate By Period",
+        mhPct: sk.latest_recovery_pct ?? k.latest_recovery_pct,
       }
       : {
         id: "detection",
@@ -450,10 +459,10 @@ export default function CybercrimeDetailedOverview() {
         stateKey: "state_detection_pct",
         seriesSuffix: "",
         stroke: EXEC.detection,
-        explainId: "rates",
         testId: "cyber-det-chart-outcomes",
         infoTestId: "cyber-det-chart-outcomes-info",
         plainTitle: isAll ? "Maharashtra Detection Rate By Period" : "Unit Detection Rate By Period",
+        mhPct: sk.latest_detection_pct ?? k.latest_detection_pct,
       };
   const outcomeOverlayTitle = hasOverlaySeries
     ? (hasRangeSeries && hasUnitSeries
@@ -495,7 +504,27 @@ export default function CybercrimeDetailedOverview() {
     for (const s of trendSeries) vals.push(p[outcomeSeriesKey(s.key)]);
     return vals;
   }).filter((v) => v != null && !Number.isNaN(Number(v))).map(Number);
-  const outcomeYDomain = steppedPctYDomain(outcomeRates.length ? Math.max(...outcomeRates) : 0);
+  const outcomeDataMax = outcomeRates.length ? Math.max(...outcomeRates) : 0;
+  const outcomeYDomain = steppedPctYDomain(outcomeDataMax);
+  const outcomeExplain = buildCyberOutcomeTrendExplain({
+    title: outcomeOverlayTitle,
+    metricId: outcomeMetric.id,
+    grainLabel,
+    showBaseCompare,
+    base: d?.base || f.base,
+    latest: d?.latest || f.latest,
+    hasOverlaySeries,
+    hasUnitSeries,
+    hasRangeSeries,
+    yDomainMax: outcomeYDomain[1],
+    dataMax: outcomeDataMax,
+    mhLatestPct: outcomeMetric.mhPct,
+  });
+  const periodCtx = {
+    showBaseCompare,
+    base: d?.base || f.base,
+    latest: d?.latest || f.latest,
+  };
   const outcomeViewControl = (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <PillSwitch
@@ -556,11 +585,12 @@ export default function CybercrimeDetailedOverview() {
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_registered)}` : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-registered"
-                    formula={{
-                      description: "Statewide latest-period registered financial-fraud cases vs base-period count.",
-                      expression: "Latest Σ registered · Base Σ registered",
-                      example: `Latest ${fmtInt(sk.latest_registered)} · Base ${fmtInt(sk.base_registered)}`,
-                    }}
+                    formula={cyberRegisteredFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestRegistered: sk.latest_registered,
+                      baseRegistered: sk.base_registered,
+                    })}
                   />
                   <Kpi
                     label="Detection %"
@@ -570,11 +600,16 @@ export default function CybercrimeDetailedOverview() {
                       : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-detection"
-                    formula={{
-                      description: "Statewide detected ÷ registered × 100 for the latest period (capped at 100).",
-                      expression: "min(100, Detected ÷ Registered × 100)",
-                      example: `Latest ${fmt(sk.latest_detection_pct)}% (${fmtInt(sk.latest_detected)} ÷ ${fmtInt(sk.latest_registered)})`,
-                    }}
+                    formula={cyberDetectionFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestPct: sk.latest_detection_pct,
+                      latestDetected: sk.latest_detected,
+                      latestRegistered: sk.latest_registered,
+                      basePct: sk.base_detection_pct,
+                      baseDetected: sk.base_detected,
+                      baseRegistered: sk.base_registered,
+                    })}
                   />
                   <Kpi
                     label="Freeze %"
@@ -584,13 +619,16 @@ export default function CybercrimeDetailedOverview() {
                       : undefined}
                     tone="latest"
                     testId="cyber-det-kpi-state-freeze"
-                    formula={{
-                      description: "Statewide freeze / hold / lien amount ÷ fraudulent amount × 100 for the latest period.",
-                      expression: "Freeze ₹ ÷ Fraud ₹ × 100",
-                      example: sk.latest_freeze_pct == null
-                        ? "—"
-                        : `Latest ${fmt(sk.latest_freeze_pct)}% (${fmtInrLakh(sk.latest_freeze_amt)} ÷ ${fmtInrLakh(sk.latest_fraud_amt)})`,
-                    }}
+                    formula={cyberFreezeFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestPct: sk.latest_freeze_pct,
+                      latestFreezeAmt: sk.latest_freeze_amt,
+                      latestFraudAmt: sk.latest_fraud_amt,
+                      basePct: sk.base_freeze_pct,
+                      baseFreezeAmt: sk.base_freeze_amt,
+                      baseFraudAmt: sk.base_fraud_amt,
+                    })}
                   />
                   <Kpi
                     label="Recovery %"
@@ -601,13 +639,16 @@ export default function CybercrimeDetailedOverview() {
                     accent
                     tone="latest"
                     testId="cyber-det-kpi-state-recovery"
-                    formula={{
-                      description: "Statewide recovered amount ÷ fraudulent amount × 100 for the latest period.",
-                      expression: "Recovered ₹ ÷ Fraud ₹ × 100",
-                      example: sk.latest_recovery_pct == null
-                        ? "—"
-                        : `Latest ${fmt(sk.latest_recovery_pct)}% (${fmtInrLakh(sk.latest_recover_amt)} ÷ ${fmtInrLakh(sk.latest_fraud_amt)})`,
-                    }}
+                    formula={cyberRecoveryFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestPct: sk.latest_recovery_pct,
+                      latestRecoverAmt: sk.latest_recover_amt,
+                      latestFraudAmt: sk.latest_fraud_amt,
+                      basePct: sk.base_recovery_pct,
+                      baseRecoverAmt: sk.base_recover_amt,
+                      baseFraudAmt: sk.base_fraud_amt,
+                    })}
                   />
                   <Kpi
                     label="Maharashtra score"
@@ -615,13 +656,10 @@ export default function CybercrimeDetailedOverview() {
                     sub="Avg unit overall score · statewide"
                     accent
                     testId="cyber-det-kpi-state-mh-score"
-                    formula={{
-                      description: "Mean of unit overall scores across score-eligible units (registered threshold scales by period type; Nodal excluded). Default period view is Monthly.",
-                      expression: "Avg(unit overall score)\nOverall = 70% performance + 30% improvement\nPerformance = Detection 40% + Freeze 40% + Recovery 20%",
-                      example: sk.maharashtra_overall_score == null
-                        ? "No scored units"
-                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
-                    }}
+                    formula={cyberMhScoreFormula({
+                      ...periodCtx,
+                      score: sk.maharashtra_overall_score,
+                    })}
                   />
                   <Kpi
                     label="Units with higher detection"
@@ -642,19 +680,13 @@ export default function CybercrimeDetailedOverview() {
                     testId="cyber-det-kpi-state-improved"
                     hoverUnits={stateImprovedList}
                     hoverTitle="Units with higher detection · Statewide"
-                    formula={{
-                      description: showBaseCompare
-                        ? "Count of statewide units whose latest detection % is strictly greater than base detection %."
-                        : "Count of statewide units whose detection % is strictly above the Maharashtra average in the selected period.",
-                      expression: showBaseCompare
-                        ? "Count(latest detection % > base detection %)"
-                        : "Count(unit detection % > Maharashtra detection %)",
-                      example: stateComparedCount == null
-                        ? "No comparable units"
-                        : showBaseCompare
-                          ? `${fmtInt(stateHigherCount)} of ${fmtInt(stateComparedCount)} units`
-                          : `${fmtInt(stateHigherCount)} of ${fmtInt(stateComparedCount)} above ${fmt(sk.latest_detection_pct)}%`,
-                    }}
+                    formula={cyberHigherDetectionFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      higherCount: stateHigherCount,
+                      comparedCount: stateComparedCount,
+                      benchmarkPct: sk.latest_detection_pct,
+                    })}
                   />
                 </motion.div>
               </div>
@@ -669,11 +701,12 @@ export default function CybercrimeDetailedOverview() {
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_registered)}` : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-registered"
-                      formula={{
-                        description: "Latest-period registered financial-fraud cases vs base-period count for the current unit/range selection.",
-                        expression: "Latest Σ registered · Base Σ registered",
-                        example: `Latest ${fmtInt(k.latest_registered)} · Base ${fmtInt(k.base_registered)}`,
-                      }}
+                      formula={cyberRegisteredFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestRegistered: k.latest_registered,
+                        baseRegistered: k.base_registered,
+                      })}
                     />
                     <Kpi
                       label="Detection %"
@@ -683,11 +716,16 @@ export default function CybercrimeDetailedOverview() {
                         : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-detection"
-                      formula={{
-                        description: "Selection detected ÷ registered × 100 for the latest period (capped at 100).",
-                        expression: "min(100, Detected ÷ Registered × 100)",
-                        example: `Latest ${fmt(k.latest_detection_pct)}% (${fmtInt(k.latest_detected)} ÷ ${fmtInt(k.latest_registered)})`,
-                      }}
+                      formula={cyberDetectionFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestPct: k.latest_detection_pct,
+                        latestDetected: k.latest_detected,
+                        latestRegistered: k.latest_registered,
+                        basePct: k.base_detection_pct,
+                        baseDetected: k.base_detected,
+                        baseRegistered: k.base_registered,
+                      })}
                     />
                     <Kpi
                       label="Freeze %"
@@ -697,13 +735,16 @@ export default function CybercrimeDetailedOverview() {
                         : undefined}
                       tone="latest"
                       testId="cyber-det-kpi-sel-freeze"
-                      formula={{
-                        description: "Selection freeze / hold / lien amount ÷ fraudulent amount × 100 for the latest period.",
-                        expression: "Freeze ₹ ÷ Fraud ₹ × 100",
-                        example: k.latest_freeze_pct == null
-                          ? "—"
-                          : `Latest ${fmt(k.latest_freeze_pct)}% (${fmtInrLakh(k.latest_freeze_amt)} ÷ ${fmtInrLakh(k.latest_fraud_amt)})`,
-                      }}
+                      formula={cyberFreezeFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestPct: k.latest_freeze_pct,
+                        latestFreezeAmt: k.latest_freeze_amt,
+                        latestFraudAmt: k.latest_fraud_amt,
+                        basePct: k.base_freeze_pct,
+                        baseFreezeAmt: k.base_freeze_amt,
+                        baseFraudAmt: k.base_fraud_amt,
+                      })}
                     />
                     <Kpi
                       label="Recovery %"
@@ -714,13 +755,16 @@ export default function CybercrimeDetailedOverview() {
                       accent
                       tone="latest"
                       testId="cyber-det-kpi-sel-recovery"
-                      formula={{
-                        description: "Selection recovered amount ÷ fraudulent amount × 100 for the latest period.",
-                        expression: "Recovered ₹ ÷ Fraud ₹ × 100",
-                        example: k.latest_recovery_pct == null
-                          ? "—"
-                          : `Latest ${fmt(k.latest_recovery_pct)}% (${fmtInrLakh(k.latest_recover_amt)} ÷ ${fmtInrLakh(k.latest_fraud_amt)})`,
-                      }}
+                      formula={cyberRecoveryFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestPct: k.latest_recovery_pct,
+                        latestRecoverAmt: k.latest_recover_amt,
+                        latestFraudAmt: k.latest_fraud_amt,
+                        basePct: k.base_recovery_pct,
+                        baseRecoverAmt: k.base_recover_amt,
+                        baseFraudAmt: k.base_fraud_amt,
+                      })}
                     />
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
@@ -728,17 +772,11 @@ export default function CybercrimeDetailedOverview() {
                       sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
                       accent
                       testId="cyber-det-kpi-sel-score"
-                      formula={{
-                        description: isSingle
-                          ? "Overall score for the selected unit."
-                          : "Mean of unit overall scores across scored units in the current selection.",
-                        expression: isSingle
-                          ? "Unit overall score"
-                          : "Avg(unit overall score in selection)",
-                        example: k.selection_overall_score == null
-                          ? "No scored units in selection"
-                          : `Overall = ${fmt(k.selection_overall_score)}`,
-                      }}
+                      formula={cyberSelectionScoreFormula({
+                        isSingle,
+                        ...periodCtx,
+                        score: k.selection_overall_score,
+                      })}
                     />
                     {selectedUnitCount === 1 && singleUnitRank != null ? (
                       <Kpi
@@ -764,7 +802,7 @@ export default function CybercrimeDetailedOverview() {
                         )}
                         testId="cyber-det-kpi-sel-rank"
                         formula={{
-                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in detection-rate rank vs the base period.",
+                          description: `Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in detection-rate rank vs the base period. ${showBaseCompare ? `Base ${periodCtx.base} → Latest ${periodCtx.latest}` : `Selected ${periodCtx.latest || periodCtx.base}`}.`,
                           expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
                           example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
                         }}
@@ -776,7 +814,7 @@ export default function CybercrimeDetailedOverview() {
                         sub="Statewide positions in selection"
                         testId="cyber-det-kpi-sel-best-worst-rank"
                         formula={{
-                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
+                          description: `Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection. ${showBaseCompare ? `Base ${periodCtx.base} → Latest ${periodCtx.latest}` : `Selected ${periodCtx.latest || periodCtx.base}`}.`,
                           expression: "min(rank), max(rank) over selected scored units",
                           example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
                         }}
@@ -801,19 +839,13 @@ export default function CybercrimeDetailedOverview() {
                         testId="cyber-det-kpi-sel-improved"
                         hoverUnits={unitsImprovedList}
                         hoverTitle="Units with higher detection · Selection"
-                        formula={{
-                          description: showBaseCompare
-                            ? "Count of units in the current selection whose latest detection % is strictly greater than base detection %."
-                            : "Count of units in the current selection whose detection % is strictly above the selection average in the selected period.",
-                          expression: showBaseCompare
-                            ? "Count(latest detection % > base detection %)"
-                            : "Count(unit detection % > selection detection %)",
-                          example: selectionComparedCount == null
-                            ? "No comparable units"
-                            : showBaseCompare
-                              ? `${fmtInt(selectionHigherCount)} of ${fmtInt(selectionComparedCount)} units`
-                              : `${fmtInt(selectionHigherCount)} of ${fmtInt(selectionComparedCount)} above ${fmt(k.latest_detection_pct)}%`,
-                        }}
+                        formula={cyberHigherDetectionFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          higherCount: selectionHigherCount,
+                          comparedCount: selectionComparedCount,
+                          benchmarkPct: k.latest_detection_pct,
+                        })}
                       />
                     )}
                   </motion.div>
@@ -859,10 +891,18 @@ export default function CybercrimeDetailedOverview() {
                 rateAxisLabel="Detection %"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
+                buildExplain={(ctx) => buildCyberHierarchyExplain({
+                  ...ctx,
+                  maharashtraScore: k.maharashtra_overall_score,
+                  maharashtraRate: sk.latest_detection_pct ?? k.latest_detection_pct,
+                  maharashtraFreeze: sk.latest_freeze_pct ?? k.latest_freeze_pct,
+                  maharashtraRecovery: sk.latest_recovery_pct ?? k.latest_recovery_pct,
+                  maharashtraScoreDelta: sk.maharashtra_score_delta ?? k.maharashtra_score_delta,
+                })}
               />
 
               <Panel
-                title={<OverviewChartTitle title={outcomeOverlayTitle} explainId={outcomeMetric.explainId} testId={outcomeMetric.infoTestId} />}
+                title={<OverviewChartTitle title={outcomeOverlayTitle} explain={outcomeExplain} testId={outcomeMetric.infoTestId} />}
                 subtitle={outcomeSubtitle}
                 right={outcomeViewControl}
                 testId={outcomeMetric.testId}

@@ -8,6 +8,12 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder, tooltipItemsInSeriesOrder } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
+import { buildCyberPanelChartExplain } from "@/lib/cyberExplain";
+import { buildConvictionPanelChartExplain } from "@/lib/convictionExplain";
+import { buildTimelinessPanelChartExplain } from "@/lib/timelinessExplain";
+import { buildE112PanelChartExplain } from "@/lib/emergency112Explain";
+import { buildHspPanelChartExplain } from "@/lib/hspExplain";
+import { buildTrainingPanelChartExplain } from "@/lib/trainingExplain";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration, toProperCase } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
 import { shortPeriod } from "@/lib/periodFilters";
@@ -2085,6 +2091,7 @@ function ChartCard({
   maharashtraScoreDelta,
   maharashtraPerf,
   maharashtraAccidents,
+  chartVariant,
   compareMode = true,
 }) {
   const narrow = useIsNarrow();
@@ -2178,7 +2185,113 @@ function ChartCard({
     : isQuadrant
       ? `${activeDef.title} (${scopeNoun})`
       : `${activeDef.title} by ${scopeNoun}`;
-  const explain = useMemo(() => resolveChartExplain(domain, activeDef), [domain, activeDef]);
+  const explain = useMemo(() => {
+    if (domain === "cybercrime") {
+      return buildCyberPanelChartExplain({
+        def: activeDef,
+        chartId: chartDef.id,
+        title,
+        byRange: cardByRange,
+        compareMode,
+        filterLabel,
+        maharashtraScore,
+        maharashtraRate,
+        maharashtraFreeze,
+        maharashtraRecovery,
+        maharashtraScoreDelta,
+        maharashtraPerf,
+      });
+    }
+    if (domain === "conviction") {
+      return buildConvictionPanelChartExplain({
+        def: activeDef,
+        chartId: chartDef.id,
+        title,
+        byRange: cardByRange,
+        compareMode,
+        filterLabel,
+        maharashtraScore,
+        maharashtraRate,
+        maharashtraChange,
+      });
+    }
+    if (domain === "timeliness") {
+      return buildTimelinessPanelChartExplain({
+        def: activeDef,
+        chartId: chartDef.id,
+        title,
+        byRange: cardByRange,
+        compareMode,
+        filterLabel,
+        maharashtraScore,
+        maharashtraRate,
+        maharashtraBeyondRate,
+        maharashtraChange,
+      });
+    }
+    if (domain === "emergency112") {
+      return buildE112PanelChartExplain({
+        def: activeDef,
+        chartId: chartDef.id,
+        title,
+        byRange: cardByRange,
+        compareMode,
+        filterLabel,
+        maharashtraScore,
+        maharashtraRate,
+        maharashtraTime,
+        maharashtraTimeImprovement,
+      });
+    }
+    if (domain === "hsp") {
+      return buildHspPanelChartExplain({
+        def: activeDef,
+        chartId: chartDef.id,
+        title,
+        byRange: cardByRange,
+        compareMode,
+        filterLabel,
+        maharashtraScore,
+        maharashtraRate,
+        maharashtraChange,
+        maharashtraAccidents,
+      });
+    }
+    if (domain === "training") {
+      return buildTrainingPanelChartExplain({
+        def: activeDef,
+        chartId: chartDef.id,
+        title,
+        byRange: cardByRange,
+        compareMode,
+        filterLabel,
+        maharashtraScore,
+        maharashtraRate,
+        chartVariant: chartVariant === "firing" ? "firing" : "training",
+      });
+    }
+    return resolveChartExplain(domain, activeDef);
+  }, [
+    domain,
+    activeDef,
+    chartDef.id,
+    title,
+    cardByRange,
+    compareMode,
+    filterLabel,
+    maharashtraScore,
+    maharashtraRate,
+    maharashtraFreeze,
+    maharashtraRecovery,
+    maharashtraScoreDelta,
+    maharashtraPerf,
+    maharashtraChange,
+    maharashtraBeyondRate,
+    maharashtraTime,
+    maharashtraTimeImprovement,
+    maharashtraAccidents,
+    chartVariant,
+  ]);
   const countLabel = cardByRange ? `${data.length} ranges` : `${data.length} units`;
   const height = chartBodyHeight(data.length, activeGeometry, narrow);
   const mhKind = activeDef.mhRef || (activeDef.mhScoreLine ? "score" : null);
@@ -2417,6 +2530,7 @@ export default function ChartsPanel({
     maharashtraScoreDelta,
     maharashtraPerf,
     maharashtraAccidents,
+    chartVariant,
     compareMode,
   };
   const note = footnote ?? (byRange

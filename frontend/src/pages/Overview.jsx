@@ -433,6 +433,13 @@ export default function Overview() {
             overview={domainPayload}
             selectedKey={selectedScoreKey}
             onSelect={onSelectScoreCard}
+            comparison={comparison}
+            periodType={periodType}
+            base={base}
+            latest={latest}
+            courtType={courtType}
+            caseType={caseType}
+            trainingType={trainingType}
           />
           {showTabBar ? (
             <Tabs value={activeTab} onValueChange={setTab} data-testid="overview-domain-tabs">

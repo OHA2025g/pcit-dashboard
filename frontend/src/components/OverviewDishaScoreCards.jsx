@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import SemiCircularGauge from "@/components/SemiCircularGauge";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import { CATEGORY_STYLES, MAP_CATEGORY_COLORS, fmt, toProperCase } from "@/lib/format";
-import { OVERVIEW_GAUGE_EXPLAIN } from "@/lib/overviewGaugeExplain";
+import { buildOverviewGaugeExplain } from "@/lib/overviewExplain";
 import { cn } from "@/lib/utils";
 
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training"];
@@ -206,7 +206,36 @@ export default function OverviewDishaScoreCards({
   overview,
   selectedKey = "disha",
   onSelect,
+  comparison = "base_vs_latest",
+  periodType = "monthly",
+  base = null,
+  latest = null,
+  courtType = null,
+  caseType = null,
+  trainingType = null,
 }) {
+  const filterCtx = useMemo(() => ({
+    comparison,
+    periodType,
+    base,
+    latest,
+    courtType,
+    caseType,
+    trainingType,
+    selectedKey,
+    overview,
+  }), [
+    comparison,
+    periodType,
+    base,
+    latest,
+    courtType,
+    caseType,
+    trainingType,
+    selectedKey,
+    overview,
+  ]);
+
   const cards = useMemo(() => {
     const scores = DOMAIN_KEYS.map((k) => overview?.[k]?.totals?.avg_overall_score)
       .filter((v) => v != null && !Number.isNaN(Number(v)))
@@ -238,18 +267,27 @@ export default function OverviewDishaScoreCards({
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3"
       data-testid="overview-disha-score-cards"
     >
-      {cards.map((c) => (
-        <ScoreCard
-          key={c.meta.key}
-          meta={c.meta}
-          score={c.score}
-          footer={c.footer}
-          selected={selectedKey === c.meta.key}
-          onSelect={() => onSelect?.(c.meta)}
-          explain={OVERVIEW_GAUGE_EXPLAIN[c.meta.key]}
-          testId={`overview-score-card-${c.meta.key}`}
-        />
-      ))}
+      {cards.map((c) => {
+        const band = performerFromScore(c.score);
+        const explain = buildOverviewGaugeExplain(c.meta.key, {
+          ...filterCtx,
+          score: c.score,
+          band,
+          footer: c.footer,
+        });
+        return (
+          <ScoreCard
+            key={c.meta.key}
+            meta={c.meta}
+            score={c.score}
+            footer={c.footer}
+            selected={selectedKey === c.meta.key}
+            onSelect={() => onSelect?.(c.meta)}
+            explain={explain}
+            testId={`overview-score-card-${c.meta.key}`}
+          />
+        );
+      })}
     </div>
   );
 }

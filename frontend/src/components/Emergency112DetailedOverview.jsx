@@ -16,12 +16,26 @@ import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDuration, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
-import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import {
+  buildE112HierarchyExplain,
+  buildE112TrendExplain,
+  e112ActionableFormula,
+  e112BestWorstRankFormula,
+  e112ClosureFormula,
+  e112FastestUnitFormula,
+  e112MhScoreFormula,
+  e112RankFormula,
+  e112ResponseTimeFormula,
+  e112SelectionScoreFormula,
+  e112SlowestUnitFormula,
+  e112TimeImprovementFormula,
+  e112UnitsFasterFormula,
+} from "@/lib/emergency112Explain";
 
 const TREND_GRAN_OPTS = [
   { id: "monthly", label: "Month" },
@@ -80,9 +94,8 @@ function MhCompareLegend({ payload }) {
   );
 }
 
-function OverviewChartTitle({ title, explainId, testId }) {
+function OverviewChartTitle({ title, explain, testId }) {
   const displayTitle = toProperCase(title);
-  const explain = resolveOverviewChartExplain(explainId, displayTitle);
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
       <span className="min-w-0">{displayTitle}</span>
@@ -428,9 +441,25 @@ export default function Emergency112DetailedOverview() {
         : ((d?.ranges_selected || []).length ? "Selected ranges" : "Selected units"));
   // Use full period labels for span matching; shadeBounds shortens x1/x2 to match axis ticks.
   const timeAxisPeriods = timeTrend.map((p) => p.period || p.label);
-  const baseShade = shadeBounds(timeAxisPeriods, f.base || d?.base, { shorten: true });
-  const latestShade = shadeBounds(timeAxisPeriods, f.latest || d?.latest, { shorten: true });
-  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const filterBase = f.base || d?.base;
+  const filterLatest = f.latest || d?.latest;
+  const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = Selected";
+  const baseShade = showBaseCompare
+    ? shadeBounds(timeAxisPeriods, filterBase, { shorten: true })
+    : null;
+  const latestShade = showBaseCompare
+    ? shadeBounds(timeAxisPeriods, filterLatest, { shorten: true })
+    : null;
+  const selectedShade = showBaseCompare
+    ? null
+    : shadeBounds(timeAxisPeriods, filterLatest || filterBase, { shorten: true });
+  const periodBands = (
+    <PeriodShadeBands
+      baseShade={baseShade}
+      latestShade={latestShade}
+      selectedShade={selectedShade}
+    />
+  );
   const timeAxis = {
     interval: 0,
     angle: isQuarterly ? -25 : -45,
@@ -459,16 +488,23 @@ export default function Emergency112DetailedOverview() {
     const yMax = Math.max(3, Math.ceil(hi / 3) * 3 + 3);
     return [0, yMax];
   })();
-  const closureYDomain = steppedPctYDomain(closureRates.length ? Math.max(...closureRates) : 0);
+  const closureDataMax = closureRates.length ? Math.max(...closureRates) : 0;
+  const closureYDomain = steppedPctYDomain(closureDataMax);
   const showMhBenchmark = !isAll || hasOverlaySeries;
+  const grainLabel = isQuarterly ? "Quarterly" : "Monthly";
+  const periodCtx = {
+    showBaseCompare,
+    base: filterBase,
+    latest: filterLatest,
+  };
   const volumesTitle = isAll
     ? "Statewide Call Volumes"
     : isSingle
       ? "Unit Call Volumes"
       : "Selection Call Volumes";
   const volumesSubtitle = isQuarterly
-    ? "Actionable and responded counts by quarter · shaded = Base / Latest"
-    : "Actionable and responded counts for every available month · shaded = Base / Latest";
+    ? `Actionable and responded counts by quarter · ${shadeNote}`
+    : `Actionable and responded counts for every available month · ${shadeNote}`;
   let timeChartTitle;
   if (showVolumesTrend) {
     timeChartTitle = volumesTitle;
@@ -499,28 +535,42 @@ export default function Emergency112DetailedOverview() {
   } else if (showClosureTrend) {
     timeSubtitle = hasOverlaySeries
       ? (isQuarterly
-        ? `Quarterly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
-        : `Monthly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+        ? `Quarterly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${shadeNote}`
+        : `Monthly ≤100m % for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${shadeNote}`)
       : isQuarterly
         ? (isAll
-          ? "Quarterly statewide ≤100m % · shaded = Base / Latest"
-          : "Selected unit/range vs statewide · quarterly ≤100m % · shaded = Base / Latest · orange = Maharashtra")
+          ? `Quarterly statewide ≤100m % · ${shadeNote}`
+          : `Selected unit/range vs statewide · quarterly ≤100m % · ${shadeNote} · orange = Maharashtra`)
         : (isAll
-          ? "Every available month statewide · ≤100m % · shaded = Base / Latest"
-          : "Selected unit/range vs statewide · monthly ≤100m % · shaded = Base / Latest · orange = Maharashtra");
+          ? `Every available month statewide · ≤100m % · ${shadeNote}`
+          : `Selected unit/range vs statewide · monthly ≤100m % · ${shadeNote} · orange = Maharashtra`);
   } else {
     timeSubtitle = hasOverlaySeries
       ? (isQuarterly
-        ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`
-        : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · shaded = Base / Latest`)
+        ? `Quarterly trend for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${shadeNote}`
+        : `Every available month for selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${shadeNote}`)
       : isQuarterly
         ? (isAll
-          ? "Quarterly statewide trend · shaded = Base / Latest"
-          : "Selected unit/range vs statewide · quarterly · shaded = Base / Latest · orange = Maharashtra")
+          ? `Quarterly statewide trend · ${shadeNote}`
+          : `Selected unit/range vs statewide · quarterly · ${shadeNote} · orange = Maharashtra`)
         : (isAll
-          ? "Every available month statewide · shaded = Base / Latest"
-          : "Selected unit/range vs statewide · monthly · shaded = Base / Latest · orange = Maharashtra");
+          ? `Every available month statewide · ${shadeNote}`
+          : `Selected unit/range vs statewide · monthly · ${shadeNote} · orange = Maharashtra`);
   }
+  const activeYDomainForExplain = showClosureTrend ? closureYDomain : timeYDomain;
+  const timeTrendExplain = buildE112TrendExplain({
+    title: timeChartTitle,
+    trendView: timeTrendView,
+    grainLabel,
+    ...periodCtx,
+    hasOverlaySeries,
+    hasUnitSeries,
+    hasRangeSeries,
+    yDomainMax: activeYDomainForExplain[1],
+    dataMax: showClosureTrend ? closureDataMax : (timeMinutes.length ? Math.max(...timeMinutes) : 0),
+    mhLatestSec: sk.latest_mean_sec ?? k.latest_mean_sec,
+    mhLatestClosure: sk.latest_closure_rate ?? k.latest_closure_rate,
+  });
   const trendGranControl = (
     <PillSwitch
       value={trendGran}
@@ -590,11 +640,12 @@ export default function Emergency112DetailedOverview() {
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_actionable)}` : undefined}
                     tone="latest"
                     testId="112-det-kpi-state-actionable"
-                    formula={{
-                      description: "Statewide latest-period actionable calls (large) vs base-period actionable calls (subtitle).",
-                      expression: "Latest Σ actionable · Base Σ actionable",
-                      example: `Latest ${fmtInt(sk.latest_actionable)} · Base ${fmtInt(sk.base_actionable)}`,
-                    }}
+                    formula={e112ActionableFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestActionable: sk.latest_actionable,
+                      baseActionable: sk.base_actionable,
+                    })}
                   />
                   <Kpi
                     label="Average response time"
@@ -603,11 +654,12 @@ export default function Emergency112DetailedOverview() {
                     accent
                     tone="latest"
                     testId="112-det-kpi-state-time"
-                    formula={{
-                      description: "Unweighted mean of unit response times statewide for the latest period vs base period.",
-                      expression: "Avg(total response time)",
-                      example: `Latest ${fmtDuration(sk.latest_mean_sec)} · Base ${fmtDuration(sk.base_mean_sec)}`,
-                    }}
+                    formula={e112ResponseTimeFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestSec: sk.latest_mean_sec,
+                      baseSec: sk.base_mean_sec,
+                    })}
                   />
                   <Kpi
                     label="Closed within 100m"
@@ -615,11 +667,16 @@ export default function Emergency112DetailedOverview() {
                     sub={showBaseCompare ? `Base period ${fmt(sk.base_closure_rate)}%` : undefined}
                     tone="latest"
                     testId="112-det-kpi-state-closure"
-                    formula={{
-                      description: "Statewide latest-period share of events closed within 100m (large) vs base period (subtitle).",
-                      expression: "Latest (Σ closed ≤100m ÷ Σ actionable) × 100 · Base (Σ closed ≤100m ÷ Σ actionable) × 100",
-                      example: `Latest ${fmt(sk.latest_closure_rate)}% (${fmtInt(sk.latest_closed_100m)} ÷ ${fmtInt(sk.latest_actionable)}) · Base ${fmt(sk.base_closure_rate)}% (${fmtInt(sk.base_closed_100m)} ÷ ${fmtInt(sk.base_actionable)})`,
-                    }}
+                    formula={e112ClosureFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestRate: sk.latest_closure_rate,
+                      latestClosed: sk.latest_closed_100m,
+                      latestActionable: sk.latest_actionable,
+                      baseRate: sk.base_closure_rate,
+                      baseClosed: sk.base_closed_100m,
+                      baseActionable: sk.base_actionable,
+                    })}
                   />
                   {showBaseCompare ? (
                   <Kpi
@@ -627,13 +684,13 @@ export default function Emergency112DetailedOverview() {
                     value={<Delta value={sk.time_improvement_pct} suffix="%" />}
                     sub="Statewide faster vs base"
                     testId="112-det-kpi-state-time-imp"
-                    formula={{
-                      description: "Percent reduction in statewide average response time from base to latest. Positive = faster.",
-                      expression: "(Base time − Latest time) ÷ Base time × 100",
-                      example: sk.time_improvement_pct == null
-                        ? "No base/latest time"
-                        : `(${fmtDuration(sk.base_mean_sec)} − ${fmtDuration(sk.latest_mean_sec)}) ÷ base = ${fmt(sk.time_improvement_pct)}%`,
-                    }}
+                    formula={e112TimeImprovementFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      pct: sk.time_improvement_pct,
+                      latestSec: sk.latest_mean_sec,
+                      baseSec: sk.base_mean_sec,
+                    })}
                   />
                   ) : (
                   <>
@@ -642,26 +699,24 @@ export default function Emergency112DetailedOverview() {
                       value={<UnitNameValue name={stateBestLowest.fastest?.unit} />}
                       sub={unitTimeSub(stateBestLowest.fastest)}
                       testId="112-det-kpi-state-fastest-unit"
-                      formula={{
-                        description: "Unit with the lowest average response time in the selected period (statewide).",
-                        expression: "argmin(unit response time)",
-                        example: stateBestLowest.fastest
-                          ? `${stateBestLowest.fastest.unit} · ${fmtDuration(stateBestLowest.fastest.latest_total_sec)}`
-                          : "No units with response time",
-                      }}
+                      formula={e112FastestUnitFormula({
+                        scope: "statewide",
+                        ...periodCtx,
+                        unit: stateBestLowest.fastest?.unit,
+                        sec: stateBestLowest.fastest?.latest_total_sec,
+                      })}
                     />
                     <Kpi
                       label="Slowest Unit"
                       value={<UnitNameValue name={stateBestLowest.slowest?.unit} />}
                       sub={unitTimeSub(stateBestLowest.slowest)}
                       testId="112-det-kpi-state-slowest-unit"
-                      formula={{
-                        description: "Unit with the highest average response time in the selected period (statewide).",
-                        expression: "argmax(unit response time)",
-                        example: stateBestLowest.slowest
-                          ? `${stateBestLowest.slowest.unit} · ${fmtDuration(stateBestLowest.slowest.latest_total_sec)}`
-                          : "No units with response time",
-                      }}
+                      formula={e112SlowestUnitFormula({
+                        scope: "statewide",
+                        ...periodCtx,
+                        unit: stateBestLowest.slowest?.unit,
+                        sec: stateBestLowest.slowest?.latest_total_sec,
+                      })}
                     />
                   </>
                   )}
@@ -671,13 +726,10 @@ export default function Emergency112DetailedOverview() {
                     sub="Avg unit overall score · statewide"
                     accent
                     testId="112-det-kpi-state-mh-score"
-                    formula={{
-                      description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
-                      expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement)",
-                      example: sk.maharashtra_overall_score == null
-                        ? "No scored units"
-                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
-                    }}
+                    formula={e112MhScoreFormula({
+                      ...periodCtx,
+                      score: sk.maharashtra_overall_score,
+                    })}
                   />
                   <Kpi
                     label="Unit Faster"
@@ -698,19 +750,14 @@ export default function Emergency112DetailedOverview() {
                     testId="112-det-kpi-state-units-faster"
                     hoverUnits={stateFasterList}
                     hoverTitle="Unit Faster · Statewide"
-                    formula={{
-                      description: showBaseCompare
-                        ? "Count of statewide units whose average response time improved (time improvement % > 0) versus base."
-                        : "Count of statewide units whose average response time is strictly faster (lower) than the Maharashtra average in the selected period.",
-                      expression: showBaseCompare
-                        ? "Count(time improvement % > 0)"
-                        : "Count(unit response time < Maharashtra avg response time)",
-                      example: stateScoredForFaster == null
-                        ? "No comparable units"
-                        : showBaseCompare
-                          ? `${fmtInt(stateFasterCount)} faster · ${fmtInt(sk.units_slower ?? 0)} slower of ${fmtInt(stateScoredForFaster)}`
-                          : `${fmtInt(stateFasterCount)} of ${fmtInt(stateScoredForFaster)} faster than ${fmtDuration(sk.latest_mean_sec)}`,
-                    }}
+                    formula={e112UnitsFasterFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      fasterCount: stateFasterCount,
+                      scoredCount: stateScoredForFaster,
+                      slowerCount: sk.units_slower,
+                      benchmarkSec: sk.latest_mean_sec,
+                    })}
                   />
                 </motion.div>
               </div>
@@ -725,11 +772,12 @@ export default function Emergency112DetailedOverview() {
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_actionable)}` : undefined}
                       tone="latest"
                       testId="112-det-kpi-sel-actionable"
-                      formula={{
-                        description: "Latest-period actionable calls (large) vs base-period actionable calls (subtitle) for the current unit/range selection.",
-                        expression: "Latest Σ actionable · Base Σ actionable",
-                        example: `Latest ${fmtInt(k.latest_actionable)} · Base ${fmtInt(k.base_actionable)}`,
-                      }}
+                      formula={e112ActionableFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestActionable: k.latest_actionable,
+                        baseActionable: k.base_actionable,
+                      })}
                     />
                     <Kpi
                       label="Average response time"
@@ -738,11 +786,12 @@ export default function Emergency112DetailedOverview() {
                       accent
                       tone="latest"
                       testId="112-det-kpi-sel-time"
-                      formula={{
-                        description: "Average response time for the current selection: latest (large) vs base (subtitle).",
-                        expression: "Avg(total response time)",
-                        example: `Latest ${fmtDuration(k.latest_mean_sec)} · Base ${fmtDuration(k.base_mean_sec)}`,
-                      }}
+                      formula={e112ResponseTimeFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestSec: k.latest_mean_sec,
+                        baseSec: k.base_mean_sec,
+                      })}
                     />
                     <Kpi
                       label="Closed within 100m"
@@ -750,11 +799,16 @@ export default function Emergency112DetailedOverview() {
                       sub={showBaseCompare ? `Base period ${fmt(k.base_closure_rate)}%` : undefined}
                       tone="latest"
                       testId="112-det-kpi-sel-closure"
-                      formula={{
-                        description: "Selection latest-period share of events closed within 100m (large) vs base period (subtitle).",
-                        expression: "Latest (Σ closed ≤100m ÷ Σ actionable) × 100 · Base (Σ closed ≤100m ÷ Σ actionable) × 100",
-                        example: `Latest ${fmt(k.latest_closure_rate)}% (${fmtInt(k.latest_closed_100m)} ÷ ${fmtInt(k.latest_actionable)}) · Base ${fmt(k.base_closure_rate)}% (${fmtInt(k.base_closed_100m)} ÷ ${fmtInt(k.base_actionable)})`,
-                      }}
+                      formula={e112ClosureFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestRate: k.latest_closure_rate,
+                        latestClosed: k.latest_closed_100m,
+                        latestActionable: k.latest_actionable,
+                        baseRate: k.base_closure_rate,
+                        baseClosed: k.base_closed_100m,
+                        baseActionable: k.base_actionable,
+                      })}
                     />
                     {showBaseCompare ? (
                       <Kpi
@@ -762,13 +816,13 @@ export default function Emergency112DetailedOverview() {
                         value={<Delta value={k.time_improvement_pct} suffix="%" />}
                         sub="Faster vs base (response time)"
                         testId="112-det-kpi-sel-time-imp"
-                        formula={{
-                          description: "Percent reduction in selection average response time from base to latest. Positive = faster.",
-                          expression: "(Base time − Latest time) ÷ Base time × 100",
-                          example: k.time_improvement_pct == null
-                            ? "No base/latest time"
-                            : `(${fmtDuration(k.base_mean_sec)} − ${fmtDuration(k.latest_mean_sec)}) ÷ base = ${fmt(k.time_improvement_pct)}%`,
-                        }}
+                        formula={e112TimeImprovementFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          pct: k.time_improvement_pct,
+                          latestSec: k.latest_mean_sec,
+                          baseSec: k.base_mean_sec,
+                        })}
                       />
                     ) : selectedUnitCount !== 1 ? (
                       <>
@@ -777,26 +831,24 @@ export default function Emergency112DetailedOverview() {
                           value={<UnitNameValue name={selectionBestLowest.fastest?.unit} />}
                           sub={unitTimeSub(selectionBestLowest.fastest)}
                           testId="112-det-kpi-sel-fastest-unit"
-                          formula={{
-                            description: "Unit with the lowest average response time in the selected period within the current selection.",
-                            expression: "argmin(unit response time in selection)",
-                            example: selectionBestLowest.fastest
-                              ? `${selectionBestLowest.fastest.unit} · ${fmtDuration(selectionBestLowest.fastest.latest_total_sec)}`
-                              : "No units with response time",
-                          }}
+                          formula={e112FastestUnitFormula({
+                            scope: "selection",
+                            ...periodCtx,
+                            unit: selectionBestLowest.fastest?.unit,
+                            sec: selectionBestLowest.fastest?.latest_total_sec,
+                          })}
                         />
                         <Kpi
                           label="Slowest Unit"
                           value={<UnitNameValue name={selectionBestLowest.slowest?.unit} />}
                           sub={unitTimeSub(selectionBestLowest.slowest)}
                           testId="112-det-kpi-sel-slowest-unit"
-                          formula={{
-                            description: "Unit with the highest average response time in the selected period within the current selection.",
-                            expression: "argmax(unit response time in selection)",
-                            example: selectionBestLowest.slowest
-                              ? `${selectionBestLowest.slowest.unit} · ${fmtDuration(selectionBestLowest.slowest.latest_total_sec)}`
-                              : "No units with response time",
-                          }}
+                          formula={e112SlowestUnitFormula({
+                            scope: "selection",
+                            ...periodCtx,
+                            unit: selectionBestLowest.slowest?.unit,
+                            sec: selectionBestLowest.slowest?.latest_total_sec,
+                          })}
                         />
                       </>
                     ) : null}
@@ -806,17 +858,11 @@ export default function Emergency112DetailedOverview() {
                       sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
                       accent
                       testId="112-det-kpi-sel-score"
-                      formula={{
-                        description: isSingle
-                          ? "Overall score for the selected unit."
-                          : "Mean of unit overall scores across scored units in the current selection.",
-                        expression: isSingle
-                          ? "Unit overall score"
-                          : "Avg(unit overall score in selection)",
-                        example: k.selection_overall_score == null
-                          ? "No scored units in selection"
-                          : `Overall = ${fmt(k.selection_overall_score)}`,
-                      }}
+                      formula={e112SelectionScoreFormula({
+                        isSingle,
+                        ...periodCtx,
+                        score: k.selection_overall_score,
+                      })}
                     />
                     {selectedUnitCount === 1 && singleUnitRank != null ? (
                       <Kpi
@@ -841,11 +887,14 @@ export default function Emergency112DetailedOverview() {
                           </span>
                         )}
                         testId="112-det-kpi-sel-rank"
-                        formula={{
-                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in response-time rank vs the base period.",
-                          expression: "Rank by overall score among scored units\nTime-rank move = base time-rank − latest time-rank",
-                          example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · time rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
-                        }}
+                        formula={e112RankFormula({
+                          ...periodCtx,
+                          rank: singleUnitRank,
+                          poolSize,
+                          rangeRank: signalUnitRrank,
+                          rangeName: rankSignalRow?.range,
+                          timeMove: signalUnitRateMove,
+                        })}
                       />
                     ) : selectedUnitCount > 1 && signalBestRank != null && signalWorstRank != null ? (
                       <Kpi
@@ -853,11 +902,12 @@ export default function Emergency112DetailedOverview() {
                         value={`#${signalBestRank} — #${signalWorstRank}`}
                         sub="Statewide positions in selection"
                         testId="112-det-kpi-sel-best-worst-rank"
-                        formula={{
-                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
-                          expression: "min(rank), max(rank) over selected scored units",
-                          example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
-                        }}
+                        formula={e112BestWorstRankFormula({
+                          ...periodCtx,
+                          bestRank: signalBestRank,
+                          worstRank: signalWorstRank,
+                          scoredCount: scoredSelectedRows.length,
+                        })}
                       />
                     ) : (
                       <Kpi
@@ -879,19 +929,14 @@ export default function Emergency112DetailedOverview() {
                         testId="112-det-kpi-sel-units-faster"
                         hoverUnits={unitsFasterList}
                         hoverTitle="Unit Faster · Selection"
-                        formula={{
-                          description: showBaseCompare
-                            ? "Count of units in the current selection whose average response time improved (time improvement % > 0) versus base."
-                            : "Count of units in the current selection whose average response time is strictly faster (lower) than the selection average in the selected period.",
-                          expression: showBaseCompare
-                            ? "Count(time improvement % > 0)"
-                            : "Count(unit response time < selection avg response time)",
-                          example: selectionScoredForFaster == null
-                            ? "No comparable units"
-                            : showBaseCompare
-                              ? `${fmtInt(selectionFasterCount)} faster · ${fmtInt(k.units_slower ?? 0)} slower of ${fmtInt(selectionScoredForFaster)}`
-                              : `${fmtInt(selectionFasterCount)} of ${fmtInt(selectionScoredForFaster)} faster than ${fmtDuration(k.latest_mean_sec)}`,
-                        }}
+                        formula={e112UnitsFasterFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          fasterCount: selectionFasterCount,
+                          scoredCount: selectionScoredForFaster,
+                          slowerCount: k.units_slower,
+                          benchmarkSec: k.latest_mean_sec,
+                        })}
                       />
                     )}
                   </motion.div>
@@ -929,13 +974,20 @@ export default function Emergency112DetailedOverview() {
                 rateAxisLabel="≤100m %"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
+                buildExplain={(ctx) => buildE112HierarchyExplain({
+                  ...ctx,
+                  maharashtraScore: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
+                  maharashtraRate: sk.latest_closure_rate ?? k.latest_closure_rate ?? null,
+                  maharashtraTime: sk.latest_mean_sec ?? k.latest_mean_sec ?? null,
+                  maharashtraTimeImprovement: sk.time_improvement_pct ?? null,
+                })}
               />
 
               <Panel
                 title={
                   <OverviewChartTitle
                     title={timeChartTitle}
-                    explainId={showVolumesTrend ? "volumes" : "rates"}
+                    explain={timeTrendExplain}
                     testId="112-det-chart-time-info"
                   />
                 }

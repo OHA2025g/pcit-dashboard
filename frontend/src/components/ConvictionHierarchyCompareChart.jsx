@@ -4,6 +4,7 @@ import {
 } from "recharts";
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
+import ChartExplainButton from "@/components/ChartExplainButton";
 import {
   aggregateByRange,
   pp,
@@ -12,7 +13,7 @@ import {
   reductionPct,
 } from "@/lib/convictionNewDashboard";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
-import { fmtDuration } from "@/lib/format";
+import { fmtDuration, toProperCase } from "@/lib/format";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import { isRangeSelected } from "@/lib/rangeUnitFilters";
 import { cn } from "@/lib/utils";
@@ -187,6 +188,7 @@ export default function ConvictionHierarchyCompareChart({
   maharashtraFiringScore = null,
   onToggleUnit = null,
   onToggleRange = null,
+  buildExplain = null,
 }) {
   const [metric, setMetric] = useState("score");
   const metricOptsBase = [];
@@ -408,6 +410,22 @@ export default function ConvictionHierarchyCompareChart({
         ? "selected ranges · click a group to remove it"
         : "pick units in the filter (or click bars below) to see Unit → Range → Maharashtra",
   ].filter(Boolean).join(" · ");
+  const hierarchyExplain = typeof buildExplain === "function"
+    ? buildExplain({
+      metric: safeMetric,
+      mode,
+      compareMode,
+      periodLabel,
+    })
+    : null;
+  const titleNode = hierarchyExplain
+    ? (
+      <span className="inline-flex items-center gap-2 min-w-0">
+        <span className="min-w-0">{toProperCase(title)}</span>
+        <ChartExplainButton explain={hierarchyExplain} testId="ov-det-hierarchy-compare-info" />
+      </span>
+    )
+    : title;
 
   const handleClick = (entry) => {
     if (!entry) return;
@@ -417,7 +435,7 @@ export default function ConvictionHierarchyCompareChart({
 
   return (
     <Panel
-      title={title}
+      title={titleNode}
       subtitle={subtitle}
       right={(
         <PillSwitch

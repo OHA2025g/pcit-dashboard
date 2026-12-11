@@ -4,11 +4,13 @@ import {
 } from "recharts";
 import { Loader2 } from "lucide-react";
 import { Panel } from "@/components/Primitives";
+import ChartExplainButton from "@/components/ChartExplainButton";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt } from "@/lib/format";
+import { fmt, toProperCase } from "@/lib/format";
 import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
 import { shortPeriod } from "@/lib/periodFilters";
 import { CHART, TipBox } from "@/lib/chartTheme";
+import { buildOverviewStateTrendExplain } from "@/lib/overviewExplain";
 
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp"];
 
@@ -137,6 +139,8 @@ export default function OverviewStateTrend({
   selectedKey = "disha",
   base,
   latest,
+  comparison = "base_vs_latest",
+  periodType = "monthly",
 }) {
   const visible = isOverviewDeferredPanelsVisible();
   const api = useApi();
@@ -171,6 +175,28 @@ export default function OverviewStateTrend({
       Math.min(100, Math.ceil(hi + pad)),
     ];
   }, [rows]);
+
+  const lastScore = rows.length ? rows[rows.length - 1]?.score : null;
+  const trendExplain = useMemo(
+    () => buildOverviewStateTrendExplain({
+      selectedKey,
+      comparison,
+      periodType,
+      base,
+      latest,
+      monthCount,
+      yDomain,
+      lastScore,
+      title,
+    }),
+    [selectedKey, comparison, periodType, base, latest, monthCount, yDomain, lastScore, title],
+  );
+  const titleNode = (
+    <span className="inline-flex items-center gap-2 min-w-0">
+      <span className="min-w-0">{toProperCase(title)}</span>
+      <ChartExplainButton explain={trendExplain} testId="overview-state-trend-info" />
+    </span>
+  );
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -218,7 +244,7 @@ export default function OverviewStateTrend({
   ];
 
   return (
-    <Panel title={title} testId="overview-state-trend" className="h-auto">
+    <Panel title={titleNode} testId="overview-state-trend" className="h-auto">
       {rows.length < 2 ? (
         <div className="h-56 flex items-center justify-center text-sm text-slate-500">
           Not enough period data to plot a trend for this gauge.

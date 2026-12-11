@@ -16,16 +16,29 @@ import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
-import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, sliceTrendByWindow } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import {
+  buildConvictionHierarchyExplain,
+  buildConvictionRateTrendExplain,
+  convictionBestUnitFormula,
+  convictionBestWorstRankFormula,
+  convictionChangeFormula,
+  convictionConvictedFormula,
+  convictionLowestUnitFormula,
+  convictionMhScoreFormula,
+  convictionRankFormula,
+  convictionRateFormula,
+  convictionSelectionScoreFormula,
+  convictionTrialsFormula,
+  convictionUnitsImprovedFormula,
+} from "@/lib/convictionExplain";
 
-function OverviewChartTitle({ title, explainId, testId }) {
+function OverviewChartTitle({ title, explain, testId }) {
   const displayTitle = toProperCase(title);
-  const explain = resolveOverviewChartExplain(explainId, displayTitle);
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
       <span className="min-w-0">{displayTitle}</span>
@@ -376,7 +389,8 @@ export default function ConvictionDetailedOverview({
     for (const key of seriesKeys) vals.push(p[key]);
     return vals;
   }).filter((v) => v != null && !Number.isNaN(v));
-  const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
+  const rateDataMax = trendRates.length ? Math.max(...trendRates) : 0;
+  const rateYDomain = steppedPctYDomain(rateDataMax);
   const rateLineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const rateChartTitle = !hasOverlaySeries && isAll
     ? "Conviction rate trend"
@@ -412,6 +426,25 @@ export default function ConvictionDetailedOverview({
     : (isAll
       ? `Monthly statewide trend · ${subtitleTail}`
       : `Monthly trend for the current selection · ${subtitleTail}`));
+  const grainLabel = isQuarterly ? "Quarterly" : "Monthly";
+  const courtType = d?.type || f?.type;
+  const periodCtx = {
+    showBaseCompare,
+    base: filterBase,
+    latest: filterLatest,
+    courtType,
+  };
+  const rateTrendExplain = buildConvictionRateTrendExplain({
+    title: rateChartTitle,
+    grainLabel,
+    ...periodCtx,
+    hasOverlaySeries,
+    hasUnitSeries,
+    hasRangeSeries,
+    yDomainMax: rateYDomain[1],
+    dataMax: rateDataMax,
+    mhLatestRate: sk.latest_rate ?? d?.state_rate ?? k.latest_rate,
+  });
 
   return (
     <motion.section variants={fadeUp} className="space-y-4" data-testid="conviction-detailed">
@@ -452,15 +485,12 @@ export default function ConvictionDetailedOverview({
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_trials)}` : undefined}
                     tone="latest"
                     testId="ov-det-kpi-state-trials"
-                    formula={{
-                      description: showBaseCompare
-                        ? "Statewide latest-period trial cases (large) vs base-period trial cases (subtitle)."
-                        : "Statewide trial cases for the selected period.",
-                      expression: showBaseCompare ? "Latest Σ trial · Base Σ trial" : "Σ trial",
-                      example: showBaseCompare
-                        ? `Latest ${fmtInt(sk.latest_trials)} · Base ${fmtInt(sk.base_trials)}`
-                        : `${fmtInt(sk.latest_trials)}`,
-                    }}
+                    formula={convictionTrialsFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestTrials: sk.latest_trials,
+                      baseTrials: sk.base_trials,
+                    })}
                   />
                   <Kpi
                     label="Convicted cases"
@@ -468,15 +498,12 @@ export default function ConvictionDetailedOverview({
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_convicted)}` : undefined}
                     tone="latest"
                     testId="ov-det-kpi-state-convicted"
-                    formula={{
-                      description: showBaseCompare
-                        ? "Statewide latest-period convicted cases (large) vs base-period convicted cases (subtitle)."
-                        : "Statewide convicted cases for the selected period.",
-                      expression: showBaseCompare ? "Latest Σ convicted · Base Σ convicted" : "Σ convicted",
-                      example: showBaseCompare
-                        ? `Latest ${fmtInt(sk.latest_convicted)} · Base ${fmtInt(sk.base_convicted)}`
-                        : `${fmtInt(sk.latest_convicted)}`,
-                    }}
+                    formula={convictionConvictedFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestConvicted: sk.latest_convicted,
+                      baseConvicted: sk.base_convicted,
+                    })}
                   />
                   <Kpi
                     label="Statewide Conviction Rate"
@@ -485,17 +512,16 @@ export default function ConvictionDetailedOverview({
                     accent
                     tone="latest"
                     testId="ov-det-kpi-state-rate"
-                    formula={{
-                      description: showBaseCompare
-                        ? "Statewide latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100."
-                        : "Statewide conviction rate for the selected period. Rate = convicted ÷ trial × 100.",
-                      expression: showBaseCompare
-                        ? "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100"
-                        : "(Convicted ÷ Trial) × 100",
-                      example: showBaseCompare
-                        ? `Latest ${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)}) · Base ${fmt(sk.base_rate)}% (${fmtInt(sk.base_convicted)} ÷ ${fmtInt(sk.base_trials)})`
-                        : `${fmt(sk.latest_rate)}% (${fmtInt(sk.latest_convicted)} ÷ ${fmtInt(sk.latest_trials)})`,
-                    }}
+                    formula={convictionRateFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestRate: sk.latest_rate,
+                      latestConvicted: sk.latest_convicted,
+                      latestTrials: sk.latest_trials,
+                      baseRate: sk.base_rate,
+                      baseConvicted: sk.base_convicted,
+                      baseTrials: sk.base_trials,
+                    })}
                   />
                   {showBaseCompare ? (
                   <Kpi
@@ -503,11 +529,12 @@ export default function ConvictionDetailedOverview({
                     value={<Delta value={sk.improvement} />}
                     sub="Statewide change vs base"
                     testId="ov-det-kpi-state-change"
-                    formula={{
-                      description: "Statewide latest rate minus base rate. pp = percentage points: the absolute difference between two rates (not a percent-of-percent change).",
-                      expression: "Latest − Base",
-                      example: `${fmt(sk.latest_rate)}% − ${fmt(sk.base_rate)}%`,
-                    }}
+                    formula={convictionChangeFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestRate: sk.latest_rate,
+                      baseRate: sk.base_rate,
+                    })}
                   />
                   ) : (
                   <>
@@ -516,26 +543,24 @@ export default function ConvictionDetailedOverview({
                       value={<UnitNameValue name={stateBestLowest.best?.unit} />}
                       sub={unitRateSub(stateBestLowest.best)}
                       testId="ov-det-kpi-state-best-unit"
-                      formula={{
-                        description: "Unit with the highest conviction rate in the selected period (statewide).",
-                        expression: "argmax(unit conviction rate)",
-                        example: stateBestLowest.best
-                          ? `${stateBestLowest.best.unit} · ${fmt(stateBestLowest.best.latest_rate)}%`
-                          : "No units with rate",
-                      }}
+                      formula={convictionBestUnitFormula({
+                        scope: "statewide",
+                        ...periodCtx,
+                        unit: stateBestLowest.best?.unit,
+                        rate: stateBestLowest.best?.latest_rate,
+                      })}
                     />
                     <Kpi
                       label="Lowest Unit"
                       value={<UnitNameValue name={stateBestLowest.lowest?.unit} />}
                       sub={unitRateSub(stateBestLowest.lowest)}
                       testId="ov-det-kpi-state-lowest-unit"
-                      formula={{
-                        description: "Unit with the lowest conviction rate in the selected period (statewide).",
-                        expression: "argmin(unit conviction rate)",
-                        example: stateBestLowest.lowest
-                          ? `${stateBestLowest.lowest.unit} · ${fmt(stateBestLowest.lowest.latest_rate)}%`
-                          : "No units with rate",
-                      }}
+                      formula={convictionLowestUnitFormula({
+                        scope: "statewide",
+                        ...periodCtx,
+                        unit: stateBestLowest.lowest?.unit,
+                        rate: stateBestLowest.lowest?.latest_rate,
+                      })}
                     />
                   </>
                   )}
@@ -545,13 +570,10 @@ export default function ConvictionDetailedOverview({
                     sub="Avg unit overall score · statewide"
                     accent
                     testId="ov-det-kpi-state-mh-score"
-                    formula={{
-                      description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected court type and Base→Latest window.",
-                      expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
-                      example: sk.maharashtra_overall_score == null
-                        ? "No scored units"
-                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
-                    }}
+                    formula={convictionMhScoreFormula({
+                      ...periodCtx,
+                      score: sk.maharashtra_overall_score,
+                    })}
                   />
                   <Kpi
                     label="Unit Improved"
@@ -564,13 +586,13 @@ export default function ConvictionDetailedOverview({
                     testId="ov-det-kpi-state-units-improved"
                     hoverUnits={stateImprovedList}
                     hoverTitle="Unit Improved · Statewide"
-                    formula={{
-                      description: "Count of statewide units whose overall score is strictly greater than the Maharashtra Overall Score.",
-                      expression: "Count(unit overall score > Maharashtra Overall Score)",
-                      example: sk.maharashtra_overall_score == null
-                        ? "No statewide score"
-                        : `${fmtInt(sk.units_improved)} units > ${fmt(sk.maharashtra_overall_score)}`,
-                    }}
+                    formula={convictionUnitsImprovedFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      improvedCount: sk.units_improved,
+                      scoredCount: sk.scored_unit_count,
+                      mhScore: sk.maharashtra_overall_score,
+                    })}
                   />
                 </motion.div>
               </div>
@@ -585,15 +607,12 @@ export default function ConvictionDetailedOverview({
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_trials)}` : undefined}
                       tone="latest"
                       testId="ov-det-kpi-sel-trials"
-                      formula={{
-                        description: showBaseCompare
-                          ? "Latest-period trial cases (large) vs base-period trial cases (subtitle) for the current unit/range selection."
-                          : "Trial cases for the selected period and unit/range selection.",
-                        expression: showBaseCompare ? "Latest Σ trial · Base Σ trial" : "Σ trial",
-                        example: showBaseCompare
-                          ? `Latest ${fmtInt(k.latest_trials)} · Base ${fmtInt(k.base_trials)}`
-                          : `${fmtInt(k.latest_trials)}`,
-                      }}
+                      formula={convictionTrialsFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestTrials: k.latest_trials,
+                        baseTrials: k.base_trials,
+                      })}
                     />
                     <Kpi
                       label="Convicted cases"
@@ -601,15 +620,12 @@ export default function ConvictionDetailedOverview({
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_convicted)}` : undefined}
                       tone="latest"
                       testId="ov-det-kpi-sel-convicted"
-                      formula={{
-                        description: showBaseCompare
-                          ? "Latest-period convicted cases (large) vs base-period convicted cases (subtitle) for the current unit/range selection."
-                          : "Convicted cases for the selected period and unit/range selection.",
-                        expression: showBaseCompare ? "Latest Σ convicted · Base Σ convicted" : "Σ convicted",
-                        example: showBaseCompare
-                          ? `Latest ${fmtInt(k.latest_convicted)} · Base ${fmtInt(k.base_convicted)}`
-                          : `${fmtInt(k.latest_convicted)}`,
-                      }}
+                      formula={convictionConvictedFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestConvicted: k.latest_convicted,
+                        baseConvicted: k.base_convicted,
+                      })}
                     />
                     <Kpi
                       label={isSingle ? "Unit conviction rate" : "Selection conviction rate"}
@@ -618,17 +634,17 @@ export default function ConvictionDetailedOverview({
                       accent
                       tone="latest"
                       testId="ov-det-kpi-sel-rate"
-                      formula={{
-                        description: showBaseCompare
-                          ? "Selection latest-period conviction rate (large) vs base-period rate (subtitle). Rate = convicted ÷ trial × 100."
-                          : "Selection conviction rate for the selected period. Rate = convicted ÷ trial × 100.",
-                        expression: showBaseCompare
-                          ? "Latest (Convicted ÷ Trial) × 100 · Base (Convicted ÷ Trial) × 100"
-                          : "(Convicted ÷ Trial) × 100",
-                        example: showBaseCompare
-                          ? `Latest ${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)}) · Base ${fmt(k.base_rate)}% (${fmtInt(k.base_convicted)} ÷ ${fmtInt(k.base_trials)})`
-                          : `${fmt(k.latest_rate)}% (${fmtInt(k.latest_convicted)} ÷ ${fmtInt(k.latest_trials)})`,
-                      }}
+                      formula={convictionRateFormula({
+                        scope: "selection",
+                        isSingle,
+                        ...periodCtx,
+                        latestRate: k.latest_rate,
+                        latestConvicted: k.latest_convicted,
+                        latestTrials: k.latest_trials,
+                        baseRate: k.base_rate,
+                        baseConvicted: k.base_convicted,
+                        baseTrials: k.base_trials,
+                      })}
                     />
                     {showBaseCompare ? (
                     <Kpi
@@ -636,11 +652,13 @@ export default function ConvictionDetailedOverview({
                       value={<Delta value={k.improvement} />}
                       sub={`Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
                       testId="ov-det-kpi-sel-change"
-                      formula={{
-                        description: "Selection latest rate minus base rate. Subtitle is selection latest minus statewide latest. pp = percentage points.",
-                        expression: "Latest − Base · Gap = Selection − State",
-                        example: `${fmt(k.latest_rate)}% − ${fmt(k.base_rate)}%`,
-                      }}
+                      formula={convictionChangeFormula({
+                        scope: "selection",
+                        ...periodCtx,
+                        latestRate: k.latest_rate,
+                        baseRate: k.base_rate,
+                        gapToState: k.gap_to_state,
+                      })}
                     />
                     ) : selectedUnitCount !== 1 ? (
                     <>
@@ -649,26 +667,24 @@ export default function ConvictionDetailedOverview({
                         value={<UnitNameValue name={selectionBestLowest.best?.unit} />}
                         sub={unitRateSub(selectionBestLowest.best)}
                         testId="ov-det-kpi-sel-best-unit"
-                        formula={{
-                          description: "Unit with the highest conviction rate in the selected period within the current selection.",
-                          expression: "argmax(unit conviction rate in selection)",
-                          example: selectionBestLowest.best
-                            ? `${selectionBestLowest.best.unit} · ${fmt(selectionBestLowest.best.latest_rate)}%`
-                            : "No units with rate",
-                        }}
+                        formula={convictionBestUnitFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          unit: selectionBestLowest.best?.unit,
+                          rate: selectionBestLowest.best?.latest_rate,
+                        })}
                       />
                       <Kpi
                         label="Lowest Unit"
                         value={<UnitNameValue name={selectionBestLowest.lowest?.unit} />}
                         sub={unitRateSub(selectionBestLowest.lowest)}
                         testId="ov-det-kpi-sel-lowest-unit"
-                        formula={{
-                          description: "Unit with the lowest conviction rate in the selected period within the current selection.",
-                          expression: "argmin(unit conviction rate in selection)",
-                          example: selectionBestLowest.lowest
-                            ? `${selectionBestLowest.lowest.unit} · ${fmt(selectionBestLowest.lowest.latest_rate)}%`
-                            : "No units with rate",
-                        }}
+                        formula={convictionLowestUnitFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          unit: selectionBestLowest.lowest?.unit,
+                          rate: selectionBestLowest.lowest?.latest_rate,
+                        })}
                       />
                     </>
                     ) : null}
@@ -678,17 +694,11 @@ export default function ConvictionDetailedOverview({
                       sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
                       accent
                       testId="ov-det-kpi-sel-score"
-                      formula={{
-                        description: isSingle
-                          ? "Overall score for the selected unit."
-                          : "Mean of unit overall scores across scored units in the current selection.",
-                        expression: isSingle
-                          ? "Unit overall score"
-                          : "Avg(unit overall score in selection)",
-                        example: k.selection_overall_score == null
-                          ? "No scored units in selection"
-                          : `Overall = ${fmt(k.selection_overall_score)}`,
-                      }}
+                      formula={convictionSelectionScoreFormula({
+                        isSingle,
+                        ...periodCtx,
+                        score: k.selection_overall_score,
+                      })}
                     />
                     {selectedUnitCount === 1 && singleUnitRank != null ? (
                       <Kpi
@@ -713,11 +723,14 @@ export default function ConvictionDetailedOverview({
                           </span>
                         )}
                         testId="ov-det-kpi-sel-rank"
-                        formula={{
-                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in conviction-rate rank vs the base period.",
-                          expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
-                          example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
-                        }}
+                        formula={convictionRankFormula({
+                          ...periodCtx,
+                          rank: singleUnitRank,
+                          poolSize,
+                          rangeRank: signalUnitRrank,
+                          rangeName: rankSignalRow?.range,
+                          rateMove: signalUnitRateMove,
+                        })}
                       />
                     ) : selectedUnitCount > 1 && signalBestRank != null && signalWorstRank != null ? (
                       <Kpi
@@ -725,11 +738,12 @@ export default function ConvictionDetailedOverview({
                         value={`#${signalBestRank} — #${signalWorstRank}`}
                         sub="Statewide positions in selection"
                         testId="ov-det-kpi-sel-best-worst-rank"
-                        formula={{
-                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
-                          expression: "min(rank), max(rank) over selected scored units",
-                          example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
-                        }}
+                        formula={convictionBestWorstRankFormula({
+                          ...periodCtx,
+                          bestRank: signalBestRank,
+                          worstRank: signalWorstRank,
+                          scoredCount: scoredSelectedRows.length,
+                        })}
                       />
                     ) : (
                       <Kpi
@@ -743,13 +757,13 @@ export default function ConvictionDetailedOverview({
                         testId="ov-det-kpi-sel-units-improved"
                         hoverUnits={unitsImprovedList}
                         hoverTitle="Unit Improved · Selection"
-                        formula={{
-                          description: "Count of units in the current selection whose overall score is strictly greater than the Maharashtra Overall Score (statewide average).",
-                          expression: "Count(unit overall score > Maharashtra Overall Score)",
-                          example: k.maharashtra_overall_score == null
-                            ? "No statewide score"
-                            : `${fmtInt(k.units_improved)} units > ${fmt(k.maharashtra_overall_score)}`,
-                        }}
+                        formula={convictionUnitsImprovedFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          improvedCount: k.units_improved,
+                          scoredCount: k.scored_unit_count,
+                          mhScore: k.maharashtra_overall_score ?? sk.maharashtra_overall_score,
+                        })}
                       />
                     )}
                   </motion.div>
@@ -777,17 +791,23 @@ export default function ConvictionDetailedOverview({
                 maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                 maharashtraRate={sk.latest_rate ?? d.state_rate ?? null}
                 maharashtraChange={sk.improvement ?? null}
-                compareMode={f.base !== f.latest}
-                periodLabel={f.base && f.latest ? `${f.base} → ${f.latest}` : ""}
+                compareMode={showBaseCompare && f.base !== f.latest}
+                periodLabel={showBaseCompare && f.base && f.latest ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
+                buildExplain={(ctx) => buildConvictionHierarchyExplain({
+                  ...ctx,
+                  maharashtraScore: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
+                  maharashtraRate: sk.latest_rate ?? d.state_rate ?? null,
+                  maharashtraChange: sk.improvement ?? null,
+                })}
               />
 
               <Panel
                 title={
                   <OverviewChartTitle
                     title={rateChartTitle}
-                    explainId="rates"
+                    explain={rateTrendExplain}
                     testId="ov-det-chart-rates-info"
                   />
                 }

@@ -16,12 +16,22 @@ import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
-import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
 import { reductionPct } from "@/lib/convictionNewDashboard";
+import {
+  buildHspHierarchyExplain,
+  buildHspOutcomeTrendExplain,
+  hspBestWorstRankFormula,
+  hspCountFormula,
+  hspFatalityRateFormula,
+  hspFewerFatalitiesFormula,
+  hspMhScoreFormula,
+  hspRankFormula,
+  hspSelectionScoreFormula,
+} from "@/lib/hspExplain";
 
 const OUTCOME_VIEW_OPTS = [
   { id: "accidents", label: "Accidents" },
@@ -34,9 +44,8 @@ const TREND_GRAN_OPTS = [
   { id: "quarterly", label: "Quarter" },
 ];
 
-function OverviewChartTitle({ title, explainId, testId }) {
+function OverviewChartTitle({ title, explain, testId }) {
   const displayTitle = toProperCase(title);
-  const explain = resolveOverviewChartExplain(explainId, displayTitle);
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
       <span className="min-w-0">{displayTitle}</span>
@@ -413,10 +422,10 @@ export default function HspDetailedOverview() {
       stateKey: "state_killed",
       seriesSuffix: "_killed",
       stroke: EXEC.killed,
-      explainId: "rates",
       testId: "hsp-det-chart-outcomes",
       infoTestId: "hsp-det-chart-outcomes-info",
       plainTitle: isAll ? "Statewide Fatalities" : "Unit Fatalities",
+      mhCount: sk.latest_killed ?? k.latest_killed,
     }
     : outcomeView === "injured"
       ? {
@@ -426,10 +435,10 @@ export default function HspDetailedOverview() {
         stateKey: "state_injured",
         seriesSuffix: "_injured",
         stroke: EXEC.injured,
-        explainId: "rates",
         testId: "hsp-det-chart-outcomes",
         infoTestId: "hsp-det-chart-outcomes-info",
         plainTitle: isAll ? "Statewide Injured" : "Unit Injured",
+        mhCount: sk.latest_injured ?? k.latest_injured,
       }
       : {
         id: "accidents",
@@ -438,10 +447,10 @@ export default function HspDetailedOverview() {
         stateKey: "state_accidents",
         seriesSuffix: "",
         stroke: EXEC.accidents,
-        explainId: "volumes",
         testId: "hsp-det-chart-outcomes",
         infoTestId: "hsp-det-chart-outcomes-info",
         plainTitle: isAll ? "Maharashtra Accidents By Period" : "Unit Accidents By Period",
+        mhCount: sk.latest_accidents ?? k.latest_accidents,
       };
   const outcomeOverlayTitle = hasOverlaySeries
     ? (hasRangeSeries && hasUnitSeries
@@ -450,14 +459,45 @@ export default function HspDetailedOverview() {
         ? `Range And Maharashtra ${outcomeMetric.label}`
         : `Unit And Maharashtra ${outcomeMetric.label}`)
     : outcomeMetric.plainTitle;
+  const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = Selected";
   const outcomeSubtitle = hasOverlaySeries
-    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()} · shaded = Base / Latest`
-    : `${grainLabel} Counts · shaded = Base / Latest`;
+    ? `Selected ${[hasUnitSeries ? "units" : null, hasRangeSeries ? "ranges" : null].filter(Boolean).join(" + ")} with Maharashtra · ${grainLabel.toLowerCase()} · ${shadeNote}`
+    : `${grainLabel} Counts · ${shadeNote}`;
   // Use full period labels for span matching; shadeBounds shortens x1/x2 to match axis ticks.
   const outcomeAxisPeriods = trend.map((p) => p.period || p.label);
-  const baseShade = shadeBounds(outcomeAxisPeriods, f.base || d?.base, { shorten: true });
-  const latestShade = shadeBounds(outcomeAxisPeriods, f.latest || d?.latest, { shorten: true });
-  const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;
+  const filterBase = f.base || d?.base;
+  const filterLatest = f.latest || d?.latest;
+  const periodCtx = {
+    showBaseCompare,
+    base: filterBase,
+    latest: filterLatest,
+  };
+  const outcomeExplain = buildHspOutcomeTrendExplain({
+    title: outcomeOverlayTitle,
+    metricId: outcomeMetric.id,
+    grainLabel,
+    ...periodCtx,
+    hasOverlaySeries,
+    hasUnitSeries,
+    hasRangeSeries,
+    mhLatestCount: outcomeMetric.mhCount,
+  });
+  const baseShade = showBaseCompare
+    ? shadeBounds(outcomeAxisPeriods, filterBase, { shorten: true })
+    : null;
+  const latestShade = showBaseCompare
+    ? shadeBounds(outcomeAxisPeriods, filterLatest, { shorten: true })
+    : null;
+  const selectedShade = showBaseCompare
+    ? null
+    : shadeBounds(outcomeAxisPeriods, filterLatest || filterBase, { shorten: true });
+  const periodBands = (
+    <PeriodShadeBands
+      baseShade={baseShade}
+      latestShade={latestShade}
+      selectedShade={selectedShade}
+    />
+  );
   const outcomeSeriesKey = (seriesKey) => (
     outcomeMetric.seriesSuffix ? `${seriesKey}${outcomeMetric.seriesSuffix}` : seriesKey
   );
@@ -518,11 +558,14 @@ export default function HspDetailedOverview() {
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_accidents)}` : undefined}
                     tone="latest"
                     testId="hsp-det-kpi-state-accidents"
-                    formula={{
-                      description: "Statewide latest-period accident count (large) vs base-period accident count (subtitle).",
-                      expression: "Latest Σ accidents · Base Σ accidents",
-                      example: `Latest ${fmtInt(sk.latest_accidents)} · Base ${fmtInt(sk.base_accidents)}`,
-                    }}
+                    formula={hspCountFormula({
+                      scope: "statewide",
+                      metricLabel: "Accident count",
+                      expressionKey: "accidents",
+                      ...periodCtx,
+                      latestCount: sk.latest_accidents,
+                      baseCount: sk.base_accidents,
+                    })}
                   />
                   <Kpi
                     label="Fatalities"
@@ -530,11 +573,14 @@ export default function HspDetailedOverview() {
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_killed)}` : undefined}
                     tone="latest"
                     testId="hsp-det-kpi-state-killed"
-                    formula={{
-                      description: "Statewide latest-period fatalities (large) vs base-period fatalities (subtitle).",
-                      expression: "Latest Σ fatalities · Base Σ fatalities",
-                      example: `Latest ${fmtInt(sk.latest_killed)} · Base ${fmtInt(sk.base_killed)}`,
-                    }}
+                    formula={hspCountFormula({
+                      scope: "statewide",
+                      metricLabel: "Fatalities",
+                      expressionKey: "fatalities",
+                      ...periodCtx,
+                      latestCount: sk.latest_killed,
+                      baseCount: sk.base_killed,
+                    })}
                   />
                   <Kpi
                     label="People injured"
@@ -542,11 +588,14 @@ export default function HspDetailedOverview() {
                     sub={showBaseCompare ? `Base period ${fmtInt(sk.base_injured)}` : undefined}
                     tone="latest"
                     testId="hsp-det-kpi-state-injured"
-                    formula={{
-                      description: "Statewide latest-period people injured (large) vs base-period people injured (subtitle).",
-                      expression: "Latest Σ injured · Base Σ injured",
-                      example: `Latest ${fmtInt(sk.latest_injured)} · Base ${fmtInt(sk.base_injured)}`,
-                    }}
+                    formula={hspCountFormula({
+                      scope: "statewide",
+                      metricLabel: "People injured",
+                      expressionKey: "injured",
+                      ...periodCtx,
+                      latestCount: sk.latest_injured,
+                      baseCount: sk.base_injured,
+                    })}
                   />
                   <Kpi
                     label="Fatalities per 100 accidents"
@@ -555,11 +604,16 @@ export default function HspDetailedOverview() {
                     accent
                     tone="latest"
                     testId="hsp-det-kpi-state-severity"
-                    formula={{
-                      description: "Statewide latest-period fatalities per 100 accidents (large) vs base-period rate (subtitle). Rate = fatalities ÷ accidents × 100.",
-                      expression: "Latest (Fatalities ÷ Accidents) × 100 · Base (Fatalities ÷ Accidents) × 100",
-                      example: `Latest ${fmt(sk.fatality_per_100, 1)} (${fmtInt(sk.latest_killed)} ÷ ${fmtInt(sk.latest_accidents)}) · Base ${fmt(sk.base_fatality_per_100, 1)} (${fmtInt(sk.base_killed)} ÷ ${fmtInt(sk.base_accidents)})`,
-                    }}
+                    formula={hspFatalityRateFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      latestRate: sk.fatality_per_100,
+                      latestKilled: sk.latest_killed,
+                      latestAccidents: sk.latest_accidents,
+                      baseRate: sk.base_fatality_per_100,
+                      baseKilled: sk.base_killed,
+                      baseAccidents: sk.base_accidents,
+                    })}
                   />
                   <Kpi
                     label="Maharashtra Overall Score"
@@ -567,13 +621,10 @@ export default function HspDetailedOverview() {
                     sub="Avg unit overall score · statewide"
                     accent
                     testId="hsp-det-kpi-state-mh-score"
-                    formula={{
-                      description: "Mean of unit overall scores across all score-eligible units in Maharashtra for the selected Base→Latest window.",
-                      expression: "Avg(unit overall score)\nOverall = (perf weight × performance) + (improvement weight × improvement score)",
-                      example: sk.maharashtra_overall_score == null
-                        ? "No scored units"
-                        : `Avg overall = ${fmt(sk.maharashtra_overall_score)}`,
-                    }}
+                    formula={hspMhScoreFormula({
+                      ...periodCtx,
+                      score: sk.maharashtra_overall_score,
+                    })}
                   />
                   <Kpi
                     label="Units with fewer fatalities"
@@ -594,19 +645,13 @@ export default function HspDetailedOverview() {
                     testId="hsp-det-kpi-state-fewer-fatalities"
                     hoverUnits={stateFewerFatalitiesList}
                     hoverTitle="Units with fewer fatalities · Statewide"
-                    formula={{
-                      description: showBaseCompare
-                        ? "Count of statewide units whose latest-period fatalities are strictly fewer than base-period fatalities."
-                        : "Count of statewide units whose fatality rate (per 100 accidents) is strictly below the Maharashtra average in the selected period.",
-                      expression: showBaseCompare
-                        ? "Count(latest fatalities < base fatalities)"
-                        : "Count(unit fatality rate < Maharashtra fatality rate)",
-                      example: stateComparedCount == null
-                        ? "No comparable units"
-                        : showBaseCompare
-                          ? `${fmtInt(stateFewerCount)} of ${fmtInt(stateComparedCount)} units`
-                          : `${fmtInt(stateFewerCount)} of ${fmtInt(stateComparedCount)} below ${fmt(sk.fatality_per_100, 1)}`,
-                    }}
+                    formula={hspFewerFatalitiesFormula({
+                      scope: "statewide",
+                      ...periodCtx,
+                      fewerCount: stateFewerCount,
+                      comparedCount: stateComparedCount,
+                      benchmarkRate: sk.fatality_per_100,
+                    })}
                   />
                 </motion.div>
               </div>
@@ -621,11 +666,14 @@ export default function HspDetailedOverview() {
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_accidents)}` : undefined}
                       tone="latest"
                       testId="hsp-det-kpi-sel-accidents"
-                      formula={{
-                        description: "Latest-period accident count (large) vs base-period accident count (subtitle) for the current unit/range selection.",
-                        expression: "Latest Σ accidents · Base Σ accidents",
-                        example: `Latest ${fmtInt(k.latest_accidents)} · Base ${fmtInt(k.base_accidents)}`,
-                      }}
+                      formula={hspCountFormula({
+                        scope: "selection",
+                        metricLabel: "Accident count",
+                        expressionKey: "accidents",
+                        ...periodCtx,
+                        latestCount: k.latest_accidents,
+                        baseCount: k.base_accidents,
+                      })}
                     />
                     <Kpi
                       label="Fatalities"
@@ -633,11 +681,14 @@ export default function HspDetailedOverview() {
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_killed)}` : undefined}
                       tone="latest"
                       testId="hsp-det-kpi-sel-killed"
-                      formula={{
-                        description: "Latest-period fatalities (large) vs base-period fatalities (subtitle) for the current unit/range selection.",
-                        expression: "Latest Σ fatalities · Base Σ fatalities",
-                        example: `Latest ${fmtInt(k.latest_killed)} · Base ${fmtInt(k.base_killed)}`,
-                      }}
+                      formula={hspCountFormula({
+                        scope: "selection",
+                        metricLabel: "Fatalities",
+                        expressionKey: "fatalities",
+                        ...periodCtx,
+                        latestCount: k.latest_killed,
+                        baseCount: k.base_killed,
+                      })}
                     />
                     <Kpi
                       label="People injured"
@@ -645,11 +696,14 @@ export default function HspDetailedOverview() {
                       sub={showBaseCompare ? `Base period ${fmtInt(k.base_injured)}` : undefined}
                       tone="latest"
                       testId="hsp-det-kpi-sel-injured"
-                      formula={{
-                        description: "Latest-period people injured (large) vs base-period people injured (subtitle) for the current unit/range selection.",
-                        expression: "Latest Σ injured · Base Σ injured",
-                        example: `Latest ${fmtInt(k.latest_injured)} · Base ${fmtInt(k.base_injured)}`,
-                      }}
+                      formula={hspCountFormula({
+                        scope: "selection",
+                        metricLabel: "People injured",
+                        expressionKey: "injured",
+                        ...periodCtx,
+                        latestCount: k.latest_injured,
+                        baseCount: k.base_injured,
+                      })}
                     />
                     <Kpi
                       label={isSingle ? "Unit fatalities per 100 accidents" : "Selection fatalities per 100 accidents"}
@@ -658,11 +712,17 @@ export default function HspDetailedOverview() {
                       accent
                       tone="latest"
                       testId="hsp-det-kpi-sel-severity"
-                      formula={{
-                        description: "Selection latest-period fatalities per 100 accidents (large) vs base-period rate (subtitle). Rate = fatalities ÷ accidents × 100.",
-                        expression: "Latest (Fatalities ÷ Accidents) × 100 · Base (Fatalities ÷ Accidents) × 100",
-                        example: `Latest ${fmt(k.fatality_per_100, 1)} (${fmtInt(k.latest_killed)} ÷ ${fmtInt(k.latest_accidents)}) · Base ${fmt(k.base_fatality_per_100, 1)} (${fmtInt(k.base_killed)} ÷ ${fmtInt(k.base_accidents)})`,
-                      }}
+                      formula={hspFatalityRateFormula({
+                        scope: "selection",
+                        isSingle,
+                        ...periodCtx,
+                        latestRate: k.fatality_per_100,
+                        latestKilled: k.latest_killed,
+                        latestAccidents: k.latest_accidents,
+                        baseRate: k.base_fatality_per_100,
+                        baseKilled: k.base_killed,
+                        baseAccidents: k.base_accidents,
+                      })}
                     />
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
@@ -670,17 +730,11 @@ export default function HspDetailedOverview() {
                       sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
                       accent
                       testId="hsp-det-kpi-sel-score"
-                      formula={{
-                        description: isSingle
-                          ? "Overall score for the selected unit."
-                          : "Mean of unit overall scores across scored units in the current selection.",
-                        expression: isSingle
-                          ? "Unit overall score"
-                          : "Avg(unit overall score in selection)",
-                        example: k.selection_overall_score == null
-                          ? "No scored units in selection"
-                          : `Overall = ${fmt(k.selection_overall_score)}`,
-                      }}
+                      formula={hspSelectionScoreFormula({
+                        isSingle,
+                        ...periodCtx,
+                        score: k.selection_overall_score,
+                      })}
                     />
                     {selectedUnitCount === 1 && singleUnitRank != null ? (
                       <Kpi
@@ -705,11 +759,14 @@ export default function HspDetailedOverview() {
                           </span>
                         )}
                         testId="hsp-det-kpi-sel-rank"
-                        formula={{
-                          description: "Statewide overall-score rank of the selected unit (1 = best). Subline shows rank within its range and places gained/lost in fatality-rate rank vs the base period.",
-                          expression: "Rank by overall score among scored units\nRate-rank move = base rate-rank − latest rate-rank",
-                          example: `#${singleUnitRank} of ${fmtInt(poolSize)}${signalUnitRrank != null ? ` · #${signalUnitRrank} in ${rankSignalRow?.range}` : ""}${signalUnitRateMove == null ? "" : ` · rate rank ${signalUnitRateMove > 0 ? `▲${signalUnitRateMove}` : signalUnitRateMove < 0 ? `▼${-signalUnitRateMove}` : "="}`}`,
-                        }}
+                        formula={hspRankFormula({
+                          ...periodCtx,
+                          rank: singleUnitRank,
+                          poolSize,
+                          rangeRank: signalUnitRrank,
+                          rangeName: rankSignalRow?.range,
+                          rateMove: signalUnitRateMove,
+                        })}
                       />
                     ) : selectedUnitCount > 1 && signalBestRank != null && signalWorstRank != null ? (
                       <Kpi
@@ -717,11 +774,12 @@ export default function HspDetailedOverview() {
                         value={`#${signalBestRank} — #${signalWorstRank}`}
                         sub="Statewide positions in selection"
                         testId="hsp-det-kpi-sel-best-worst-rank"
-                        formula={{
-                          description: "Best (lowest number) and worst (highest number) statewide overall-score ranks among units in the current selection.",
-                          expression: "min(rank), max(rank) over selected scored units",
-                          example: `#${signalBestRank} — #${signalWorstRank} · ${fmtInt(scoredSelectedRows.length)} scored units`,
-                        }}
+                        formula={hspBestWorstRankFormula({
+                          ...periodCtx,
+                          bestRank: signalBestRank,
+                          worstRank: signalWorstRank,
+                          scoredCount: scoredSelectedRows.length,
+                        })}
                       />
                     ) : (
                       <Kpi
@@ -743,19 +801,13 @@ export default function HspDetailedOverview() {
                         testId="hsp-det-kpi-sel-fewer-fatalities"
                         hoverUnits={unitsFewerFatalitiesList}
                         hoverTitle="Units with fewer fatalities · Selection"
-                        formula={{
-                          description: showBaseCompare
-                            ? "Count of units in the current selection whose latest-period fatalities are strictly fewer than base-period fatalities."
-                            : "Count of units in the current selection whose fatality rate (per 100 accidents) is strictly below the selection average in the selected period.",
-                          expression: showBaseCompare
-                            ? "Count(latest fatalities < base fatalities)"
-                            : "Count(unit fatality rate < selection fatality rate)",
-                          example: selectionComparedCount == null
-                            ? "No comparable units"
-                            : showBaseCompare
-                              ? `${fmtInt(selectionFewerCount)} of ${fmtInt(selectionComparedCount)} units`
-                              : `${fmtInt(selectionFewerCount)} of ${fmtInt(selectionComparedCount)} below ${fmt(k.fatality_per_100, 1)}`,
-                        }}
+                        formula={hspFewerFatalitiesFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          fewerCount: selectionFewerCount,
+                          comparedCount: selectionComparedCount,
+                          benchmarkRate: k.fatality_per_100,
+                        })}
                       />
                     )}
                   </motion.div>
@@ -794,10 +846,17 @@ export default function HspDetailedOverview() {
                 rateAxisLabel="Fatality / 100 accidents"
                 onToggleUnit={onToggleUnit}
                 onToggleRange={onToggleRange}
+                buildExplain={(ctx) => buildHspHierarchyExplain({
+                  ...ctx,
+                  maharashtraScore: k.maharashtra_overall_score,
+                  maharashtraRate: sk.fatality_per_100,
+                  maharashtraAccidentReduction,
+                  maharashtraFatalityReduction,
+                })}
               />
 
               <Panel
-                title={<OverviewChartTitle title={outcomeOverlayTitle} explainId={outcomeMetric.explainId} testId={outcomeMetric.infoTestId} />}
+                title={<OverviewChartTitle title={outcomeOverlayTitle} explain={outcomeExplain} testId={outcomeMetric.infoTestId} />}
                 subtitle={outcomeSubtitle}
                 right={outcomeViewControl}
                 testId={outcomeMetric.testId}

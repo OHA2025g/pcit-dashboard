@@ -16,7 +16,6 @@ import TrainingVsFiringScatterChart from "@/components/TrainingVsFiringScatterCh
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
-import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, shortPeriod } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import {
@@ -26,8 +25,37 @@ import {
   trainingPeriodTargetPct,
   trainingPeriodTargetSub,
 } from "@/lib/trainingForm";
+import {
+  buildTrainingHierarchyExplain,
+  buildTrainingTrendExplain,
+  buildTrainingVsFiringScatterExplain,
+  trainingAboveStateFormula,
+  trainingBestLowestFormula,
+  trainingBestUnitFormula,
+  trainingBestWorstRankFormula,
+  trainingCombinedRateFormula,
+  trainingCountFormula,
+  trainingGapFormula,
+  trainingMhScoreFormula,
+  trainingOnTrackFormula,
+  trainingRankFormula,
+  trainingRateFormula,
+  trainingSelectionScoreFormula,
+  trainingStillFormula,
+  trainingTargetFormula,
+  trainingWeightedScoreFormula,
+} from "@/lib/trainingExplain";
 import { includedRows, unitNamesFromRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+
+function OverviewChartTitle({ title, explain, testId }) {
+  return (
+    <span className="inline-flex items-center gap-2 min-w-0">
+      <span className="min-w-0">{toProperCase(title)}</span>
+      {explain ? <ChartExplainButton explain={explain} testId={testId} /> : null}
+    </span>
+  );
+}
 
 const TREND_MODE_OPTS = [
   { id: "cumulative", label: "Cumulative" },
@@ -279,9 +307,25 @@ export default function TrainingDetailedOverview() {
       x2: trend[b].month_abbr || trend[b].label || trend[b].period,
     };
   })();
+  const selectedShade = (!isCumulative && !showBaseCompare)
+    ? shadeBounds(
+      trend.map((p) => p.label || p.period),
+      f.latest || f.base || d?.latest || d?.base,
+      { shorten: false },
+    )
+    : null;
   const periodBands = isCumulative ? null : (
-    <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />
+    <PeriodShadeBands
+      baseShade={baseShade}
+      latestShade={latestShade}
+      selectedShade={selectedShade}
+    />
   );
+  const periodCtx = {
+    showBaseCompare,
+    base: f.base || d?.base,
+    latest: f.latest || d?.latest,
+  };
   const trendAxis = {
     interval: 0,
     angle: isCumulative ? 0 : (isQuarterly ? -25 : -45),
@@ -330,10 +374,37 @@ export default function TrainingDetailedOverview() {
         : (isQuarterly
           ? (isAll ? "Quarterly statewide attendances ÷ approved strength · shaded = Base / Latest" : "Quarterly trend for the current selection · shaded = Base / Latest")
           : (isAll ? "Every available month statewide · shaded = Base / Latest" : "Monthly attendances ÷ approved strength · shaded = Base / Latest")));
-  const rateExplain = resolveOverviewChartExplain(
-    isCumulative ? "training_cumulative" : "training_rate",
-    firing ? "Firing completion" : (isCumulative ? "Cumulative % trained" : "Training rate"),
-  );
+  const rateExplain = firing
+    ? null
+    : buildTrainingTrendExplain({
+      title: rateChartTitle,
+      isCumulative,
+      grainLabel: isQuarterly ? "Quarterly" : "Monthly",
+      ...periodCtx,
+      hasOverlaySeries,
+      hasUnitSeries,
+      hasRangeSeries,
+      fyLabel,
+      targetPct: trainingPeriodTargetPct(f.latest, { comparison: f.comparison, grain: f.period_grain || "monthly" }),
+      mhLatestRate: sk.latest_rate ?? k.latest_rate,
+      dataMax: trendRates.length ? Math.max(...trendRates) : 0,
+    });
+  const scatterExplain = buildTrainingVsFiringScatterExplain({
+    ...periodCtx,
+    trainingPeriodLabel: (() => {
+      const b = shortPeriod(f.base);
+      const l = shortPeriod(f.latest);
+      if (b && l && f.base !== f.latest) {
+        const bm = String(f.base || "").match(/^([A-Za-z]{3})/);
+        const lm = String(f.latest || "").match(/^([A-Za-z]{3})/);
+        if (bm && lm) return `${bm[1]}–${lm[1]}`;
+        return `${b} → ${l}`;
+      }
+      return l || b || "";
+    })(),
+    mhTrainingRate: sk.training_rate ?? sk.latest_rate ?? k.training_rate ?? k.latest_rate,
+    mhFiringRate: sk.firing_rate ?? k.firing_rate,
+  });
   const scoredState = fmtInt(sk.scored_unit_count);
   const scoredSel = fmtInt(k.scored_unit_count);
   const topState = sk.top_unit ? `#1 ${sk.top_unit}` : "";
@@ -455,6 +526,14 @@ export default function TrainingDetailedOverview() {
               )}
             </span>
           )}
+          formula={trainingRankFormula({
+            ...periodCtx,
+            rank: singleUnitRank,
+            poolSize,
+            rangeRank: signalUnitRrank,
+            rangeName: rankSignalRow?.range,
+            rateMove: signalUnitRateMove,
+          })}
         />
       );
     }
@@ -465,6 +544,12 @@ export default function TrainingDetailedOverview() {
           label="Best / worst rank"
           value={`#${signalBestRank} — #${signalWorstRank}`}
           sub="Statewide positions in selection"
+          formula={trainingBestWorstRankFormula({
+            ...periodCtx,
+            bestRank: signalBestRank,
+            worstRank: signalWorstRank,
+            scoredCount: scoredSelectedRows.length,
+          })}
         />
       );
     }
@@ -477,6 +562,14 @@ export default function TrainingDetailedOverview() {
           sub="% completed higher than Maharashtra"
           hoverUnits={firingAboveSelList}
           hoverTitle="Units Above State Rate · Selection"
+          formula={trainingAboveStateFormula({
+            scope: "selection",
+            mode: "firing",
+            ...periodCtx,
+            aboveCount: firingAboveSelList.length,
+            pool: firingPoolSel.length,
+            benchmark: k.latest_rate,
+          })}
         />
       );
     }
@@ -489,6 +582,14 @@ export default function TrainingDetailedOverview() {
           sub="Combined score higher than Maharashtra"
           hoverUnits={combinedAboveSelList}
           hoverTitle="Units Above State Rate · Selection"
+          formula={trainingAboveStateFormula({
+            scope: "selection",
+            mode: "combined",
+            ...periodCtx,
+            aboveCount: combinedAboveSel,
+            pool: k.scored_unit_count,
+            benchmark: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
+          })}
         />
       );
     }
@@ -500,6 +601,13 @@ export default function TrainingDetailedOverview() {
         sub="At or above the period target"
         hoverUnits={onTrackSelList}
         hoverTitle="Units on track · Selection"
+        formula={trainingOnTrackFormula({
+          scope: "selection",
+          ...periodCtx,
+          onTrack: onTrackSel.onTrack,
+          pool: onTrackSel.pool,
+          targetPct,
+        })}
       />
     );
   })();
@@ -524,10 +632,59 @@ export default function TrainingDetailedOverview() {
               <div className={kpiGridClass}>
                 {firing ? (
                   <>
-                    <Kpi testId="training-ov-state-officers" tone="latest" label="Total Officers and Men" value={fmtInt(sk.latest_den)} sub={f.latest} />
-                    <Kpi testId="training-ov-state-completed" tone="latest" label="Completed Firing" value={fmtInt(sk.latest_num)} sub={f.latest} />
-                    <Kpi testId="training-ov-state-rate" tone="latest" label="% Firing Completed" value={`${fmt(sk.latest_rate)}%`} sub={f.latest} accent />
-                    <Kpi testId="training-ov-state-still" label="Still to Complete" value={fmtInt(firingStillState)} sub="Annual target: 100% of officers and men" />
+                    <Kpi
+                      testId="training-ov-state-officers"
+                      tone="latest"
+                      label="Total Officers and Men"
+                      value={fmtInt(sk.latest_den)}
+                      sub={f.latest}
+                      formula={trainingCountFormula({
+                        metricLabel: "Total Officers and Men",
+                        expressionKey: "officers and men",
+                        ...periodCtx,
+                        count: sk.latest_den,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-completed"
+                      tone="latest"
+                      label="Completed Firing"
+                      value={fmtInt(sk.latest_num)}
+                      sub={f.latest}
+                      formula={trainingCountFormula({
+                        metricLabel: "Completed Firing",
+                        expressionKey: "completed firing",
+                        ...periodCtx,
+                        count: sk.latest_num,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-rate"
+                      tone="latest"
+                      label="% Firing Completed"
+                      value={`${fmt(sk.latest_rate)}%`}
+                      sub={f.latest}
+                      accent
+                      formula={trainingRateFormula({
+                        mode: "firing",
+                        ...periodCtx,
+                        rate: sk.latest_rate,
+                        num: sk.latest_num,
+                        den: sk.latest_den,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-still"
+                      label="Still to Complete"
+                      value={fmtInt(firingStillState)}
+                      sub="Annual target: 100% of officers and men"
+                      formula={trainingStillFormula({
+                        ...periodCtx,
+                        still: firingStillState,
+                        den: sk.latest_den,
+                        num: sk.latest_num,
+                      })}
+                    />
                     <Kpi
                       testId="training-ov-state-best-lowest"
                       label="Best / Lowest unit"
@@ -535,8 +692,28 @@ export default function TrainingDetailedOverview() {
                       sub={firingBestState
                         ? `${fmt(firingBestState.latest_rate)}% · lowest: ${firingWorstState?.unit || "—"} ${fmt(firingWorstState?.latest_rate)}%`
                         : f.latest}
+                      formula={trainingBestLowestFormula({
+                        ...periodCtx,
+                        bestUnit: firingBestState?.unit,
+                        bestRate: firingBestState?.latest_rate,
+                        worstUnit: firingWorstState?.unit,
+                        worstRate: firingWorstState?.latest_rate,
+                      })}
                     />
-                    <Kpi testId="training-ov-state-score" label="Maharashtra score" value={fmt(sk.maharashtra_overall_score)} sub={`${scoredState} scored${topState ? ` · ${topState}` : ""}`} accent />
+                    <Kpi
+                      testId="training-ov-state-score"
+                      label="Maharashtra score"
+                      value={fmt(sk.maharashtra_overall_score)}
+                      sub={`${scoredState} scored${topState ? ` · ${topState}` : ""}`}
+                      accent
+                      formula={trainingMhScoreFormula({
+                        mode: "firing",
+                        ...periodCtx,
+                        score: sk.maharashtra_overall_score,
+                        scoredCount: sk.scored_unit_count,
+                        topUnit: sk.top_unit,
+                      })}
+                    />
                     <Kpi
                       testId="training-ov-state-above-state"
                       label="Units Above State Rate"
@@ -544,20 +721,92 @@ export default function TrainingDetailedOverview() {
                       sub="% completed higher than Maharashtra"
                       hoverUnits={firingAboveStateList}
                       hoverTitle="Units Above State Rate · Statewide"
+                      formula={trainingAboveStateFormula({
+                        mode: "firing",
+                        ...periodCtx,
+                        aboveCount: firingAboveStateList.length,
+                        pool: firingPoolState.length,
+                        benchmark: sk.latest_rate,
+                      })}
                     />
                   </>
                 ) : combined ? (
                   <>
-                    <Kpi testId="training-ov-state-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(sk.training_rate ?? sk.latest_rate)}%`} sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
-                    <Kpi testId="training-ov-state-fire-pct" tone="latest" label="Firing: % Completed" value={`${fmt(sk.firing_rate)}%`} sub={firePeriodLabel} accent />
-                    <Kpi testId="training-ov-state-train-score" label="Training Score" value={fmt(sk.training_score)} sub={`Weight ${tw}%`} />
-                    <Kpi testId="training-ov-state-fire-score" label="Firing Score" value={fmt(sk.firing_score)} sub={`Weight ${fw}%`} />
-                    <Kpi testId="training-ov-state-score" label="Maharashtra Combined Score" value={fmt(sk.maharashtra_overall_score)} sub={`${scoredState} scored`} accent />
+                    <Kpi
+                      testId="training-ov-state-train-pct"
+                      tone="latest"
+                      label="Training: % Trained"
+                      value={`${fmt(sk.training_rate ?? sk.latest_rate)}%`}
+                      sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`}
+                      formula={trainingCombinedRateFormula({
+                        kind: "training",
+                        ...periodCtx,
+                        rate: sk.training_rate ?? sk.latest_rate,
+                        targetPct,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-fire-pct"
+                      tone="latest"
+                      label="Firing: % Completed"
+                      value={`${fmt(sk.firing_rate)}%`}
+                      sub={firePeriodLabel}
+                      accent
+                      formula={trainingCombinedRateFormula({
+                        kind: "firing",
+                        ...periodCtx,
+                        rate: sk.firing_rate,
+                        firePeriodLabel,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-train-score"
+                      label="Training Score"
+                      value={fmt(sk.training_score)}
+                      sub={`Weight ${tw}%`}
+                      formula={trainingWeightedScoreFormula({
+                        kind: "training",
+                        ...periodCtx,
+                        score: sk.training_score,
+                        weightPct: tw,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-fire-score"
+                      label="Firing Score"
+                      value={fmt(sk.firing_score)}
+                      sub={`Weight ${fw}%`}
+                      formula={trainingWeightedScoreFormula({
+                        kind: "firing",
+                        ...periodCtx,
+                        score: sk.firing_score,
+                        weightPct: fw,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-score"
+                      label="Maharashtra Combined Score"
+                      value={fmt(sk.maharashtra_overall_score)}
+                      sub={`${scoredState} scored`}
+                      accent
+                      formula={trainingMhScoreFormula({
+                        mode: "combined",
+                        ...periodCtx,
+                        score: sk.maharashtra_overall_score,
+                        scoredCount: sk.scored_unit_count,
+                        topUnit: sk.top_unit,
+                      })}
+                    />
                     <Kpi
                       testId="training-ov-state-best-unit"
                       label="Best Unit"
                       value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{sk.top_unit || "—"}</span>}
                       sub={sk.top_overall_score != null ? `Combined ${fmt(sk.top_overall_score)}` : (topState || f.latest)}
+                      formula={trainingBestUnitFormula({
+                        ...periodCtx,
+                        unit: sk.top_unit,
+                        combinedScore: sk.top_overall_score,
+                      })}
                     />
                     <Kpi
                       testId="training-ov-state-above-state"
@@ -566,16 +815,96 @@ export default function TrainingDetailedOverview() {
                       sub="Combined score higher than Maharashtra"
                       hoverUnits={combinedAboveStateList}
                       hoverTitle="Units Above State Rate · Statewide"
+                      formula={trainingAboveStateFormula({
+                        mode: "combined",
+                        ...periodCtx,
+                        aboveCount: combinedAboveState,
+                        pool: sk.scored_unit_count,
+                        benchmark: sk.maharashtra_overall_score,
+                      })}
                     />
                   </>
                 ) : (
                   <>
-                    <Kpi testId="training-ov-state-officers" tone="latest" label="Approved strength (Men)" value={fmtInt(sk.latest_den)} sub={f.latest} />
-                    <Kpi testId="training-ov-state-completed" tone="latest" label="Completed Training" value={fmtInt(sk.latest_num)} sub={f.latest} />
-                    <Kpi testId="training-ov-state-rate" tone="latest" label="% Training Completed" value={`${fmt(sk.latest_rate)}%`} sub={f.latest} accent />
-                    <Kpi testId="training-ov-state-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
-                    <Kpi testId="training-ov-state-gap" label="Gap to target" value={<Delta value={gapState} />} sub={stillToTrainState == null ? f.latest : `Still to train: ${fmtInt(stillToTrainState)}`} />
-                    <Kpi testId="training-ov-state-score" label="Maharashtra score" value={fmt(sk.maharashtra_overall_score)} sub={`${scoredState} scored${topState ? ` · ${topState}` : ""}`} accent />
+                    <Kpi
+                      testId="training-ov-state-officers"
+                      tone="latest"
+                      label="Approved strength (Men)"
+                      value={fmtInt(sk.latest_den)}
+                      sub={f.latest}
+                      formula={trainingCountFormula({
+                        metricLabel: "Approved strength (Men)",
+                        expressionKey: "approved strength (men)",
+                        ...periodCtx,
+                        count: sk.latest_den,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-completed"
+                      tone="latest"
+                      label="Completed Training"
+                      value={fmtInt(sk.latest_num)}
+                      sub={f.latest}
+                      formula={trainingCountFormula({
+                        metricLabel: "Completed Training",
+                        expressionKey: "people trained (attendances)",
+                        ...periodCtx,
+                        count: sk.latest_num,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-rate"
+                      tone="latest"
+                      label="% Training Completed"
+                      value={`${fmt(sk.latest_rate)}%`}
+                      sub={f.latest}
+                      accent
+                      formula={trainingRateFormula({
+                        mode: "training",
+                        ...periodCtx,
+                        rate: sk.latest_rate,
+                        num: sk.latest_num,
+                        den: sk.latest_den,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-target"
+                      label="Target for this period"
+                      value={targetPct == null ? "—" : `${fmt(targetPct)}%`}
+                      sub={targetSub}
+                      formula={trainingTargetFormula({
+                        ...periodCtx,
+                        targetPct,
+                        targetSub,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-gap"
+                      label="Gap to target"
+                      value={<Delta value={gapState} />}
+                      sub={stillToTrainState == null ? f.latest : `Still to train: ${fmtInt(stillToTrainState)}`}
+                      formula={trainingGapFormula({
+                        ...periodCtx,
+                        gap: gapState,
+                        stillToTrain: stillToTrainState,
+                        rate: sk.latest_rate,
+                        targetPct,
+                      })}
+                    />
+                    <Kpi
+                      testId="training-ov-state-score"
+                      label="Maharashtra score"
+                      value={fmt(sk.maharashtra_overall_score)}
+                      sub={`${scoredState} scored${topState ? ` · ${topState}` : ""}`}
+                      accent
+                      formula={trainingMhScoreFormula({
+                        mode: "training",
+                        ...periodCtx,
+                        score: sk.maharashtra_overall_score,
+                        scoredCount: sk.scored_unit_count,
+                        topUnit: sk.top_unit,
+                      })}
+                    />
                     <Kpi
                       testId="training-ov-state-on-track"
                       label="Units on track"
@@ -583,6 +912,12 @@ export default function TrainingDetailedOverview() {
                       sub="At or above the period target"
                       hoverUnits={onTrackStateList}
                       hoverTitle="Units on track · Statewide"
+                      formula={trainingOnTrackFormula({
+                        ...periodCtx,
+                        onTrack: onTrackState.onTrack,
+                        pool: onTrackState.pool,
+                        targetPct,
+                      })}
                     />
                   </>
                 )}
@@ -595,10 +930,64 @@ export default function TrainingDetailedOverview() {
                 <div className={kpiGridClass}>
                   {firing ? (
                     <>
-                      <Kpi testId="training-ov-sel-officers" tone="latest" label="Total Officers and Men" value={fmtInt(k.latest_den)} sub={f.latest} />
-                      <Kpi testId="training-ov-sel-completed" tone="latest" label="Completed Firing" value={fmtInt(k.latest_num)} sub={f.latest} />
-                      <Kpi testId="training-ov-sel-rate" tone="latest" label="% Firing Completed" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
-                      <Kpi testId="training-ov-sel-still" label="Still to Complete" value={fmtInt(firingStillSel)} sub="Annual target: 100% of officers and men" />
+                      <Kpi
+                        testId="training-ov-sel-officers"
+                        tone="latest"
+                        label="Total Officers and Men"
+                        value={fmtInt(k.latest_den)}
+                        sub={f.latest}
+                        formula={trainingCountFormula({
+                          scope: "selection",
+                          metricLabel: "Total Officers and Men",
+                          expressionKey: "officers and men",
+                          ...periodCtx,
+                          count: k.latest_den,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-completed"
+                        tone="latest"
+                        label="Completed Firing"
+                        value={fmtInt(k.latest_num)}
+                        sub={f.latest}
+                        formula={trainingCountFormula({
+                          scope: "selection",
+                          metricLabel: "Completed Firing",
+                          expressionKey: "completed firing",
+                          ...periodCtx,
+                          count: k.latest_num,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-rate"
+                        tone="latest"
+                        label="% Firing Completed"
+                        value={`${fmt(k.latest_rate)}%`}
+                        sub={f.latest}
+                        accent
+                        formula={trainingRateFormula({
+                          scope: "selection",
+                          isSingle,
+                          mode: "firing",
+                          ...periodCtx,
+                          rate: k.latest_rate,
+                          num: k.latest_num,
+                          den: k.latest_den,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-still"
+                        label="Still to Complete"
+                        value={fmtInt(firingStillSel)}
+                        sub="Annual target: 100% of officers and men"
+                        formula={trainingStillFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          still: firingStillSel,
+                          den: k.latest_den,
+                          num: k.latest_num,
+                        })}
+                      />
                       <Kpi
                         testId="training-ov-sel-best-lowest"
                         label="Best / Lowest unit"
@@ -606,6 +995,14 @@ export default function TrainingDetailedOverview() {
                         sub={firingBestSel
                           ? `${fmt(firingBestSel.latest_rate)}% · lowest: ${firingWorstSel?.unit || "—"} ${fmt(firingWorstSel?.latest_rate)}%`
                           : f.latest}
+                        formula={trainingBestLowestFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          bestUnit: firingBestSel?.unit,
+                          bestRate: firingBestSel?.latest_rate,
+                          worstUnit: firingWorstSel?.unit,
+                          worstRate: firingWorstSel?.latest_rate,
+                        })}
                       />
                       <Kpi
                         testId="training-ov-sel-score"
@@ -613,43 +1010,181 @@ export default function TrainingDetailedOverview() {
                         value={fmt(k.selection_overall_score ?? k.selection_score)}
                         sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
                         accent
+                        formula={trainingSelectionScoreFormula({
+                          isSingle,
+                          mode: "firing",
+                          ...periodCtx,
+                          score: k.selection_overall_score ?? k.selection_score,
+                        })}
                       />
                       {selectionSignalKpi}
                     </>
                   ) : combined ? (
                     <>
-                      <Kpi testId="training-ov-sel-train-pct" tone="latest" label="Training: % Trained" value={`${fmt(k.training_rate ?? k.latest_rate)}%`} sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`} />
-                      <Kpi testId="training-ov-sel-fire-pct" tone="latest" label="Firing: % Completed" value={`${fmt(k.firing_rate)}%`} sub={firePeriodLabel} accent />
-                      <Kpi testId="training-ov-sel-train-score" label="Training Score" value={fmt(k.training_score)} sub={`Weight ${tw}%`} />
-                      <Kpi testId="training-ov-sel-fire-score" label="Firing Score" value={fmt(k.firing_score)} sub={`Weight ${fw}%`} />
+                      <Kpi
+                        testId="training-ov-sel-train-pct"
+                        tone="latest"
+                        label="Training: % Trained"
+                        value={`${fmt(k.training_rate ?? k.latest_rate)}%`}
+                        sub={`${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base)}${targetPct != null ? ` · target ${fmt(targetPct)}%` : ""}`}
+                        formula={trainingCombinedRateFormula({
+                          scope: "selection",
+                          kind: "training",
+                          ...periodCtx,
+                          rate: k.training_rate ?? k.latest_rate,
+                          targetPct,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-fire-pct"
+                        tone="latest"
+                        label="Firing: % Completed"
+                        value={`${fmt(k.firing_rate)}%`}
+                        sub={firePeriodLabel}
+                        accent
+                        formula={trainingCombinedRateFormula({
+                          scope: "selection",
+                          kind: "firing",
+                          ...periodCtx,
+                          rate: k.firing_rate,
+                          firePeriodLabel,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-train-score"
+                        label="Training Score"
+                        value={fmt(k.training_score)}
+                        sub={`Weight ${tw}%`}
+                        formula={trainingWeightedScoreFormula({
+                          kind: "training",
+                          ...periodCtx,
+                          score: k.training_score,
+                          weightPct: tw,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-fire-score"
+                        label="Firing Score"
+                        value={fmt(k.firing_score)}
+                        sub={`Weight ${fw}%`}
+                        formula={trainingWeightedScoreFormula({
+                          kind: "firing",
+                          ...periodCtx,
+                          score: k.firing_score,
+                          weightPct: fw,
+                        })}
+                      />
                       <Kpi
                         testId="training-ov-sel-score"
                         label={isSingle ? "Unit Combined Score" : "Selection Combined Score"}
                         value={fmt(k.selection_overall_score)}
                         sub={isSingle ? "Unit combined score" : "Avg combined score · selection"}
                         accent
+                        formula={trainingSelectionScoreFormula({
+                          isSingle,
+                          mode: "combined",
+                          ...periodCtx,
+                          score: k.selection_overall_score,
+                        })}
                       />
                       <Kpi
                         testId="training-ov-sel-best-unit"
                         label="Best Unit"
                         value={<span className="block w-full text-base leading-snug break-words whitespace-normal line-clamp-2">{k.top_unit || "—"}</span>}
                         sub={k.top_overall_score != null ? `Combined ${fmt(k.top_overall_score)}` : (topSel || f.latest)}
+                        formula={trainingBestUnitFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          unit: k.top_unit,
+                          combinedScore: k.top_overall_score,
+                        })}
                       />
                       {selectionSignalKpi}
                     </>
                   ) : (
                     <>
-                      <Kpi testId="training-ov-sel-officers" tone="latest" label="Approved strength (Men)" value={fmtInt(k.latest_den)} sub={f.latest} />
-                      <Kpi testId="training-ov-sel-completed" tone="latest" label="Completed Training" value={fmtInt(k.latest_num)} sub={f.latest} />
-                      <Kpi testId="training-ov-sel-rate" tone="latest" label="% Training Completed" value={`${fmt(k.latest_rate)}%`} sub={f.latest} accent />
-                      <Kpi testId="training-ov-sel-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
-                      <Kpi testId="training-ov-sel-gap" label="Gap to target" value={<Delta value={gapSel} />} sub={stillToTrainSel == null ? f.latest : `Still to train: ${fmtInt(stillToTrainSel)}`} />
+                      <Kpi
+                        testId="training-ov-sel-officers"
+                        tone="latest"
+                        label="Approved strength (Men)"
+                        value={fmtInt(k.latest_den)}
+                        sub={f.latest}
+                        formula={trainingCountFormula({
+                          scope: "selection",
+                          metricLabel: "Approved strength (Men)",
+                          expressionKey: "approved strength (men)",
+                          ...periodCtx,
+                          count: k.latest_den,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-completed"
+                        tone="latest"
+                        label="Completed Training"
+                        value={fmtInt(k.latest_num)}
+                        sub={f.latest}
+                        formula={trainingCountFormula({
+                          scope: "selection",
+                          metricLabel: "Completed Training",
+                          expressionKey: "people trained (attendances)",
+                          ...periodCtx,
+                          count: k.latest_num,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-rate"
+                        tone="latest"
+                        label="% Training Completed"
+                        value={`${fmt(k.latest_rate)}%`}
+                        sub={f.latest}
+                        accent
+                        formula={trainingRateFormula({
+                          scope: "selection",
+                          isSingle,
+                          mode: "training",
+                          ...periodCtx,
+                          rate: k.latest_rate,
+                          num: k.latest_num,
+                          den: k.latest_den,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-target"
+                        label="Target for this period"
+                        value={targetPct == null ? "—" : `${fmt(targetPct)}%`}
+                        sub={targetSub}
+                        formula={trainingTargetFormula({
+                          ...periodCtx,
+                          targetPct,
+                          targetSub,
+                        })}
+                      />
+                      <Kpi
+                        testId="training-ov-sel-gap"
+                        label="Gap to target"
+                        value={<Delta value={gapSel} />}
+                        sub={stillToTrainSel == null ? f.latest : `Still to train: ${fmtInt(stillToTrainSel)}`}
+                        formula={trainingGapFormula({
+                          scope: "selection",
+                          ...periodCtx,
+                          gap: gapSel,
+                          stillToTrain: stillToTrainSel,
+                          rate: k.latest_rate,
+                          targetPct,
+                        })}
+                      />
                       <Kpi
                         testId="training-ov-sel-score"
                         label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
                         value={fmt(k.selection_overall_score ?? k.selection_score)}
                         sub={isSingle ? "Unit overall score" : `${scoredSel} scored${topSel ? ` · ${topSel}` : ""}`}
                         accent
+                        formula={trainingSelectionScoreFormula({
+                          isSingle,
+                          mode: "training",
+                          ...periodCtx,
+                          score: k.selection_overall_score ?? k.selection_score,
+                        })}
                       />
                       {selectionSignalKpi}
                     </>
@@ -688,6 +1223,16 @@ export default function TrainingDetailedOverview() {
               rateAxisLabel={firing ? "Completion %" : "% trained"}
               onToggleUnit={onToggleUnit}
               onToggleRange={onToggleRange}
+              buildExplain={(ctx) => buildTrainingHierarchyExplain({
+                ...ctx,
+                rateMetricLabel: firing ? "Completion %" : "% trained",
+                maharashtraScore: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
+                maharashtraRate: sk.latest_rate ?? k.latest_rate,
+                maharashtraChange: firing ? null : (k.improvement ?? sk.improvement),
+                maharashtraTrainingScore: combined ? (sk.training_score ?? k.training_score) : null,
+                maharashtraFiringScore: combined ? (sk.firing_score ?? k.firing_score) : null,
+                includeTrainingCombinedScores: combined,
+              })}
             />
 
             {combined ? (
@@ -707,16 +1252,12 @@ export default function TrainingDetailedOverview() {
                   }
                   return latest || base || "";
                 })()}
+                explain={scatterExplain}
                 onToggleUnit={onToggleUnit}
               />
             ) : !firing ? (
               <Panel
-                title={(
-                  <span className="inline-flex items-center gap-2 min-w-0">
-                    <span>{toProperCase(rateChartTitle)}</span>
-                    {rateExplain && <ChartExplainButton explain={rateExplain} testId="training-trend-info" />}
-                  </span>
-                )}
+                title={<OverviewChartTitle title={rateChartTitle} explain={rateExplain} testId="training-trend-info" />}
                 subtitle={rateSubtitle}
                 right={(
                   <div className="flex flex-wrap items-center justify-end gap-2">
@@ -891,6 +1432,7 @@ export default function TrainingDetailedOverview() {
                       : `Training · ${f.base} → ${f.latest}`}
                   maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                   maharashtraRate={sk.latest_rate ?? k.latest_rate}
+                  compareMode={showBaseCompare}
                   testId="training-det-chart-panel"
                   footnote="Click a bar to select or deselect that unit in the filters."
                 />

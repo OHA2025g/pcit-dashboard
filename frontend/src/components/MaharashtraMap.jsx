@@ -1529,6 +1529,8 @@ export default function MaharashtraMap({
           selectedKey={domain}
           base={trendBase}
           latest={trendLatest}
+          comparison={comparison}
+          periodType={periodGrain}
         />
         </div>
 

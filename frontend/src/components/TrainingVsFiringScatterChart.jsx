@@ -10,6 +10,7 @@ import { MAP_LEGEND, mapCategoryColor, fmt, toProperCase } from "@/lib/format";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { steppedPctYMax } from "@/lib/pctYDomain";
 
+
 const MH = { stroke: "#E07B12", dash: "5 4" };
 
 function LegendDot({ color, dashed, label }) {
@@ -35,6 +36,7 @@ export default function TrainingVsFiringScatterChart({
   maharashtraTrainingRate = null,
   maharashtraFiringRate = null,
   trainingPeriodLabel = "",
+  explain: explainProp = null,
   onToggleUnit = null,
 }) {
   const selectedSet = useMemo(
@@ -85,7 +87,7 @@ export default function TrainingVsFiringScatterChart({
     : "Training: % trained →";
   const yLabel = "Firing: % completed →";
 
-  const explain = resolveOverviewChartExplain(
+  const explain = explainProp || resolveOverviewChartExplain(
     "training_vs_firing",
     "Training vs firing",
   );
