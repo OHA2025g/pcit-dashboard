@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ClipboardCheck,
+  ClipboardPaste,
   Copy,
   Download,
   ExternalLink,
@@ -99,8 +100,8 @@ function buildUatGuide(c) {
   if (c.evidence) {
     const shotHint = c.evidenceHint
       ? `Attach screenshot evidence: ${c.evidenceHint}`
-      : "Attach screenshot evidence under this case (PNG/JPG/WebP).";
-    if (!guide.some((s) => /screenshot|attach/i.test(s))) guide.push(shotHint);
+      : "Attach screenshot evidence under this case (paste clipboard or PNG/JPG/WebP file).";
+    if (!guide.some((s) => /screenshot|attach|paste/i.test(s))) guide.push(shotHint);
   }
   guide.push("Compare what you see with Expected below, then mark Pass / Fail / Blocked and add notes.");
   return guide;
@@ -228,10 +229,13 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
     if (open && !loaded && testerId) refresh();
   }, [open, loaded, testerId, refresh]);
 
-  const onPick = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
-    if (!files.length || !testerId || !api) return;
+  const uploadFiles = useCallback(async (rawFiles) => {
+    const files = (rawFiles || []).filter((f) => f && String(f.type || "").startsWith("image/"));
+    if (!files.length) {
+      toast.error("No image found to attach. Copy a screenshot first, then paste.");
+      return;
+    }
+    if (!testerId || !api) return;
     const known = loaded ? shots.length : count;
     if (known + files.length > UAT_EVIDENCE_LIMITS.maxPerCase) {
       toast.error(`Limit of ${UAT_EVIDENCE_LIMITS.maxPerCase} screenshots per case.`);
@@ -268,6 +272,29 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
     } finally {
       setBusy(false);
     }
+  }, [api, caseId, count, loaded, refresh, shots.length, testerId]);
+
+  const onPick = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    await uploadFiles(files);
+  };
+
+  const filesFromClipboardItems = (items) => {
+    const files = [];
+    if (!items) return files;
+    for (const item of items) {
+      if (!item?.type || !String(item.type).startsWith("image/")) continue;
+      const file = typeof item.getAsFile === "function" ? item.getAsFile() : null;
+      if (file) {
+        const ext = (item.type.split("/")[1] || "png").replace("jpeg", "jpg");
+        files.push(new File([file], file.name || `paste-${Date.now()}.${ext}`, {
+          type: item.type,
+          lastModified: Date.now(),
+        }));
+      }
+    }
+    return files;
   };
 
   const onRemove = async (shotId) => {
@@ -286,9 +313,52 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
   };
 
   const displayCount = loaded ? shots.length : count;
+  const atLimit = displayCount >= UAT_EVIDENCE_LIMITS.maxPerCase;
+
+  const onPasteCapture = async (e) => {
+    if (busy || !testerId || atLimit) return;
+    const files = filesFromClipboardItems(e.clipboardData?.items);
+    if (!files.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    await uploadFiles(files);
+  };
+
+  const onPasteClick = async () => {
+    if (busy || !testerId || atLimit) return;
+    try {
+      if (!navigator.clipboard?.read) {
+        toast.message("Click this panel, then press Ctrl/Cmd+V to paste a copied screenshot.");
+        return;
+      }
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const item of items) {
+        const type = (item.types || []).find((t) => String(t).startsWith("image/"));
+        if (!type) continue;
+        // eslint-disable-next-line no-await-in-loop
+        const blob = await item.getType(type);
+        const ext = (type.split("/")[1] || "png").replace("jpeg", "jpg");
+        files.push(new File([blob], `paste-${Date.now()}.${ext}`, { type }));
+      }
+      await uploadFiles(files);
+    } catch (err) {
+      const msg = String(err?.message || err || "");
+      if (/denied|permission|notallowed/i.test(msg)) {
+        toast.message("Clipboard access blocked. Click this panel, then press Ctrl/Cmd+V to paste.");
+      } else {
+        toast.error(errMsg(err) || "Could not read clipboard. Copy a screenshot, click here, then Ctrl/Cmd+V.");
+      }
+    }
+  };
 
   return (
-    <div className="rounded-sm border border-slate-200 bg-slate-50/60 p-2.5 space-y-2" data-testid={`uat-evidence-${caseId}`}>
+    <div
+      className="rounded-sm border border-slate-200 bg-slate-50/60 p-2.5 space-y-2 outline-none focus-within:ring-2 focus-within:ring-teal-600/25"
+      data-testid={`uat-evidence-${caseId}`}
+      tabIndex={0}
+      onPaste={onPasteCapture}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -309,7 +379,7 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
           </div>
           {hint ? <p className="text-[11px] text-slate-600 mt-0.5">{hint}</p> : null}
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Up to {UAT_EVIDENCE_LIMITS.maxPerCase} images · multi-select · saved on server for your login
+            Up to {UAT_EVIDENCE_LIMITS.maxPerCase} images · file pick or paste (Ctrl/Cmd+V) · saved on server for your login
           </p>
         </button>
         <div className="flex items-center gap-1.5">
@@ -327,7 +397,19 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
             variant="outline"
             size="sm"
             className="rounded-sm h-8"
-            disabled={busy || !testerId || displayCount >= UAT_EVIDENCE_LIMITS.maxPerCase}
+            disabled={busy || !testerId || atLimit}
+            onClick={onPasteClick}
+            data-testid={`uat-evidence-paste-${caseId}`}
+          >
+            {busy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <ClipboardPaste className="h-3.5 w-3.5 mr-1.5" />}
+            Paste screenshot
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-sm h-8"
+            disabled={busy || !testerId || atLimit}
             onClick={() => inputRef.current?.click()}
             data-testid={`uat-evidence-attach-${caseId}`}
           >
@@ -365,7 +447,9 @@ function CaseScreenshots({ api, testerId, caseId, required, hint, count = 0, onC
             </p>
           ) : null}
           {loaded && shots.length === 0 ? (
-            <p className="text-[11px] text-slate-500">No screenshots yet. Use Add screenshots to attach one or more images.</p>
+            <p className="text-[11px] text-slate-500">
+              No screenshots yet. Use <span className="font-medium text-slate-700">Paste screenshot</span>, press Ctrl/Cmd+V here, or Add screenshots.
+            </p>
           ) : null}
           {shots.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -1082,8 +1166,8 @@ export default function UatPage() {
                               hint={
                                 c.evidenceHint
                                 || (c.evidence
-                                  ? "Attach screenshots of the KPI cards / graph for this case."
-                                  : "Optional: attach one or more screenshots for this case.")
+                                  ? "Paste or attach screenshots of the KPI cards / graph for this case."
+                                  : "Optional: paste or attach one or more screenshots for this case.")
                               }
                               onCountChange={onShotCountChange}
                             />}
