@@ -6,6 +6,7 @@ export const RANGE_DISPLAY_ALIASES = {
   "Total Commrs.": "Commissionerates",
   "Total Commrs": "Commissionerates",
   "Police Commissionerates": "Commissionerates",
+  "Railway Police Commissionerate & Units": "Railway Range",
 };
 
 function asList(v) {

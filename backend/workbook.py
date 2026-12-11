@@ -31,6 +31,8 @@ RANGE_ALIASES = {
     "Total Commrs.": "Commissionerates",
     "Total Commrs": "Commissionerates",
     "Police Commissionerates": "Commissionerates",
+    # Training Unit Mapping: railway group renamed in consolidated workbook.
+    "Railway Police Commissionerate & Units": "Railway Range",
 }
 
 # Legacy HSP workbook unit labels → canonical HSP display names
