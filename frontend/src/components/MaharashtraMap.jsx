@@ -219,16 +219,16 @@ function rankExtremes(rows) {
   return { top, bottom };
 }
 
-const MAP_PANEL_TITLE = "text-[11px] font-semibold tracking-normal text-slate-500";
+const MAP_PANEL_TITLE = "text-sm font-semibold tracking-normal text-slate-700";
 /** Shared body type for Top 5 / Bottom 5 / Legend rows. */
-const MAP_PANEL_ITEM = "text-[11px] leading-tight text-slate-700";
+const MAP_PANEL_ITEM = "text-sm leading-snug text-slate-700";
 
 function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
   if (!rows.length) return null;
   return (
     <div data-testid={testId} className="min-w-0">
       <div className={MAP_PANEL_TITLE}>{title}</div>
-      <div className="mt-1.5 flex flex-col gap-px">
+      <div className="mt-2 flex flex-col gap-0.5">
         {rows.map((r) => {
           const active = selectedUnit === r.unit;
           const label = toProperCase(r.unit);
@@ -238,18 +238,18 @@ function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
               type="button"
               title={`${label}${r.overall_score != null ? ` · ${fmt(r.overall_score, 1)}` : ""}${r.rank ? ` · #${r.rank}` : ""}`}
               onClick={() => onPick(r)}
-              className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 rounded-sm px-0.5 py-px text-left ${MAP_PANEL_ITEM} transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : "font-normal"}`}
+              className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 rounded-sm px-0.5 py-1 text-left ${MAP_PANEL_ITEM} transition-colors hover:bg-white/55 ${active ? "bg-white/70 font-semibold text-brand-navy" : "font-normal"}`}
               data-testid={`${testId}-${slug(r.unit)}`}
             >
-              <span className="font-num shrink-0 text-slate-400 tabular-nums">#{r.rank}</span>
-              <span className="truncate">{label}</span>
-              <span className="inline-flex shrink-0 items-center gap-1">
+              <span className="font-num shrink-0 text-slate-500 tabular-nums">#{r.rank}</span>
+              <span className="break-words">{label}</span>
+              <span className="inline-flex shrink-0 items-center gap-1.5">
                 <span
-                  className="h-1.5 w-1.5 rounded-full border border-black/10"
+                  className="h-2 w-2 rounded-full border border-black/10"
                   style={{ background: mapCategoryColor(r.category) }}
                   aria-hidden
                 />
-                <span className="font-num w-7 text-right tabular-nums text-slate-800">{fmt(r.overall_score, 1)}</span>
+                <span className="font-num min-w-[2.25rem] text-right tabular-nums text-slate-800">{fmt(r.overall_score, 1)}</span>
               </span>
             </button>
           );
@@ -1452,7 +1452,7 @@ export default function MaharashtraMap({
                 data-testid="map-rank-extremes"
               >
                 {rankLists.top.length > 0 && (
-                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5">
+                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5">
                     <MapRankList
                       title="Top 5"
                       rows={rankLists.top}
@@ -1463,7 +1463,7 @@ export default function MaharashtraMap({
                   </div>
                 )}
                 {rankLists.bottom.length > 0 && (
-                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5">
+                  <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5">
                     <MapRankList
                       title="Bottom 5"
                       rows={rankLists.bottom}
@@ -1474,20 +1474,20 @@ export default function MaharashtraMap({
                   </div>
                 )}
                 <div
-                  className="min-w-0 rounded-sm border border-slate-200 bg-white px-2 py-1.5 sm:px-2.5 sm:py-2 shadow-sm shadow-slate-900/5"
+                  className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5"
                   data-testid="map-category-legend"
                 >
                   <div className={MAP_PANEL_TITLE}>Legend</div>
-                  <div className="mt-0.5 text-[9px] leading-tight text-slate-400">
+                  <div className="mt-1 text-xs leading-snug text-slate-500">
                     {legendItems[0]?.basis === "overall score"
                       ? "Based on overall score"
                       : "Based on overall rank"}
                   </div>
-                  <table className={`mt-1.5 w-full border-collapse ${MAP_PANEL_ITEM}`}>
+                  <table className={`mt-2 w-full border-collapse ${MAP_PANEL_ITEM}`}>
                     <thead>
-                      <tr className="border-b border-slate-100 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                        <th scope="col" className="pb-1 pr-2 text-left font-semibold">Category</th>
-                        <th scope="col" className="pb-1 text-left font-semibold whitespace-nowrap">
+                      <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <th scope="col" className="pb-1.5 pr-2 text-left font-semibold">Category</th>
+                        <th scope="col" className="pb-1.5 text-left font-semibold whitespace-nowrap">
                           {legendItems[0]?.basis === "overall score" ? "Score" : "Rank"}
                         </th>
                       </tr>
@@ -1495,17 +1495,17 @@ export default function MaharashtraMap({
                     <tbody>
                       {legendItems.map((item) => (
                         <tr key={item.label} className="border-b border-slate-50 last:border-0">
-                          <td className="py-1 pr-2 align-middle">
-                            <span className="inline-flex items-center gap-1.5">
+                          <td className="py-1.5 pr-2 align-middle">
+                            <span className="inline-flex items-center gap-2">
                               <span
-                                className="h-2 w-2 shrink-0 rounded-full border border-black/10"
+                                className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
                                 style={{ background: item.color }}
                                 aria-hidden
                               />
                               <span>{toProperCase(item.label)}</span>
                             </span>
                           </td>
-                          <td className="py-1 align-middle font-num text-slate-500 whitespace-nowrap">
+                          <td className="py-1.5 align-middle font-num text-slate-600 whitespace-nowrap">
                             {item.logic || "—"}
                           </td>
                         </tr>
