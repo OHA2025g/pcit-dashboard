@@ -861,6 +861,7 @@ export default function CybercrimeDetailedOverview() {
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
                   compareMode={showBaseCompare}
+                  domain="cybercrime"
                   showRangeChange={false}
                   formatRangeMeta={(r) => {
                     const freeze = r.latest_freeze_pct;
@@ -873,6 +874,7 @@ export default function CybercrimeDetailedOverview() {
 
             <div className="grid grid-cols-1 gap-4 mt-4">
               <ConvictionHierarchyCompareChart
+                scoreDomain="cybercrime"
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}

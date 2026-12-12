@@ -1,5 +1,20 @@
 import { fmt, fmtInt } from "@/lib/format";
 
+function isRankKey(key) {
+  const k = String(key || "");
+  return k === "rank" || k === "_metric_rank" || (k.endsWith("_rank") && k !== "rank_movement");
+}
+
+/** Tooltip numbers: ranks as whole places (1, 2, 3…); other metrics keep 2 decimals. */
+export function formatTipNumber(key, v, suffix = "") {
+  if (v == null || v === undefined) return "—";
+  if (isRankKey(key)) {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? `${n}${suffix}` : "—";
+  }
+  return `${fmt(v)}${suffix}`;
+}
+
 function pickCount(row, keys) {
   if (!row || !keys?.length) return null;
   for (const k of keys) {
@@ -120,7 +135,7 @@ export const TipBox = ({ active, payload, label, unit = "", extras = [], countKe
           <span className="font-semibold">
             {p.value == null || p.value === undefined
               ? "—"
-              : `${fmt(p.value)}${unit}${countPairText(row, countKeys?.[p.dataKey])}`}
+              : `${formatTipNumber(p.dataKey, p.value, unit)}${countPairText(row, countKeys?.[p.dataKey])}`}
           </span>
         </div>
       ))}
@@ -131,7 +146,7 @@ export const TipBox = ({ active, payload, label, unit = "", extras = [], countKe
         const display = v == null || v === undefined
           ? "—"
           : (typeof v === "number" || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)))
-            ? `${fmt(v)}${suffix}`
+            ? formatTipNumber(key, v, suffix)
             : String(v));
         return (
           <div key={key} className="font-num flex items-center gap-2">

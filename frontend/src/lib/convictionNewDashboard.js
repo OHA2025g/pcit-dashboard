@@ -1,5 +1,7 @@
 /** Helpers for Conviction → New Dashboard (HTML concept → live APIs). */
 
+import { aggregateAndScoreRanges } from "@/lib/rangeScore";
+
 export const GRAIN_FROM_PTYPE = {
   month: "monthly",
   quarter: "quarterly",
@@ -163,115 +165,10 @@ export function rowAccidentFatalityReduction(row) {
   return accidentFatalityReductionPct(rowAccidentReduction(row), rowFatalityReduction(row));
 }
 
-export function aggregateByRange(rows) {
-  const map = {};
-  for (const r of rows || []) {
-    const key = r.range || "—";
-    if (!map[key]) {
-      map[key] = {
-        range: key,
-        unit_count: 0,
-        base_den: 0,
-        base_num: 0,
-        latest_den: 0,
-        latest_num: 0,
-        base_beyond: 0,
-        latest_beyond: 0,
-        base_fraud_amt: 0,
-        latest_fraud_amt: 0,
-        base_freeze_amt: 0,
-        latest_freeze_amt: 0,
-        base_recover_amt: 0,
-        latest_recover_amt: 0,
-        scores: [],
-        trainingScores: [],
-        firingScores: [],
-        scoreDeltas: [],
-        baseSecs: [],
-        latestSecs: [],
-      };
-    }
-    const b = map[key];
-    b.unit_count += 1;
-    b.base_den += r.base_den || 0;
-    b.base_num += r.base_num || 0;
-    b.latest_den += r.latest_den || 0;
-    b.latest_num += r.latest_num || 0;
-    b.base_beyond += Number(r.base_beyond) || 0;
-    b.latest_beyond += Number(r.latest_beyond) || 0;
-    b.base_fraud_amt += Number(r.base_fraud_amt) || 0;
-    b.latest_fraud_amt += Number(r.latest_fraud_amt) || 0;
-    b.base_freeze_amt += Number(r.base_freeze_amt) || 0;
-    b.latest_freeze_amt += Number(r.latest_freeze_amt) || 0;
-    b.base_recover_amt += Number(r.base_recover_amt) || 0;
-    b.latest_recover_amt += Number(r.latest_recover_amt) || 0;
-    if (r.overall_score != null) b.scores.push(r.overall_score);
-    if (r.training_score != null && Number.isFinite(Number(r.training_score))) {
-      b.trainingScores.push(Number(r.training_score));
-    }
-    if (r.firing_score != null && Number.isFinite(Number(r.firing_score))) {
-      b.firingScores.push(Number(r.firing_score));
-    }
-    if (r.score_delta != null && Number.isFinite(Number(r.score_delta))) {
-      b.scoreDeltas.push(Number(r.score_delta));
-    }
-    if (r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec))) {
-      b.baseSecs.push(Number(r.base_total_sec));
-    }
-    if (r.latest_total_sec != null && Number.isFinite(Number(r.latest_total_sec))) {
-      b.latestSecs.push(Number(r.latest_total_sec));
-    }
-  }
-  return Object.values(map).map((b) => {
-    const avgBase = b.baseSecs.length
-      ? b.baseSecs.reduce((a, x) => a + x, 0) / b.baseSecs.length
-      : null;
-    const avgLatest = b.latestSecs.length
-      ? b.latestSecs.reduce((a, x) => a + x, 0) / b.latestSecs.length
-      : null;
-    const accident_reduction_pct = reductionPct(b.base_den, b.latest_den);
-    const killed_reduction_pct = reductionPct(b.base_num, b.latest_num);
-    return {
-      range: b.range,
-      unit_count: b.unit_count,
-      base_rate: rate(b.base_num, b.base_den),
-      latest_rate: rate(b.latest_num, b.latest_den),
-      improvement:
-        rate(b.latest_num, b.latest_den) != null && rate(b.base_num, b.base_den) != null
-          ? rate(b.latest_num, b.latest_den) - rate(b.base_num, b.base_den)
-          : null,
-      overall_score: b.scores.length ? b.scores.reduce((a, x) => a + x, 0) / b.scores.length : null,
-      training_score: b.trainingScores.length
-        ? b.trainingScores.reduce((a, x) => a + x, 0) / b.trainingScores.length
-        : null,
-      firing_score: b.firingScores.length
-        ? b.firingScores.reduce((a, x) => a + x, 0) / b.firingScores.length
-        : null,
-      score_delta: b.scoreDeltas.length
-        ? b.scoreDeltas.reduce((a, x) => a + x, 0) / b.scoreDeltas.length
-        : null,
-      base_total_sec: avgBase,
-      latest_total_sec: avgLatest,
-      time_improvement_pct:
-        avgBase != null && avgLatest != null && avgBase
-          ? ((avgBase - avgLatest) / avgBase) * 100
-          : null,
-      accident_reduction_pct,
-      killed_reduction_pct,
-      accident_fatality_reduction_pct: accidentFatalityReductionPct(
-        accident_reduction_pct,
-        killed_reduction_pct,
-      ),
-      base_beyond_rate: rate(b.base_beyond, b.base_den),
-      latest_beyond_rate: rate(b.latest_beyond, b.latest_den),
-      base_freeze_pct: rate(b.base_freeze_amt, b.base_fraud_amt),
-      latest_freeze_pct: rate(b.latest_freeze_amt, b.latest_fraud_amt),
-      base_recovery_pct: rate(b.base_recover_amt, b.base_fraud_amt),
-      latest_recovery_pct: rate(b.latest_recover_amt, b.latest_fraud_amt),
-      latest_fraud_amt: b.latest_fraud_amt,
-      latest_freeze_amt: b.latest_freeze_amt,
-      latest_recover_amt: b.latest_recover_amt,
-    };
+export function aggregateByRange(rows, opts = {}) {
+  return aggregateAndScoreRanges(rows, {
+    ...opts,
+    rangeKey: opts.rangeKey || ((r) => r.range || "—"),
   });
 }
 

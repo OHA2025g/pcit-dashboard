@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, ReferenceLine,
 } from "recharts";
@@ -15,7 +15,9 @@ import {
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
 import { fmtDuration, toProperCase } from "@/lib/format";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
-import { isRangeSelected } from "@/lib/rangeUnitFilters";
+import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
+import { inferRangeScoreDomain, scoreStatewideOnRangeScale } from "@/lib/rangeScore";
+import { useApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_METRIC_OPTS = [
@@ -179,6 +181,8 @@ export default function ConvictionHierarchyCompareChart({
   includeTrainingCombinedScores = false,
   hideChange = false,
   compareMode = true,
+  scoreDomain: scoreDomainProp = null,
+  chartVariant = null,
   periodLabel = "",
   scoreMetricLabel = "Overall Score",
   rateMetricLabel = "Conviction Rate",
@@ -190,6 +194,15 @@ export default function ConvictionHierarchyCompareChart({
   onToggleRange = null,
   buildExplain = null,
 }) {
+  const api = useApi();
+  const [policy, setPolicy] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api("get", "/policy")
+      .then((r) => { if (alive) setPolicy(r?.policy || r || null); })
+      .catch(() => { if (alive) setPolicy(null); });
+    return () => { alive = false; };
+  }, [api]);
   const [metric, setMetric] = useState("score");
   const metricOptsBase = [];
   for (const o of DEFAULT_METRIC_OPTS) {
@@ -224,10 +237,24 @@ export default function ConvictionHierarchyCompareChart({
   ) ? "score" : metric;
 
   const included = useMemo(
-    () => (rows || []).filter((r) => r.included !== false),
+    () => (rows || [])
+      .filter((r) => r.included !== false)
+      .map((r) => ({
+        ...r,
+        range: displayRange(r.range) || r.range || "Unassigned",
+      })),
     [rows],
   );
-  const rangeAgg = useMemo(() => aggregateByRange(included), [included]);
+  const scoreDomain = scoreDomainProp || inferRangeScoreDomain(included);
+  const scoreOpts = useMemo(
+    () => ({ domain: scoreDomain, compareMode, chartVariant, policy }),
+    [scoreDomain, compareMode, chartVariant, policy],
+  );
+  const rangeAgg = useMemo(() => aggregateByRange(included, scoreOpts), [included, scoreOpts]);
+  const rangeStatewide = useMemo(
+    () => scoreStatewideOnRangeScale(included, rangeAgg, scoreDomain, scoreOpts),
+    [included, rangeAgg, scoreDomain, scoreOpts],
+  );
   const rangeByName = useMemo(() => {
     const map = new Map();
     rangeAgg.forEach((r) => map.set(r.range, r));
@@ -311,13 +338,24 @@ export default function ConvictionHierarchyCompareChart({
     }
     if (safeMetric === "frozen") return maharashtraFreeze ?? derivedState.frozen;
     if (safeMetric === "recovered") return maharashtraRecovery ?? derivedState.recovered;
-    if (safeMetric === "score_delta") return maharashtraScoreDelta ?? derivedState.score_delta;
+    if (safeMetric === "score_delta") {
+      const rangeMode = !(selectedUnits || []).length;
+      return (rangeMode ? rangeStatewide?.score_delta : null)
+        ?? maharashtraScoreDelta
+        ?? derivedState.score_delta;
+    }
+    const rangeMode = !(selectedUnits || []).length;
     if (safeMetric === "training_score") {
-      return maharashtraTrainingScore ?? derivedState.training_score;
+      return (rangeMode ? rangeStatewide?.training_score : null)
+        ?? maharashtraTrainingScore
+        ?? derivedState.training_score;
     }
     if (safeMetric === "firing_score") {
-      return maharashtraFiringScore ?? derivedState.firing_score;
+      return (rangeMode ? rangeStatewide?.firing_score : null)
+        ?? maharashtraFiringScore
+        ?? derivedState.firing_score;
     }
+    if (rangeMode) return rangeStatewide?.overall_score ?? maharashtraScore ?? derivedState.score;
     return maharashtraScore ?? derivedState.score;
   }, [
     safeMetric,
@@ -335,6 +373,8 @@ export default function ConvictionHierarchyCompareChart({
     maharashtraFiringScore,
     maharashtraScore,
     derivedState,
+    rangeStatewide,
+    selectedUnits,
   ]);
 
   const unitsSelected = (selectedUnits || []).length > 0;

@@ -97,7 +97,7 @@ Screenshot **both** Statewide and Selection KPI rows when a selection is active.
 **Statewide:** Registered cases · Detection % · Freeze % · Recovery % · Maharashtra score · Units with higher detection  
 **Selected period:** Units with higher detection stays visible (count above MH detection %)  
 **Selection:** same rates + Overall Score · Rank signal  
-**Unit names:** Mira-Bhayandar Vasai-Virar · Pimpri Chinchwad (not Bhaindar / Pimpari)
+**Unit names:** Mira-Bhayandar Vasai-Virar · Pimpri Chinchwad (not Bhaindar / Pimpari) · Dharashiv (same unit as Osmanabad)
 
 ### Training
 **Training type:** Approved strength (Men) · Completed Training · % Training Completed · **Target for this period** · Gap to target · Maharashtra score · Units on track  
@@ -122,7 +122,7 @@ Base meetings · Latest meetings · MoM uploaded (YTD) · Total marks · Improve
 | 112 | Snapshot trio · Hierarchy · Response time · Call volumes · Improvement tabs · Rank/Components |
 | HSP | Snapshot trio · Hierarchy · Accidents/Fatalities/Injured · Accidents\|Fatalities club · Every unit ranked (last) |
 | Cyber | Snapshot trio · Hierarchy · Detection/Freeze/Recovery trend (**Selected** shade + stepped % Y) · Score by range · Every unit ranked |
-| Training | Snapshot trio · Hierarchy · Trend Cumulative\|Monthly · % Trained vs target · Firing Completion/Remaining · Every unit ranked · Railway Range |
+| Training | Snapshot trio · Hierarchy · Trend Cumulative\|Monthly · % Trained vs target · Firing Completion/Remaining · Ranking chart follows Range \| Unit · Railway Range |
 | ANTF | Overview hierarchy + meetings trend · Unit Level Details cards |
 
 ### Dynamic % Y-axis (rate charts)

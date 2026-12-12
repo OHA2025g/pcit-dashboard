@@ -174,6 +174,7 @@ export default function TrainingDetailedOverview() {
   const [error, setError] = useState(null);
   const [trendMode, setTrendMode] = useState("cumulative");
   const [trendGran, setTrendGran] = useState("monthly");
+  const [chartGroupBy, setChartGroupBy] = useState("range");
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -1202,12 +1203,16 @@ export default function TrainingDetailedOverview() {
                 selectedRanges={selectedRangeList(f)}
                 onToggleRange={onToggleRange}
                 compareMode={showBaseCompare}
+                domain="training"
+                chartVariant={firing ? "firing" : combined ? "combined" : "training"}
               />
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 mt-4">
             <ConvictionHierarchyCompareChart
+              scoreDomain="training"
+              chartVariant={firing ? "firing" : combined ? "combined" : "training"}
               rows={rangeDashRows.length ? rangeDashRows : dashRows}
               selectedUnits={Array.isArray(f.unit) ? f.unit : []}
               selectedRanges={selectedRangeList(f)}
@@ -1423,7 +1428,7 @@ export default function TrainingDetailedOverview() {
                 <ChartsPanel
                   domain="training"
                   rows={includedRows(dashRows)}
-                  chartVariant={firing ? "firing" : "training"}
+                  chartVariant={firing ? "firing" : combined ? "combined" : "training"}
                   onSelectUnit={onToggleUnit}
                   filterLabel={firing
                     ? `Firing · ${f.latest}`
@@ -1435,6 +1440,8 @@ export default function TrainingDetailedOverview() {
                   compareMode={showBaseCompare}
                   testId="training-det-chart-panel"
                   footnote="Click a bar to select or deselect that unit in the filters."
+                  groupBy={chartGroupBy}
+                  onGroupByChange={setChartGroupBy}
                 />
               )}
               <TrainingUnitLevelCharts
@@ -1445,8 +1452,11 @@ export default function TrainingDetailedOverview() {
                 }}
                 f={f}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
+                selectedRanges={selectedRangeList(f)}
                 onToggleUnit={onToggleUnit}
+                onToggleRange={onToggleRange}
                 chartVariant={firing ? "firing" : combined ? "combined" : "training"}
+                groupBy={chartGroupBy}
               />
             </div>
           )}

@@ -823,6 +823,7 @@ export default function HspDetailedOverview() {
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
                   compareMode={showBaseCompare}
+                  domain="hsp"
                   showRangeChange={false}
                   rangeRateSuffix=" /100"
                 />
@@ -831,6 +832,7 @@ export default function HspDetailedOverview() {
 
             <div className="grid grid-cols-1 gap-4 mt-4">
               <ConvictionHierarchyCompareChart
+                scoreDomain="hsp"
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}

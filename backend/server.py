@@ -2932,6 +2932,9 @@ UNIT_MAP_CYBERCRIME = {
     "Pune (C)": "Pune City", "Pune (R)": "Pune Rural", "Pune Rly": "Pune Railway",
     "Solapur (C)": "Solapur City", "Solapur (R)": "Solapur Rural",
     "Thane (C)": "Thane City", "Thane (R)": "Thane Rural",
+    # Conviction stores Dharashiv; Cyber mastersheet still labels the same unit Osmanabad.
+    "Dharashiv": "Dharashiv",
+    "Osmanabad": "Dharashiv",
 }
 
 # Legacy HSP workbook labels → canonical HSP display names

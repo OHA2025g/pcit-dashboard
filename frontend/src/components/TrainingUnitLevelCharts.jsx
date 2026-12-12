@@ -9,6 +9,8 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
 import { trainingPeriodTargetPct } from "@/lib/trainingForm";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import { aggregateAndScoreRanges, RANGE_CATEGORY_LEGEND } from "@/lib/rangeScore";
+import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
 
 const MH = { stroke: "#E07B12", dash: "6 4" };
@@ -120,8 +122,11 @@ export default function TrainingUnitLevelCharts({
   state = null,
   f,
   selectedUnits = [],
+  selectedRanges = [],
   onToggleUnit,
+  onToggleRange,
   chartVariant = "training",
+  groupBy = "range",
 }) {
   const firing = chartVariant === "firing";
   const combined = chartVariant === "combined";
@@ -129,6 +134,9 @@ export default function TrainingUnitLevelCharts({
   const metricOpts = UNIT_METRIC_OPTS[domainKey];
   const [unitMetric, setUnitMetric] = useState("score");
   const narrow = useIsNarrow();
+
+  const hasRanges = (rows || []).some((r) => r.range);
+  const byRange = groupBy === "range" && hasRanges;
 
   const activeUnitMetric = metricOpts.some((o) => o.id === unitMetric)
     ? unitMetric
@@ -139,6 +147,17 @@ export default function TrainingUnitLevelCharts({
     : trainingPeriodTargetPct(f?.latest, { comparison: f?.comparison, grain: f?.period_grain || "monthly" });
   const mhRate = state?.latest_rate ?? null;
   const mhScore = state?.avg_overall_score ?? null;
+
+  const cohortRows = useMemo(() => {
+    const base = rows || [];
+    if (!byRange) return base;
+    return aggregateAndScoreRanges(base, {
+      domain: "training",
+      chartVariant,
+      compareMode: f?.comparison !== "selected",
+      rangeKey: (r) => displayRange(r.range) || "Unassigned",
+    });
+  }, [rows, byRange, chartVariant, f]);
 
   const unitBarRows = useMemo(() => {
     // Ranking marks×10 collapse every unit under 5% trained to score 0, so bars vanish.
@@ -151,7 +170,7 @@ export default function TrainingUnitLevelCharts({
       if (activeUnitMetric === "score" && !combined) return r.latest_rate;
       return metricValue(r, activeUnitMetric);
     };
-    const scored = (rows || []).filter((r) => {
+    const scored = (cohortRows || []).filter((r) => {
       const v = rawGetter(r);
       return v != null && !Number.isNaN(Number(v)) && r.included !== false;
     });
@@ -160,17 +179,20 @@ export default function TrainingUnitLevelCharts({
       .map((r) => {
         const raw = Number(rawGetter(r));
         const value = useRelativeScore ? normScore(raw, bounds.min, bounds.max) : raw;
+        const label = byRange ? (r.unit || r.range) : r.unit;
         return {
           ...r,
-          label: r.unit,
+          label,
           raw_value: raw,
           value,
-          selected: Array.isArray(selectedUnits) && selectedUnits.includes(r.unit),
+          selected: byRange
+            ? isRangeSelected(selectedRanges, label)
+            : (Array.isArray(selectedUnits) && selectedUnits.includes(r.unit)),
         };
       })
       .sort((a, b) => (Number(b.value) || 0) - (Number(a.value) || 0)
-        || String(a.unit || "").localeCompare(String(b.unit || "")));
-  }, [rows, activeUnitMetric, selectedUnits, combined]);
+        || String(a.label || "").localeCompare(String(b.label || "")));
+  }, [cohortRows, activeUnitMetric, selectedUnits, selectedRanges, combined, byRange]);
 
   const scoreBounds = useMemo(() => {
     const useRelativeScore = activeUnitMetric === "score"
@@ -181,12 +203,12 @@ export default function TrainingUnitLevelCharts({
       if (activeUnitMetric === "score" && !combined) return r.latest_rate;
       return metricValue(r, activeUnitMetric);
     };
-    const scored = (rows || []).filter((r) => {
+    const scored = (cohortRows || []).filter((r) => {
       const v = rawGetter(r);
       return v != null && !Number.isNaN(Number(v)) && r.included !== false;
     });
     return cohortBounds(scored, rawGetter);
-  }, [rows, activeUnitMetric, combined]);
+  }, [cohortRows, activeUnitMetric, combined]);
 
   const unitAxis = categoryAxisProps(unitBarRows.length, narrow);
   const isRateMetric = activeUnitMetric === "rate";
@@ -232,14 +254,20 @@ export default function TrainingUnitLevelCharts({
     });
   }
 
-  const onUnitClick = (label) => {
-    if (!label || !onToggleUnit) return;
-    onToggleUnit(label);
+  const onBarClick = (label) => {
+    if (!label) return;
+    if (byRange) {
+      if (onToggleRange) onToggleRange(label);
+      return;
+    }
+    if (onToggleUnit) onToggleUnit(label);
   };
 
-  const subtitle = `${unitBarRows.length} units shown · sorted high → low · colour = category · click a bar to add/remove it${useRelativeScore ? " · score = relative 0–100 within this set (best = 100)" : ""}`;
+  const groupNoun = byRange ? "ranges" : "units";
+  const subtitle = `${unitBarRows.length} ${groupNoun} shown · sorted high → low · colour = category · click a bar to add/remove it${useRelativeScore ? " · score = relative 0–100 within this set (best = 100)" : ""}`;
   const rankedTitle = UNIT_RANKED_TITLES[domainKey]?.[activeUnitMetric]
     || UNIT_RANKED_TITLES.training.score;
+  const legendItems = byRange ? RANGE_CATEGORY_LEGEND : MAP_LEGEND;
 
   return (
     <div data-testid="training-unit-level-charts">
@@ -253,14 +281,14 @@ export default function TrainingUnitLevelCharts({
             onChange={setUnitMetric}
             options={metricOpts}
             testId="training-unit-ranked-metric"
-            ariaLabel="Unit ranked metric"
+            ariaLabel={byRange ? "Range ranked metric" : "Unit ranked metric"}
             cols={metricOpts.length}
           />
         )}
       >
         {unitBarRows.length === 0 ? (
           <div className="h-[280px] flex items-center justify-center text-sm text-slate-500">
-            No scored units match the current filters.
+            {byRange ? "No scored ranges match the current filters." : "No scored units match the current filters."}
           </div>
         ) : (
           <div className="w-full min-w-0" style={{ height: chartHeight(unitBarRows.length, narrow) }}>
@@ -268,7 +296,7 @@ export default function TrainingUnitLevelCharts({
               <BarChart
                 data={unitBarRows}
                 margin={{ top: 18, right: 48, left: 0, bottom: 4 }}
-                onClick={(e) => onUnitClick(e?.activeLabel)}
+                onClick={(e) => onBarClick(e?.activeLabel)}
               >
                 <CartesianGrid strokeDasharray="2 4" stroke={CHART.grid} vertical={false} />
                 <XAxis
@@ -298,7 +326,9 @@ export default function TrainingUnitLevelCharts({
                             : "Source value"]]
                           : []),
                         ["category", "Category"],
-                        ["range", "Range"],
+                        ...(byRange
+                          ? [["unit_count", "Units"]]
+                          : [["range", "Range"]]),
                         ["rank", "Rank"],
                       ]}
                     />
@@ -315,7 +345,7 @@ export default function TrainingUnitLevelCharts({
                 >
                   {unitBarRows.map((r) => (
                     <Cell
-                      key={r.unit}
+                      key={r.label || r.unit}
                       fill={mapCategoryColor(r.category)}
                       stroke={r.selected ? CHART.navy : "transparent"}
                       strokeWidth={r.selected ? 2 : 0}
@@ -344,7 +374,7 @@ export default function TrainingUnitLevelCharts({
               </BarChart>
             </ResponsiveContainer>
             <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-x-3 gap-y-1.5">
-              {MAP_LEGEND.map((item) => (
+              {legendItems.map((item) => (
                 <LegendSwatch key={item.label} color={item.color} label={item.label} />
               ))}
               <LegendSwatch color={MH.stroke} dashed label="Maharashtra" />

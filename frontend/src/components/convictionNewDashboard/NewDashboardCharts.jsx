@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -19,6 +19,8 @@ import { Panel } from "@/components/Primitives";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import { MAP_CATEGORY_COLORS, fmt, fmtPP } from "@/lib/format";
 import { aggregateByRange, pp, shadeBounds, shortPeriod } from "@/lib/convictionNewDashboard";
+import { scoreStatewideOnRangeScale } from "@/lib/rangeScore";
+import { useApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
@@ -192,6 +194,15 @@ export default function NewDashboardCharts({
   const [ladderMetric, setLadderMetric] = useState("score");
   const [unitMetric, setUnitMetric] = useState("score");
   const [howOpen, setHowOpen] = useState(false);
+  const api = useApi();
+  const [policy, setPolicy] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api("get", "/policy")
+      .then((r) => { if (alive) setPolicy(r?.policy || r || null); })
+      .catch(() => { if (alive) setPolicy(null); });
+    return () => { alive = false; };
+  }, [api]);
 
   const metricOpts = compareMode ? METRIC_OPTS : METRIC_OPTS.filter((o) => o.id !== "change");
   const safeLadderMetric = !compareMode && ladderMetric === "change" ? "score" : ladderMetric;
@@ -199,7 +210,15 @@ export default function NewDashboardCharts({
 
   const st = state || {};
   const filtered = rows || [];
-  const rangeAgg = useMemo(() => aggregateByRange(filtered), [filtered]);
+  const scoreOpts = useMemo(
+    () => ({ domain: "conviction", compareMode, policy }),
+    [compareMode, policy],
+  );
+  const rangeAgg = useMemo(() => aggregateByRange(filtered, scoreOpts), [filtered, scoreOpts]);
+  const rangeStatewideScore = useMemo(
+    () => scoreStatewideOnRangeScale(filtered, rangeAgg, "conviction", scoreOpts)?.overall_score,
+    [filtered, rangeAgg, scoreOpts],
+  );
 
   const ladderData = useMemo(() => {
     const units = (selectedUnits || []).length
@@ -223,7 +242,7 @@ export default function NewDashboardCharts({
           ? st.latest_rate
           : safeLadderMetric === "change"
             ? st.improvement
-            : st.avg_overall_score,
+            : (rangeStatewideScore ?? st.avg_overall_score),
     });
     const seen = new Set();
     return points.filter((p) => {
@@ -231,7 +250,7 @@ export default function NewDashboardCharts({
       seen.add(p.name);
       return true;
     });
-  }, [filtered, selectedUnits, rangeAgg, safeLadderMetric, compareMode, st]);
+  }, [filtered, selectedUnits, rangeAgg, safeLadderMetric, compareMode, st, rangeStatewideScore]);
 
   const catDist = useMemo(() => {
     const counts = {};
@@ -400,7 +419,7 @@ export default function NewDashboardCharts({
         <Panel title="Range Ranking" subtitle="Range Score On The Same 0–100 Scale · Orange Tick = Maharashtra">
           <RangeRankList
             rows={rangeRank}
-            stateScore={st.avg_overall_score}
+            stateScore={rangeStatewideScore ?? st.avg_overall_score}
             compareMode={compareMode}
             selectedRanges={selectedRanges}
             onToggleRange={onToggleRange}

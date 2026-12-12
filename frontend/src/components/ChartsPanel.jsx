@@ -6,7 +6,7 @@ import {
 import { Panel } from "@/components/Primitives";
 import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
-import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder, tooltipItemsInSeriesOrder } from "@/lib/chartTheme";
+import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder, tooltipItemsInSeriesOrder, formatTipNumber } from "@/lib/chartTheme";
 import { resolveChartExplain } from "@/lib/chartExplain";
 import { buildCyberPanelChartExplain } from "@/lib/cyberExplain";
 import { buildConvictionPanelChartExplain } from "@/lib/convictionExplain";
@@ -14,6 +14,12 @@ import { buildTimelinessPanelChartExplain } from "@/lib/timelinessExplain";
 import { buildE112PanelChartExplain } from "@/lib/emergency112Explain";
 import { buildHspPanelChartExplain } from "@/lib/hspExplain";
 import { buildTrainingPanelChartExplain } from "@/lib/trainingExplain";
+import {
+  RANGE_CATEGORY_LEGEND,
+  aggregateAndScoreRanges,
+  scoreStatewideOnRangeScale,
+} from "@/lib/rangeScore";
+import { useApi } from "@/lib/api";
 import { MAP_LEGEND, legendCategoryLabel, mapCategoryColor, fmt, fmtDuration, toProperCase } from "@/lib/format";
 import { displayRange } from "@/lib/rangeUnitFilters";
 import { shortPeriod } from "@/lib/periodFilters";
@@ -957,37 +963,6 @@ const CHARTS = {
   ],
 };
 
-const SUM_KEYS = new Set([
-  "base_den", "base_num", "latest_den", "latest_num",
-  "base_beyond", "latest_beyond", "base_pending", "latest_pending",
-  "meetings", "mom_uploaded", "marks", "meeting_marks", "upload_marks",
-  "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured",
-  "workload_share",
-  "base_registered", "latest_registered", "base_detected", "latest_detected",
-  "base_fraud_amt", "latest_fraud_amt", "base_freeze_amt", "latest_freeze_amt",
-  "base_recover_amt", "latest_recover_amt",
-]);
-
-const AVG_KEYS = new Set([
-  "overall_score", "performance_score", "base_performance_score", "score_delta",
-  "improvement_score", "improvement_marks",
-  "rank", "rank_movement", "volatility", "session_jmfc_gap",
-  "time_improvement_pct", "pct_improvement", "beyond_change",
-  "accident_perf_score", "killed_perf_score",
-  "accident_improvement_marks", "killed_improvement_marks",
-  "base_total_sec", "latest_total_sec",
-  "base_co_sec", "latest_co_sec", "base_do_sec", "latest_do_sec", "base_mdt_sec", "latest_mdt_sec",
-]);
-
-function avg(vals) {
-  const nums = vals.filter((v) => v != null && !Number.isNaN(v));
-  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
-}
-
-function rate(num, den) {
-  return den ? (100 * num) / den : null;
-}
-
 /** % reduction vs base (positive = fewer events). */
 function reductionPct(base, latest) {
   if (base == null || base === 0 || latest == null) return null;
@@ -1039,89 +1014,11 @@ function signedFill(value, invert) {
   return good ? CHART.emerald : CHART.rose;
 }
 
-/** Most common scored category among units; ties break toward the lower average score. */
-function majorityCategory(units) {
-  const scored = (units || []).filter((r) => r.category && r.category !== "Not scored");
-  if (!scored.length) return null;
-  const counts = {};
-  scored.forEach((r) => { counts[r.category] = (counts[r.category] || 0) + 1; });
-  const maxCount = Math.max(...Object.values(counts));
-  const tied = Object.keys(counts).filter((c) => counts[c] === maxCount);
-  if (tied.length === 1) return tied[0];
-  let best = tied[0];
-  let bestAvg = Infinity;
-  tied.forEach((c) => {
-    const vals = scored.filter((r) => r.category === c && r.overall_score != null).map((r) => Number(r.overall_score));
-    const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : Infinity;
-    if (mean < bestAvg) {
-      bestAvg = mean;
-      best = c;
-    }
-  });
-  return best;
-}
-
-function aggregateByRange(rows) {
-  const groups = new Map();
-  for (const r of rows) {
-    const key = displayRange(r.range) || "Unassigned";
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(r);
-  }
-  return [...groups.entries()].map(([rangeName, units]) => {
-    const out = {
-      unit: rangeName,
-      range: rangeName,
-      eligible: true,
-      unit_count: units.length,
-      _isRange: true,
-      category: majorityCategory(units),
-    };
-    const sum = (k) => units.reduce((s, u) => s + (Number(u[k]) || 0), 0);
-    for (const k of SUM_KEYS) out[k] = sum(k);
-    for (const k of AVG_KEYS) out[k] = avg(units.map((u) => u[k]));
-
-    out.base_rate = rate(out.base_num, out.base_den);
-    out.latest_rate = rate(out.latest_num, out.latest_den);
-    if (out.base_rate != null && out.latest_rate != null) {
-      out.improvement = out.latest_rate - out.base_rate;
-    } else {
-      out.improvement = avg(units.map((u) => u.improvement));
-    }
-    out.base_acquittal_rate = out.base_rate == null ? null : 100 - out.base_rate;
-    out.latest_acquittal_rate = out.latest_rate == null ? null : 100 - out.latest_rate;
-    out.base_beyond_rate = rate(out.base_beyond, out.base_den);
-    out.latest_beyond_rate = rate(out.latest_beyond, out.latest_den);
-    out.base_pending_rate = rate(out.base_pending, out.base_den);
-    out.latest_pending_rate = rate(out.latest_pending, out.latest_den);
-    if (out.base_beyond_rate != null && out.latest_beyond_rate != null) {
-      out.beyond_change = out.latest_beyond_rate - out.base_beyond_rate;
-    }
-    out.accident_reduction_pct = reductionPct(
-      out.base_accidents ?? out.base_den,
-      out.latest_accidents ?? out.latest_den,
-    );
-    out.killed_reduction_pct = reductionPct(
-      out.base_killed ?? out.base_num,
-      out.latest_killed ?? out.latest_num,
-    );
-    out.injured_reduction_pct = reductionPct(out.base_injured, out.latest_injured);
-    out.base_detection_pct = rate(
-      out.base_detected ?? out.base_num,
-      out.base_registered ?? out.base_den,
-    );
-    out.latest_detection_pct = rate(
-      out.latest_detected ?? out.latest_num,
-      out.latest_registered ?? out.latest_den,
-    );
-    out.base_freeze_pct = rate(out.base_freeze_amt, out.base_fraud_amt);
-    out.latest_freeze_pct = rate(out.latest_freeze_amt, out.latest_fraud_amt);
-    out.base_recovery_pct = rate(out.base_recover_amt, out.base_fraud_amt);
-    out.latest_recovery_pct = rate(out.latest_recover_amt, out.latest_fraud_amt);
-    out.latest_fraud_lakh = toLakh(out.latest_fraud_amt);
-    out.latest_freeze_lakh = toLakh(out.latest_freeze_amt);
-    out.latest_recover_lakh = toLakh(out.latest_recover_amt);
-    return out;
+function aggregateByRange(rows, opts = {}) {
+  return aggregateAndScoreRanges(rows, {
+    ...opts,
+    domain: opts.domain || "conviction",
+    rangeKey: (r) => displayRange(r.range) || "Unassigned",
   });
 }
 
@@ -1251,7 +1148,7 @@ function DurationTipBox({ active, payload, label, showTotal = true, extras = [] 
         const display = v == null || v === undefined
           ? "—"
           : (typeof v === "number" || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)))
-            ? `${fmt(v)}${suffix}`
+            ? formatTipNumber(key, v, suffix)
             : String(v));
         return (
           <div key={key} className="font-num flex items-center gap-2">
@@ -2032,7 +1929,7 @@ function QuadrantScatterChart({ data, c, byRange, onSelectUnit }) {
   );
 }
 
-function buildChartData(rows, groupBy, hasRanges, chartDef) {
+function buildChartData(rows, groupBy, hasRanges, chartDef, scoreOpts = {}) {
   // Treat missing eligible as scored when overall_score/rank exists (overview rows vary).
   let base = (rows || []).filter((r) => (
     r?.eligible === true
@@ -2040,7 +1937,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
   ));
   if (!base.length) base = (rows || []).filter((r) => r?.included !== false);
   const useRange = chartDef.forceRange ? hasRanges : (groupBy === "range" && hasRanges);
-  if (useRange) base = aggregateByRange(base).map(withCyberLakh);
+  if (useRange) base = aggregateByRange(base, scoreOpts).map(withCyberLakh);
   else base = base.map(withHspReductions);
   if (chartDef.sortAlpha) {
     base = [...base].sort((a, b) => String(a.unit || "").localeCompare(String(b.unit || ""), undefined, { sensitivity: "base" }));
@@ -2053,7 +1950,9 @@ function buildChartData(rows, groupBy, hasRanges, chartDef) {
       if (av == null && bv == null) return String(a.unit || "").localeCompare(String(b.unit || ""));
       if (av == null) return 1;
       if (bv == null) return -1;
-      return dir * (Number(av) - Number(bv)) || String(a.unit || "").localeCompare(String(b.unit || ""));
+      return dir * (Number(av) - Number(bv))
+        || ((a.rank ?? 999) - (b.rank ?? 999))
+        || String(a.unit || "").localeCompare(String(b.unit || ""));
     });
   } else if (chartDef.sortTotalAsc) {
     base = [...base].sort((a, b) => {
@@ -2092,9 +1991,11 @@ function ChartCard({
   maharashtraPerf,
   maharashtraAccidents,
   chartVariant,
+  policy = null,
   compareMode = true,
 }) {
   const narrow = useIsNarrow();
+  const scoreOpts = { domain, compareMode, chartVariant, policy };
   // Selected period: hide compare-only charts/tabs (Base vs Latest rates, Improvement, Change).
   const tabOptions = useMemo(() => {
     const tabs = chartDef.tabs || null;
@@ -2131,8 +2032,8 @@ function ChartCard({
     }
   }, [chartDef.id, tabId, activeDef.forceGeometry, activeDef.sortAsc, activeDef.sortDesc, activeDef.rank]);
   const sourceData = useMemo(() => {
-    let next = buildChartData(rows, effectiveGroupBy, hasRanges, activeDef);
-    if (activeDef.categoryFromMetricRank) {
+    let next = buildChartData(rows, effectiveGroupBy, hasRanges, activeDef, scoreOpts);
+    if (activeDef.categoryFromMetricRank && !cardByRange) {
       const key = activeDef.keys?.[0]?.[0];
       if (key) {
         next = withMetricRankCategories(next, key, {
@@ -2141,11 +2042,13 @@ function ChartCard({
       }
     }
     return next;
-  }, [rows, effectiveGroupBy, hasRanges, activeDef]);
+  }, [rows, effectiveGroupBy, hasRanges, activeDef, cardByRange, domain, compareMode, chartVariant, policy]);
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
   const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory || !!activeDef.categoryFromMetricRank;
-  const categoryLegendItems = activeDef.categoryLegend || MAP_LEGEND;
+  const categoryLegendItems = cardByRange
+    ? RANGE_CATEGORY_LEGEND
+    : (activeDef.categoryLegend || MAP_LEGEND);
   const data = useMemo(() => {
     let next = sourceData;
     if (usesCategoryLegend && hiddenCategories.length > 0) {
@@ -2169,7 +2072,9 @@ function ChartCard({
         if (av == null && bv == null) return String(a.unit || "").localeCompare(String(b.unit || ""));
         if (av == null) return 1;
         if (bv == null) return -1;
-        return dir * (Number(av) - Number(bv)) || String(a.unit || "").localeCompare(String(b.unit || ""));
+        return dir * (Number(av) - Number(bv))
+          || ((a.rank ?? 999) - (b.rank ?? 999))
+          || String(a.unit || "").localeCompare(String(b.unit || ""));
       });
     } else {
       sorted.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || String(a.unit || "").localeCompare(String(b.unit || "")));
@@ -2300,8 +2205,13 @@ function ChartCard({
     if (Number.isFinite(n)) return n;
     return meanUnitAccidents(sourceData);
   })();
+  const rangeStatewide = cardByRange
+    ? scoreStatewideOnRangeScale(rows, sourceData, domain, scoreOpts)
+    : null;
   const mhTick = mhRefTick(mhKind, {
-    score: maharashtraScore,
+    score: cardByRange && rangeStatewide?.overall_score != null
+      ? rangeStatewide.overall_score
+      : maharashtraScore,
     rate: maharashtraRate,
     beyond: maharashtraBeyondRate,
     change: maharashtraChange,
@@ -2309,7 +2219,9 @@ function ChartCard({
     timeImp: maharashtraTimeImprovement,
     freeze: maharashtraFreeze,
     recovery: maharashtraRecovery,
-    scoreDelta: maharashtraScoreDelta,
+    scoreDelta: cardByRange && rangeStatewide?.score_delta != null
+      ? rangeStatewide.score_delta
+      : maharashtraScoreDelta,
     perf: maharashtraPerf,
     accidents: mhAccidentsTick,
   });
@@ -2490,8 +2402,24 @@ export default function ChartsPanel({
   includeChartIds,
   compareMode = true,
   testId,
+  groupBy: groupByProp,
+  onGroupByChange,
 }) {
-  const [groupBy, setGroupBy] = useState(domain === "training" ? "range" : "unit");
+  const api = useApi();
+  const [policy, setPolicy] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api("get", "/policy")
+      .then((r) => { if (alive) setPolicy(r?.policy || r || null); })
+      .catch(() => { if (alive) setPolicy(null); });
+    return () => { alive = false; };
+  }, [api]);
+  const [internalGroupBy, setInternalGroupBy] = useState(domain === "training" ? "range" : "unit");
+  const groupBy = groupByProp === "range" || groupByProp === "unit" ? groupByProp : internalGroupBy;
+  const setGroupBy = (next) => {
+    if (typeof onGroupByChange === "function") onGroupByChange(next);
+    if (groupByProp !== "range" && groupByProp !== "unit") setInternalGroupBy(next);
+  };
   const defs = useMemo(() => {
     let list = domain === "training" && chartVariant === "firing"
       ? (CHARTS.firing || [])
@@ -2531,10 +2459,11 @@ export default function ChartsPanel({
     maharashtraPerf,
     maharashtraAccidents,
     chartVariant,
+    policy,
     compareMode,
   };
   const note = footnote ?? (byRange
-    ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
+    ? "Range scores, ranks, and categories are recalculated from each range's summed raw counts. Switch to Unit to open a worked score explanation."
     : "Click a bar or point to open that unit's worked score explanation. The ranking table below is the accessible table equivalent.");
 
   return (

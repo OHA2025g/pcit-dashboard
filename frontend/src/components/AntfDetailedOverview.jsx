@@ -220,12 +220,14 @@ export default function AntfDetailedOverview() {
                 selectedRanges={selectedRangeList(f)}
                 onToggleRange={onToggleRange}
                 compareMode={showBaseCompare}
+                domain="antf"
               />
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 mt-4">
             <ConvictionHierarchyCompareChart
+              scoreDomain="antf"
               rows={rangeDashRows.length ? rangeDashRows : dashRows}
               selectedUnits={Array.isArray(f.unit) ? f.unit : []}
               selectedRanges={selectedRangeList(f)}

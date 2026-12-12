@@ -66,6 +66,8 @@ CYBER_UNIT_ALIASES = {
     "Mira-Bhaindar-Vasai-Virar": "Mira-Bhayandar Vasai-Virar",
     "Mira Bhaindar Vasai Virar": "Mira-Bhayandar Vasai-Virar",
     "Pimpari Chinchwad": "Pimpri Chinchwad",
+    # Workbook still uses the former district name; portal + Conviction use Dharashiv.
+    "Osmanabad": "Dharashiv",
 }
 
 

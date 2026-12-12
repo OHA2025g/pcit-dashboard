@@ -951,13 +951,15 @@ export default function Emergency112DetailedOverview() {
                   rangeRows={rangeDashRows.length ? rangeDashRows : dashRows}
                   selectedRanges={selectedRangeList(f)}
                   onToggleRange={onToggleRange}
-                compareMode={showBaseCompare}
+                  compareMode={showBaseCompare}
+                  domain="emergency112"
               />
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 mt-4">
               <ConvictionHierarchyCompareChart
+                scoreDomain="emergency112"
                 rows={rangeDashRows.length ? rangeDashRows : dashRows}
                 selectedUnits={Array.isArray(f.unit) ? f.unit : []}
                 selectedRanges={selectedRangeList(f)}

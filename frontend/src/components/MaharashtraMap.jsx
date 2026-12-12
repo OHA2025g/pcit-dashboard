@@ -277,6 +277,7 @@ const UNIT_DISTRICT = {
   "Chh. Sambhaji N. (C)": "Aurangabad",
   "Chh. Sambhaji N. Rly": "Aurangabad",
   "Dharashiv": "Osmanabad",
+  "Osmanabad": "Osmanabad",
   "Mira Bhyander V.V. (C)": "Thane",
   "Mira-Bhayandar Vasai-Virar": "Thane",
   "Mira-Bhaindar-Vasai-Virar": "Thane",

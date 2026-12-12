@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
 import { aggregateByRange } from "@/lib/convictionNewDashboard";
+import { inferRangeScoreDomain, scoreStatewideOnRangeScale } from "@/lib/rangeScore";
+import { useApi } from "@/lib/api";
 import { fmt, fmtPP, slug } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -65,12 +68,6 @@ const UnitList = ({ title, icon: Icon, rows, tone, stroke, testId }) => (
   </div>
 );
 
-function statewideOverallScore(rows) {
-  const scores = (rows || []).map((r) => r.overall_score).filter((v) => v != null && Number.isFinite(Number(v)));
-  if (!scores.length) return null;
-  return scores.reduce((a, b) => a + Number(b), 0) / scores.length;
-}
-
 const CATEGORY_ORDER = [
   "Top Performer",
   "Good Performer",
@@ -119,14 +116,14 @@ function buildPanels(rows) {
   return { top, bottom, dist };
 }
 
-function buildRangeRanking(rows) {
+function buildRangeRanking(rows, scoreOpts) {
   const normalized = (rows || []).map((r) => ({
     ...r,
     range: displayRange(r.range) || r.range || "Unassigned",
   }));
-  return aggregateByRange(normalized)
+  return aggregateByRange(normalized, scoreOpts)
     .filter((r) => r.overall_score != null)
-    .sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1));
+    .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.overall_score ?? -1) - (a.overall_score ?? -1));
 }
 
 export default function ConvictionDashboardPanels({
@@ -135,6 +132,8 @@ export default function ConvictionDashboardPanels({
   selectedRanges = [],
   onToggleRange = null,
   compareMode = true,
+  domain = null,
+  chartVariant = null,
   /** When false, Range ranking omits pp change even in Base vs Latest. */
   showRangeChange = null,
   /** Suffix after latest_rate in Range ranking (e.g. "%" or " /100"). */
@@ -142,11 +141,22 @@ export default function ConvictionDashboardPanels({
   /** Optional custom Range ranking meta (overrides rate + change). */
   formatRangeMeta = null,
 }) {
+  const api = useApi();
+  const [policy, setPolicy] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api("get", "/policy")
+      .then((r) => { if (alive) setPolicy(r?.policy || r || null); })
+      .catch(() => { if (alive) setPolicy(null); });
+    return () => { alive = false; };
+  }, [api]);
   const showChange = showRangeChange == null ? compareMode : showRangeChange;
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist } = buildPanels(included);
   const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
-  const allRanges = buildRangeRanking(rangeSource);
+  const scoreDomain = domain || inferRangeScoreDomain(rangeSource);
+  const scoreOpts = { domain: scoreDomain, compareMode, chartVariant, policy };
+  const allRanges = buildRangeRanking(rangeSource, scoreOpts);
   // When ranges are selected in the filter, show only those (hide the rest) — same as Range Vs Maharashtra.
   const ranges = selectedRanges?.length
     ? allRanges.filter((r) => isRangeSelected(selectedRanges, r.range))
@@ -154,8 +164,8 @@ export default function ConvictionDashboardPanels({
   const unitsByCategory = unitsByCategoryFromRows(
     included.filter((r) => r.rank != null && r.category && r.category !== "Not scored"),
   );
-  // Statewide benchmark (full cohort), same idea as New Dashboard “Maharashtra score”.
-  const mahScore = statewideOverallScore(rangeRows || rows);
+  // Statewide benchmark scored on the same range scale as the ranking bars.
+  const mahScore = scoreStatewideOnRangeScale(rangeSource, allRanges, scoreDomain, scoreOpts)?.overall_score;
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
   const filterable = typeof onToggleRange === "function";
   const rangesFiltered = !!(selectedRanges?.length);
