@@ -15,8 +15,8 @@ export const MAP_CATEGORY_COLORS = {
   "Top Performer": "#008000",
   "Good Performer": "#50C878",
   "Moderate Performer": "#FFBF00",
-  "Low Performer": "#FF4433",
-  "Needs Improvement": "#C41E3A",
+  "Low Performer": "#C41E3A",
+  "Needs Improvement": "#FF4433",
 };
 
 /** District fill when a unit or district has no score for the selected Overview gauge. */
@@ -199,9 +199,9 @@ export const CATEGORY_STYLES = {
   "Good Performer": { cls: "bg-emerald-50 text-emerald-800 border-emerald-200", dot: "bg-[#50C878]", color: "#50C878" },
   Good: { cls: "bg-amber-50 text-amber-900 border-amber-200", dot: "bg-[#FFBF00]", color: "#FFBF00" },
   "Moderate Performer": { cls: "bg-amber-50 text-amber-900 border-amber-200", dot: "bg-[#FFBF00]", color: "#FFBF00" },
-  "Needs Improvement": { cls: "bg-red-50 text-red-950 border-red-200", dot: "bg-[#C41E3A]", color: "#C41E3A" },
-  "Low Performer": { cls: "bg-rose-50 text-rose-900 border-rose-200", dot: "bg-[#FF4433]", color: "#FF4433" },
-  Poor: { cls: "bg-rose-50 text-rose-900 border-rose-200", dot: "bg-[#FF4433]", color: "#FF4433" },
+  "Needs Improvement": { cls: "bg-rose-50 text-rose-900 border-rose-200", dot: "bg-[#FF4433]", color: "#FF4433" },
+  "Low Performer": { cls: "bg-red-50 text-red-950 border-red-200", dot: "bg-[#C41E3A]", color: "#C41E3A" },
+  Poor: { cls: "bg-red-50 text-red-950 border-red-200", dot: "bg-[#C41E3A]", color: "#C41E3A" },
   "Not scored": { cls: "bg-slate-100 text-slate-600 border-slate-200", dot: "bg-slate-400", color: "#94A3B8" },
 };
 

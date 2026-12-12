@@ -146,7 +146,7 @@ export function rangeCategoryFromRank(rank) {
 export const RANGE_CATEGORY_LEGEND = [
   { label: "Top Performer", color: "#008000" },
   { label: "Moderate Performer", color: "#FFBF00" },
-  { label: "Low Performer", color: "#FF4433" },
+  { label: "Low Performer", color: "#C41E3A" },
 ];
 
 function applyRangeCategories(rows) {
