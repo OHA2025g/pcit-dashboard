@@ -8,6 +8,7 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import { sortUnitNames } from "@/lib/rangeUnitFilters";
 
 const Pick = ({ label, value, onChange, options, testId }) => (
   <div className="min-w-0">
@@ -89,7 +90,7 @@ export default function TrendsPage() {
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Performance Over Time</h1>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 surface-panel p-4 rounded-sm">
-        <Pick label="Unit" value={sel.unit} onChange={upd("unit")} options={meta.c.units} testId="trend-unit-select" />
+        <Pick label="Unit" value={sel.unit} onChange={upd("unit")} options={sortUnitNames(meta.c.units)} testId="trend-unit-select" />
         <Pick label="Conviction case type" value={sel.conv_type} onChange={upd("conv_type")} options={meta.c.types} testId="trend-conv-type-select" />
         <Pick label="Timeliness case type" value={sel.tim_type} onChange={upd("tim_type")} options={meta.t.types} testId="trend-tim-type-select" />
       </div>

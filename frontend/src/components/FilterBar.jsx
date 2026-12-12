@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
-import { displayRange, rangesMatch } from "@/lib/rangeUnitFilters";
+import { displayRange, rangesMatch, sortRangeNames, sortUnitNames } from "@/lib/rangeUnitFilters";
 
 const Field = ({ label, value, onChange, options, testId, allLabel, disabledOptions = [], disabled = false }) => (
   <div className="min-w-0">
@@ -162,7 +162,7 @@ export default function FilterBar({
     return out;
   }, [meta.unit_ranges]);
   const metaRanges = useMemo(
-    () => [...new Set((meta.ranges || []).map((r) => displayRange(r)).filter(Boolean))],
+    () => sortRangeNames([...new Set((meta.ranges || []).map((r) => displayRange(r)).filter(Boolean))]),
     [meta.ranges],
   );
   const comparison = f.comparison === "selected" ? "selected" : "base_vs_latest";
@@ -249,17 +249,23 @@ export default function FilterBar({
   const singleUnitSelected = selectedUnits.length === 1;
   const categoryFrozen = multiUnitOrRange || singleUnitSelected;
 
-  // Single-select only: lock Range to the chosen unit's parent. Multi-select keeps
-  // all chosen ranges so units can be picked from more than one range at once.
+  // When units are selected, the Range list shows only ranges those units belong to.
   const allowedRangesFromUnits = unitsSelected
     ? [...new Set(selectedUnits.map((u) => unitRanges[u]).filter(Boolean))]
     : [];
-  const rangeDisabled = singleSelectUnitRange && unitsSelected
-    ? metaRanges.filter((r) => !allowedRangesFromUnits.some((a) => rangesMatch(a, r)))
-    : [];
-  const unitsForRange = rangesSelected
-    ? (meta.units || []).filter((u) => selectedRanges.some((r) => rangesMatch(r, unitRanges[u])))
-    : (meta.units || []);
+  const rangesForUnit = unitsSelected
+    ? sortRangeNames([
+      ...new Set([
+        ...metaRanges.filter((r) => allowedRangesFromUnits.some((a) => rangesMatch(a, r))),
+        ...allowedRangesFromUnits.map((r) => displayRange(r)).filter(Boolean),
+      ]),
+    ])
+    : metaRanges;
+  const unitsForRange = sortUnitNames(
+    rangesSelected
+      ? (meta.units || []).filter((u) => selectedRanges.some((r) => rangesMatch(r, unitRanges[u])))
+      : (meta.units || []),
+  );
 
   const setBase = (v) => set((p) => ({
     ...p,
@@ -284,9 +290,7 @@ export default function FilterBar({
     if (singleSelectUnitRange) {
       range = unitParentRanges.slice(0, 1);
     } else if (clippedCur.length) {
-      // Keep every currently selected range; also include parents of selected units.
-      const merged = new Set([...clippedCur, ...unitParentRanges]);
-      range = [...merged];
+      range = unitParentRanges.length ? unitParentRanges : clippedCur;
     } else {
       range = [];
     }
@@ -372,9 +376,8 @@ export default function FilterBar({
       label="Range"
       value={selectedRanges[0] || "All"}
       onChange={(v) => setRange(v === "All" ? [] : [v])}
-      options={metaRanges}
+      options={rangesForUnit}
       allLabel="All ranges"
-      disabledOptions={rangeDisabled}
       testId="filter-range"
     />
   ) : (
@@ -382,9 +385,8 @@ export default function FilterBar({
       label="Range"
       values={selectedRanges}
       onChange={setRange}
-      options={metaRanges}
+      options={rangesForUnit}
       allLabel="All ranges"
-      disabledOptions={rangeDisabled}
       testId="filter-range"
     />
   );

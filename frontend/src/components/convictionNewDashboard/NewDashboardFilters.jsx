@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MultiField } from "@/components/FilterBar";
 import { PTYPE_OPTIONS, shortPeriod } from "@/lib/convictionNewDashboard";
+import { displayRange, sortRangeNames, sortUnitNames } from "@/lib/rangeUnitFilters";
 
 function SegBtn({ active, onClick, children, testId }) {
   return (
@@ -72,6 +73,12 @@ export default function NewDashboardFilters({
 }) {
   const periods = f.periods || [];
   const baseDisabled = !compareMode;
+  const unitRanges = meta?.unit_ranges || {};
+  const selectedUnits = f.units || [];
+  const allRanges = sortRangeNames([...new Set((meta?.ranges || []).map((r) => displayRange(r)).filter(Boolean))]);
+  const rangeOptions = selectedUnits.length
+    ? sortRangeNames([...new Set(selectedUnits.map((u) => displayRange(unitRanges[u])).filter(Boolean))])
+    : allRanges;
 
   return (
     <div className="surface-panel rounded-sm p-4 space-y-3" data-testid="conviction-new-dashboard-filters">
@@ -128,15 +135,19 @@ export default function NewDashboardFilters({
           label="Range"
           values={f.ranges}
           onChange={(v) => set({ ranges: v })}
-          options={meta?.ranges || []}
+          options={rangeOptions}
           allLabel="All ranges"
           testId="cnd-range"
         />
         <MultiField
           label="Unit"
           values={f.units}
-          onChange={(v) => set({ units: v })}
-          options={meta?.units || []}
+          onChange={(v) => {
+            const parents = [...new Set(v.map((u) => displayRange(unitRanges[u])).filter(Boolean))];
+            const ranges = (f.ranges || []).length && v.length && parents.length ? parents : (f.ranges || []);
+            set({ units: v, ranges });
+          }}
+          options={sortUnitNames(meta?.units || [])}
           allLabel="All units"
           testId="cnd-unit"
         />

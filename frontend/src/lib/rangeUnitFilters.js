@@ -68,11 +68,31 @@ export function toggleUnitFilter(prev, unitName, meta) {
   const next = cur.includes(unitName) ? cur.filter((u) => u !== unitName) : [...cur, unitName];
   const unitRanges = meta?.unit_ranges || {};
   const curRanges = asList(prev.range).map((r) => resolveCanonicalRange(r, meta));
-  const parent = resolveCanonicalRange(unitRanges[unitName], meta);
-  const range = (next.length && parent && curRanges.length)
-    ? (curRanges.some((r) => rangesMatch(r, parent)) ? curRanges : [...curRanges, parent])
-    : curRanges;
+  let range = curRanges;
+  if (next.length && curRanges.length) {
+    const parents = [...new Set(
+      next.map((u) => resolveCanonicalRange(unitRanges[u], meta)).filter(Boolean),
+    )];
+    range = parents.length ? parents : curRanges;
+  }
   return { ...prev, unit: next, range };
+}
+
+/** Filter labels in A–Z order, ignoring case. */
+export function sortFilterLabels(labels) {
+  return [...(labels || [])].sort((a, b) =>
+    String(a || "").localeCompare(String(b || ""), undefined, { sensitivity: "base" }),
+  );
+}
+
+/** Unit filter labels in A–Z order, ignoring case. */
+export function sortUnitNames(units) {
+  return sortFilterLabels(units);
+}
+
+/** Range filter labels in A–Z order, ignoring case. */
+export function sortRangeNames(ranges) {
+  return sortFilterLabels(ranges);
 }
 
 export function selectedRangeList(f) {
