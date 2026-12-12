@@ -1014,7 +1014,131 @@ function signedFill(value, invert) {
   return good ? CHART.emerald : CHART.rose;
 }
 
+const SUM_KEYS = new Set([
+  "base_den", "base_num", "latest_den", "latest_num",
+  "base_beyond", "latest_beyond", "base_pending", "latest_pending",
+  "meetings", "mom_uploaded", "marks", "meeting_marks", "upload_marks",
+  "base_accidents", "latest_accidents", "base_killed", "latest_killed", "base_injured", "latest_injured",
+  "workload_share",
+  "base_registered", "latest_registered", "base_detected", "latest_detected",
+  "base_fraud_amt", "latest_fraud_amt", "base_freeze_amt", "latest_freeze_amt",
+  "base_recover_amt", "latest_recover_amt",
+]);
+
+const AVG_KEYS = new Set([
+  "overall_score", "performance_score", "base_performance_score", "score_delta",
+  "improvement_score", "improvement_marks",
+  "rank", "rank_movement", "volatility", "session_jmfc_gap",
+  "time_improvement_pct", "pct_improvement", "beyond_change",
+  "accident_perf_score", "killed_perf_score",
+  "accident_improvement_marks", "killed_improvement_marks",
+  "base_total_sec", "latest_total_sec",
+  "base_co_sec", "latest_co_sec", "base_do_sec", "latest_do_sec", "base_mdt_sec", "latest_mdt_sec",
+]);
+
+function avg(vals) {
+  const nums = vals.filter((v) => v != null && !Number.isNaN(v));
+  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+}
+
+function rate(num, den) {
+  return den ? (100 * num) / den : null;
+}
+
+/** Most common scored category among units; ties break toward the lower average score. */
+function majorityCategory(units) {
+  const scored = (units || []).filter((r) => r.category && r.category !== "Not scored");
+  if (!scored.length) return null;
+  const counts = {};
+  scored.forEach((r) => { counts[r.category] = (counts[r.category] || 0) + 1; });
+  const maxCount = Math.max(...Object.values(counts));
+  const tied = Object.keys(counts).filter((c) => counts[c] === maxCount);
+  if (tied.length === 1) return tied[0];
+  let best = tied[0];
+  let bestAvg = Infinity;
+  tied.forEach((c) => {
+    const vals = scored.filter((r) => r.category === c && r.overall_score != null).map((r) => Number(r.overall_score));
+    const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : Infinity;
+    if (mean < bestAvg) {
+      bestAvg = mean;
+      best = c;
+    }
+  });
+  return best;
+}
+
+/** Conviction range charts: average unit scores and assign the majority unit category. */
+function aggregateByRangeLegacy(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    const key = displayRange(r.range) || "Unassigned";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  return [...groups.entries()].map(([rangeName, units]) => {
+    const out = {
+      unit: rangeName,
+      range: rangeName,
+      eligible: true,
+      unit_count: units.length,
+      _isRange: true,
+      category: majorityCategory(units),
+    };
+    const sum = (k) => units.reduce((s, u) => s + (Number(u[k]) || 0), 0);
+    for (const k of SUM_KEYS) out[k] = sum(k);
+    for (const k of AVG_KEYS) out[k] = avg(units.map((u) => u[k]));
+
+    out.base_rate = rate(out.base_num, out.base_den);
+    out.latest_rate = rate(out.latest_num, out.latest_den);
+    if (out.base_rate != null && out.latest_rate != null) {
+      out.improvement = out.latest_rate - out.base_rate;
+    } else {
+      out.improvement = avg(units.map((u) => u.improvement));
+    }
+    out.base_acquittal_rate = out.base_rate == null ? null : 100 - out.base_rate;
+    out.latest_acquittal_rate = out.latest_rate == null ? null : 100 - out.latest_rate;
+    out.base_beyond_rate = rate(out.base_beyond, out.base_den);
+    out.latest_beyond_rate = rate(out.latest_beyond, out.latest_den);
+    out.base_pending_rate = rate(out.base_pending, out.base_den);
+    out.latest_pending_rate = rate(out.latest_pending, out.latest_den);
+    if (out.base_beyond_rate != null && out.latest_beyond_rate != null) {
+      out.beyond_change = out.latest_beyond_rate - out.base_beyond_rate;
+    }
+    out.accident_reduction_pct = reductionPct(
+      out.base_accidents ?? out.base_den,
+      out.latest_accidents ?? out.latest_den,
+    );
+    out.killed_reduction_pct = reductionPct(
+      out.base_killed ?? out.base_num,
+      out.latest_killed ?? out.latest_num,
+    );
+    out.injured_reduction_pct = reductionPct(out.base_injured, out.latest_injured);
+    out.base_detection_pct = rate(
+      out.base_detected ?? out.base_num,
+      out.base_registered ?? out.base_den,
+    );
+    out.latest_detection_pct = rate(
+      out.latest_detected ?? out.latest_num,
+      out.latest_registered ?? out.latest_den,
+    );
+    out.base_freeze_pct = rate(out.base_freeze_amt, out.base_fraud_amt);
+    out.latest_freeze_pct = rate(out.latest_freeze_amt, out.latest_fraud_amt);
+    out.base_recovery_pct = rate(out.base_recover_amt, out.base_fraud_amt);
+    out.latest_recovery_pct = rate(out.latest_recover_amt, out.latest_fraud_amt);
+    out.latest_fraud_lakh = toLakh(out.latest_fraud_amt);
+    out.latest_freeze_lakh = toLakh(out.latest_freeze_amt);
+    out.latest_recover_lakh = toLakh(out.latest_recover_amt);
+    return out;
+  });
+}
+
+function usesLegacyRangeAggregation(domain, chartVariant = null) {
+  if (domain === "training") return chartVariant === "training";
+  return domain === "conviction" || domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
+}
+
 function aggregateByRange(rows, opts = {}) {
+  if (usesLegacyRangeAggregation(opts.domain, opts.chartVariant)) return aggregateByRangeLegacy(rows);
   return aggregateAndScoreRanges(rows, {
     ...opts,
     domain: opts.domain || "conviction",
@@ -1937,6 +2061,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef, scoreOpts = {}) {
   ));
   if (!base.length) base = (rows || []).filter((r) => r?.included !== false);
   const useRange = chartDef.forceRange ? hasRanges : (groupBy === "range" && hasRanges);
+  const legacyRange = useRange && usesLegacyRangeAggregation(scoreOpts.domain, scoreOpts.chartVariant);
   if (useRange) base = aggregateByRange(base, scoreOpts).map(withCyberLakh);
   else base = base.map(withHspReductions);
   if (chartDef.sortAlpha) {
@@ -1951,7 +2076,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef, scoreOpts = {}) {
       if (av == null) return 1;
       if (bv == null) return -1;
       return dir * (Number(av) - Number(bv))
-        || ((a.rank ?? 999) - (b.rank ?? 999))
+        || (legacyRange ? 0 : ((a.rank ?? 999) - (b.rank ?? 999)))
         || String(a.unit || "").localeCompare(String(b.unit || ""));
     });
   } else if (chartDef.sortTotalAsc) {
@@ -2033,7 +2158,8 @@ function ChartCard({
   }, [chartDef.id, tabId, activeDef.forceGeometry, activeDef.sortAsc, activeDef.sortDesc, activeDef.rank]);
   const sourceData = useMemo(() => {
     let next = buildChartData(rows, effectiveGroupBy, hasRanges, activeDef, scoreOpts);
-    if (activeDef.categoryFromMetricRank && !cardByRange) {
+    const legacyRange = cardByRange && usesLegacyRangeAggregation(domain, chartVariant);
+    if (activeDef.categoryFromMetricRank && (!cardByRange || legacyRange)) {
       const key = activeDef.keys?.[0]?.[0];
       if (key) {
         next = withMetricRankCategories(next, key, {
@@ -2046,7 +2172,7 @@ function ChartCard({
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
   const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory || !!activeDef.categoryFromMetricRank;
-  const categoryLegendItems = cardByRange
+  const categoryLegendItems = cardByRange && !usesLegacyRangeAggregation(domain, chartVariant)
     ? RANGE_CATEGORY_LEGEND
     : (activeDef.categoryLegend || MAP_LEGEND);
   const data = useMemo(() => {
@@ -2073,14 +2199,14 @@ function ChartCard({
         if (av == null) return 1;
         if (bv == null) return -1;
         return dir * (Number(av) - Number(bv))
-          || ((a.rank ?? 999) - (b.rank ?? 999))
+          || (cardByRange && usesLegacyRangeAggregation(domain, chartVariant) ? 0 : ((a.rank ?? 999) - (b.rank ?? 999)))
           || String(a.unit || "").localeCompare(String(b.unit || ""));
       });
     } else {
       sorted.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || String(a.unit || "").localeCompare(String(b.unit || "")));
     }
     return sorted;
-  }, [sourceData, activeGeometry, hiddenCategories, unitSort, usesCategoryLegend, activeDef]);
+  }, [sourceData, activeGeometry, hiddenCategories, unitSort, usesCategoryLegend, activeDef, cardByRange, domain]);
   const toggleCategory = (label) => {
     setHiddenCategories((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]));
   };
@@ -2205,11 +2331,11 @@ function ChartCard({
     if (Number.isFinite(n)) return n;
     return meanUnitAccidents(sourceData);
   })();
-  const rangeStatewide = cardByRange
+  const rangeStatewide = cardByRange && !usesLegacyRangeAggregation(domain, chartVariant)
     ? scoreStatewideOnRangeScale(rows, sourceData, domain, scoreOpts)
     : null;
   const mhTick = mhRefTick(mhKind, {
-    score: cardByRange && rangeStatewide?.overall_score != null
+    score: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && rangeStatewide?.overall_score != null
       ? rangeStatewide.overall_score
       : maharashtraScore,
     rate: maharashtraRate,
@@ -2219,7 +2345,7 @@ function ChartCard({
     timeImp: maharashtraTimeImprovement,
     freeze: maharashtraFreeze,
     recovery: maharashtraRecovery,
-    scoreDelta: cardByRange && rangeStatewide?.score_delta != null
+    scoreDelta: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && rangeStatewide?.score_delta != null
       ? rangeStatewide.score_delta
       : maharashtraScoreDelta,
     perf: maharashtraPerf,
@@ -2463,7 +2589,9 @@ export default function ChartsPanel({
     compareMode,
   };
   const note = footnote ?? (byRange
-    ? "Range scores, ranks, and categories are recalculated from each range's summed raw counts. Switch to Unit to open a worked score explanation."
+    ? (usesLegacyRangeAggregation(domain, chartVariant)
+      ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
+      : "Range scores, ranks, and categories are recalculated from each range's summed raw counts. Switch to Unit to open a worked score explanation.")
     : "Click a bar or point to open that unit's worked score explanation. The ranking table below is the accessible table equivalent.");
 
   return (

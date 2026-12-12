@@ -3,7 +3,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Panel } from "@/components/Primitives";
 import CategoryDistributionChart, { unitsByCategoryFromRows } from "@/components/CategoryDistributionChart";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
-import { aggregateByRange } from "@/lib/convictionNewDashboard";
+import { aggregateByRange, aggregateByRangeLegacy } from "@/lib/convictionNewDashboard";
 import { inferRangeScoreDomain, scoreStatewideOnRangeScale } from "@/lib/rangeScore";
 import { useApi } from "@/lib/api";
 import { fmt, fmtPP, slug } from "@/lib/format";
@@ -116,14 +116,32 @@ function buildPanels(rows) {
   return { top, bottom, dist };
 }
 
-function buildRangeRanking(rows, scoreOpts) {
+function statewideOverallScore(rows) {
+  const scores = (rows || []).map((r) => r.overall_score).filter((v) => v != null && Number.isFinite(Number(v)));
+  if (!scores.length) return null;
+  return scores.reduce((a, b) => a + Number(b), 0) / scores.length;
+}
+
+function usesLegacyRangeAggregation(domain, chartVariant = null) {
+  if (domain === "training") return chartVariant === "training";
+  return domain === "conviction" || domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
+}
+
+function buildRangeRanking(rows, scoreOpts, legacyRange = false) {
   const normalized = (rows || []).map((r) => ({
     ...r,
     range: displayRange(r.range) || r.range || "Unassigned",
   }));
-  return aggregateByRange(normalized, scoreOpts)
+  const aggregated = legacyRange
+    ? aggregateByRangeLegacy(normalized)
+    : aggregateByRange(normalized, scoreOpts);
+  return aggregated
     .filter((r) => r.overall_score != null)
-    .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.overall_score ?? -1) - (a.overall_score ?? -1));
+    .sort((a, b) => (
+      legacyRange
+        ? (b.overall_score ?? -1) - (a.overall_score ?? -1)
+        : (a.rank ?? 999) - (b.rank ?? 999) || (b.overall_score ?? -1) - (a.overall_score ?? -1)
+    ));
 }
 
 export default function ConvictionDashboardPanels({
@@ -154,9 +172,10 @@ export default function ConvictionDashboardPanels({
   const included = rows.filter((r) => r.included !== false);
   const { top, bottom, dist } = buildPanels(included);
   const rangeSource = (rangeRows || rows).filter((r) => r.included !== false);
+  const legacyRange = usesLegacyRangeAggregation(domain, chartVariant);
   const scoreDomain = domain || inferRangeScoreDomain(rangeSource);
   const scoreOpts = { domain: scoreDomain, compareMode, chartVariant, policy };
-  const allRanges = buildRangeRanking(rangeSource, scoreOpts);
+  const allRanges = buildRangeRanking(rangeSource, scoreOpts, legacyRange);
   // When ranges are selected in the filter, show only those (hide the rest) — same as Range Vs Maharashtra.
   const ranges = selectedRanges?.length
     ? allRanges.filter((r) => isRangeSelected(selectedRanges, r.range))
@@ -164,8 +183,10 @@ export default function ConvictionDashboardPanels({
   const unitsByCategory = unitsByCategoryFromRows(
     included.filter((r) => r.rank != null && r.category && r.category !== "Not scored"),
   );
-  // Statewide benchmark scored on the same range scale as the ranking bars.
-  const mahScore = scoreStatewideOnRangeScale(rangeSource, allRanges, scoreDomain, scoreOpts)?.overall_score;
+  // Conviction, Charge Sheet, 112, HSP, Cyber Crime, and Training range ranking use the mean of unit overall scores. Combined Training and Firing still score the statewide total on the range scale.
+  const mahScore = legacyRange
+    ? statewideOverallScore(rangeRows || rows)
+    : scoreStatewideOnRangeScale(rangeSource, allRanges, scoreDomain, scoreOpts)?.overall_score;
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));
   const filterable = typeof onToggleRange === "function";
   const rangesFiltered = !!(selectedRanges?.length);

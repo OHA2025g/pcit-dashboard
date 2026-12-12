@@ -9,6 +9,7 @@ import { CHART, TipBox } from "@/lib/chartTheme";
 import { MAP_LEGEND, mapCategoryColor, fmt } from "@/lib/format";
 import { trainingPeriodTargetPct } from "@/lib/trainingForm";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import { aggregateByRangeLegacy } from "@/lib/convictionNewDashboard";
 import { aggregateAndScoreRanges, RANGE_CATEGORY_LEGEND } from "@/lib/rangeScore";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
@@ -151,11 +152,48 @@ export default function TrainingUnitLevelCharts({
   const cohortRows = useMemo(() => {
     const base = rows || [];
     if (!byRange) return base;
+    const rangeKey = (r) => displayRange(r.range) || "Unassigned";
+    if (chartVariant === "training") {
+      const grouped = new Map();
+      for (const row of base) {
+        const key = rangeKey(row);
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(row);
+      }
+      return aggregateByRangeLegacy(base.map((row) => ({ ...row, range: rangeKey(row) }))).map((rangeRow) => {
+        const units = grouped.get(rangeRow.range) || [];
+        const scored = units.filter((unit) => unit.category && unit.category !== "Not scored");
+        const counts = {};
+        scored.forEach((unit) => { counts[unit.category] = (counts[unit.category] || 0) + 1; });
+        const maxCount = scored.length ? Math.max(...Object.values(counts)) : 0;
+        const tied = Object.keys(counts).filter((category) => counts[category] === maxCount);
+        let category = tied[0] || null;
+        if (tied.length > 1) {
+          let bestAvg = Infinity;
+          tied.forEach((label) => {
+            const vals = scored.filter((unit) => unit.category === label && unit.overall_score != null).map((unit) => Number(unit.overall_score));
+            const mean = vals.length ? vals.reduce((sum, value) => sum + value, 0) / vals.length : Infinity;
+            if (mean < bestAvg) {
+              bestAvg = mean;
+              category = label;
+            }
+          });
+        }
+        const ranks = units.map((unit) => unit.rank).filter((rank) => rank != null && Number.isFinite(Number(rank)));
+        return {
+          ...rangeRow,
+          unit: rangeRow.range,
+          included: true,
+          category,
+          rank: ranks.length ? ranks.reduce((sum, rank) => sum + Number(rank), 0) / ranks.length : null,
+        };
+      });
+    }
     return aggregateAndScoreRanges(base, {
       domain: "training",
       chartVariant,
       compareMode: f?.comparison !== "selected",
-      rangeKey: (r) => displayRange(r.range) || "Unassigned",
+      rangeKey,
     });
   }, [rows, byRange, chartVariant, f]);
 
@@ -267,7 +305,7 @@ export default function TrainingUnitLevelCharts({
   const subtitle = `${unitBarRows.length} ${groupNoun} shown · sorted high → low · colour = category · click a bar to add/remove it${useRelativeScore ? " · score = relative 0–100 within this set (best = 100)" : ""}`;
   const rankedTitle = UNIT_RANKED_TITLES[domainKey]?.[activeUnitMetric]
     || UNIT_RANKED_TITLES.training.score;
-  const legendItems = byRange ? RANGE_CATEGORY_LEGEND : MAP_LEGEND;
+  const legendItems = byRange && chartVariant !== "training" ? RANGE_CATEGORY_LEGEND : MAP_LEGEND;
 
   return (
     <div data-testid="training-unit-level-charts">

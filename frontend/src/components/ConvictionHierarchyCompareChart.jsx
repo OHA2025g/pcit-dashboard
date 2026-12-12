@@ -7,6 +7,7 @@ import PillSwitch from "@/components/PillSwitch";
 import ChartExplainButton from "@/components/ChartExplainButton";
 import {
   aggregateByRange,
+  aggregateByRangeLegacy,
   pp,
   rowAccidentReduction,
   rowFatalityReduction,
@@ -246,14 +247,18 @@ export default function ConvictionHierarchyCompareChart({
     [rows],
   );
   const scoreDomain = scoreDomainProp || inferRangeScoreDomain(included);
+  const legacyRange = scoreDomain === "conviction" || scoreDomain === "timeliness" || scoreDomain === "emergency112" || scoreDomain === "hsp" || scoreDomain === "cybercrime" || (scoreDomain === "training" && chartVariant === "training");
   const scoreOpts = useMemo(
     () => ({ domain: scoreDomain, compareMode, chartVariant, policy }),
     [scoreDomain, compareMode, chartVariant, policy],
   );
-  const rangeAgg = useMemo(() => aggregateByRange(included, scoreOpts), [included, scoreOpts]);
+  const rangeAgg = useMemo(
+    () => (legacyRange ? aggregateByRangeLegacy(included) : aggregateByRange(included, scoreOpts)),
+    [included, scoreOpts, legacyRange],
+  );
   const rangeStatewide = useMemo(
-    () => scoreStatewideOnRangeScale(included, rangeAgg, scoreDomain, scoreOpts),
-    [included, rangeAgg, scoreDomain, scoreOpts],
+    () => (legacyRange ? null : scoreStatewideOnRangeScale(included, rangeAgg, scoreDomain, scoreOpts)),
+    [included, rangeAgg, scoreDomain, scoreOpts, legacyRange],
   );
   const rangeByName = useMemo(() => {
     const map = new Map();
@@ -340,21 +345,25 @@ export default function ConvictionHierarchyCompareChart({
     if (safeMetric === "recovered") return maharashtraRecovery ?? derivedState.recovered;
     if (safeMetric === "score_delta") {
       const rangeMode = !(selectedUnits || []).length;
+      if (legacyRange) return maharashtraScoreDelta ?? derivedState.score_delta;
       return (rangeMode ? rangeStatewide?.score_delta : null)
         ?? maharashtraScoreDelta
         ?? derivedState.score_delta;
     }
     const rangeMode = !(selectedUnits || []).length;
     if (safeMetric === "training_score") {
+      if (legacyRange) return maharashtraTrainingScore ?? derivedState.training_score;
       return (rangeMode ? rangeStatewide?.training_score : null)
         ?? maharashtraTrainingScore
         ?? derivedState.training_score;
     }
     if (safeMetric === "firing_score") {
+      if (legacyRange) return maharashtraFiringScore ?? derivedState.firing_score;
       return (rangeMode ? rangeStatewide?.firing_score : null)
         ?? maharashtraFiringScore
         ?? derivedState.firing_score;
     }
+    if (legacyRange) return maharashtraScore ?? derivedState.score;
     if (rangeMode) return rangeStatewide?.overall_score ?? maharashtraScore ?? derivedState.score;
     return maharashtraScore ?? derivedState.score;
   }, [
@@ -375,6 +384,7 @@ export default function ConvictionHierarchyCompareChart({
     derivedState,
     rangeStatewide,
     selectedUnits,
+    legacyRange,
   ]);
 
   const unitsSelected = (selectedUnits || []).length > 0;
