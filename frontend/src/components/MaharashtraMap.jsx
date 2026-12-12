@@ -6,7 +6,7 @@ import {
 } from "recharts";
 import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, slug, mapCategoryColor, mapLegendForDomain, toProperCase } from "@/lib/format";
+import { fmt, fmtDuration, slug, mapCategoryColor, mapLegendForDomain, toProperCase, MAP_NO_DATA_COLOR, MAP_NO_DATA_LABEL, CATEGORY_STYLES } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { shortPeriod } from "@/lib/periodFilters";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
@@ -262,7 +262,7 @@ function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
 const DOMAIN_CARD_META = {
   conviction: { label: "Conviction", rateLabel: "Conviction rate" },
   timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-Time rate" },
-  emergency112: { label: "112", rateLabel: "% closed ≤100m" },
+  emergency112: { label: "112", rateLabel: "Average Response Time" },
   hsp: { label: "HSP", rateLabel: "Fatalities / accidents" },
   cybercrime: { label: "Cyber", rateLabel: "Detection rate" },
   training: { label: "Training", rateLabel: "% people trained" },
@@ -479,12 +479,21 @@ function stateDomainRow(domainKey, rows, overviewTotals) {
   // Statewide card badge should reflect the average score band, not the modal unit category.
   const cat = overall != null ? performerFromScore(overall) : districtCategory(scored);
 
+  const unitTimes = list
+    .map((r) => r.latest_total_sec)
+    .filter((v) => v != null && Number.isFinite(Number(v)))
+    .map(Number);
+  const latestTotalSec = domainKey === "emergency112"
+    ? (tot.latest_total_sec ?? (unitTimes.length ? avg(unitTimes) : null))
+    : null;
+
   return {
     unit: "Maharashtra (statewide)",
     overall_score: overall,
     rank: null,
     category: cat,
     latest_rate: latestRate,
+    latest_total_sec: latestTotalSec,
     latest_accidents: tot.total_accidents ?? list.reduce((s, r) => s + (r.latest_accidents || 0), 0),
     latest_killed: tot.total_killed ?? list.reduce((s, r) => s + (r.latest_killed || 0), 0),
     latest_injured: tot.total_injured ?? list.reduce((s, r) => s + (r.latest_injured || 0), 0),
@@ -622,8 +631,12 @@ function statewideTrendSeries(domainKey, overviewSnap, filterWindow) {
   };
 }
 
+function categoryTrendColor(category) {
+  return (CATEGORY_STYLES[category] || CATEGORY_STYLES["Not scored"]).color;
+}
+
 /** Trend line for domain cards — ~56% of card width (30% less than prior 80%); unit count on the right. */
-function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, startLabel, endLabel, trailing }) {
+function DomainSparkline({ values, stroke = "#0F3D5E", testId, startLabel, endLabel, trailing }) {
   const pts = (values || [])
     .map((v) => (v == null || v === "" ? null : Number(v)))
     .filter((v) => v != null && Number.isFinite(v));
@@ -650,10 +663,7 @@ function DomainSparkline({ values, stroke = "#0F3D5E", invert = false, testId, s
   const path = coords
     .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(2)} ${c.y.toFixed(2)}`)
     .join(" ");
-  const rising = pts[pts.length - 1] >= pts[0];
-  // HSP: higher fatalities are worse; other domains: higher rate/score is better.
-  const favorable = invert ? !rising : rising;
-  const color = favorable ? stroke : "#9B2C2C";
+  const color = stroke;
   const showEnds = !!(startLabel && endLabel && startLabel !== endLabel);
   return (
     <div className="flex items-center justify-between gap-3 min-w-0" data-testid={testId}>
@@ -718,6 +728,8 @@ function DomainSnapshotCard({
   if (!missing) {
     if (domainKey === "hsp") {
       metric = `${fmtIntSafe(row.latest_killed)} / ${fmtIntSafe(row.latest_accidents)}`;
+    } else if (domainKey === "emergency112") {
+      metric = fmtDuration(row.latest_total_sec);
     } else if (row.latest_rate != null) {
       metric = `${fmt(row.latest_rate)}%`;
     }
@@ -740,7 +752,7 @@ function DomainSnapshotCard({
           {showTrend ? (
             <DomainSparkline
               values={trendValues}
-              invert={domainKey === "hsp"}
+              stroke={categoryTrendColor(row?.category)}
               startLabel={trendStartLabel}
               endLabel={trendEndLabel}
               testId={`map-domain-trend-${domainKey}`}
@@ -1356,7 +1368,7 @@ export default function MaharashtraMap({
                 {(geo.features || []).map((f) => {
                   const name = f.properties.district;
                   const active = selected?.district === name;
-                  const fill = markers.districtColors[name] || "#E2E8F0";
+                  const fill = markers.districtColors[name] || MAP_NO_DATA_COLOR;
                   const distScore = markers.districtScores[name];
                   const distCat = markers.districtCats[name];
                   return (
@@ -1384,7 +1396,7 @@ export default function MaharashtraMap({
                       }}
                       data-testid={`map-district-${slug(name)}`}
                     >
-                      <title>{`${name}${distCat ? ` · ${distCat}` : ""}${distScore != null ? ` · ${fmt(distScore)}` : " · no score"}`}</title>
+                      <title>{`${name}${distCat ? ` · ${distCat}` : ""}${distScore != null ? ` · ${fmt(distScore)}` : ` · ${MAP_NO_DATA_LABEL}`}`}</title>
                     </path>
                   );
                 })}
@@ -1438,10 +1450,10 @@ export default function MaharashtraMap({
                           paintOrder="stroke"
                           style={{ fontFamily: "Source Sans 3, sans-serif", pointerEvents: "none" }}
                         >
-                          {m.unit}
+                          {toProperCase(m.unit)}
                         </text>
                       )}
-                      <title>{`${m.unit}${m.overall_score != null ? ` · ${fmt(m.overall_score)}` : ""}${m.rank ? ` · #${m.rank}` : ""}`}</title>
+                      <title>{`${toProperCase(m.unit)}${m.overall_score != null ? ` · ${fmt(m.overall_score)}` : ""}${m.rank ? ` · #${m.rank}` : ""}`}</title>
                     </g>
                   );
                 })}

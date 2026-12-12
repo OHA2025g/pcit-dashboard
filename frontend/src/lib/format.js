@@ -19,6 +19,10 @@ export const MAP_CATEGORY_COLORS = {
   "Needs Improvement": "#C41E3A",
 };
 
+/** District fill when a unit or district has no score for the selected Overview gauge. */
+export const MAP_NO_DATA_COLOR = "#E2E8F0";
+export const MAP_NO_DATA_LABEL = "No Data Available";
+
 export const MAP_LEGEND = [
   { label: "Top Performer", color: MAP_CATEGORY_COLORS["Top Performer"] },
   { label: "Good Performer", color: MAP_CATEGORY_COLORS["Good Performer"] },
@@ -131,9 +135,22 @@ export function legendCategoryLabel(category) {
 
 /** Map domain-specific category labels onto the shared five-band palette. */
 export function mapCategoryColor(category) {
-  if (!category || category === "Not scored") return "#E2E8F0";
+  if (!category || category === "Not scored") return MAP_NO_DATA_COLOR;
   const label = legendCategoryLabel(category);
   return (label && MAP_CATEGORY_COLORS[label]) || "#94A3B8";
+}
+
+function withNoDataLegend(items) {
+  const basis = items[0]?.basis || "overall rank";
+  return [
+    ...items,
+    {
+      label: MAP_NO_DATA_LABEL,
+      color: MAP_NO_DATA_COLOR,
+      logic: "—",
+      basis,
+    },
+  ];
 }
 
 /**
@@ -142,24 +159,24 @@ export function mapCategoryColor(category) {
  */
 export function mapLegendForDomain(domain, policy) {
   if (domain === "disha") {
-    return DISHA_SCORE_BANDS.map((item) => ({
+    return withNoDataLegend(DISHA_SCORE_BANDS.map((item) => ({
       label: item.label,
       color: MAP_CATEGORY_COLORS[item.label],
       logic: item.logic,
       basis: "overall score",
-    }));
+    })));
   }
   if (domain === "cybercrime") {
-    return CYBER_QUINTILE_BANDS.map((item) => ({
+    return withNoDataLegend(CYBER_QUINTILE_BANDS.map((item) => ({
       label: item.label,
       color: MAP_CATEGORY_COLORS[item.label],
       logic: item.logic,
       basis: "overall rank",
-    }));
+    })));
   }
   const cfg = rankBandsForMapDomain(domain, policy);
   const logicRows = formatRankBandLogic(cfg?.bands, cfg?.rankDefault);
-  return logicRows
+  return withNoDataLegend(logicRows
     .map((row) => {
       const mapped = legendCategoryLabel(row.label) || row.label;
       const color = MAP_CATEGORY_COLORS[mapped];
@@ -171,7 +188,7 @@ export function mapLegendForDomain(domain, policy) {
         basis: "overall rank",
       };
     })
-    .filter(Boolean);
+    .filter(Boolean));
 }
 
 export const CATEGORY_STYLES = {

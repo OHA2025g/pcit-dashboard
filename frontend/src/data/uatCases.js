@@ -293,7 +293,7 @@ export const UAT_CASES = [
     area: "Map",
     title: "District-Wise Details map",
     steps: "Inspect map; hover/click a unit; use Top 5 / Bottom 5 if shown. Screenshot map + legend.",
-    expected: "Choropleth + legend; click updates Unit Detail; no crash on missing geometry.",
+    expected: "Choropleth + legend, including No Data Available for districts with no score; click updates Unit Detail; no crash on missing geometry.",
     href: "/",
   }),
   c({
