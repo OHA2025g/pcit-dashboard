@@ -27,8 +27,8 @@ export const MAP_LEGEND = [
   { label: "Top Performer", color: MAP_CATEGORY_COLORS["Top Performer"] },
   { label: "Good Performer", color: MAP_CATEGORY_COLORS["Good Performer"] },
   { label: "Moderate Performer", color: MAP_CATEGORY_COLORS["Moderate Performer"] },
-  { label: "Low Performer", color: MAP_CATEGORY_COLORS["Low Performer"] },
   { label: "Needs Improvement", color: MAP_CATEGORY_COLORS["Needs Improvement"] },
+  { label: "Low Performer", color: MAP_CATEGORY_COLORS["Low Performer"] },
 ];
 
 /** Fallback overall-rank clubbing (matches backend DEFAULT_POLICY). */
