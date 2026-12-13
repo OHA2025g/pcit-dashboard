@@ -13,7 +13,7 @@ import {
   rowFatalityReduction,
   reductionPct,
 } from "@/lib/convictionNewDashboard";
-import { CHART, OrderedLegend } from "@/lib/chartTheme";
+import { CHART } from "@/lib/chartTheme";
 import { fmtDuration, toProperCase } from "@/lib/format";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
@@ -50,6 +50,33 @@ const COLORS = {
   range: "#5B7C99",
   maharashtra: "#EA580C",
 };
+
+const UNIT_LEGEND_ORDER = ["Unit", "Its range", "Maharashtra"];
+const RANGE_LEGEND_ORDER = ["Range", "Maharashtra"];
+
+/** Legend follows the left-to-right bar order. Recharts payload is not that order. */
+function HierarchyLegend({ payload, mode }) {
+  const order = mode === "unit" ? UNIT_LEGEND_ORDER : RANGE_LEGEND_ORDER;
+  const byName = new Map((payload || []).map((entry) => [entry.value, entry]));
+  const items = order.map((name) => byName.get(name)).filter(Boolean);
+  for (const entry of payload || []) {
+    if (!items.includes(entry)) items.push(entry);
+  }
+  if (!items.length) return null;
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-2 pt-1 text-[11px] text-slate-600">
+      {items.map((entry) => (
+        <li key={String(entry.value)} className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-block h-2.5 w-2.5 shrink-0 rounded-[2px]"
+            style={{ background: entry.color || CHART.navy }}
+          />
+          <span>{entry.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function isSignedMetric(metric) {
   return COMPARE_METRIC_IDS.has(metric);
@@ -532,7 +559,7 @@ export default function ConvictionHierarchyCompareChart({
                 )}
               />
               <Tooltip content={<Tip metric={safeMetric} />} />
-              <Legend content={<OrderedLegend />} />
+              <Legend content={<HierarchyLegend mode={mode} />} />
               {isSignedMetric(safeMetric) ? (
                 <ReferenceLine y={0} stroke="#334155" strokeDasharray="3 3" />
               ) : null}
