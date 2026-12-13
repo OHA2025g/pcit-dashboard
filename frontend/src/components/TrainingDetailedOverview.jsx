@@ -16,6 +16,7 @@ import TrainingVsFiringScatterChart from "@/components/TrainingVsFiringScatterCh
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, shortPeriod } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import {
@@ -327,14 +328,7 @@ export default function TrainingDetailedOverview() {
     base: f.base || d?.base,
     latest: f.latest || d?.latest,
   };
-  const trendAxis = {
-    interval: 0,
-    angle: isCumulative ? 0 : (isQuarterly ? -25 : -45),
-    textAnchor: isCumulative ? "middle" : "end",
-    height: isCumulative ? 28 : (isQuarterly ? 48 : 58),
-    tick: { fill: EXEC.tick, fontSize: 11 },
-    minTickGap: 0,
-  };
+  const trendAxis = periodXAxisProps(trend.length, { quarterly: isQuarterly, fill: EXEC.tick });
   const trendRates = trend.flatMap((p) => {
     const vals = isCumulative
       ? [p.state_rate, p.target, ...(hasOverlaySeries ? [] : [p.rate])]

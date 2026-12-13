@@ -25,6 +25,7 @@ import { displayRange } from "@/lib/rangeUnitFilters";
 import { shortPeriod } from "@/lib/periodFilters";
 import { PCT_Y_DOMAIN_DYNAMIC, steppedPctYDomain } from "@/lib/pctYDomain";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
+import { categoryAxisProps } from "@/lib/chartAxis";
 
 /** Statewide Maharashtra score reference on final-score range charts. */
 const MH_SCORE_LINE = { stroke: "#E07B12", dash: "6 4" };
@@ -1148,18 +1149,6 @@ function aggregateByRange(rows, opts = {}) {
   });
 }
 
-
-/** Fit every unit label without skipping ticks or scrolling the chart. */
-function categoryAxisProps(count, narrow = false) {
-  if (narrow) {
-    if (count <= 10) return { angle: -45, fontSize: 10, height: 78 };
-    if (count <= 20) return { angle: -60, fontSize: 9, height: 100 };
-    return { angle: -90, fontSize: 8, height: 130 };
-  }
-  if (count <= 14) return { angle: -35, fontSize: 11, height: 72 };
-  if (count <= 28) return { angle: -55, fontSize: 10, height: 100 };
-  return { angle: -90, fontSize: 9, height: 140 };
-}
 
 function labelColumnWidth(rows, narrow = false) {
   const longest = rows.reduce((m, r) => Math.max(m, String(r.unit || "").length), 0);

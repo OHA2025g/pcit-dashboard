@@ -14,6 +14,7 @@ import {
   reductionPct,
 } from "@/lib/convictionNewDashboard";
 import { CHART } from "@/lib/chartTheme";
+import { categoryXAxisProps } from "@/lib/chartAxis";
 import { fmtDuration, toProperCase } from "@/lib/format";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
@@ -542,11 +543,7 @@ export default function ConvictionHierarchyCompareChart({
               <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="name"
-                tick={{ fill: CHART.tick, fontSize: 11 }}
-                interval={0}
-                angle={chartRows.length > 5 ? -35 : 0}
-                textAnchor={chartRows.length > 5 ? "end" : "middle"}
-                height={chartRows.length > 5 ? 56 : 28}
+                {...categoryXAxisProps(chartRows.length)}
               />
               <YAxis
                 domain={domain}

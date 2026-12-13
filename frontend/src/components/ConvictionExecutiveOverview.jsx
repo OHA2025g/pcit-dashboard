@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import {
   aggregateTrendByQuarter,
@@ -216,14 +217,7 @@ export default function ConvictionExecutiveOverview({ d: initial }) {
   // Bands follow selected Base/Latest; trend series stays monthly/quarterly regardless of period grain.
   const baseShade = shadeBounds(axisPeriods, base || ex.base, { shorten: false });
   const latestShade = shadeBounds(axisPeriods, latest || ex.latest, { shorten: false });
-  const trendAxis = {
-    interval: 0,
-    angle: isQuarterly ? -25 : -45,
-    textAnchor: "end",
-    height: isQuarterly ? 48 : 58,
-    tick: { fill: EXEC.tick, fontSize: 11 },
-    minTickGap: 0,
-  };
+  const trendAxis = periodXAxisProps(trend.length, { quarterly: isQuarterly, fill: EXEC.tick });
   const trendRates = trend.map((p) => p.rate).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const periodBands = <PeriodShadeBands baseShade={baseShade} latestShade={latestShade} />;

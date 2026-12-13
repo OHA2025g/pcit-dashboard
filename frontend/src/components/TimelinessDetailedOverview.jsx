@@ -16,6 +16,7 @@ import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
@@ -903,12 +904,8 @@ export default function TimelinessDetailedOverview() {
                         <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                         <XAxis
                           dataKey="label"
-                          tick={{ fill: EXEC.tick, fontSize: 11 }}
                           padding={{ left: 0, right: 0 }}
-                          interval={isQuarterly ? 0 : "preserveStartEnd"}
-                          angle={isQuarterly ? 0 : -35}
-                          textAnchor={isQuarterly ? "middle" : "end"}
-                          height={isQuarterly ? 28 : 48}
+                          {...periodXAxisProps(volumeTrend.length, { quarterly: isQuarterly, fill: EXEC.tick })}
                         />
                         <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={44} />
                         <Tooltip content={<TipBox />} />
@@ -924,12 +921,7 @@ export default function TimelinessDetailedOverview() {
                         <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                         <XAxis
                           dataKey="label"
-                          tick={{ fill: EXEC.tick, fontSize: 11 }}
-                          interval={0}
-                          angle={isQuarterly ? -25 : -45}
-                          textAnchor="end"
-                          height={isQuarterly ? 48 : 58}
-                          minTickGap={0}
+                          {...periodXAxisProps(trend.length, { quarterly: isQuarterly, fill: EXEC.tick })}
                         />
                         <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                         <Tooltip content={<TipBox unit="%" />} />

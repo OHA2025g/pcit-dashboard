@@ -16,6 +16,7 @@ import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDuration, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
@@ -460,14 +461,7 @@ export default function Emergency112DetailedOverview() {
       selectedShade={selectedShade}
     />
   );
-  const timeAxis = {
-    interval: 0,
-    angle: isQuarterly ? -25 : -45,
-    textAnchor: "end",
-    height: isQuarterly ? 48 : 58,
-    tick: { fill: EXEC.tick, fontSize: 11 },
-    minTickGap: 0,
-  };
+  const timeAxis = periodXAxisProps(timeTrend.length, { quarterly: isQuarterly, fill: EXEC.tick });
   const timeMinutes = timeTrend.flatMap((p) => {
     const vals = [p.mean_minutes, p.state_minutes];
     if (hasOverlaySeries) {

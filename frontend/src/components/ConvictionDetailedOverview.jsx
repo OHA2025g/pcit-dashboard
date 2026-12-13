@@ -16,6 +16,7 @@ import PillSwitch from "@/components/PillSwitch";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
@@ -372,15 +373,7 @@ export default function ConvictionDetailedOverview({
       selectedShade={selectedShade}
     />
   );
-  const crowdedAxis = !isQuarterly && trend.length > 16;
-  const trendAxis = {
-    interval: 0,
-    angle: isQuarterly ? -25 : -45,
-    textAnchor: "end",
-    height: isQuarterly ? 48 : (crowdedAxis ? 64 : 58),
-    tick: { fill: EXEC.tick, fontSize: crowdedAxis ? 10 : 11 },
-    minTickGap: 0,
-  };
+  const trendAxis = periodXAxisProps(trend.length, { quarterly: isQuarterly, fill: EXEC.tick });
   const trendRates = trend.flatMap((p) => {
     const vals = hasOverlaySeries ? [p.state_rate] : [p.rate, p.state_rate];
     for (const key of seriesKeys) vals.push(p[key]);

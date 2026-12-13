@@ -16,6 +16,7 @@ import ChartsPanel from "@/components/ChartsPanel";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
@@ -414,6 +415,7 @@ export default function HspDetailedOverview() {
   }));
   const lineName = isAll ? "Maharashtra" : isSingle ? "Selected unit" : "Selected units";
   const grainLabel = isQuarterly ? "Quarterly" : "Monthly";
+  const trendAxis = periodXAxisProps(trend.length, { quarterly: isQuarterly, fill: EXEC.tick });
   const outcomeMetric = outcomeView === "fatalities"
     ? {
       id: "fatalities",
@@ -863,11 +865,11 @@ export default function HspDetailedOverview() {
                 right={outcomeViewControl}
                 testId={outcomeMetric.testId}
               >
-                <div className="h-56">
-                  <ResponsiveContainer>
+                <div className="h-72 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart key={`${outcomeView}-${outcomeGran}`} data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                      <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                      <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                       <Tooltip content={<TipBox />} />
                       {periodBands}

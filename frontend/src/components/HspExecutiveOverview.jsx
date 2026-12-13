@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
 
@@ -177,6 +178,7 @@ export default function HspExecutiveOverview({ d: initial }) {
 
   const k = ex.kpis || {};
   const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  const trendAxis = periodXAxisProps(trend.length, { fill: EXEC.tick });
   const topFatal = (ex.top_fatalities || []).map((u) => ({
     ...u,
     label: u.unit.length > 22 ? `${u.unit.slice(0, 20)}…` : u.unit,
@@ -308,11 +310,11 @@ export default function HspExecutiveOverview({ d: initial }) {
             testId="ov-hsp-chart-outcomes"
             className="lg:col-span-2"
           >
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart key={outcomeView} data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
                   <Line
@@ -372,11 +374,11 @@ export default function HspExecutiveOverview({ d: initial }) {
           </Panel>
 
           <Panel title={`Fatalities Per 100 Accidents By ${grainNoun}`} subtitle={`Severity Ratio · ${grainLabel}`} testId="ov-hsp-chart-severity">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={42} />
                   <Tooltip content={<TipBox />} />
                   <Line type="monotone" dataKey="fatality_per_100" name="Fatalities per 100 accidents" stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
@@ -398,7 +400,7 @@ export default function HspExecutiveOverview({ d: initial }) {
                 <ResponsiveContainer>
                   <BarChart data={calendar} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                    <XAxis dataKey="label" {...periodXAxisProps(calendar.length, { quarterly: true, fill: EXEC.tick })} />
                     <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                     <Tooltip content={<TipBox />} />
                     <Legend content={<OrderedLegend />} />

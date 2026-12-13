@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
@@ -152,6 +153,7 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
 
   const k = ex.kpis || {};
   const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  const trendAxis = periodXAxisProps(trend.length, { fill: EXEC.tick });
   const trendRates = trend.flatMap((p) => [p.rate, p.beyond_rate]).filter((v) => v != null && !Number.isNaN(v));
   const rateYDomain = steppedPctYDomain(trendRates.length ? Math.max(...trendRates) : 0);
   const rangeRates = (ex.range_rates || []).map((r) => ({
@@ -298,11 +300,11 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <Panel title="Within-Time And Beyond-Time Rates" subtitle="All Half-Years For The Selected Deadline" testId="ov-tim-chart-rate-trend">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Legend content={<OrderedLegend />} />
@@ -314,11 +316,11 @@ export default function TimelinessExecutiveOverview({ d: initial }) {
           </Panel>
 
           <Panel title="Registered Cases And Chargesheets" subtitle="Counts By Half-Year" testId="ov-tim-chart-volumes">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
                   <Legend content={<OrderedLegend />} />

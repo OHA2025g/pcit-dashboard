@@ -10,6 +10,7 @@ import { fmt, toProperCase } from "@/lib/format";
 import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
 import { shortPeriod } from "@/lib/periodFilters";
 import { CHART, TipBox } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { buildOverviewStateTrendExplain } from "@/lib/overviewExplain";
 
 const DOMAIN_KEYS = ["conviction", "timeliness", "emergency112", "hsp"];
@@ -262,11 +263,7 @@ export default function OverviewStateTrend({
               <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: CHART.tick, fontSize: 11 }}
-                interval={0}
-                angle={rows.length > 8 ? -35 : 0}
-                textAnchor={rows.length > 8 ? "end" : "middle"}
-                height={rows.length > 8 ? 48 : 28}
+                {...periodXAxisProps(rows.length)}
               />
               <YAxis
                 domain={yDomain}

@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, fmtDate, fmtDuration } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { clampLatestToBase, defaultPeriodWindow, periodsAtOrBefore } from "@/lib/periodFilters";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
@@ -137,6 +138,7 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
 
   const k = ex.kpis || {};
   const trend = (ex.period_trend || []).map((p) => ({ ...p, label: shortPeriod(p.period) }));
+  const trendAxis = periodXAxisProps(trend.length, { fill: EXEC.tick });
   const responseRateDomain = steppedPctYDomain(
     Math.max(0, ...trend.map((p) => p.response_rate).filter((v) => v != null && !Number.isNaN(v))),
   );
@@ -267,11 +269,11 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <Panel title="Actionable And Responded Calls" subtitle="Monthly Statewide Volumes" testId="ov-112-chart-volumes">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={48} />
                   <Tooltip content={<TipBox />} />
                   <Legend content={<OrderedLegend />} />
@@ -283,11 +285,11 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
           </Panel>
 
           <Panel title="Average Response Time By Month (Minutes)" subtitle="Unweighted Mean Of Unit Averages" testId="ov-112-chart-time">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} width={42} />
                   <Tooltip content={<TipBox unit=" min" />} />
                   <Line type="monotone" dataKey="mean_minutes" name="Statewide" stroke={EXEC.line} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.line, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
@@ -297,11 +299,11 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
           </Panel>
 
           <Panel title="Call Response Rate By Month" subtitle="Responded ÷ Actionable" testId="ov-112-chart-response-rate">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={responseRateDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Line type="monotone" dataKey="response_rate" name="Statewide" stroke={EXEC.responded} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.responded, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />
@@ -312,11 +314,11 @@ export default function Emergency112ExecutiveOverview({ d: initial }) {
           </Panel>
 
           <Panel title="Closures Within 100m By Month" subtitle="Closed ≤100m ÷ Actionable" testId="ov-112-chart-closure">
-            <div className="h-56">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="label" tick={{ fill: EXEC.tick, fontSize: 11 }} />
+                  <XAxis dataKey="label" {...trendAxis} />
                   <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={closureRateDomain} />
                   <Tooltip content={<TipBox unit="%" />} />
                   <Line type="monotone" dataKey="closure_rate" name="Statewide" stroke={EXEC.closure} strokeWidth={2.5} dot={{ r: 4, fill: "#fff", stroke: EXEC.closure, strokeWidth: 2 }} connectNulls isAnimationActive animationDuration={CHART.animationDuration} />

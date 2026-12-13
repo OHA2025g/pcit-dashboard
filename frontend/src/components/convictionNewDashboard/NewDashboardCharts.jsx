@@ -21,6 +21,7 @@ import { MAP_CATEGORY_COLORS, fmt, fmtPP } from "@/lib/format";
 import { aggregateByRangeLegacy, pp, shadeBounds, shortPeriod } from "@/lib/convictionNewDashboard";
 import { cn } from "@/lib/utils";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
+import { categoryXAxisProps, periodXAxisProps } from "@/lib/chartAxis";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const METRIC_OPTS = [
@@ -340,7 +341,7 @@ export default function NewDashboardCharts({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={ladderData} margin={{ top: 8, right: 8, left: 0, bottom: 48 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: CHART.tick }} interval={0} angle={-25} textAnchor="end" height={60} />
+                  <XAxis dataKey="name" {...categoryXAxisProps(ladderData.length)} />
                   <YAxis tick={{ fontSize: 11, fill: CHART.tick }} />
                   <Tooltip content={<Tip />} />
                   <Bar dataKey="value" name={safeLadderMetric} fill={CHART.navy} radius={[2, 2, 0, 0]} />
@@ -428,8 +429,7 @@ export default function NewDashboardCharts({
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} vertical={false} />
                 <XAxis
                   dataKey="period"
-                  tick={{ fontSize: 11, fill: CHART.tick }}
-                  interval={trendGran === "monthly" ? 5 : 0}
+                  {...periodXAxisProps(trendData.length, { quarterly: trendGran !== "monthly" })}
                 />
                 <YAxis
                   tick={{ fontSize: 11, fill: CHART.tick }}
@@ -474,7 +474,7 @@ export default function NewDashboardCharts({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rangeRates} margin={{ top: 8, right: 8, left: 0, bottom: 48 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                <XAxis dataKey="range" tick={{ fontSize: 11, fill: CHART.tick }} interval={0} angle={-25} textAnchor="end" height={60} />
+                <XAxis dataKey="range" {...categoryXAxisProps(rangeRates.length)} />
                 <YAxis tick={{ fontSize: 11, fill: CHART.tick }} />
                 <Tooltip content={<Tip />} />
                 <Legend content={<OrderedLegend />} />

@@ -13,6 +13,7 @@ import { aggregateByRangeLegacy } from "@/lib/convictionNewDashboard";
 import { aggregateAndScoreRanges, RANGE_CATEGORY_LEGEND } from "@/lib/rangeScore";
 import { displayRange, isRangeSelected } from "@/lib/rangeUnitFilters";
 import { useIsNarrow } from "@/hooks/useMediaQuery";
+import { categoryAxisProps } from "@/lib/chartAxis";
 
 const MH = { stroke: "#E07B12", dash: "6 4" };
 const TARGET = { stroke: "#178A3C", dash: "6 4" };
@@ -65,17 +66,6 @@ const UNIT_RANKED_TITLES = {
     firing_score: "Firing Score Ranking",
   },
 };
-
-function categoryAxisProps(count, narrow = false) {
-  if (narrow) {
-    if (count <= 10) return { angle: -45, fontSize: 10, height: 78 };
-    if (count <= 20) return { angle: -60, fontSize: 9, height: 100 };
-    return { angle: -90, fontSize: 8, height: 120 };
-  }
-  if (count <= 14) return { angle: -35, fontSize: 11, height: 72 };
-  if (count <= 28) return { angle: -55, fontSize: 10, height: 100 };
-  return { angle: -60, fontSize: 9, height: 110 };
-}
 
 function chartHeight(count, narrow = false) {
   return (narrow ? 200 : 220) + categoryAxisProps(count, narrow).height;

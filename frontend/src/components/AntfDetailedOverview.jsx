@@ -12,6 +12,7 @@ import ConvictionHierarchyCompareChart from "@/components/ConvictionHierarchyCom
 import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
@@ -159,6 +160,7 @@ export default function AntfDetailedOverview() {
     ? rollQuarterMeetings(monthlyTrend)
     : monthlyTrend.map((p) => ({ ...p, label: String(p.period || "").replace(/20(\d{2})/, "$1") }));
   const rateExplain = resolveOverviewChartExplain("antf_meetings", "ANTF meetings");
+  const trendAxis = periodXAxisProps(trend.length, { quarterly: trendGran === "quarterly" });
   const scored = fmtInt(k.scored_unit_count);
   const top = k.top_unit ? `#1 ${k.top_unit}` : "";
   const momNote = d?.mom_scored ? "MoM included in score" : "MoM YTD shown · scored on full Jan–Oct only";
@@ -253,11 +255,11 @@ export default function AntfDetailedOverview() {
               right={<PillSwitch value={trendGran} onChange={setTrendGran} options={TREND_OPTS} testId="antf-trend-grain" />}
               testId="antf-trend-chart"
             >
-              <div className="h-56">
-                <ResponsiveContainer>
+              <div className="h-72 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trend} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                     <CartesianGrid stroke={CHART.grid} strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tick={{ fill: CHART.tick, fontSize: 11 }} />
+                    <XAxis dataKey="label" {...trendAxis} />
                     <YAxis tick={{ fill: CHART.tick, fontSize: 11 }} width={40} allowDecimals={false} />
                     <Tooltip content={<TipBox />} />
                     <Legend content={<OrderedLegend />} />

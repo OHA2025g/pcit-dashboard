@@ -7,6 +7,7 @@ import ExportMenu from "@/components/ExportMenu";
 import { useApi, errMsg } from "@/lib/api";
 import { fmt } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
+import { periodXAxisProps } from "@/lib/chartAxis";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import { sortUnitNames } from "@/lib/rangeUnitFilters";
 
@@ -108,7 +109,7 @@ export default function TrendsPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.points} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke={CHART.grid} />
-                  <XAxis dataKey="period" tick={{ fontSize: 11, fill: CHART.tick }} interval="preserveStartEnd" />
+                  <XAxis dataKey="period" {...periodXAxisProps(data.points.length)} />
                   <YAxis domain={trendYDomain} tick={{ fontSize: 11, fill: CHART.tick }} unit="%" width={36} />
                   <Tooltip content={<Tip />} />
                   <Legend wrapperStyle={{ fontSize: 11 }} content={<OrderedLegend />} />
