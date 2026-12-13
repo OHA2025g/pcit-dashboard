@@ -1653,15 +1653,33 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
         domain={[0, 100]}
       />
       <Tooltip
-        content={(tipProps) => (
-          <TipBox
-            {...tipProps}
-            payload={(tipProps.payload || []).filter((p) => p.dataKey !== "_rank_bar")}
-            extras={c.rank
-              ? [[barKey, "Overall rank"], ...(c.tooltipExtras || []), ["category", "Category"]]
-              : (c.tooltipExtras || [["category", "Category"]])}
-          />
-        )}
+        content={(tipProps) => {
+          const raw = tipProps.payload || [];
+          const visible = raw.filter((p) => p.dataKey !== "_rank_bar");
+          // Hiding the score area leaves only the inverted rank bar in the payload.
+          // TipBox renders nothing when that row is filtered out, so show the real rank instead.
+          const payload = visible.length
+            ? visible
+            : raw.map((p) => (
+              p.dataKey === "_rank_bar"
+                ? { ...p, dataKey: barKey, name: "Overall rank", value: p.payload?.[barKey] ?? null }
+                : p
+            ));
+          const rankShown = payload.some((p) => p.dataKey === barKey);
+          return (
+            <TipBox
+              {...tipProps}
+              payload={payload}
+              extras={c.rank
+                ? [
+                    ...(rankShown ? [] : [[barKey, "Overall rank"]]),
+                    ...(c.tooltipExtras || []),
+                    ["category", "Category"],
+                  ]
+                : (c.tooltipExtras || [["category", "Category"]])}
+            />
+          );
+        }}
         cursor={{ fill: CHART.cursor }}
       />
       <Bar
