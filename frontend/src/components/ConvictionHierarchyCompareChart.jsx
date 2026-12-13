@@ -503,7 +503,7 @@ export default function ConvictionHierarchyCompareChart({
         <ChartExplainButton explain={hierarchyExplain} testId="ov-det-hierarchy-compare-info" />
       </span>
     )
-    : title;
+    : toProperCase(title);
 
   const handleClick = (entry) => {
     if (!entry) return;

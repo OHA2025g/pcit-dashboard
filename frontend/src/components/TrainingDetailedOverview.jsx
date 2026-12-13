@@ -876,7 +876,7 @@ export default function TrainingDetailedOverview() {
                     <Kpi
                       testId="training-ov-state-gap"
                       label="Gap to target"
-                      value={<Delta value={gapState} />}
+                      value={<Delta value={gapState} arrows />}
                       sub={stillToTrainState == null ? f.latest : `Still to train: ${fmtInt(stillToTrainState)}`}
                       formula={trainingGapFormula({
                         ...periodCtx,
@@ -1157,7 +1157,7 @@ export default function TrainingDetailedOverview() {
                       <Kpi
                         testId="training-ov-sel-gap"
                         label="Gap to target"
-                        value={<Delta value={gapSel} />}
+                        value={<Delta value={gapSel} arrows />}
                         sub={stillToTrainSel == null ? f.latest : `Still to train: ${fmtInt(stillToTrainSel)}`}
                         formula={trainingGapFormula({
                           scope: "selection",

@@ -1112,7 +1112,7 @@ export const UAT_CASES = [
     statewideCards: TR_TRAIN_STATE,
     selectionCards: [],
     expectSelection: false,
-    extraExpected: "First strength card label is Approved strength (Men). Target for this period is FY Apr–Mar pro-rata (month index ÷ 12 × 100), e.g. Dec → 75%; subtitle explains year-end 100%.",
+    extraExpected: "First strength card label is Approved strength (Men). Target for this period is FY Apr–Mar pro-rata (month index ÷ 12 × 100), e.g. Dec → 75%; subtitle explains year-end 100%. Gap to target shows ▲ when the rate is above target and ▼ when it is below target, without + or −.",
   }),
   kpiCase({
     id: "TR-K02",
@@ -1236,7 +1236,7 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Headcount club",
     title: "% Trained (first) | People Trained | Headcount",
-    steps: "Comparison = Base vs Latest. Confirm % Trained is first/default. Title is “Training % Trained vs Target by Range · {period}” (Ranges default). Screenshot all three tabs. Then set Comparison = Selected period (Training type).",
+    steps: "Comparison = Base vs Latest. Confirm % Trained is first/default. Title is “Training % Trained Vs Target by Range · {period}” (Ranges default). Screenshot all three tabs. Then set Comparison = Selected period (Training type).",
     expected: "% Trained first; vs-target period title; People Trained and Headcount still available. Selected period + Training: headcount/% club hidden. Combined + Selected period: club still shown.",
     href: "/training",
   }),

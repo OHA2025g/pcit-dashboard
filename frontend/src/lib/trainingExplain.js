@@ -109,7 +109,7 @@ export function trainingGapFormula({
       + "still to train = max(0, round((target% ÷ 100) × strength − trained))",
     example: gap == null
       ? "—"
-      : `${fmt(rate)}% − ${fmt(targetPct)}% = ${gap >= 0 ? "+" : ""}${fmt(gap)} pp`
+      : `${fmt(rate)}% − ${fmt(targetPct)}% = ${gap > 0 ? "▲" : gap < 0 ? "▼" : ""}${fmt(Math.abs(gap))} pp`
         + (stillToTrain == null ? "" : ` · still ${fmtInt(stillToTrain)}`),
   };
 }

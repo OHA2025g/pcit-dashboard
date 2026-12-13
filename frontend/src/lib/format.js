@@ -216,8 +216,12 @@ export const fmtDuration = (sec) => {
 
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-/** Conjunctions kept lowercase in Proper Case titles (except as first word). */
-const PROPER_CASE_SMALL = new Set(["and", "is", "are"]);
+/** Listed small words, plus other conjunctions, stay lowercase in graph and KPI titles. */
+const PROPER_CASE_SMALL = new Set([
+  "for", "and", "nor", "but", "by", "or", "yet", "so", "this", "to", "on",
+  "because", "although", "though", "unless", "while", "whereas", "if", "whether",
+  "than", "when", "where", "either", "neither",
+]);
 
 /** Domain / metric acronyms preserved when title-casing graph and KPI labels. */
 const PROPER_CASE_ACRONYMS = {
@@ -237,19 +241,24 @@ const PROPER_CASE_ACRONYMS = {
 
 /**
  * Title-case a label for display (ALL CAPS unit names → Proper Case).
- * Keeps conjunctions and / is / are lowercase except when they start the phrase.
+ * Keeps the listed small words and other conjunctions lowercase except at the
+ * start of the title or after a sentence break (. or :).
  * Preserves known acronyms and tokens that already contain digits or currency/metric symbols.
  */
 export function toProperCase(text) {
   if (text == null || text === "") return "";
-  let wordIndex = 0;
+  let phraseStart = true;
   return String(text)
-    .split(/(\s+|-|\/|\(|\)|\.|:|·|,)/g)
+    .split(/(\s+|-|–|—|\/|\(|\)|\.|:|·|,)/g)
     .map((part) => {
-      if (!part || /^[\s\-/.():·,]+$/.test(part)) return part;
+      if (!part) return part;
+      if (/^[\s\-–—/.():·,]+$/.test(part)) {
+        if (/[.:]/.test(part)) phraseStart = true;
+        return part;
+      }
       const lower = part.toLowerCase();
-      const isFirst = wordIndex === 0;
-      wordIndex += 1;
+      const isFirst = phraseStart;
+      phraseStart = false;
       if (PROPER_CASE_ACRONYMS[lower]) return PROPER_CASE_ACRONYMS[lower];
       // Keep metric / numeric tokens as authored (≤100m, 112, ₹, %).
       if (/[0-9≤≥₹%]/.test(part)) return part;

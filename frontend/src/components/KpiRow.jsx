@@ -562,7 +562,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
               <Kpi testId="kpi-latest-num" label="Completed Training" value={fmtInt(s.latest_num)} sub={f.latest} />
               <Kpi testId="kpi-latest-rate" label="% Training Completed" value={`${fmt(s.latest_rate)}%`} sub={f.latest} accent />
               <Kpi testId="kpi-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
-              <Kpi testId="kpi-gap" label="Gap to target" value={<Delta value={stateGap} />} sub={stateStill == null ? f.latest : `Still to train: ${fmtInt(stateStill)}`} />
+              <Kpi testId="kpi-gap" label="Gap to target" value={<Delta value={stateGap} arrows />} sub={stateStill == null ? f.latest : `Still to train: ${fmtInt(stateStill)}`} />
               <Kpi testId="kpi-mh-score" label="Maharashtra score" value={fmt(s.avg_overall_score)} sub={scoreSub} accent />
               <Kpi
                 testId="kpi-on-track"
@@ -630,7 +630,7 @@ export default function KpiRow({ domain, data, f, labels, included }) {
                 <Kpi testId="kpi-sel-latest-num" label="Completed Training" value={fmtInt(sel.latest_num)} sub={f.latest} />
                 <Kpi testId="kpi-sel-latest-rate" label="% Training Completed" value={`${fmt(sel.latest_rate)}%`} sub={f.latest} accent />
                 <Kpi testId="kpi-sel-target" label="Target for this period" value={targetPct == null ? "—" : `${fmt(targetPct)}%`} sub={targetSub} />
-                <Kpi testId="kpi-sel-gap" label="Gap to target" value={<Delta value={selGap} />} sub={selStill == null ? f.latest : `Still to train: ${fmtInt(selStill)}`} />
+                <Kpi testId="kpi-sel-gap" label="Gap to target" value={<Delta value={selGap} arrows />} sub={selStill == null ? f.latest : `Still to train: ${fmtInt(selStill)}`} />
                 <Kpi testId="kpi-avg-score" label="Maharashtra score" value={fmt(sel.avg_overall_score)} sub={`${fmtInt(sel.scored_count)} scored${top ? ` · #1 ${top.unit}` : ""}`} accent />
                 <Kpi
                   testId="kpi-sel-on-track"

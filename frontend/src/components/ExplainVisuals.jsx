@@ -10,12 +10,12 @@ import {
   ReferenceLine,
 } from "recharts";
 import { CHART, TipBox } from "@/lib/chartTheme";
-import { fmt } from "@/lib/format";
+import { fmt, toProperCase } from "@/lib/format";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 
 const ChartCard = ({ title, subtitle, children, testId }) => (
   <div className="surface-panel rounded-sm border border-slate-200/80 p-3" data-testid={testId}>
-    <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">{title}</div>
+    <div className="text-[11px] tracking-[0.14em] font-semibold text-slate-500">{typeof title === "string" ? toProperCase(title) : title}</div>
     {subtitle && <div className="text-[11px] text-slate-500 mt-0.5 mb-2">{subtitle}</div>}
     <div className="h-[148px] w-full">{children}</div>
   </div>

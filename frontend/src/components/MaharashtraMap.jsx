@@ -261,12 +261,12 @@ function MapRankList({ title, rows, testId, onPick, selectedUnit }) {
 }
 
 const DOMAIN_CARD_META = {
-  conviction: { label: "Conviction", rateLabel: "Conviction rate" },
-  timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-Time rate" },
+  conviction: { label: "Conviction", rateLabel: "Conviction Rate" },
+  timeliness: { label: "60-90 Charge Sheet", rateLabel: "Within-Time Rate" },
   emergency112: { label: "112", rateLabel: "Average Response Time" },
-  hsp: { label: "HSP", rateLabel: "Fatalities / accidents" },
-  cybercrime: { label: "Cyber", rateLabel: "Detection rate" },
-  training: { label: "Training", rateLabel: "% people trained" },
+  hsp: { label: "HSP", rateLabel: "Fatalities / Accidents" },
+  cybercrime: { label: "Cyber", rateLabel: "Detection Rate" },
+  training: { label: "Training", rateLabel: "% People Trained" },
 };
 
 /** Explicit unit → geo district when auto-match is ambiguous. */
@@ -812,7 +812,7 @@ function DomainSnapshotCard({
   const body = (
     <>
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="text-[11px] uppercase tracking-[0.12em] font-bold text-slate-500 truncate">{meta.label}</div>
+        <div className="text-[11px] tracking-[0.12em] font-bold text-slate-500 truncate">{toProperCase(meta.label)}</div>
         {row?.category ? <CategoryBadge value={row.category} /> : null}
       </div>
       {missing ? (
@@ -838,7 +838,7 @@ function DomainSnapshotCard({
               data-testid={`map-domain-score-${domainKey}`}
             >
               <div className="min-w-0">
-                <div className="text-[11px] text-slate-400 font-medium">Performance score</div>
+                <div className="text-[11px] text-slate-400 font-medium">{toProperCase("Performance score")}</div>
                 <div className="font-num text-xl font-semibold text-slate-900 tabular-nums leading-tight mt-0.5">
                   {fmt(row.overall_score)}
                 </div>
@@ -849,7 +849,7 @@ function DomainSnapshotCard({
             </div>
           )}
           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span className="truncate">{meta.rateLabel}</span>
+            <span className="truncate">{toProperCase(meta.rateLabel)}</span>
             <span className="font-num font-semibold text-slate-800 shrink-0">{metric}</span>
           </div>
         </div>
@@ -1636,9 +1636,9 @@ export default function MaharashtraMap({
           <div className="space-y-3" data-testid={detailMode === "unit" ? "map-unit-detail" : "map-state-detail"}>
             <div className="space-y-1.5" data-testid="map-domain-cards">
               <div className="font-semibold text-slate-900">
-                {detailMode === "unit"
+                {toProperCase(detailMode === "unit"
                   ? `${selectedInfo.unit} Project Performance Score`
-                  : "Statewide Project Performance Score"}
+                  : "Statewide Project Performance Score")}
               </div>
               {domainSnapshots?.map((d) => (
                 <DomainSnapshotCard
@@ -1688,7 +1688,7 @@ export default function MaharashtraMap({
 
             <div className="rounded-sm border border-slate-200 bg-white px-1 pt-1 pb-1 shadow-sm shadow-slate-900/5" data-testid="map-domain-radar-block">
               <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
-                Domain radar
+                {toProperCase("Domain radar")}
               </div>
               <UnitDomainRadar snapshots={domainSnapshots} />
             </div>
