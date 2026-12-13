@@ -304,7 +304,7 @@ export function buildConvictionRateTrendExplain({
       shade,
       "Month | Quarter only changes how periods are bucketed; the rate formula stays the same.",
       showBaseCompare
-        ? "Base vs Latest zooms the X-axis to the compare window."
+        ? "Base vs Latest keeps every available period and shades Base and Latest from the top filters."
         : "Selected period keeps the full series and shades the chosen period.",
     ],
   };

@@ -17,7 +17,7 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
-import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, sliceTrendByWindow } from "@/lib/periodFilters";
+import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
 import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
@@ -239,9 +239,9 @@ export default function ConvictionDetailedOverview({
       category: f.category || "All",
       grain,
     };
-    // Trend charts always use monthly series; top period-grain only drives Base/Latest bands + KPIs.
+    // Trend charts always use the full monthly series; top period filters only drive Base/Latest bands + KPIs.
     const monthlyPeriods = meta?.period_grains?.monthly?.periods || meta?.periods || [];
-    const monthlyBase = defaultPeriodWindow(monthlyPeriods, "monthly").base || f.base;
+    const monthlyBase = monthlyPeriods[0] || f.base;
     const monthlyLatest = monthlyPeriods[monthlyPeriods.length - 1] || f.latest;
     const trendParams = {
       ...filterParams,
@@ -352,12 +352,8 @@ export default function ConvictionDetailedOverview({
   const filterLatest = f.latest || d?.latest;
   const monthlyTrendFull = (monthlyTrendRows.length ? monthlyTrendRows : (d?.unit_trend || []))
     .map((p) => ({ ...p, label: p.period || "" }));
-  // Base vs Latest: zoom X-axis to the compare window.
-  // Selected Period: keep the full monthly/quarterly series and shade the chosen period
-  // (same pattern as 60-90 Within-Time Filing Trend).
-  const monthlyTrend = showBaseCompare
-    ? sliceTrendByWindow(monthlyTrendFull, filterBase, filterLatest)
-    : monthlyTrendFull;
+  // Keep every available month/quarter. Base vs Latest and Selected Period only move the shaded bands.
+  const monthlyTrend = monthlyTrendFull;
   const trend = trendGran === "quarterly"
     ? aggregateTrendByQuarter(monthlyTrend, seriesKeys)
     : monthlyTrend;
@@ -376,12 +372,13 @@ export default function ConvictionDetailedOverview({
       selectedShade={selectedShade}
     />
   );
+  const crowdedAxis = !isQuarterly && trend.length > 16;
   const trendAxis = {
     interval: 0,
     angle: isQuarterly ? -25 : -45,
     textAnchor: "end",
-    height: isQuarterly ? 48 : 58,
-    tick: { fill: EXEC.tick, fontSize: 11 },
+    height: isQuarterly ? 48 : (crowdedAxis ? 64 : 58),
+    tick: { fill: EXEC.tick, fontSize: crowdedAxis ? 10 : 11 },
     minTickGap: 0,
   };
   const trendRates = trend.flatMap((p) => {
@@ -400,9 +397,13 @@ export default function ConvictionDetailedOverview({
         ? "Range And Maharashtra Conviction Rates"
         : "Unit And Maharashtra Conviction Rates";
   const shadeNote = showBaseCompare ? "shaded = Base / Latest" : "shaded = Selected";
-  const periodNote = showBaseCompare && filterBase && filterLatest && filterBase !== filterLatest
-    ? `${filterBase} → ${filterLatest}`
-    : (filterLatest || filterBase || null);
+  const plottedStart = trend[0]?.label || trend[0]?.period || null;
+  const plottedEnd = trend[trend.length - 1]?.label || trend[trend.length - 1]?.period || null;
+  const periodNote = plottedStart && plottedEnd
+    ? (plottedStart === plottedEnd ? plottedStart : `${plottedStart} → ${plottedEnd}`)
+    : (showBaseCompare && filterBase && filterLatest && filterBase !== filterLatest
+      ? `${filterBase} → ${filterLatest}`
+      : (filterLatest || filterBase || null));
   const subtitleTail = [periodNote, shadeNote].filter(Boolean).join(" · ");
   const rateSubtitleMulti = hasOverlaySeries
     ? (isQuarterly
@@ -819,7 +820,7 @@ export default function ConvictionDetailedOverview({
               >
                 <div className="h-72 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trend} margin={{ top: 18, right: 12, left: 0, bottom: 8 }}>
+                    <LineChart data={trend} margin={{ top: 22, right: 36, left: 4, bottom: 8 }}>
                       <CartesianGrid stroke={EXEC.grid} strokeDasharray="3 3" />
                       <XAxis dataKey="label" {...trendAxis} />
                       <YAxis tick={{ fill: EXEC.tick, fontSize: 11 }} unit="%" width={42} domain={rateYDomain} />
