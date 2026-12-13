@@ -202,6 +202,8 @@ const CHARTS = {
           unit: "rank (1 = best) · score 0–100",
           keys: [["rank", "Overall Rank"]],
           areaKey: ["overall_score", "Overall Score"],
+          hideArea: true,
+          tooltipExtras: [["overall_score", "Overall Score"]],
           rank: true,
           sortAlpha: true,
           forceGeometry: "barArea",
@@ -1683,22 +1685,24 @@ function ComboBarAreaChart({ data, c, byRange, onSelectUnit, mhTick = null }) {
           />
         ))}
       </Bar>
-      <Area
-        yAxisId="right"
-        type="monotone"
-        dataKey={areaKey}
-        name={areaName}
-        stroke={areaColor}
-        fill={areaColor}
-        fillOpacity={0.22}
-        strokeWidth={2}
-        baseValue={0}
-        dot={false}
-        activeDot={{ r: 4 }}
-        isAnimationActive
-        animationDuration={CHART.animationDuration}
-        connectNulls={false}
-      />
+      {c.hideArea ? null : (
+        <Area
+          yAxisId="right"
+          type="monotone"
+          dataKey={areaKey}
+          name={areaName}
+          stroke={areaColor}
+          fill={areaColor}
+          fillOpacity={0.22}
+          strokeWidth={2}
+          baseValue={0}
+          dot={false}
+          activeDot={{ r: 4 }}
+          isAnimationActive
+          animationDuration={CHART.animationDuration}
+          connectNulls={false}
+        />
+      )}
       <MhReferenceLine y={mhTick} yAxisId="right" kind={c.mhRef || (c.mhScoreLine ? "score" : "score")} />
     </ComposedChart>
   );
@@ -2452,6 +2456,7 @@ function ChartCard({
             <ComboCategoryLegend
               areaName={activeDef.areaKey?.[1] || "Overall score"}
               areaColor={CHART.amber}
+              showArea={!activeDef.hideArea}
               items={categoryLegendItems}
               hidden={hiddenCategories}
               onToggle={toggleCategory}
