@@ -158,8 +158,8 @@ export default function ConvictionDashboardPanels({
   rangeRateSuffix = "%",
   /** Optional custom Range ranking meta (overrides rate + change). */
   formatRangeMeta = null,
-  /** Key shown under Range ranking when the meta line has more than the rate. */
-  rangeMetaKey = null,
+  /** Extra classes for the Range ranking panel, used when the meta line needs more width. */
+  rangePanelClassName = "",
 }) {
   const api = useApi();
   const [policy, setPolicy] = useState(null);
@@ -223,7 +223,7 @@ export default function ConvictionDashboardPanels({
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart dist={dist} unitsByCategory={unitsByCategory} testId="conviction-dash-categories" />
       </Panel>
-      <Panel title="Range ranking" subtitle={rangeSubtitle}>
+      <Panel title="Range ranking" subtitle={rangeSubtitle} className={rangePanelClassName}>
         <div data-testid="conviction-dash-ranges">
           <ul>
             {ranges.map((r, i) => {
@@ -234,26 +234,27 @@ export default function ConvictionDashboardPanels({
               const deltaTone = delta > 0 ? "text-emerald-700" : delta < 0 ? "text-rose-700" : "text-slate-500";
               const customMeta = typeof formatRangeMeta === "function";
               const rowClass = cn(
-                "grid w-full grid-cols-[2.25rem_1fr_2.75rem] gap-2 py-1.5 text-left rounded-sm",
-                customMeta ? "items-start" : "items-center",
+                "grid w-full grid-cols-[2.25rem_1fr_2.75rem] items-center gap-2 py-1.5 text-left rounded-sm",
                 filterable && "hover:bg-sky-50/80 cursor-pointer",
                 isSelected && !rangesFiltered && "bg-sky-50",
               );
               const body = (
                 <>
-                  <span className={cn("text-xs font-bold tabular-nums text-slate-400", customMeta && "pt-0.5")}>#{i + 1}</span>
+                  <span className="text-xs font-bold tabular-nums text-slate-400">#{i + 1}</span>
                   <span className="min-w-0">
                     <span className={cn(
                       "block text-[12.5px] text-slate-800",
-                      customMeta ? "leading-snug" : "truncate",
+                      customMeta ? "leading-snug md:whitespace-nowrap" : "truncate",
                       isSelected && !rangesFiltered && "font-semibold text-brand-navy",
                     )}>
                       {r.range}{" "}
                       <span className="text-slate-400 font-normal">
                         ({r.unit_count})
-                        {customMeta ? null : (
+                        {" · "}
+                        {customMeta ? (
+                          formatRangeMeta(r)
+                        ) : (
                           <>
-                            {" · "}
                             {r.latest_rate == null ? "—" : `${fmt(r.latest_rate)}${rangeRateSuffix}`}
                             {showChange ? (
                               <>
@@ -265,11 +266,6 @@ export default function ConvictionDashboardPanels({
                         )}
                       </span>
                     </span>
-                    {customMeta ? (
-                      <span className="mt-0.5 block text-[11px] leading-snug text-slate-500 font-normal whitespace-nowrap">
-                        {formatRangeMeta(r)}
-                      </span>
-                    ) : null}
                     <span className="relative mt-1 block h-1.5 rounded-sm bg-slate-100">
                       <span
                         className="absolute inset-y-0 left-0 rounded-sm bg-brand-navy bar-grow"
@@ -307,11 +303,6 @@ export default function ConvictionDashboardPanels({
             })}
           </ul>
           {!ranges.length ? <div className="text-sm text-slate-500 py-2">No range data</div> : null}
-          {rangeMetaKey ? (
-            <p className="mt-2 text-[11px] text-slate-500" data-testid="conviction-dash-range-meta-key">
-              {rangeMetaKey}
-            </p>
-          ) : null}
           <p className="mt-2 text-[11px] text-slate-500">
             Maharashtra score{" "}
             <span className="font-bold text-slate-800">{mahTick == null ? "—" : fmt(mahTick, 1)}</span>

@@ -335,7 +335,7 @@ export default function FilterBar({
   const typeFilterLabel = meta.domain === "conviction"
     ? "Court Type"
     : meta.domain === "training"
-      ? "Training Type"
+      ? "Dashboard Type"
       : "Case type";
   const periodSlotCount = !showPeriodFilters ? 0 : (comparison === "selected" ? 1 : 2);
   const filterCount = 1 // comparison

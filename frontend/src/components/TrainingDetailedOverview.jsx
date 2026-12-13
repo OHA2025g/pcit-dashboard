@@ -1218,6 +1218,7 @@ export default function TrainingDetailedOverview() {
               includeTrainingCombinedScores={combined}
               compareMode={showBaseCompare && !firing && f.base !== f.latest}
               periodLabel={firing ? (f.latest || "") : (showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || ""))}
+              hideRateMetric={!firing}
               rateMetricLabel={firing ? "Completion %" : "% trained"}
               rateAxisLabel={firing ? "Completion %" : "% trained"}
               onToggleUnit={onToggleUnit}

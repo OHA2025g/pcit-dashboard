@@ -209,6 +209,7 @@ export default function ConvictionHierarchyCompareChart({
   includeResponseTime = false,
   includeTrainingCombinedScores = false,
   hideChange = false,
+  hideRateMetric = false,
   compareMode = true,
   scoreDomain: scoreDomainProp = null,
   chartVariant = null,
@@ -245,7 +246,7 @@ export default function ConvictionHierarchyCompareChart({
       continue;
     }
     if (o.id === "rate") {
-      metricOptsBase.push({ ...o, label: rateMetricLabel });
+      if (!hideRateMetric) metricOptsBase.push({ ...o, label: rateMetricLabel });
       // 60-90: insert Beyond Time Rate as the 3rd toggle (after Score + Within rate).
       if (includeBeyondRate) metricOptsBase.push(BEYOND_METRIC);
       continue;
