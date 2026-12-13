@@ -99,6 +99,22 @@ export function selectedRangeList(f) {
   return asList(f?.range);
 }
 
+/**
+ * Range comparison rows must stay the full range cohort.
+ * A single unit selection also mirrors that unit's rank category, so both the
+ * unit filter and that mirrored category would otherwise shrink the range
+ * average down to the selected unit.
+ */
+export function rangeCohortParams(filterParams, units) {
+  const selected = asList(units);
+  return {
+    ...filterParams,
+    range: "All",
+    unit: "All",
+    category: selected.length === 1 ? "All" : (filterParams?.category || "All"),
+  };
+}
+
 export function isRangeSelected(selectedRanges, rangeName) {
   const selected = Array.isArray(selectedRanges) ? selectedRanges : [];
   return selected.some((r) => rangesMatch(r, rangeName));

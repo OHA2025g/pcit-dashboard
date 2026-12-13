@@ -18,7 +18,7 @@ import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
-import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import {
@@ -249,7 +249,7 @@ export default function ConvictionDetailedOverview({
       base: monthlyBase,
       latest: monthlyLatest,
     };
-    const rangeListParams = { ...filterParams, range: "All" };
+    const rangeListParams = rangeCohortParams(filterParams, f.unit);
     Promise.all([
       api("get", "/conviction/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: { domain: "conviction", ...filterParams } }),
@@ -527,7 +527,7 @@ export default function ConvictionDetailedOverview({
                   {showBaseCompare ? (
                   <Kpi
                     label="Change in conviction rate"
-                    value={<Delta value={sk.improvement} />}
+                    value={<Delta value={sk.improvement} arrows />}
                     sub="Statewide change vs base"
                     testId="ov-det-kpi-state-change"
                     formula={convictionChangeFormula({
@@ -650,7 +650,7 @@ export default function ConvictionDetailedOverview({
                     {showBaseCompare ? (
                     <Kpi
                       label="Change in conviction rate"
-                      value={<Delta value={k.improvement} />}
+                      value={<Delta value={k.improvement} arrows />}
                       sub={`Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
                       testId="ov-det-kpi-sel-change"
                       formula={convictionChangeFormula({

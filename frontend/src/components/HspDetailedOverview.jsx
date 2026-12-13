@@ -18,7 +18,7 @@ import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
-import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
 import { reductionPct } from "@/lib/convictionNewDashboard";
 import {
@@ -248,7 +248,7 @@ export default function HspDetailedOverview() {
       base: monthlyBase,
       latest: monthlyLatest,
     };
-    const rangeListParams = { ...filterParams, range: "All" };
+    const rangeListParams = rangeCohortParams(filterParams, f.unit);
     Promise.all([
       api("get", "/hsp/detailed", { params: filterParams }),
       api("get", "/dashboard", {

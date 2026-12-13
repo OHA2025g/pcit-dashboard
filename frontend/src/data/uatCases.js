@@ -371,7 +371,7 @@ export const UAT_CASES = [
     statewideCards: CONV_STATE,
     selectionCards: [],
     expectSelection: false,
-    extraExpected: "Only one Statewide KPI row (no Selection header).",
+    extraExpected: "Only one Statewide KPI row (no Selection header). Change in conviction rate shows ▲ for improvement and ▼ for deterioration, without + or −.",
   }),
   kpiCase({
     id: "CV-K02",
@@ -574,6 +574,7 @@ export const UAT_CASES = [
     statewideCards: TM_STATE,
     selectionCards: [],
     expectSelection: false,
+    extraExpected: "Change in Within-Time rate shows ▲ for improvement and ▼ for deterioration, without + or −.",
   }),
   kpiCase({
     id: "TM-K02",
@@ -732,6 +733,7 @@ export const UAT_CASES = [
     statewideCards: E112_STATE,
     selectionCards: [],
     expectSelection: false,
+    extraExpected: "Time improvement shows ▲ for improvement and ▼ for deterioration, without + or −.",
   }),
   kpiCase({
     id: "E112-K02",

@@ -227,13 +227,17 @@ export const Kpi = ({
   );
 };
 
-export const Delta = ({ value, suffix = " pp", invert = false, testId }) => {
+export const Delta = ({ value, suffix = " pp", invert = false, arrows = false, testId }) => {
   if (value === null || value === undefined) return <span data-testid={testId}>—</span>;
   const signed = invert ? -value : value;
   const tone = signed > 0 ? "delta-positive" : signed < 0 ? "delta-negative" : "delta-zero";
+  const mark = arrows
+    ? (value > 0 ? "▲ " : value < 0 ? "▼ " : "")
+    : (value > 0 ? "+" : "");
+  const figure = arrows ? Math.abs(Number(value)).toFixed(2) : Number(value).toFixed(2);
   return (
     <span data-testid={testId} className={`font-num font-semibold ${tone}`}>
-      {value > 0 ? "+" : ""}{Number(value).toFixed(2)}{suffix}
+      {mark}{figure}{suffix}
     </span>
   );
 };

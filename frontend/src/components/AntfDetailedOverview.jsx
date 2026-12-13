@@ -14,7 +14,7 @@ import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { resolveOverviewChartExplain } from "@/lib/chartExplain";
 import { defaultPeriodWindow, monthToQuarterLabel } from "@/lib/periodFilters";
-import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { unitNamesFromRows } from "@/lib/kpiUnits";
 
 const TREND_OPTS = [
@@ -114,7 +114,7 @@ export default function AntfDetailedOverview() {
     Promise.all([
       api("get", "/antf/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: dashParams }),
-      api("get", "/dashboard", { params: { ...dashParams, range: "All" } }),
+      api("get", "/dashboard", { params: { ...dashParams, ...rangeCohortParams(filterParams, f.unit) } }),
       api("get", "/antf/detailed", { params: trendParams }),
     ])
       .then(([res, dash, rangeDash, trendRes]) => {

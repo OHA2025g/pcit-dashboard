@@ -17,7 +17,7 @@ import { useApi, errMsg } from "@/lib/api";
 import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend } from "@/lib/chartTheme";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds, shortPeriod } from "@/lib/periodFilters";
-import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import {
   buildCumulativeTrainingTrend,
   countUnitsOnTrack,
@@ -223,7 +223,7 @@ export default function TrainingDetailedOverview() {
     const calls = [
       api("get", "/training/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: dashParams }),
-      api("get", "/dashboard", { params: { ...dashParams, range: "All" } }),
+      api("get", "/dashboard", { params: { ...dashParams, ...rangeCohortParams(filterParams, f.unit) } }),
     ];
     if (trendParams) calls.push(api("get", "/training/detailed", { params: trendParams }));
     Promise.all(calls)

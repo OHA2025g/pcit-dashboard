@@ -18,7 +18,7 @@ import { fmt, fmtInt, fmtDuration, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
-import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitNamesFromRows } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import {
@@ -294,7 +294,7 @@ export default function Emergency112DetailedOverview() {
       base: monthlyWin.base || f.base,
       latest: monthlyPeriods[monthlyPeriods.length - 1] || f.latest,
     };
-    const rangeListParams = { ...filterParams, range: "All" };
+    const rangeListParams = rangeCohortParams(filterParams, f.unit);
     Promise.all([
       api("get", "/emergency112/detailed", { params: filterParams }),
       api("get", "/dashboard", {
@@ -681,7 +681,7 @@ export default function Emergency112DetailedOverview() {
                   {showBaseCompare ? (
                   <Kpi
                     label="Time improvement"
-                    value={<Delta value={sk.time_improvement_pct} suffix="%" />}
+                    value={<Delta value={sk.time_improvement_pct} suffix="%" arrows />}
                     sub="Statewide faster vs base"
                     testId="112-det-kpi-state-time-imp"
                     formula={e112TimeImprovementFormula({
@@ -813,7 +813,7 @@ export default function Emergency112DetailedOverview() {
                     {showBaseCompare ? (
                       <Kpi
                         label="Time improvement"
-                        value={<Delta value={k.time_improvement_pct} suffix="%" />}
+                        value={<Delta value={k.time_improvement_pct} suffix="%" arrows />}
                         sub="Faster vs base (response time)"
                         testId="112-det-kpi-sel-time-imp"
                         formula={e112TimeImprovementFormula({

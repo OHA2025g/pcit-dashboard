@@ -18,7 +18,7 @@ import { fmt, fmtInt, toProperCase } from "@/lib/format";
 import { CHART, TipBox, OrderedLegend, legendItemsInSeriesOrder } from "@/lib/chartTheme";
 import { fadeUp, staggerFast } from "@/lib/motion";
 import { aggregateTrendByQuarter, defaultPeriodWindow, shadeBounds } from "@/lib/periodFilters";
-import { selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
+import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
 import {
@@ -282,7 +282,7 @@ export default function TimelinessDetailedOverview() {
       base: monthlyBase,
       latest: monthlyLatest,
     };
-    const rangeListParams = { ...filterParams, range: "All" };
+    const rangeListParams = rangeCohortParams(filterParams, f.unit);
     Promise.all([
       api("get", "/timeliness/detailed", { params: filterParams }),
       api("get", "/dashboard", { params: { domain: "timeliness", ...filterParams } }),
@@ -589,7 +589,7 @@ export default function TimelinessDetailedOverview() {
                   {showBaseCompare ? (
                   <Kpi
                     label="Change in Within-Time rate"
-                    value={<Delta value={sk.improvement} />}
+                    value={<Delta value={sk.improvement} arrows />}
                     sub="Statewide change vs base"
                     testId="tim-det-kpi-state-change"
                     formula={timelinessChangeFormula({
@@ -712,7 +712,7 @@ export default function TimelinessDetailedOverview() {
                     {showBaseCompare ? (
                     <Kpi
                       label="Change in Within-Time rate"
-                      value={<Delta value={k.improvement} />}
+                      value={<Delta value={k.improvement} arrows />}
                       sub={`Gap to state ${k.gap_to_state == null ? "—" : `${k.gap_to_state >= 0 ? "+" : ""}${fmt(k.gap_to_state)} pp`}`}
                       testId="tim-det-kpi-sel-change"
                       formula={timelinessChangeFormula({
