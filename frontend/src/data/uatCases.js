@@ -909,7 +909,7 @@ export const UAT_CASES = [
     area: "Snapshot",
     title: "Top/Bottom · Category · Range Comparison",
     steps: "Screenshot three panels.",
-    expected: "MH tick; click filters. Range ranking meta = Fatalities /100 only (no Change pp).",
+    expected: "MH tick; click filters. Range ranking meta = total fatalities · fatalities per 100 accidents · fatality reduction (▼ fewer, ▲ more). Key under the list: Total fatalities · Fatalities per 100 accidents · Fatality reduction.",
     href: "/hsp",
   }),
   graphCase({
@@ -1236,7 +1236,7 @@ export const UAT_CASES = [
     section: "Training — Graphs",
     area: "Headcount club",
     title: "% Trained (first) | People Trained | Headcount",
-    steps: "Comparison = Base vs Latest. Confirm % Trained is first/default. Title is “Training % Trained Vs Target by Range · {period}” (Ranges default). Screenshot all three tabs. Then set Comparison = Selected period (Training type).",
+    steps: "Comparison = Base vs Latest. Confirm % Trained is first/default. Title is “Training % Trained vs Target by Range · {period}” (Ranges default). Screenshot all three tabs. Then set Comparison = Selected period (Training type).",
     expected: "% Trained first; vs-target period title; People Trained and Headcount still available. Selected period + Training: headcount/% club hidden. Combined + Selected period: club still shown.",
     href: "/training",
   }),

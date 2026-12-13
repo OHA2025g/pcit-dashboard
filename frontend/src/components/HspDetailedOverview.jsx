@@ -828,6 +828,39 @@ export default function HspDetailedOverview() {
                   domain="hsp"
                   showRangeChange={false}
                   rangeRateSuffix=" /100"
+                  rangeMetaKey={showBaseCompare
+                    ? "Total fatalities · Fatalities per 100 accidents · Fatality reduction"
+                    : "Total fatalities · Fatalities per 100 accidents"}
+                  formatRangeMeta={(r) => {
+                    const fatalities = r.latest_killed ?? r.latest_num;
+                    const rate = r.latest_rate;
+                    const reduction = r.killed_reduction_pct != null
+                      ? Number(r.killed_reduction_pct)
+                      : reductionPct(r.base_killed ?? r.base_num, r.latest_killed ?? r.latest_num);
+                    const reductionTone = reduction > 0
+                      ? "text-emerald-700"
+                      : reduction < 0
+                        ? "text-rose-700"
+                        : "text-slate-500";
+                    const reductionMark = reduction > 0 ? "▼ " : reduction < 0 ? "▲ " : "";
+                    return (
+                      <>
+                        {fatalities == null ? "—" : `${fmtInt(fatalities)} fatalities`}
+                        {" · "}
+                        {rate == null ? "—" : `${fmt(rate, 1)}/100`}
+                        {showBaseCompare ? (
+                          <>
+                            {" · "}
+                            <span className={reductionTone}>
+                              {reduction == null || Number.isNaN(reduction)
+                                ? "—"
+                                : `${reductionMark}${fmt(Math.abs(reduction), 1)}% fatalities`}
+                            </span>
+                          </>
+                        ) : null}
+                      </>
+                    );
+                  }}
                 />
               </div>
             )}

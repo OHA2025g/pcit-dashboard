@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Info } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { toProperCase } from "@/lib/format";
 
 export default function ChartExplainButton({
   explain,
@@ -21,7 +22,7 @@ export default function ChartExplainButton({
       <button
         type="button"
         data-testid={testId}
-        aria-label={`How ${explain.title || "this chart"} is calculated`}
+        aria-label={`How ${explain.title ? toProperCase(explain.title) : "this chart"} is calculated`}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -39,7 +40,7 @@ export default function ChartExplainButton({
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto rounded-sm" data-testid={testId ? `${testId}-dialog` : "chart-explain-dialog"}>
           <DialogHeader>
             <div className="text-[11px] tracking-[0.02em] font-semibold text-teal-700">{eyebrow}</div>
-            <DialogTitle className="font-display text-xl leading-snug pr-6">{explain.title}</DialogTitle>
+            <DialogTitle className="font-display text-xl leading-snug pr-6">{explain.title ? toProperCase(explain.title) : ""}</DialogTitle>
             <DialogDescription className="text-sm text-slate-600 leading-relaxed">
               {explain.description}
             </DialogDescription>

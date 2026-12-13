@@ -237,6 +237,14 @@ export function aggregateByRangeLegacy(rows) {
     return {
       range: b.range,
       unit_count: b.unit_count,
+      base_den: b.base_den,
+      base_num: b.base_num,
+      latest_den: b.latest_den,
+      latest_num: b.latest_num,
+      base_accidents: b.base_den,
+      latest_accidents: b.latest_den,
+      base_killed: b.base_num,
+      latest_killed: b.latest_num,
       base_rate: rate(b.base_num, b.base_den),
       latest_rate: rate(b.latest_num, b.latest_den),
       improvement:
