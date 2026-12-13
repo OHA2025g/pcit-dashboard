@@ -35,7 +35,7 @@ export const SAMPLE_RANGES = {
   ],
   "Nanded Range": ["Nanded", "Latur", "Parbhani", "Hingoli"],
   "Amravati Range": ["Amravati Rural", "Akola", "Buldhana", "Washim", "Yavatmal"],
-  "Nagpur Range": ["Nagpur Rural", "Wardha", "Bhandara", "Gondia", "Chandrapur", "Gadchiroli"],
+  "Nagpur Range": ["Nagpur (R)", "Wardha", "Bhandara", "Gondia", "Chandrapur", "Gadchiroli"],
 };
 
 export function ym(y, m) {

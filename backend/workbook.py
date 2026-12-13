@@ -33,15 +33,46 @@ RANGE_ALIASES = {
     "Police Commissionerates": "Commissionerates",
     # Training Unit Mapping: railway group renamed in consolidated workbook.
     "Railway Police Commissionerate & Units": "Railway Range",
+    "Nashik Range": "Nasik Range",
+    "Chhatrapati Sambhajinagar Range": "Chh. Sambhaji N. Range",
 }
 
-# Legacy HSP workbook unit labels → canonical HSP display names
+# Legacy HSP workbook unit labels → screenshot display names.
 HSP_UNIT_ALIASES = {
     "C.S.Nagarcity": "Chh. Sambhaji N. (C)",
-    "C.S.Nagar®": "Chh. Sambhaji N. ®",
-    "C.S.Nagar": "Chh. Sambhaji N. ®",
+    "C.S.Nagar®": "Chh. Sambhaji N. (R)",
+    "C.S.Nagar": "Chh. Sambhaji N. (R)",
     "MB-VV": "Mira Bhyander V.V. (C)",
-    "PCPC": "PCMC",
+    "PCPC": "Pimpri Chinchwad (C)",
+    "PCMC": "Pimpri Chinchwad (C)",
+    "Amaravati ®": "Amravati (R)",
+    "Amaravati®": "Amravati (R)",
+    "Amravati City": "Amravati (C)",
+    "Chh. Sambhaji N. ®": "Chh. Sambhaji N. (R)",
+    "Chh. Sambhaji N.®": "Chh. Sambhaji N. (R)",
+    "Mumbai city": "Mumbai (C)",
+    "Mumbai City": "Mumbai (C)",
+    "Nagpur city": "Nagpur (C)",
+    "Nagpur City": "Nagpur (C)",
+    "Nagpur ®": "Nagpur (R)",
+    "Nagpur®": "Nagpur (R)",
+    "Nasik city": "Nasik (C)",
+    "Nasik City": "Nasik (C)",
+    "Nasik ®": "Nasik (R)",
+    "Nasik®": "Nasik (R)",
+    "Navi Mumbai": "Navi Mumbai (C)",
+    "Pune city": "Pune (C)",
+    "Pune City": "Pune (C)",
+    "Pune ®": "Pune (R)",
+    "Pune®": "Pune (R)",
+    "Solapur city": "Solapur (C)",
+    "Solapur City": "Solapur (C)",
+    "Solapur ®": "Solapur (R)",
+    "Solapur®": "Solapur (R)",
+    "Thane city": "Thane (C)",
+    "Thane City": "Thane (C)",
+    "Thane ®": "Thane (R)",
+    "Thane®": "Thane (R)",
 }
 
 
@@ -61,12 +92,46 @@ def _clean_unit(v) -> str:
     return re.sub(r"\s+", " ", str(v or "").replace("\n", " ")).strip()
 
 
-# Cyber Mastersheet typos → spellings that match Conviction / Overview map aliases.
+# Cyber Mastersheet labels → screenshot display names.
+# Includes workbook typos and the previous portal spellings so existing facts rename on load.
 CYBER_UNIT_ALIASES = {
-    "Mira-Bhaindar-Vasai-Virar": "Mira-Bhayandar Vasai-Virar",
-    "Mira Bhaindar Vasai Virar": "Mira-Bhayandar Vasai-Virar",
-    "Pimpari Chinchwad": "Pimpri Chinchwad",
-    # Workbook still uses the former district name; portal + Conviction use Dharashiv.
+    "Amaravati City": "Amravati (C)",
+    "Amravati City": "Amravati (C)",
+    "Amaravati Rural": "Amravati (R)",
+    "Amravati Rural": "Amravati (R)",
+    "Aurangabad City": "Chh. Sambhaji N. (C)",
+    "Aurangabad Rural": "Chh. Sambhaji N. (R)",
+    "Aurangabad Railways": "Chh. Sambhaji N. Rly",
+    "Aurangabad Railway": "Chh. Sambhaji N. Rly",
+    "Mira-Bhaindar-Vasai-Virar": "Mira Bhyander V.V. (C)",
+    "Mira Bhaindar Vasai Virar": "Mira Bhyander V.V. (C)",
+    "Mira-Bhayandar Vasai-Virar": "Mira Bhyander V.V. (C)",
+    "Mira-Bhayandar, Vasai-Virar": "Mira Bhyander V.V. (C)",
+    "Mumbai City": "Mumbai (C)",
+    "Mumbai Railways": "Mumbai Rly",
+    "Mumbai Railway": "Mumbai Rly",
+    "Nagpur City": "Nagpur (C)",
+    "Nagpur Rural": "Nagpur (R)",
+    "Nagpur Railway": "Nagpur Rly",
+    "Nagpur Railways": "Nagpur Rly",
+    "Nashik City": "Nasik (C)",
+    "Nasik City": "Nasik (C)",
+    "Nashik Rural": "Nasik (R)",
+    "Nasik Rural": "Nasik (R)",
+    "Navi Mumbai": "Navi Mumbai (C)",
+    "Pimpari Chinchwad": "Pimpri Chinchwad (C)",
+    "Pimpri Chinchwad": "Pimpri Chinchwad (C)",
+    "Pimpri-Chinchwad": "Pimpri Chinchwad (C)",
+    "Pune City": "Pune (C)",
+    "Pune Rural": "Pune (R)",
+    "Pune Railway": "Pune Rly",
+    "Pune Railways": "Pune Rly",
+    "Solapur City": "Solapur (C)",
+    "Solapur Rural": "Solapur (R)",
+    "Thane City": "Thane (C)",
+    "Thane Rural": "Thane (R)",
+    "Ahmednagar": "Ahilyanagar",
+    # Workbook still uses the former district name; portal uses Dharashiv.
     "Osmanabad": "Dharashiv",
 }
 
@@ -79,6 +144,174 @@ def _normalize_cyber_unit(v) -> str:
 def _normalize_hsp_unit(v) -> str:
     cleaned = _clean_unit(v)
     return HSP_UNIT_ALIASES.get(cleaned, cleaned)
+
+
+# Conviction workbook labels → screenshot display names.
+CONVICTION_UNIT_ALIASES = {
+    "Ahmednagar": "Ahilyanagar",
+    "Nagpur Rural": "Nagpur (R)",
+}
+
+
+def _normalize_conviction_unit(v) -> str:
+    cleaned = _clean_unit(v)
+    return CONVICTION_UNIT_ALIASES.get(cleaned, cleaned)
+
+
+# Charge Sheet workbook labels → screenshot display names.
+TIMELINESS_UNIT_ALIASES = {
+    "AKOLA": "Akola",
+    "AMRAVATI RURAL": "Amravati (R)",
+    "AMRAVATI CITY": "Amravati (C)",
+    "BULDHANA": "Buldhana",
+    "WASHIM": "Washim",
+    "YAVATMAL": "Yavatmal",
+    "BEED": "Beed",
+    "CHHATRAPATI SAMBHAJINAGAR (RURAL)": "Chh. Sambhaji N. (R)",
+    "CHHATRAPATI SAMBHAJINAGAR CITY": "Chh. Sambhaji N. (C)",
+    "DHARASHIV": "Dharashiv",
+    "OSMANABAD": "Dharashiv",
+    "JALNA": "Jalna",
+    "BRIHAN MUMBAI CITY": "Mumbai (C)",
+    "MUMBAI CITY": "Mumbai (C)",
+    "Mira-Bhayandar, Vasai-Virar Police Commissioner": "Mira Bhyander V.V. (C)",
+    "MIRA-BHAYANDAR, VASAI-VIRAR POLICE COMMISSIONER": "Mira Bhyander V.V. (C)",
+    "NAGPUR CITY": "Nagpur (C)",
+    "NASHIK CITY": "Nasik (C)",
+    "NASIK CITY": "Nasik (C)",
+    "NAVI MUMBAI": "Navi Mumbai (C)",
+    "PIMPRI-CHINCHWAD": "Pimpri Chinchwad (C)",
+    "PIMPRI CHINCHWAD": "Pimpri Chinchwad (C)",
+    "PUNE CITY": "Pune (C)",
+    "SOLAPUR CITY": "Solapur (C)",
+    "THANE CITY": "Thane (C)",
+    "GADCHIROLI": "Gadchiroli",
+    "GONDIA": "Gondia",
+    "PALGHAR": "Palghar",
+    "RAIGAD": "Raigad",
+    "RATNAGIRI": "Ratnagiri",
+    "SINDHUDURG": "Sindhudurg",
+    "THANE RURAL": "Thane (R)",
+    "KOLHAPUR": "Kolhapur",
+    "PUNE RURAL": "Pune (R)",
+    "SANGLI": "Sangli",
+    "SATARA": "Satara",
+    "SOLAPUR RURAL": "Solapur (R)",
+    "BHANDARA": "Bhandara",
+    "CHANDRAPUR": "Chandrapur",
+    "NAGPUR RURAL": "Nagpur (R)",
+    "WARDHA": "Wardha",
+    "HINGOLI": "Hingoli",
+    "LATUR": "Latur",
+    "NANDED": "Nanded",
+    "PARBHANI": "Parbhani",
+    "AHILYANAGAR": "Ahilyanagar",
+    "AHMEDNAGAR": "Ahilyanagar",
+    "DHULE": "Dhule",
+    "JALGAON": "Jalgaon",
+    "NANDURBAR": "Nandurbar",
+    "NASHIK RURAL": "Nasik (R)",
+    "NASIK RURAL": "Nasik (R)",
+    "RAILWAY CHHATRAPATI SAMBHAJINAGAR": "Chh. Sambhaji N. Rly",
+    "RAILWAY MUMBAI": "Mumbai Rly",
+    "RAILWAY NAGPUR": "Nagpur Rly",
+    "RAILWAY PUNE": "Pune Rly",
+    "CYBER UNIT MAHARASHTRA STATE": "Cyber Unit Maharashtra State",
+}
+
+
+def _normalize_timeliness_unit(v) -> str:
+    cleaned = _clean_unit(v)
+    if cleaned in TIMELINESS_UNIT_ALIASES:
+        return TIMELINESS_UNIT_ALIASES[cleaned]
+    return TIMELINESS_UNIT_ALIASES.get(cleaned.upper(), cleaned)
+
+
+# Training / Firing workbook labels → screenshot display names.
+TRAINING_UNIT_ALIASES = {
+    "Amravati Rural": "Amravati (R)",
+    "Amravati City": "Amravati (C)",
+    "Chhatrapati Sambhajinagar Rural": "Chh. Sambhaji N. (R)",
+    "Chhatrapati Sambhajinagar City": "Chh. Sambhaji N. (C)",
+    "Chh.Sambhaji Nagar Rural": "Chh. Sambhaji N. (R)",
+    "Chh.Sambhaji Nagar City": "Chh. Sambhaji N. (C)",
+    "Mira-Bhayandar Vasai-Virar": "Mira Bhyander V.V. (C)",
+    "Mira-Bhayandar": "Mira Bhyander V.V. (C)",
+    "Mumbai City": "Mumbai (C)",
+    "Nagpur City": "Nagpur (C)",
+    "Nagpur Rural": "Nagpur (R)",
+    "Nashik City": "Nasik (C)",
+    "Nashik Rural": "Nasik (R)",
+    "Navi Mumbai": "Navi Mumbai (C)",
+    "Pimpri Chinchwad": "Pimpri Chinchwad (C)",
+    "Pune City": "Pune (C)",
+    "Pune Rural": "Pune (R)",
+    "Solapur City": "Solapur (C)",
+    "Solapur Rural": "Solapur (R)",
+    "Thane City": "Thane (C)",
+    "Thane Rural": "Thane (R)",
+    "Ahmednagar": "Ahilyanagar",
+    "Osmanabad": "Dharashiv",
+    "Naded": "Nanded",
+}
+
+# Screenshot Training range → unit list. Railway units are outside this list.
+TRAINING_UNIT_RANGES = {
+    "Akola": "Amravati Range",
+    "Amravati (R)": "Amravati Range",
+    "Buldhana": "Amravati Range",
+    "Washim": "Amravati Range",
+    "Yavatmal": "Amravati Range",
+    "Beed": "Chh. Sambhaji N. Range",
+    "Chh. Sambhaji N. (R)": "Chh. Sambhaji N. Range",
+    "Dharashiv": "Chh. Sambhaji N. Range",
+    "Jalna": "Chh. Sambhaji N. Range",
+    "Amravati (C)": "Commissionerates",
+    "Chh. Sambhaji N. (C)": "Commissionerates",
+    "Mira Bhyander V.V. (C)": "Commissionerates",
+    "Mumbai (C)": "Commissionerates",
+    "Nagpur (C)": "Commissionerates",
+    "Nasik (C)": "Commissionerates",
+    "Navi Mumbai (C)": "Commissionerates",
+    "Pimpri Chinchwad (C)": "Commissionerates",
+    "Pune (C)": "Commissionerates",
+    "Solapur (C)": "Commissionerates",
+    "Thane (C)": "Commissionerates",
+    "Gadchiroli": "Gadchiroli Range",
+    "Gondia": "Gadchiroli Range",
+    "Palghar": "Kokan Range",
+    "Raigad": "Kokan Range",
+    "Ratnagiri": "Kokan Range",
+    "Sindhudurg": "Kokan Range",
+    "Thane (R)": "Kokan Range",
+    "Kolhapur": "Kolhapur Range",
+    "Pune (R)": "Kolhapur Range",
+    "Sangli": "Kolhapur Range",
+    "Satara": "Kolhapur Range",
+    "Solapur (R)": "Kolhapur Range",
+    "Bhandara": "Nagpur Range",
+    "Chandrapur": "Nagpur Range",
+    "Nagpur (R)": "Nagpur Range",
+    "Wardha": "Nagpur Range",
+    "Hingoli": "Nanded Range",
+    "Latur": "Nanded Range",
+    "Nanded": "Nanded Range",
+    "Parbhani": "Nanded Range",
+    "Ahilyanagar": "Nasik Range",
+    "Dhule": "Nasik Range",
+    "Jalgaon": "Nasik Range",
+    "Nandurbar": "Nasik Range",
+    "Nasik (R)": "Nasik Range",
+}
+
+
+def _normalize_training_unit(v) -> str:
+    cleaned = _clean_unit(v)
+    return TRAINING_UNIT_ALIASES.get(cleaned, cleaned)
+
+
+def _training_screenshot_range(unit: str) -> str:
+    return TRAINING_UNIT_RANGES.get(unit, "")
 
 
 def _to_seconds(v) -> float | None:
@@ -153,6 +386,10 @@ def parse_source_data(wb) -> dict:
         if not r or not r[2] or not r[3]:
             continue
         rng, unit, typ = _normalize_range(r[1]), str(r[2]).strip(), str(r[3]).strip()
+        if domain == "conviction":
+            unit = _normalize_conviction_unit(unit)
+        elif domain == "timeliness":
+            unit = _normalize_timeliness_unit(unit)
         vals = list(r[4:4 + need])
         if len(vals) < need:
             vals.extend([None] * (need - len(vals)))
@@ -289,16 +526,17 @@ def parse_training_consolidated(wb) -> dict:
     ranges = {}
     if map_h:
         for row in map_rows:
-            unit = _clean_unit(_cell(row, map_h.get("canonical unit")))
+            unit = _normalize_training_unit(_cell(row, map_h.get("canonical unit")))
             if not unit or unit.lower() == "canonical unit":
                 continue
-            ranges[unit] = _normalize_range(_cell(row, map_h.get("range / group")))
+            ranges[unit] = _training_screenshot_range(unit) or _normalize_range(_cell(row, map_h.get("range / group")))
 
     _, appr_h = _header_index(appr_rows, ["canonical unit", "approved population"])
     approved = {}
     if appr_h:
         for row in appr_rows:
-            unit = _clean_unit(_cell(row, appr_h.get("canonical unit")))
+            raw_unit = _clean_unit(_cell(row, appr_h.get("canonical unit")))
+            unit = _normalize_training_unit(raw_unit)
             if not unit or unit.lower() == "canonical unit":
                 continue
             try:
@@ -313,9 +551,12 @@ def parse_training_consolidated(wb) -> dict:
     for i, row in enumerate(train_rows[hi + 1:], start=hi + 2):
         if not _yes(_cell(row, th.get("effective inclusion"))):
             continue
-        unit = _clean_unit(_cell(row, th.get("canonical unit")))
+        raw_unit = _clean_unit(_cell(row, th.get("canonical unit")))
+        unit = _normalize_training_unit(raw_unit)
         period = _month_label(_cell(row, th.get("month")), _cell(row, th.get("year")))
         if not unit or not period:
+            continue
+        if unit not in TRAINING_UNIT_RANGES:
             continue
         try:
             attend = _num(_cell(row, th.get("training attendances")))
@@ -323,14 +564,14 @@ def parse_training_consolidated(wb) -> dict:
         except WorkbookError as exc:
             issues.append(f"Training row {i} {unit}: {exc}")
             continue
-        den = approved.get(unit) or reported
+        den = approved.get(unit) or approved.get(raw_unit) or reported
         if den <= 0:
             issues.append(f"Training row {i} {unit}: missing approved/reported strength")
             continue
         if period not in period_order:
             period_order.append(period)
         facts.append({
-            "unit": unit, "range": ranges.get(unit, ""), "type": "Training", "period": period,
+            "unit": unit, "range": ranges.get(unit) or _training_screenshot_range(unit), "type": "Training", "period": period,
             "den": den, "num": attend, "beyond": 0,
         })
         if unit not in units_seen:
@@ -353,8 +594,8 @@ def parse_training_consolidated(wb) -> dict:
         issues.append("Firing Data sheet is missing expected headers")
     else:
         for i, row in enumerate(fire_rows[fi + 1:], start=fi + 2):
-            unit = _clean_unit(_cell(row, fh.get("canonical unit")))
-            if not unit or unit.lower() == "canonical unit":
+            unit = _normalize_training_unit(_cell(row, fh.get("canonical unit")))
+            if not unit or unit.lower() == "canonical unit" or unit not in TRAINING_UNIT_RANGES:
                 continue
             try:
                 den = _num(_cell(row, fh.get("total officers and staff")))
@@ -363,7 +604,7 @@ def parse_training_consolidated(wb) -> dict:
             except WorkbookError as exc:
                 issues.append(f"Firing row {i} {unit}: {exc}")
                 continue
-            rng = ranges.get(unit) or _normalize_range(_cell(row, fh.get("range / commissionerate")))
+            rng = ranges.get(unit) or _training_screenshot_range(unit) or _normalize_range(_cell(row, fh.get("range / commissionerate")))
             facts.append({
                 "unit": unit, "range": rng, "type": "Firing", "period": "YTD 2026",
                 "den": den, "num": num, "beyond": remaining,

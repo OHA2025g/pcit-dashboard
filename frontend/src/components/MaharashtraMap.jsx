@@ -12,6 +12,7 @@ import { shortPeriod } from "@/lib/periodFilters";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import OverviewStateTrend from "@/components/OverviewStateTrend";
 import { isOverviewDeferredPanelsVisible } from "@/lib/overviewDeferredPanels";
+import { displayRange } from "@/lib/rangeUnitFilters";
 import geo from "@/data/maharashtra-districts.json";
 /** Domains fetched for map coloring / side panel. */
 const DOMAIN_OPTIONS = [
@@ -46,7 +47,7 @@ const MAP_DOMAIN_OPTIONS = [
 const MULTI_ROLE_PLACES = new Set([
   "csnagar", "amravati", "mumbai", "nagpur", "nasik", "pune", "solapur", "thane",
   // 112 / commissioner feeds often omit City/(C) for these urban units.
-  "mirabhyander", "pimprichinchwad",
+  "mirabhyander", "pimprichinchwad", "navi mumbai",
 ]);
 
 /**
@@ -66,8 +67,8 @@ function canonicalizePlace(place) {
     // HSP "Amaravati ®" vs Conviction "Amravati (R)".
     [/\bamaravati\b/g, "amravati"],
     // MiraBhayander / Mira Bhyander V.V. / Mira-Bhayandar / Cyber "Mira-Bhaindar-Vasai-Virar".
-    [/\bmira[\s-]*bh(?:aindar|ayandar|ayender|yander)(?:[\s.\-]*v[\s.\-]*v)?\b.*/g, "mirabhyander"],
-    [/\bmirabh(?:aindar|ayandar|ayender|yander)\b/g, "mirabhyander"],
+    [/\bmira[\s-]*bh(?:aindar|ayandar|ayander|ayender|yandar|yander)(?:[\s.\-]*v[\s.\-]*v)?\b.*/g, "mirabhyander"],
+    [/\bmirabh(?:aindar|ayandar|ayander|ayender|yandar|yander)\b/g, "mirabhyander"],
     [/\bmb\s+vv\b/g, "mirabhyander"],
     // Pimpri Chinchwad / Cyber typo "Pimpari Chinchwad" / PCMC.
     [/\bpimpar[iy]\s+chinchwad\b/g, "pimprichinchwad"],
@@ -270,6 +271,7 @@ const DOMAIN_CARD_META = {
 
 /** Explicit unit → geo district when auto-match is ambiguous. */
 const UNIT_DISTRICT = {
+  "Ahilyanagar": "Ahmednagar",
   "Ahmednagar": "Ahmednagar",
   "Amravati (R)": "Amravati",
   "Amravati (C)": "Amravati",
@@ -281,9 +283,30 @@ const UNIT_DISTRICT = {
   "Mira Bhyander V.V. (C)": "Thane",
   "Mira-Bhayandar Vasai-Virar": "Thane",
   "Mira-Bhaindar-Vasai-Virar": "Thane",
+  "Amaravati City": "Amravati",
+  "Amaravati Rural": "Amravati",
+  "Aurangabad City": "Aurangabad",
+  "Aurangabad Rural": "Aurangabad",
+  "Aurangabad Railways": "Aurangabad",
+  "Mumbai City": "Mumbai",
   "Mumbai (C)": "Mumbai",
   "Mumbai Rly": "Mumbai",
+  "Mumbai Railways": "Mumbai",
+  "Nagpur City": "Nagpur",
+  "Nagpur Railway": "Nagpur",
+  "Nashik City": "Nashik",
+  "Nashik Rural": "Nashik",
+  "Navi Mumbai": "Thane",
+  "MiraBhayander": "Thane",
+  "Pune City": "Pune",
+  "Pune Rural": "Pune",
+  "Pune Railway": "Pune",
+  "Solapur City": "Solapur",
+  "Solapur Rural": "Solapur",
+  "Thane City": "Thane",
+  "Thane Rural": "Thane",
   "Nagpur (C)": "Nagpur",
+  "Nagpur (R)": "Nagpur",
   "Nagpur Rural": "Nagpur",
   "Nagpur Rly": "Nagpur",
   "Nasik (C)": "Nashik",
@@ -299,6 +322,53 @@ const UNIT_DISTRICT = {
   "Solapur (R)": "Solapur",
   "Thane (C)": "Thane",
   "Thane (R)": "Thane",
+  "BRIHAN MUMBAI CITY": "Mumbai",
+  "AMRAVATI CITY": "Amravati",
+  "AMRAVATI RURAL": "Amravati",
+  "CHHATRAPATI SAMBHAJINAGAR CITY": "Aurangabad",
+  "CHHATRAPATI SAMBHAJINAGAR (RURAL)": "Aurangabad",
+  "RAILWAY CHHATRAPATI SAMBHAJINAGAR": "Aurangabad",
+  "Mira-Bhayandar, Vasai-Virar Police Commissioner": "Thane",
+  "NAGPUR CITY": "Nagpur",
+  "NAGPUR RURAL": "Nagpur",
+  "RAILWAY NAGPUR": "Nagpur",
+  "NASHIK CITY": "Nashik",
+  "NASHIK RURAL": "Nashik",
+  "NAVI MUMBAI": "Thane",
+  "PIMPRI-CHINCHWAD": "Pune",
+  "PUNE CITY": "Pune",
+  "PUNE RURAL": "Pune",
+  "RAILWAY PUNE": "Pune",
+  "RAILWAY MUMBAI": "Mumbai",
+  "SOLAPUR CITY": "Solapur",
+  "SOLAPUR RURAL": "Solapur",
+  "THANE CITY": "Thane",
+  "THANE RURAL": "Thane",
+  "AHILYANAGAR": "Ahmednagar",
+  "Amaravati ®": "Amravati",
+  "Amravati City": "Amravati",
+  "Chh. Sambhaji N. ®": "Aurangabad",
+  "Mumbai city": "Mumbai",
+  "Nagpur city": "Nagpur",
+  "Nagpur ®": "Nagpur",
+  "Nasik city": "Nashik",
+  "Nasik ®": "Nashik",
+  "PCMC": "Pune",
+  "Pune city": "Pune",
+  "Pune ®": "Pune",
+  "Solapur city": "Solapur",
+  "Solapur ®": "Solapur",
+  "Thane city": "Thane",
+  "Thane ®": "Thane",
+  "Amravati Rural": "Amravati",
+  "Amravati City": "Amravati",
+  "Chhatrapati Sambhajinagar City": "Aurangabad",
+  "Chhatrapati Sambhajinagar Rural": "Aurangabad",
+  "Mira-Bhayandar Vasai-Virar": "Thane",
+  "Mira-Bhayandar": "Thane",
+  "Nagpur City": "Nagpur",
+  "Nashik City": "Nashik",
+  "Nashik Rural": "Nashik",
 };
 
 /** Prefer City → Rural → Railway ordering when fanning markers in a district. */
@@ -1592,7 +1662,7 @@ export default function MaharashtraMap({
                   <div className="font-semibold text-slate-900 mt-0.5">{selectedInfo.unit}</div>
                   <div className="text-xs text-slate-500 mt-0.5">
                     {selectedInfo.range
-                      ? `${selectedInfo.district} · ${selectedInfo.range}`
+                      ? `${selectedInfo.district} · ${displayRange(selectedInfo.range)}`
                       : (selectedInfo.district || "—")}
                   </div>
                   {selectedInfo.districtScore != null && (

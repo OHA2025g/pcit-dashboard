@@ -50,7 +50,7 @@ try:
         hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
         training_executive, training_detailed, antf_detailed,
     )
-    from backend.workbook import parse_workbook, WorkbookError, _normalize_range, _normalize_cyber_unit
+    from backend.workbook import parse_workbook, WorkbookError, _normalize_range, _normalize_cyber_unit, _normalize_conviction_unit, _normalize_timeliness_unit, _normalize_training_unit, TRAINING_UNIT_RANGES
     from backend.emailer import send_email
     from backend.reports import build_section, render_pdf, render_email, render_explain_email
     from backend.period_grain import (
@@ -89,7 +89,7 @@ except ModuleNotFoundError:
         hsp_executive, hsp_detailed, cybercrime_executive, cybercrime_detailed,
         training_executive, training_detailed, antf_detailed,
     )
-    from workbook import parse_workbook, WorkbookError, _normalize_range, _normalize_cyber_unit
+    from workbook import parse_workbook, WorkbookError, _normalize_range, _normalize_cyber_unit, _normalize_conviction_unit, _normalize_timeliness_unit, _normalize_training_unit, TRAINING_UNIT_RANGES
     from period_grain import (
         GRAINS, GRAIN_LABELS, normalize_grain, aggregate_112_facts, aggregate_training_facts, aggregate_antf_facts, aggregate_hsp_facts,
         grain_meta_payload, grain_meta_payload_hsp, parse_month_period, resolve_hsp_facts,
@@ -328,7 +328,8 @@ async def _conviction_range_by_unit() -> dict:
         facts = await db.facts.find({"dataset_id": cds["id"]}, {"_id": 0}).to_list(20000)
         by_type: dict = {}
         for f in facts:
-            f = {**f, "range": _normalize_range(f.get("range", ""))}
+            unit = _normalize_conviction_unit(f.get("unit", ""))
+            f = {**f, "unit": unit, "range": _normalize_range(f.get("range", ""))}
             t = by_type.setdefault(f["type"], {"facts": {}, "units": []})
             if (f["unit"], f["range"]) not in t["units"]:
                 t["units"].append((f["unit"], f["range"]))
@@ -377,7 +378,16 @@ async def load_facts(ds: dict) -> dict:
                 unit = _normalize_hsp_unit(unit)
             elif domain == "cybercrime":
                 unit = _normalize_cyber_unit(unit)
-            f = {**f, "unit": unit, "range": _normalize_range(f.get("range", ""))}
+            elif domain == "conviction":
+                unit = _normalize_conviction_unit(unit)
+            elif domain == "timeliness":
+                unit = _normalize_timeliness_unit(unit)
+            elif domain == "training":
+                unit = _normalize_training_unit(unit)
+            rng = TRAINING_UNIT_RANGES.get(unit) if domain == "training" else None
+            if domain == "training" and not rng:
+                continue
+            f = {**f, "unit": unit, "range": rng or _normalize_range(f.get("range", ""))}
             t = by_type.setdefault(f["type"], {"facts": {}, "units": []})
             if (f["unit"], f["range"]) not in t["units"]:
                 t["units"].append((f["unit"], f["range"]))
@@ -392,8 +402,23 @@ async def load_facts(ds: dict) -> dict:
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_112)
     elif domain == "cybercrime":
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_CYBERCRIME)
+        # Screenshot range list keeps the unmatched nodal unit under Unassigned.
+        for entry in by_type.values():
+            entry["units"] = [(unit, rng or "Unassigned") for unit, rng in entry["units"]]
+            for fact in entry["facts"].values():
+                if not fact.get("range"):
+                    fact["range"] = "Unassigned"
     elif domain == "antf":
         await _attach_ranges_from_conviction(by_type, UNIT_MAP_ANTF)
+    elif domain == "training":
+        # Screenshot list is the Training range/unit source, including units with no rows yet.
+        for entry in by_type.values():
+            seen = {unit for unit, _rng in entry["units"]}
+            for unit, rng in TRAINING_UNIT_RANGES.items():
+                if unit not in seen:
+                    entry["units"].append((unit, rng))
+                    seen.add(unit)
+            entry["units"] = [(unit, TRAINING_UNIT_RANGES.get(unit, rng)) for unit, rng in entry["units"] if unit in TRAINING_UNIT_RANGES]
     return by_type
 
 
@@ -2795,7 +2820,21 @@ def _parse_api_payload(payload, domain):
     facts = []
     for i, x in enumerate(recs):
         try:
-            facts.append({"unit": str(x["unit"]), "range": _normalize_range(x.get("range", "")), "type": str(x["type"]),
+            unit = str(x["unit"])
+            if domain == "conviction":
+                unit = _normalize_conviction_unit(unit)
+            elif domain == "cybercrime":
+                unit = _normalize_cyber_unit(unit)
+            elif domain == "timeliness":
+                unit = _normalize_timeliness_unit(unit)
+            elif domain == "hsp":
+                unit = _normalize_hsp_unit(unit)
+            elif domain == "training":
+                unit = _normalize_training_unit(unit)
+            rng = TRAINING_UNIT_RANGES.get(unit) if domain == "training" else None
+            if domain == "training" and not rng:
+                continue
+            facts.append({"unit": unit, "range": rng or _normalize_range(x.get("range", "")), "type": str(x["type"]),
                           "period": str(x["period"]), "den": float(x["denominator"]), "num": float(x["numerator"]),
                           "beyond": float(x.get("beyond", 0) or 0)})
         except (KeyError, TypeError, ValueError) as e:
@@ -2860,18 +2899,18 @@ async def sync_daily_sources():
 
 # ---------- Trends ----------
 UNIT_MAP = {
-    "Ahmednagar": "AHILYANAGAR", "Amravati (C)": "AMRAVATI CITY", "Amravati (R)": "AMRAVATI RURAL",
-    "Chh. Sambhaji N. (C)": "CHHATRAPATI SAMBHAJINAGAR CITY", "Chh. Sambhaji N. (R)": "CHHATRAPATI SAMBHAJINAGAR (RURAL)",
-    "Chh. Sambhaji N. Rly": "RAILWAY CHHATRAPATI SAMBHAJINAGAR", "Mira Bhyander V.V. (C)": "Mira-Bhayandar, Vasai-Virar Police Commissioner",
-    "Mumbai (C)": "BRIHAN MUMBAI CITY", "Mumbai Rly": "RAILWAY MUMBAI", "Nagpur (C)": "NAGPUR CITY", "Nagpur Rly": "RAILWAY NAGPUR",
-    "Nasik (C)": "NASHIK CITY", "Nasik (R)": "NASHIK RURAL", "Navi Mumbai (C)": "NAVI MUMBAI", "Pimpri Chinchwad (C)": "PIMPRI-CHINCHWAD",
-    "Pune (C)": "PUNE CITY", "Pune (R)": "PUNE RURAL", "Pune Rly": "RAILWAY PUNE", "Solapur (C)": "SOLAPUR CITY",
-    "Solapur (R)": "SOLAPUR RURAL", "Thane (C)": "THANE CITY", "Thane (R)": "THANE RURAL",
+    "Ahilyanagar": "Ahilyanagar", "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati (C)", "Amravati (R)": "Amravati (R)",
+    "Chh. Sambhaji N. (C)": "Chh. Sambhaji N. (C)", "Chh. Sambhaji N. (R)": "Chh. Sambhaji N. (R)",
+    "Chh. Sambhaji N. Rly": "Chh. Sambhaji N. Rly", "Mira Bhyander V.V. (C)": "Mira Bhyander V.V. (C)",
+    "Mumbai (C)": "Mumbai (C)", "Mumbai Rly": "Mumbai Rly", "Nagpur (C)": "Nagpur (C)", "Nagpur Rly": "Nagpur Rly",
+    "Nasik (C)": "Nasik (C)", "Nasik (R)": "Nasik (R)", "Navi Mumbai (C)": "Navi Mumbai (C)", "Pimpri Chinchwad (C)": "Pimpri Chinchwad (C)",
+    "Pune (C)": "Pune (C)", "Pune (R)": "Pune (R)", "Pune Rly": "Pune Rly", "Solapur (C)": "Solapur (C)",
+    "Solapur (R)": "Solapur (R)", "Thane (C)": "Thane (C)", "Thane (R)": "Thane (R)",
 }
 
 # Conviction (or display) unit → Emergency 112 Mastersheet district
 UNIT_MAP_112 = {
-    "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati City", "Amravati (R)": "Amravati Rural",
+    "Ahilyanagar": "Ahilyanagar", "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati City", "Amravati (R)": "Amravati Rural",
     "Chh. Sambhaji N. (C)": "Chatrapati Sambhajinagar", "Chh. Sambhaji N. (R)": "Chhatrapati Sambhajinagar Rural",
     "Mira Bhyander V.V. (C)": "MiraBhayander", "Mumbai (C)": "Mumbai City",
     "Nagpur (C)": "Nagpur City", "Nagpur (R)": "Nagpur Rural", "Nagpur Rural": "Nagpur Rural",
@@ -2881,69 +2920,99 @@ UNIT_MAP_112 = {
     "Osmanabad": "Dharashiv",
 }
 
-# Conviction unit → Training Mastersheet unit
+# Conviction unit → Training display name (after TRAINING_UNIT_ALIASES)
 UNIT_MAP_TRAINING = {
-    "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati City", "Amravati (R)": "Amravati Rural",
-    "Chh. Sambhaji N. (C)": "Chh.Sambhaji Nagar City", "Chh. Sambhaji N. (R)": "Chh.Sambhaji Nagar Rural",
-    "Chh. Sambhaji N. Rly": "Railway Chh. Shambaji Nagar",
-    "Mira Bhyander V.V. (C)": "Mira-Bhayandar", "Nagpur (C)": "Nagpur City", "Nagpur (R)": "Nagpur Rural",
-    "Nagpur Rly": "Railway Nagpur", "Nasik (C)": "Nashik City", "Navi Mumbai (C)": "Navi Mumbai",
-    "Pimpri Chinchwad (C)": "Pimpri Chinchwad", "Pune (C)": "Pune City", "Pune (R)": "Pune Rural",
-    "Pune Rly": "Railway Pune", "Solapur (C)": "Solapur City", "Solapur (R)": "Solapur Rural",
-    "Thane (C)": "Thane City", "Thane (R)": "Thane Rural", "Mumbai Rly": "Railway Mumbai",
-    "Osmanabad": "Dharashiv", "Nanded": "Naded",
+    "Ahilyanagar": "Ahilyanagar", "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati (C)", "Amravati (R)": "Amravati (R)",
+    "Chh. Sambhaji N. (C)": "Chh. Sambhaji N. (C)", "Chh. Sambhaji N. (R)": "Chh. Sambhaji N. (R)",
+    "Mira Bhyander V.V. (C)": "Mira Bhyander V.V. (C)", "Mumbai (C)": "Mumbai (C)",
+    "Nagpur (C)": "Nagpur (C)", "Nagpur (R)": "Nagpur (R)",
+    "Nasik (C)": "Nasik (C)", "Nasik (R)": "Nasik (R)", "Navi Mumbai (C)": "Navi Mumbai (C)",
+    "Pimpri Chinchwad (C)": "Pimpri Chinchwad (C)", "Pune (C)": "Pune (C)", "Pune (R)": "Pune (R)",
+    "Solapur (C)": "Solapur (C)", "Solapur (R)": "Solapur (R)",
+    "Thane (C)": "Thane (C)", "Thane (R)": "Thane (R)",
+    "Osmanabad": "Dharashiv", "Nanded": "Nanded",
 }
 
 # Conviction unit → ANTF Meeting Conducted unit
 UNIT_MAP_ANTF = {
-    "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati", "Amravati (R)": "Amravati",
+    "Ahilyanagar": "Ahilyanagar", "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati", "Amravati (R)": "Amravati",
     "Mumbai (C)": "Mumbai City", "Nagpur (C)": "Nagpur", "Nagpur (R)": "Nagpur",
     "Nasik (C)": "Nashik", "Nasik (R)": "Nashik", "Pune (C)": "Pune", "Pune (R)": "Pune",
     "Solapur (C)": "Solapur", "Solapur (R)": "Solapur", "Thane (C)": "Thane", "Thane (R)": "Thane",
     "Aurangabad": "Aurangabad", "Osmanabad": "Osmanabad",
 }
 
-# Conviction unit → HSP Quaterly unit (as stored / displayed after HSP_UNIT_ALIASES)
+# Conviction unit → HSP display name (after HSP_UNIT_ALIASES)
 UNIT_MAP_HSP = {
-    "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati City", "Amravati (R)": "Amaravati ®",
-    "Chh. Sambhaji N. (C)": "Chh. Sambhaji N. (C)", "Chh. Sambhaji N. (R)": "Chh. Sambhaji N. ®",
-    "Mira Bhyander V.V. (C)": "Mira Bhyander V.V. (C)", "Mumbai (C)": "Mumbai city",
-    "Nagpur (C)": "Nagpur city", "Nagpur (R)": "Nagpur ®", "Nagpur Rural": "Nagpur ®",
-    "Nasik (C)": "Nasik city", "Nasik (R)": "Nasik ®",
-    "Navi Mumbai (C)": "Navi Mumbai", "Pimpri Chinchwad (C)": "PCMC",
-    "Pune (C)": "Pune city", "Pune (R)": "Pune ®",
-    "Solapur (C)": "Solapur city", "Solapur (R)": "Solapur ®",
-    "Thane (C)": "Thane city", "Thane (R)": "Thane ®",
+    "Ahilyanagar": "Ahilyanagar", "Ahmednagar": "Ahilyanagar", "Amravati (C)": "Amravati (C)", "Amravati (R)": "Amravati (R)",
+    "Chh. Sambhaji N. (C)": "Chh. Sambhaji N. (C)", "Chh. Sambhaji N. (R)": "Chh. Sambhaji N. (R)",
+    "Mira Bhyander V.V. (C)": "Mira Bhyander V.V. (C)", "Mumbai (C)": "Mumbai (C)",
+    "Nagpur (C)": "Nagpur (C)", "Nagpur (R)": "Nagpur (R)", "Nagpur Rural": "Nagpur (R)",
+    "Nasik (C)": "Nasik (C)", "Nasik (R)": "Nasik (R)",
+    "Navi Mumbai (C)": "Navi Mumbai (C)", "Pimpri Chinchwad (C)": "Pimpri Chinchwad (C)",
+    "Pune (C)": "Pune (C)", "Pune (R)": "Pune (R)",
+    "Solapur (C)": "Solapur (C)", "Solapur (R)": "Solapur (R)",
+    "Thane (C)": "Thane (C)", "Thane (R)": "Thane (R)",
     "Osmanabad": "Dharashiv", "Beed": "Beed",
 }
 
-# Conviction unit → Cybercrime Financial Fraud Mastersheet unit
+# Conviction unit → Cyber display name (after CYBER_UNIT_ALIASES).
 UNIT_MAP_CYBERCRIME = {
-    "Amravati (C)": "Amaravati City", "Amravati (R)": "Amaravati Rural",
-    "Chh. Sambhaji N. (C)": "Aurangabad City", "Chh. Sambhaji N. (R)": "Aurangabad Rural",
-    "Chh. Sambhaji N. Rly": "Aurangabad Railways",
-    # Corrected spellings (workbook typos Bhaindar / Pimpari normalised on parse + load).
-    "Mira Bhyander V.V. (C)": "Mira-Bhayandar Vasai-Virar",
-    "Mumbai (C)": "Mumbai City", "Mumbai Rly": "Mumbai Railways",
-    "Nagpur (C)": "Nagpur City", "Nagpur (R)": "Nagpur Rural", "Nagpur Rly": "Nagpur Railway",
-    "Nasik (C)": "Nashik City", "Nasik (R)": "Nashik Rural",
-    "Navi Mumbai (C)": "Navi Mumbai",
-    "Pimpri Chinchwad (C)": "Pimpri Chinchwad",
-    "Pune (C)": "Pune City", "Pune (R)": "Pune Rural", "Pune Rly": "Pune Railway",
-    "Solapur (C)": "Solapur City", "Solapur (R)": "Solapur Rural",
-    "Thane (C)": "Thane City", "Thane (R)": "Thane Rural",
-    # Conviction stores Dharashiv; Cyber mastersheet still labels the same unit Osmanabad.
+    "Amravati (C)": "Amravati (C)", "Amravati (R)": "Amravati (R)",
+    "Chh. Sambhaji N. (C)": "Chh. Sambhaji N. (C)", "Chh. Sambhaji N. (R)": "Chh. Sambhaji N. (R)",
+    "Chh. Sambhaji N. Rly": "Chh. Sambhaji N. Rly",
+    "Mira Bhyander V.V. (C)": "Mira Bhyander V.V. (C)",
+    "Mumbai (C)": "Mumbai (C)", "Mumbai Rly": "Mumbai Rly",
+    "Nagpur (C)": "Nagpur (C)", "Nagpur (R)": "Nagpur (R)", "Nagpur Rly": "Nagpur Rly",
+    "Nasik (C)": "Nasik (C)", "Nasik (R)": "Nasik (R)",
+    "Navi Mumbai (C)": "Navi Mumbai (C)",
+    "Pimpri Chinchwad (C)": "Pimpri Chinchwad (C)",
+    "Pune (C)": "Pune (C)", "Pune (R)": "Pune (R)", "Pune Rly": "Pune Rly",
+    "Solapur (C)": "Solapur (C)", "Solapur (R)": "Solapur (R)",
+    "Thane (C)": "Thane (C)", "Thane (R)": "Thane (R)",
+    "Ahilyanagar": "Ahilyanagar",
+    "Ahmednagar": "Ahilyanagar",
+    # Conviction stores Dharashiv; legacy cyber workbooks still label the same unit Osmanabad.
     "Dharashiv": "Dharashiv",
     "Osmanabad": "Dharashiv",
 }
 
-# Legacy HSP workbook labels → canonical HSP display names
+# Legacy HSP workbook labels → screenshot display names.
 HSP_UNIT_ALIASES = {
     "C.S.Nagarcity": "Chh. Sambhaji N. (C)",
-    "C.S.Nagar®": "Chh. Sambhaji N. ®",
-    "C.S.Nagar": "Chh. Sambhaji N. ®",
+    "C.S.Nagar®": "Chh. Sambhaji N. (R)",
+    "C.S.Nagar": "Chh. Sambhaji N. (R)",
     "MB-VV": "Mira Bhyander V.V. (C)",
-    "PCPC": "PCMC",
+    "PCPC": "Pimpri Chinchwad (C)",
+    "PCMC": "Pimpri Chinchwad (C)",
+    "Amaravati ®": "Amravati (R)",
+    "Amaravati®": "Amravati (R)",
+    "Amravati City": "Amravati (C)",
+    "Chh. Sambhaji N. ®": "Chh. Sambhaji N. (R)",
+    "Chh. Sambhaji N.®": "Chh. Sambhaji N. (R)",
+    "Mumbai city": "Mumbai (C)",
+    "Mumbai City": "Mumbai (C)",
+    "Nagpur city": "Nagpur (C)",
+    "Nagpur City": "Nagpur (C)",
+    "Nagpur ®": "Nagpur (R)",
+    "Nagpur®": "Nagpur (R)",
+    "Nasik city": "Nasik (C)",
+    "Nasik City": "Nasik (C)",
+    "Nasik ®": "Nasik (R)",
+    "Nasik®": "Nasik (R)",
+    "Navi Mumbai": "Navi Mumbai (C)",
+    "Pune city": "Pune (C)",
+    "Pune City": "Pune (C)",
+    "Pune ®": "Pune (R)",
+    "Pune®": "Pune (R)",
+    "Solapur city": "Solapur (C)",
+    "Solapur City": "Solapur (C)",
+    "Solapur ®": "Solapur (R)",
+    "Solapur®": "Solapur (R)",
+    "Thane city": "Thane (C)",
+    "Thane City": "Thane (C)",
+    "Thane ®": "Thane (R)",
+    "Thane®": "Thane (R)",
 }
 
 
@@ -3011,7 +3080,7 @@ async def trend(unit: str, conv_type: str, tim_type: str, member: dict = Depends
             if unit not in scope_units:
                 raise HTTPException(status_code=404, detail="Unit not found in your scope")
         elif domain == "timeliness":
-            name = UNIT_MAP.get(unit, unit.upper())
+            name = UNIT_MAP.get(unit, unit)
         elif domain == "emergency112":
             name = UNIT_MAP_112.get(unit, unit)
         elif domain == "training":
