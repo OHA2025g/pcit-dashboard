@@ -158,8 +158,6 @@ export default function ConvictionDashboardPanels({
   rangeRateSuffix = "%",
   /** Optional custom Range ranking meta (overrides rate + change). */
   formatRangeMeta = null,
-  /** Extra classes for the Range ranking panel, used when the meta line needs more width. */
-  rangePanelClassName = "",
 }) {
   const api = useApi();
   const [policy, setPolicy] = useState(null);
@@ -223,7 +221,7 @@ export default function ConvictionDashboardPanels({
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
         <CategoryDistributionChart dist={dist} unitsByCategory={unitsByCategory} testId="conviction-dash-categories" />
       </Panel>
-      <Panel title="Range ranking" subtitle={rangeSubtitle} className={rangePanelClassName}>
+      <Panel title="Range ranking" subtitle={rangeSubtitle}>
         <div data-testid="conviction-dash-ranges">
           <ul>
             {ranges.map((r, i) => {
@@ -244,7 +242,7 @@ export default function ConvictionDashboardPanels({
                   <span className="min-w-0">
                     <span className={cn(
                       "block text-[12.5px] text-slate-800",
-                      customMeta ? "leading-snug md:whitespace-nowrap" : "truncate",
+                      customMeta ? "leading-snug" : "truncate",
                       isSelected && !rangesFiltered && "font-semibold text-brand-navy",
                     )}>
                       {r.range}{" "}

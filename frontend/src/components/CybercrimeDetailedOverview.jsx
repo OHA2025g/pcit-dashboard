@@ -865,7 +865,6 @@ export default function CybercrimeDetailedOverview() {
                   compareMode={showBaseCompare}
                   domain="cybercrime"
                   showRangeChange={false}
-                  rangePanelClassName="md:col-span-2 lg:col-span-3"
                   formatRangeMeta={(r) => {
                     const detection = r.latest_detection_pct ?? r.latest_rate;
                     const freeze = r.latest_freeze_pct;

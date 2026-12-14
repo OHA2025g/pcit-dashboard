@@ -72,6 +72,7 @@ export function monthToQuarterLabel(period) {
  * Roll monthly trend rows into calendar quarters.
  * Conviction: volumes sum trials/convicted; rates recomputed.
  * Timeliness: volumes sum registered/within/beyond; rates recomputed.
+ * Cyber Crime: volumes sum registered/detected and fraud/freeze/recover amounts; rates recomputed.
  * HSP: volumes sum accidents/killed/injured (+ state and overlay series); ratios recomputed.
  * Optional `seriesKeys` (e.g. ["s0","s1"]) keep per-unit / per-range rates.
  * Non-month rows pass through unchanged.
@@ -92,8 +93,15 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
   const keys = Array.isArray(seriesKeys) ? seriesKeys.filter(Boolean) : [];
   return order.map((key) => {
     const rows = groups.get(key) || [];
-    const isTimeliness = rows.some((r) => r.registered != null || r.within != null || r.beyond != null);
     const is112 = rows.some((r) => r.mean_minutes != null || r.mean_sec != null || r.actionable != null);
+    // Cyber rows also carry `registered`. Check cyber fields before the timeliness branch,
+    // which otherwise drops detection / freeze / recovery rates from the quarterly series.
+    const isCyber = rows.some((r) => (
+      r.detection_pct != null || r.freeze_pct != null || r.recovery_pct != null
+      || r.state_detection_pct != null || r.state_freeze_pct != null || r.state_recovery_pct != null
+      || r.detected != null || r.fraud_amt != null || r.freeze_amt != null || r.recover_amt != null
+    ));
+    const isTimeliness = !isCyber && rows.some((r) => r.registered != null || r.within != null || r.beyond != null);
 
     if (is112) {
       const avgField = (field) => {
@@ -176,12 +184,24 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
       return out;
     }
 
-    const isCyber = rows.some((r) => (
-      r.detection_pct != null || r.freeze_pct != null || r.recovery_pct != null
-      || r.registered != null || r.state_detection_pct != null
-    ));
     if (isCyber) {
       const sumField = (field) => rows.reduce((s, r) => s + (Number(r[field]) || 0), 0);
+      const weightedRate = (pctField, weightField) => {
+        let weighted = 0;
+        let weight = 0;
+        for (const r of rows) {
+          if (r[pctField] == null || Number.isNaN(Number(r[pctField]))) continue;
+          const w = Number(r[weightField]) || 0;
+          if (w > 0) {
+            weighted += Number(r[pctField]) * w;
+            weight += w;
+          } else {
+            weighted += Number(r[pctField]);
+            weight += 1;
+          }
+        }
+        return weight > 0 ? weighted / weight : null;
+      };
       const registered = sumField("registered");
       const detected = sumField("detected");
       const arrested = sumField("arrested");
@@ -193,6 +213,9 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
       const state_fraud = sumField("state_fraud_amt");
       const state_freeze = sumField("state_freeze_amt");
       const state_recover = sumField("state_recover_amt");
+      const state_fraud_amt = state_fraud;
+      const state_freeze_amt = state_freeze;
+      const state_recover_amt = state_recover;
       const out = {
         period: key,
         label: key,
@@ -207,9 +230,18 @@ export function aggregateTrendByQuarter(points, seriesKeys = []) {
         recovery_pct: fraud_amt > 0 ? (100 * recover_amt) / fraud_amt : null,
         state_registered,
         state_detected,
-        state_detection_pct: state_registered > 0 ? (100 * state_detected) / state_registered : null,
-        state_freeze_pct: state_fraud > 0 ? (100 * state_freeze) / state_fraud : null,
-        state_recovery_pct: state_fraud > 0 ? (100 * state_recover) / state_fraud : null,
+        state_fraud_amt,
+        state_freeze_amt,
+        state_recover_amt,
+        state_detection_pct: state_registered > 0
+          ? (100 * state_detected) / state_registered
+          : weightedRate("state_detection_pct", "state_registered"),
+        state_freeze_pct: state_fraud > 0
+          ? (100 * state_freeze) / state_fraud
+          : weightedRate("state_freeze_pct", "state_fraud_amt"),
+        state_recovery_pct: state_fraud > 0
+          ? (100 * state_recover) / state_fraud
+          : weightedRate("state_recovery_pct", "state_fraud_amt"),
       };
       for (const sk of keys) {
         const reg = sumField(`${sk}_registered`);

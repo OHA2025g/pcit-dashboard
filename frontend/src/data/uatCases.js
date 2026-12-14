@@ -909,7 +909,7 @@ export const UAT_CASES = [
     area: "Snapshot",
     title: "Top/Bottom · Category · Range Comparison",
     steps: "Screenshot three panels.",
-    expected: "MH tick; click filters. Range ranking meta is on the same line as the range name: total fatalities · fatalities per 100 accidents · fatality reduction (▼ fewer, ▲ more).",
+    expected: "Three panels share the first row on desktop. MH tick; click filters. Range ranking shows total fatalities · fatalities per 100 accidents · fatality reduction with the range name (▼ fewer, ▲ more).",
     href: "/hsp",
   }),
   graphCase({
@@ -1030,7 +1030,7 @@ export const UAT_CASES = [
     area: "Snapshot",
     title: "Top/Bottom · Category · Range Comparison",
     steps: "Screenshot three panels.",
-    expected: "MH tick; Commissionerates alias. Range ranking meta is on the same line as the range name: Detection % · Freeze % (no Recovery % / Change pp).",
+    expected: "Three panels share the first row on desktop. MH tick; Commissionerates alias. Range ranking shows Detection % · Freeze % with the range name (no Recovery % / Change pp).",
     href: "/cybercrime",
   }),
   graphCase({
@@ -1048,7 +1048,7 @@ export const UAT_CASES = [
     area: "Outcomes",
     title: "Maharashtra Detection | Freeze | Recovery % By Period",
     steps: "Toggle Detection % | Freeze % | Recovery %. Toggle Month|Quarter. Base vs Latest: confirm Base + Latest shade labels. Comparison = Selected period: confirm a single Selected band (no overlapping Base/Latest text). Screenshot Detection and Freeze under Selected period.",
-    expected: "Chart titles switch with metric (Detection / Freeze / Recovery). MH overlays present. Selected period band label is Selected; subtitle shaded = Selected. Base vs Latest shows Base + Latest without overlap. % Y-axis stepped 0–25 / 40 / 60 / 100.",
+    expected: "Chart titles switch with metric (Detection / Freeze / Recovery). Month and Quarter both plot the rate line. MH overlays present. Selected period band label is Selected; subtitle shaded = Selected. Base vs Latest shows Base + Latest without overlap. % Y-axis stepped 0–25 / 40 / 60 / 100.",
     href: "/cybercrime",
   }),
   graphCase({

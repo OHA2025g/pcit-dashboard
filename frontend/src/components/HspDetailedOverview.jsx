@@ -828,7 +828,6 @@ export default function HspDetailedOverview() {
                   domain="hsp"
                   showRangeChange={false}
                   rangeRateSuffix=" /100"
-                  rangePanelClassName="md:col-span-2 lg:col-span-3"
                   formatRangeMeta={(r) => {
                     const fatalities = r.latest_killed ?? r.latest_num;
                     const rate = r.latest_rate;
