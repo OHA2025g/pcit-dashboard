@@ -24,11 +24,11 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, hint, children, required = true }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+    <label htmlFor={id} className="block text-[13px] font-semibold text-slate-600 mb-1.5">
       {label}{required ? <span className="text-rose-600"> *</span> : null}
     </label>
     {children}
-    {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
+    {hint && <p className="mt-1 text-[13px] text-slate-500">{hint}</p>}
   </div>
 );
 
@@ -50,7 +50,7 @@ const YesNo = ({ name, value, onChange, disabled, testId }) => (
           disabled={disabled}
           onClick={() => onChange(opt)}
           className={cn(
-            "h-9 min-w-[72px] px-4 text-sm font-semibold transition-colors",
+            "h-9 min-w-[72px] px-4 text-base font-semibold transition-colors",
             on ? "bg-brand-chrome text-white" : "text-brand-navy hover:bg-slate-50",
             disabled && "opacity-45 cursor-not-allowed",
           )}
@@ -70,8 +70,8 @@ const StatBox = ({ label, value, highlight = false, testId }) => (
     )}
     data-testid={testId}
   >
-    <div className="text-[11px] font-semibold text-slate-600">{label}</div>
-    <div className="font-num text-lg font-bold text-brand-navy mt-0.5 leading-tight">{value ?? "—"}</div>
+    <div className="text-[13px] font-semibold text-slate-600">{label}</div>
+    <div className="font-num text-xl font-bold text-brand-navy mt-0.5 leading-tight">{value ?? "—"}</div>
   </div>
 );
 
@@ -475,7 +475,7 @@ export default function AntiNarcoticsFormPage() {
 
   if (metaLoading) {
     return (
-      <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center" data-testid="antinarcotics-form-loading">
+      <div className="flex items-center gap-2 text-lg text-slate-500 mt-16 justify-center" data-testid="antinarcotics-form-loading">
         <Loader2 className="h-5 w-5 animate-spin" /> Loading form…
       </div>
     );
@@ -491,13 +491,13 @@ export default function AntiNarcoticsFormPage() {
         <div className="relative flex items-start gap-3">
           <Pill className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[13px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
-            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
+            <h1 className="font-display text-lg sm:text-xl lg:text-2xl font-bold tracking-tight leading-tight mt-1">
               Anti-Narcotics
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[11px] md:text-xs leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[13px] md:text-sm leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -509,10 +509,10 @@ export default function AntiNarcoticsFormPage() {
           className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="antinarcotics-form-lock"
         >
-          <p className="text-sm text-slate-800">
+          <p className="text-base text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="antinarcotics-form-lock-edit">
+          <Button type="button" size="sm" className="text-sm rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="antinarcotics-form-lock-edit">
             Edit
           </Button>
         </div>
@@ -520,11 +520,11 @@ export default function AntiNarcoticsFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
+          <h2 className="font-display text-base font-semibold text-brand-navy">1. Range, Unit and Month</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -533,7 +533,7 @@ export default function AntiNarcoticsFormPage() {
             >
               {statusLabel}
             </span>
-            <span className="text-[11px] text-slate-500" data-testid="antinarcotics-form-progress">
+            <span className="text-[13px] text-slate-500" data-testid="antinarcotics-form-progress">
               {progressPct}% complete
             </span>
           </div>
@@ -542,24 +542,24 @@ export default function AntiNarcoticsFormPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="an-range">
               <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
-                <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-range">
+                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="antinarcotics-form-range">
                   <SelectValue placeholder="Select range" />
                 </SelectTrigger>
                 <SelectContent className="rounded-sm max-h-72">
                   {rangeOptions.map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                    <SelectItem className="text-base" key={r} value={r}>{r}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
             <Field label="Unit" id="an-unit">
               <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-                <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-form-unit">
+                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="antinarcotics-form-unit">
                   <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                 </SelectTrigger>
                 <SelectContent className="rounded-sm max-h-72">
                   {unitOptions.map((u) => (
-                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                    <SelectItem className="text-base" key={u} value={u}>{u}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -571,12 +571,12 @@ export default function AntiNarcoticsFormPage() {
                 max={currentYm()}
                 value={ymFromDate(entryDate) || month}
                 onChange={(e) => onDateChange(e.target.value)}
-                className="h-9 rounded-sm"
+                className="text-lg md:text-base h-9 rounded-sm"
                 data-testid="antinarcotics-form-month"
               />
             </Field>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">
+          <p className="mt-3 text-[13px] text-slate-500">
             {usingSample
               ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
               : "Enter data for the completed month."}
@@ -586,12 +586,12 @@ export default function AntiNarcoticsFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-ncord">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. NCORD Meetings</h2>
-          <span className="text-[11px] text-slate-500">National Narcotics Coordination</span>
+          <h2 className="font-display text-base font-semibold text-brand-navy">2. NCORD Meetings</h2>
+          <span className="text-[13px] text-slate-500">National Narcotics Coordination</span>
         </div>
         <div className="p-3 md:p-4 space-y-4">
           <div>
-            <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+            <div className="text-[13px] font-semibold text-slate-600 mb-1.5">
               Monthly meeting conducted? <span className="text-rose-600">*</span>
             </div>
             <div className="flex flex-wrap gap-3 items-end">
@@ -606,7 +606,7 @@ export default function AntiNarcoticsFormPage() {
                     value={mDate}
                     disabled={locked || !meetingOn}
                     onChange={(e) => setMDate(e.target.value)}
-                    className={cn("h-9 rounded-sm", validation.dateBad && "border-rose-500")}
+                    className={cn("text-lg md:text-base h-9 rounded-sm", validation.dateBad && "border-rose-500")}
                     data-testid="antinarcotics-mDate"
                   />
                 </Field>
@@ -615,7 +615,7 @@ export default function AntiNarcoticsFormPage() {
           </div>
 
           <div className={cn(!meetingOn && "opacity-50")}>
-            <div className="text-[11px] font-semibold text-slate-600 mb-1.5">
+            <div className="text-[13px] font-semibold text-slate-600 mb-1.5">
               Whether Minutes of Meeting uploaded within 3 days (timely)? <span className="text-rose-600">*</span>
             </div>
             <div className="flex flex-wrap gap-3 items-end">
@@ -634,19 +634,19 @@ export default function AntiNarcoticsFormPage() {
                     onValueChange={setUDate}
                     disabled={locked || !momOn || !uploadOpts.length}
                   >
-                    <SelectTrigger className="h-9 rounded-sm" data-testid="antinarcotics-uDate">
+                    <SelectTrigger className="text-base h-9 rounded-sm" data-testid="antinarcotics-uDate">
                       <SelectValue placeholder={mDate ? "Select date" : "Select date of meeting first"} />
                     </SelectTrigger>
                     <SelectContent className="rounded-sm">
                       {uploadOpts.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        <SelectItem className="text-base" key={o.value} value={o.value}>{o.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </Field>
               </div>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[13px] text-slate-500">
               {noMtg
                 ? "Not needed: no meeting was conducted this month."
                 : "Only the date of meeting and the next 3 days can be chosen."}
@@ -658,15 +658,15 @@ export default function AntiNarcoticsFormPage() {
             <StatBox label="Minutes of Meeting score" value={validation.pu} testId="antinarcotics-pMom" />
             <StatBox label="Total score" value={validation.pt} highlight testId="antinarcotics-pTot" />
           </div>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[13px] text-slate-500">
             Meeting score = 3 if the monthly meeting was conducted. Minutes of Meeting score = 2 if the Minutes of Meeting were uploaded within 3 days. Total score = Meeting score + Minutes of Meeting score (maximum 5 a month).
           </p>
           <div className="space-y-1" data-testid="antinarcotics-form-ncord-msg">
             {validation.errors.map((m) => (
-              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-[14px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
             ))}
             {validation.warnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-[14px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
             ))}
           </div>
         </div>
@@ -675,8 +675,8 @@ export default function AntiNarcoticsFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="antinarcotics-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5" data-testid="antinarcotics-form-log-sub">
+            <h2 className="font-display text-base font-semibold text-brand-navy">Submitted Months</h2>
+            <p className="text-[13px] text-slate-500 mt-0.5" data-testid="antinarcotics-form-log-sub">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
           </div>
@@ -684,7 +684,7 @@ export default function AntiNarcoticsFormPage() {
             <div className="inline-flex h-8 items-center rounded-sm border border-slate-200 bg-white p-0.5">
               <button
                 type="button"
-                className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
+                className={cn("h-7 px-2.5 rounded-sm text-sm", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
                 data-testid="antinarcotics-form-fy"
               >
@@ -692,7 +692,7 @@ export default function AntiNarcoticsFormPage() {
               </button>
               <button
                 type="button"
-                className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
+                className={cn("h-7 px-2.5 rounded-sm text-sm", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
                 data-testid="antinarcotics-form-cy"
               >
@@ -700,19 +700,19 @@ export default function AntiNarcoticsFormPage() {
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="h-8 w-[140px] rounded-sm text-xs" data-testid="antinarcotics-form-year">
+              <SelectTrigger className="h-8 w-[140px] rounded-sm text-sm" data-testid="antinarcotics-form-year">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-sm">
                 {yearOptions.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
+                  <SelectItem className="text-base" key={y} value={String(y)}>
                     {yearMode === "FY" ? `FY ${y}-${String(y + 1).slice(2)}` : `CY ${y}`}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {unit && (
-              <span className="text-[11px] text-slate-500" data-testid="antinarcotics-form-count">
+              <span className="text-[13px] text-slate-500" data-testid="antinarcotics-form-count">
                 {logStats.done} of {logStats.due} due month{logStats.due === 1 ? "" : "s"} submitted
               </span>
             )}
@@ -720,14 +720,14 @@ export default function AntiNarcoticsFormPage() {
         </div>
 
         {!unit ? (
-          <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
+          <div className="p-6 text-center text-base text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <>
-            <p className="sm:hidden text-[11px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
+            <p className="sm:hidden text-[13px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
             <div className="table-scroll">
-            <table className="w-full text-xs min-w-[1280px]">
+            <table className="w-full text-sm min-w-[1280px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[13px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
@@ -775,7 +775,7 @@ export default function AntiNarcoticsFormPage() {
                               type="button"
                               variant={r ? "outline" : "default"}
                               size="sm"
-                              className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
+                              className={cn("h-7 rounded-sm text-sm", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
                               onClick={() => openMonth(m)}
                             >
                               {r ? "Open" : "Fill"}
@@ -786,7 +786,7 @@ export default function AntiNarcoticsFormPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-7 rounded-sm text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+                              className="h-7 rounded-sm text-sm text-rose-700 border-rose-200 hover:bg-rose-50"
                               onClick={() => onDeleteEntry(m)}
                               aria-label={`Delete ${monthLabel(m)}`}
                             >
@@ -823,7 +823,7 @@ export default function AntiNarcoticsFormPage() {
         )}
       </section>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[13px] text-slate-500">
         Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
 
@@ -832,16 +832,16 @@ export default function AntiNarcoticsFormPage() {
         data-testid="antinarcotics-form-action-bar"
       >
         <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
-          <p className="text-[12px] text-slate-500 flex-1 min-w-[12rem]" data-testid="antinarcotics-form-note">
+          <p className="text-[14px] text-slate-500 flex-1 min-w-[12rem]" data-testid="antinarcotics-form-note">
             {noteText}
           </p>
-          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="antinarcotics-form-clear">
+          <Button type="button" variant="ghost" className="text-base rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="antinarcotics-form-clear">
             Clear
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="rounded-sm h-9"
+            className="text-base rounded-sm h-9"
             disabled={!(existing && locked) || editingKey === recKey}
             onClick={onEdit}
             data-testid="antinarcotics-form-edit"
@@ -850,7 +850,7 @@ export default function AntiNarcoticsFormPage() {
           </Button>
           <Button
             type="button"
-            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            className="text-base rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
             disabled={locked}
             onClick={onSubmitClick}
             data-testid="antinarcotics-form-submit"
@@ -863,12 +863,12 @@ export default function AntiNarcoticsFormPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="antinarcotics-form-confirm">
           <DialogHeader>
-            <DialogTitle>Confirm submission</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-xl">Confirm submission</DialogTitle>
+            <DialogDescription className="text-base">
               {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-base">
             {confirmRows.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>
@@ -877,10 +877,10 @@ export default function AntiNarcoticsFormPage() {
             ))}
           </dl>
           <DialogFooter>
-            <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
+            <Button type="button" variant="outline" className="text-base rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="antinarcotics-form-confirm-yes">
+            <Button type="button" className="text-base rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="antinarcotics-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>

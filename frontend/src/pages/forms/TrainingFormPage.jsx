@@ -60,14 +60,14 @@ const Field = ({ label, id, hint, children, stretchLabel = false }) => (
     <label
       htmlFor={id}
       className={cn(
-        "block text-[11px] font-semibold text-slate-600 mb-1.5",
+        "block text-[13px] font-semibold text-slate-600 mb-1.5",
         stretchLabel && "flex-1",
       )}
     >
       {label} <span className="text-rose-600">*</span>
     </label>
     {children}
-    {hint ? <p className="mt-1 text-[11px] text-slate-500">{hint}</p> : null}
+    {hint ? <p className="mt-1 text-[13px] text-slate-500">{hint}</p> : null}
   </div>
 );
 
@@ -84,7 +84,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
     onChange={(e) => onChange(e.target.value)}
     data-testid={testId}
     className={cn(
-      "font-num text-right",
+      "text-lg md:text-base font-num text-right",
       error && "border-rose-500 focus-visible:ring-rose-500/40",
       disabled && "bg-slate-50 opacity-100",
     )}
@@ -96,7 +96,7 @@ const RateCard = ({ title, pct, barClass, sub, value, explain, explainTestId }) 
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className="text-[11px] font-semibold text-slate-600 truncate">{title}</div>
+          <div className="text-[13px] font-semibold text-slate-600 truncate">{title}</div>
           {explain ? (
             <ChartExplainButton
               explain={explain}
@@ -105,9 +105,9 @@ const RateCard = ({ title, pct, barClass, sub, value, explain, explainTestId }) 
             />
           ) : null}
         </div>
-        {sub ? <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">{sub}</div> : null}
+        {sub ? <div className="text-[13px] text-slate-500 mt-0.5 leading-snug">{sub}</div> : null}
       </div>
-      <div className="font-num text-xl font-bold text-brand-navy leading-none shrink-0">
+      <div className="font-num text-[22px] font-bold text-brand-navy leading-none shrink-0">
         {value ?? fmtPct(pct)}
       </div>
     </div>
@@ -126,10 +126,10 @@ const CumulativeCountCard = ({ title, hint, value, testId }) => (
     data-testid={testId}
   >
     <div className="min-w-0">
-      <div className="text-sm font-semibold leading-snug">{title}</div>
-      <div className="text-[12px] text-slate-300 mt-1 leading-snug">{hint}</div>
+      <div className="text-base font-semibold leading-snug">{title}</div>
+      <div className="text-[14px] text-slate-300 mt-1 leading-snug">{hint}</div>
     </div>
-    <div className="font-num text-2xl font-bold leading-none shrink-0 tabular-nums">
+    <div className="font-num text-[28px] font-bold leading-none shrink-0 tabular-nums">
       {value == null ? "—" : value.toLocaleString("en-IN")}
     </div>
   </div>
@@ -458,7 +458,7 @@ export default function TrainingFormPage() {
 
   if (metaLoading) {
     return (
-      <div className="flex items-center gap-2 text-slate-500 mt-16 justify-center" data-testid="training-form-loading">
+      <div className="flex items-center gap-2 text-lg text-slate-500 mt-16 justify-center" data-testid="training-form-loading">
         <Loader2 className="h-5 w-5 animate-spin" /> Loading form…
       </div>
     );
@@ -474,13 +474,13 @@ export default function TrainingFormPage() {
         <div className="relative flex items-start gap-3">
           <GraduationCap className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[11px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[13px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
-            <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight mt-1">
+            <h1 className="font-display text-lg sm:text-xl lg:text-2xl font-bold tracking-tight leading-tight mt-1">
               Training &amp; Firing
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[11px] md:text-xs leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[13px] md:text-sm leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -492,10 +492,10 @@ export default function TrainingFormPage() {
           className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="training-form-lock"
         >
-          <p className="text-sm text-slate-800">
+          <p className="text-base text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="training-form-lock-edit">
+          <Button type="button" size="sm" className="text-sm rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="training-form-lock-edit">
             Edit
           </Button>
         </div>
@@ -503,11 +503,11 @@ export default function TrainingFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">1. Range, Unit and Month</h2>
+          <h2 className="font-display text-base font-semibold text-brand-navy">1. Range, Unit and Month</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -516,7 +516,7 @@ export default function TrainingFormPage() {
             >
               {statusLabel}
             </span>
-            <span className="text-[11px] text-slate-500" data-testid="training-form-progress">
+            <span className="text-[13px] text-slate-500" data-testid="training-form-progress">
               {progressPct}% complete
             </span>
           </div>
@@ -525,24 +525,24 @@ export default function TrainingFormPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="tr-range">
               <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
-                <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-range">
+                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="training-form-range">
                   <SelectValue placeholder="Select range" />
                 </SelectTrigger>
                 <SelectContent className="rounded-sm max-h-72">
                   {rangeOptions.map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                    <SelectItem className="text-base" key={r} value={r}>{r}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
             <Field label="Unit" id="tr-unit">
               <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
-                <SelectTrigger className="h-9 rounded-sm" data-testid="training-form-unit">
+                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="training-form-unit">
                   <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                 </SelectTrigger>
                 <SelectContent className="rounded-sm max-h-72">
                   {unitOptions.map((u) => (
-                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                    <SelectItem className="text-base" key={u} value={u}>{u}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -554,12 +554,12 @@ export default function TrainingFormPage() {
                 max={currentYm()}
                 value={ymFromDate(entryDate) || month}
                 onChange={(e) => onDateChange(e.target.value)}
-                className="h-9 rounded-sm"
+                className="text-lg md:text-base h-9 rounded-sm"
                 data-testid="training-form-month"
               />
             </Field>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">
+          <p className="mt-3 text-[13px] text-slate-500">
             {usingSample
               ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
               : "Enter data for the completed month."}
@@ -569,8 +569,8 @@ export default function TrainingFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-training">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">2. Training</h2>
-          <span className="text-[11px] text-slate-500">Refresher courses</span>
+          <h2 className="font-display text-base font-semibold text-brand-navy">2. Training</h2>
+          <span className="text-[13px] text-slate-500">Refresher courses</span>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
@@ -625,15 +625,15 @@ export default function TrainingFormPage() {
               sub={validation.overallTgt != null ? "Fixed year-end goal (not monthly progress)" : "Select Month / Year"}
             />
           </div>
-          <p className="mt-2 text-[11px] text-slate-500 leading-snug">
+          <p className="mt-2 text-[13px] text-slate-500 leading-snug">
             % trained = Men trained this month ÷ Total No. of Men × 100. Year to date = all trained so far this year ÷ Total No. of Men. Cumulative monthly target grows ~8.33% each month of the year. Overall target stays 100% (year-end goal).
           </p>
           <div className="mt-2 space-y-1" data-testid="training-form-tMsg">
             {validation.trainingErrors.map((m) => (
-              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-[14px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
             ))}
             {validation.trainingWarnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-[14px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
             ))}
           </div>
         </div>
@@ -641,8 +641,8 @@ export default function TrainingFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-firing">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-brand-navy">3. Firing</h2>
-          <span className="text-[11px] text-slate-500">Enter Officers and Men who attended firing practice this month</span>
+          <h2 className="font-display text-base font-semibold text-brand-navy">3. Firing</h2>
+          <span className="text-[13px] text-slate-500">Enter Officers and Men who attended firing practice this month</span>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
@@ -671,15 +671,15 @@ export default function TrainingFormPage() {
             <RateCard title="% firing completed (current month)" pct={validation.fp} barClass="bg-brand-navy" />
             <RateCard title="% firing completed (year to date)" pct={validation.fc} barClass="bg-teal-700" />
           </div>
-          <p className="mt-2 text-[11px] text-slate-500 leading-snug">
+          <p className="mt-2 text-[13px] text-slate-500 leading-snug">
             % firing completed = Officers and Men who attended firing ÷ Total No. of Officers and Men × 100. Year to date = all completed so far this year ÷ Total No. of Officers and Men.
           </p>
           <div className="mt-2 space-y-1" data-testid="training-form-fMsg">
             {validation.firingErrors.map((m) => (
-              <div key={m} className="text-[12px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-[14px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
             ))}
             {validation.firingWarnings.map((m) => (
-              <div key={m} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-[14px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
             ))}
           </div>
         </div>
@@ -688,8 +688,8 @@ export default function TrainingFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="training-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-brand-navy">Submitted Months</h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <h2 className="font-display text-base font-semibold text-brand-navy">Submitted Months</h2>
+            <p className="text-[13px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
           </div>
@@ -697,33 +697,33 @@ export default function TrainingFormPage() {
             <div className="inline-flex h-8 items-center rounded-sm border border-slate-200 bg-white p-0.5">
               <button
                 type="button"
-                className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
+                className={cn("h-7 px-2.5 rounded-sm text-sm", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
                 Financial year
               </button>
               <button
                 type="button"
-                className={cn("h-7 px-2.5 rounded-sm text-xs", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
+                className={cn("h-7 px-2.5 rounded-sm text-sm", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
                 Calendar year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="h-8 w-[140px] rounded-sm text-xs">
+              <SelectTrigger className="h-8 w-[140px] rounded-sm text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-sm">
                 {yearOptions.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
+                  <SelectItem className="text-base" key={y} value={String(y)}>
                     {yearMode === "FY" ? `FY ${y}-${String(y + 1).slice(2)}` : `CY ${y}`}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {unit && (
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[13px] text-slate-500">
                 {logStats.done} of {logStats.due} due month{logStats.due === 1 ? "" : "s"} submitted
               </span>
             )}
@@ -731,14 +731,14 @@ export default function TrainingFormPage() {
         </div>
 
         {!unit ? (
-          <div className="p-6 text-center text-sm text-slate-500">Select a range and unit above to see its months.</div>
+          <div className="p-6 text-center text-base text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <>
-            <p className="sm:hidden text-[11px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
+            <p className="sm:hidden text-[13px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
             <div className="table-scroll">
-            <table className="w-full text-xs min-w-[1420px]">
+            <table className="w-full text-sm min-w-[1420px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[13px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
@@ -746,7 +746,7 @@ export default function TrainingFormPage() {
                   <th colSpan={4} className="text-center font-semibold px-3 py-2 border-b border-slate-200 text-slate-700">Firing</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[11px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[13px]">
                   {[
                     ["men", "Officers & Staff"], ["courses", "Courses"], ["trained", "Trained"], ["trainers", "Trainers"],
                     ["tpct", "% trained"], ["tytd", "YTD %"], ["tgt", "Target"],
@@ -795,7 +795,7 @@ export default function TrainingFormPage() {
                               type="button"
                               variant={r ? "outline" : "default"}
                               size="sm"
-                              className={cn("h-7 rounded-sm text-xs", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
+                              className={cn("h-7 rounded-sm text-sm", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
                               onClick={() => {
                                 setMonth(m);
                                 setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || m);
@@ -811,7 +811,7 @@ export default function TrainingFormPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-7 rounded-sm text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+                              className="h-7 rounded-sm text-sm text-rose-700 border-rose-200 hover:bg-rose-50"
                               onClick={() => onDeleteEntry(m)}
                               aria-label={`Delete ${monthLabel(m)}`}
                             >
@@ -852,7 +852,7 @@ export default function TrainingFormPage() {
         )}
       </section>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[13px] text-slate-500">
         Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
 
@@ -861,16 +861,16 @@ export default function TrainingFormPage() {
         data-testid="training-form-action-bar"
       >
         <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
-          <p className="text-[12px] text-slate-500 flex-1 min-w-[12rem]" data-testid="training-form-note">
+          <p className="text-[14px] text-slate-500 flex-1 min-w-[12rem]" data-testid="training-form-note">
             {noteText}
           </p>
-          <Button type="button" variant="ghost" className="rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="training-form-clear">
+          <Button type="button" variant="ghost" className="text-base rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="training-form-clear">
             Clear
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="rounded-sm h-9"
+            className="text-base rounded-sm h-9"
             disabled={!(existing && locked) || editingKey === recKey}
             onClick={onEdit}
             data-testid="training-form-edit"
@@ -879,7 +879,7 @@ export default function TrainingFormPage() {
           </Button>
           <Button
             type="button"
-            className="rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            className="text-base rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
             disabled={locked}
             onClick={onSubmitClick}
             data-testid="training-form-submit"
@@ -892,12 +892,12 @@ export default function TrainingFormPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="training-form-confirm">
           <DialogHeader>
-            <DialogTitle>Confirm submission</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-xl">Confirm submission</DialogTitle>
+            <DialogDescription className="text-base">
               {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm max-h-72 overflow-y-auto">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-base max-h-72 overflow-y-auto">
             {[
               ["Training – Total No. of Men (Police Amaldar)", validation.values.tMen],
               ["Refresher courses conducted", validation.values.tCourses],
@@ -919,10 +919,10 @@ export default function TrainingFormPage() {
             ))}
           </dl>
           <DialogFooter>
-            <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>
+            <Button type="button" variant="outline" className="text-base rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="training-form-confirm-yes">
+            <Button type="button" className="text-base rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="training-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>
