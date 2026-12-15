@@ -18,7 +18,7 @@ import {
 import { Panel } from "@/components/Primitives";
 import PeriodShadeBands from "@/components/PeriodShadeBands";
 import { MAP_CATEGORY_COLORS, fmt, fmtPP } from "@/lib/format";
-import { aggregateByRangeLegacy, pp, shadeBounds, shortPeriod } from "@/lib/convictionNewDashboard";
+import { aggregateByRange, pp, shadeBounds, shortPeriod } from "@/lib/convictionNewDashboard";
 import { cn } from "@/lib/utils";
 import { CHART, OrderedLegend } from "@/lib/chartTheme";
 import { categoryXAxisProps, periodXAxisProps } from "@/lib/chartAxis";
@@ -200,7 +200,10 @@ export default function NewDashboardCharts({
 
   const st = state || {};
   const filtered = rows || [];
-  const rangeAgg = useMemo(() => aggregateByRangeLegacy(filtered), [filtered]);
+  const rangeAgg = useMemo(
+    () => aggregateByRange(filtered, { domain: "conviction", compareMode }),
+    [filtered, compareMode],
+  );
 
   const ladderData = useMemo(() => {
     const units = (selectedUnits || []).length
@@ -255,7 +258,9 @@ export default function NewDashboardCharts({
   const bottom = ranked.slice(-sliceN).reverse().filter((r) => !top.some((t) => t.unit === r.unit));
 
   const rangeRank = useMemo(
-    () => [...rangeAgg].filter((r) => r.overall_score != null).sort((a, b) => (b.overall_score ?? -1) - (a.overall_score ?? -1)),
+    () => [...rangeAgg]
+      .filter((r) => r.overall_score != null)
+      .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.overall_score ?? -1) - (a.overall_score ?? -1)),
     [rangeAgg],
   );
 

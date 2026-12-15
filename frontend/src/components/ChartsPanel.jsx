@@ -1137,7 +1137,8 @@ function aggregateByRangeLegacy(rows) {
 
 function usesLegacyRangeAggregation(domain, chartVariant = null) {
   if (domain === "training") return chartVariant === "training";
-  return domain === "conviction" || domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
+  // Conviction ranges sum raw unit counts, then recompute scores / ranks / categories.
+  return domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
 }
 
 function aggregateByRange(rows, opts = {}) {
@@ -2108,6 +2109,7 @@ function buildChartData(rows, groupBy, hasRanges, chartDef, scoreOpts = {}) {
 function ChartCard({
   chartDef,
   rows,
+  rangeRows = null,
   groupBy,
   hasRanges,
   geometry,
@@ -2168,7 +2170,8 @@ function ChartCard({
     }
   }, [chartDef.id, tabId, activeDef.forceGeometry, activeDef.sortAsc, activeDef.sortDesc, activeDef.rank]);
   const sourceData = useMemo(() => {
-    let next = buildChartData(rows, effectiveGroupBy, hasRanges, activeDef, scoreOpts);
+    const chartRows = cardByRange && rangeRows?.length ? rangeRows : rows;
+    let next = buildChartData(chartRows, effectiveGroupBy, hasRanges, activeDef, scoreOpts);
     const legacyRange = cardByRange && usesLegacyRangeAggregation(domain, chartVariant);
     if (activeDef.categoryFromMetricRank && (!cardByRange || legacyRange)) {
       const key = activeDef.keys?.[0]?.[0];
@@ -2179,7 +2182,7 @@ function ChartCard({
       }
     }
     return next;
-  }, [rows, effectiveGroupBy, hasRanges, activeDef, cardByRange, domain, compareMode, chartVariant, policy]);
+  }, [rows, rangeRows, effectiveGroupBy, hasRanges, activeDef, cardByRange, domain, compareMode, chartVariant, policy]);
   const isQuadrant = !!activeDef.quadrant;
   const activeGeometry = isQuadrant ? "quadrant" : (activeDef.forceGeometry || (activeDef.signed ? geometry : "bar"));
   const usesCategoryLegend = activeGeometry === "barArea" || !!activeDef.colorByCategory || !!activeDef.categoryFromMetricRank;
@@ -2342,11 +2345,12 @@ function ChartCard({
     if (Number.isFinite(n)) return n;
     return meanUnitAccidents(sourceData);
   })();
-  const rangeStatewide = cardByRange && !usesLegacyRangeAggregation(domain, chartVariant)
-    ? scoreStatewideOnRangeScale(rows, sourceData, domain, scoreOpts)
+  const rangeStatewide = cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && domain !== "conviction"
+    ? scoreStatewideOnRangeScale(rangeRows?.length ? rangeRows : rows, sourceData, domain, scoreOpts)
     : null;
   const mhTick = mhRefTick(mhKind, {
-    score: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && rangeStatewide?.overall_score != null
+    // Conviction MH stays on the statewide KPI so unit selection does not change the tick.
+    score: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && domain !== "conviction" && rangeStatewide?.overall_score != null
       ? rangeStatewide.overall_score
       : maharashtraScore,
     rate: maharashtraRate,
@@ -2356,7 +2360,7 @@ function ChartCard({
     timeImp: maharashtraTimeImprovement,
     freeze: maharashtraFreeze,
     recovery: maharashtraRecovery,
-    scoreDelta: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && rangeStatewide?.score_delta != null
+    scoreDelta: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && domain !== "conviction" && rangeStatewide?.score_delta != null
       ? rangeStatewide.score_delta
       : maharashtraScoreDelta,
     perf: maharashtraPerf,
@@ -2521,6 +2525,8 @@ function renderChartGrid(chartDefs, props) {
 export default function ChartsPanel({
   domain,
   rows,
+  /** Full range cohort for by-range aggregation; keeps range values stable when a unit is selected. */
+  rangeRows = null,
   onSelectUnit,
   filterLabel,
   maharashtraScore,
@@ -2571,7 +2577,11 @@ export default function ChartsPanel({
     }
     return list;
   }, [domain, chartVariant, includeChartIds, compareMode]);
-  const hasRanges = useMemo(() => rows.some((r) => r.range), [rows]);
+  const rangeSource = rangeRows?.length ? rangeRows : rows;
+  const hasRanges = useMemo(
+    () => rows.some((r) => r.range) || rangeSource.some((r) => r.range),
+    [rows, rangeSource],
+  );
   const byRange = groupBy === "range" && hasRanges;
   // Always-by-range charts sit above the Unit Charts toolbar
   const pinnedRangeDefs = useMemo(() => defs.filter((d) => d.forceRange), [defs]);
@@ -2579,6 +2589,7 @@ export default function ChartsPanel({
   const cardProps = {
     domain,
     rows,
+    rangeRows: rangeSource,
     groupBy,
     hasRanges,
     geometry: "bar",

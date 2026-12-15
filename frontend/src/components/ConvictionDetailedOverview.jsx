@@ -884,6 +884,7 @@ export default function ConvictionDetailedOverview({
                 <ChartsPanel
                   domain="conviction"
                   rows={includedRows(dashRows)}
+                  rangeRows={includedRows(rangeDashRows.length ? rangeDashRows : dashRows)}
                   onSelectUnit={onToggleUnit}
                   filterLabel={showBaseCompare ? `${f.type} · ${f.base} → ${f.latest}` : `${f.type} · ${f.latest || f.base}`}
                   maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
