@@ -188,10 +188,10 @@ export function convictionSelectionScoreFormula({
   return {
     description: isSingle
       ? `Overall score for the selected unit.${typeNote(courtType)} ${periodScope({ showBaseCompare, base, latest })}.`
-      : `Mean of unit overall scores for scored units in the current selection.${typeNote(courtType)} ${periodScope({ showBaseCompare, base, latest })}.`,
+      : `Overall score for the current selection after summing unit raw trials and convictions, then recalculating performance and improvement on the statewide range scale.${typeNote(courtType)} ${periodScope({ showBaseCompare, base, latest })}.`,
     expression: isSingle
       ? "Unit overall score\nOverall = (perf weight × performance) + (improvement weight × improvement score)"
-      : "Avg(unit overall score in selection)",
+      : "Sum(selection trials, convictions)\n→ selection rates\n→ performance on range cohort + improvement marks\n→ Overall",
     example: score == null
       ? "No scored units in selection"
       : `Overall = ${fmt(score)} · ${periodScope({ showBaseCompare, base, latest })}`,

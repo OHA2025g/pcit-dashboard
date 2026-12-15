@@ -22,6 +22,7 @@ import { aggregateTrendByQuarter, shadeBounds } from "@/lib/periodFilters";
 import { rangeCohortParams, selectedRangeList, toggleRangeFilter, toggleUnitFilter } from "@/lib/rangeUnitFilters";
 import { includedRows, unitsAboveOverallScore } from "@/lib/kpiUnits";
 import { steppedPctYDomain } from "@/lib/pctYDomain";
+import { aggregateAndScoreRanges, scoreStatewideOnRangeScale } from "@/lib/rangeScore";
 import {
   buildConvictionHierarchyExplain,
   buildConvictionRateTrendExplain,
@@ -283,6 +284,21 @@ export default function ConvictionDetailedOverview({
   }, [dashRows]);
   const unitCategories = sharedUnitCategories || localUnitCategories;
 
+  const showBaseCompare = f?.comparison !== "selected";
+  const selectionOverallScore = useMemo(() => {
+    const d = payload?.detailed;
+    const apiScore = d?.kpis?.selection_overall_score;
+    const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
+    if (mode === "single") return apiScore ?? null;
+    const selected = includedRows(dashRows);
+    const cohort = includedRows(rangeDashRows.length ? rangeDashRows : dashRows);
+    if (!selected.length || !cohort.length) return apiScore ?? null;
+    const scoreOpts = { domain: "conviction", compareMode: showBaseCompare };
+    const rangeAgg = aggregateAndScoreRanges(cohort, scoreOpts);
+    const scored = scoreStatewideOnRangeScale(selected, rangeAgg, "conviction", scoreOpts);
+    return scored?.overall_score ?? apiScore ?? null;
+  }, [payload, dashRows, rangeDashRows, showBaseCompare]);
+
   if (error) return <div className="text-rose-700 text-sm" data-testid="conviction-detailed-error">{error}</div>;
   if (!meta || !f) {
     return <div className="flex items-center gap-2 text-slate-500 py-10 justify-center"><Loader2 className="h-5 w-5 animate-spin" />Loading overview…</div>;
@@ -292,7 +308,6 @@ export default function ConvictionDetailedOverview({
   const mode = d?.selection_mode || (d?.unit === "All" ? "all" : "single");
   const isSingle = mode === "single";
   const isAll = mode === "all";
-  const showBaseCompare = f?.comparison !== "selected";
   const showSelection = hasUnitOrRangeSelection(f);
   const unitSummary = summarizeList(d?.units_selected || [], "All units");
   const rangeSummary = summarizeList(d?.ranges_selected || [], "All ranges");
@@ -684,14 +699,14 @@ export default function ConvictionDetailedOverview({
                     ) : null}
                     <Kpi
                       label={isSingle ? "Unit Overall Score" : "Selection Overall Score"}
-                      value={k.selection_overall_score == null ? "—" : fmt(k.selection_overall_score)}
-                      sub={isSingle ? "Unit overall score" : "Avg unit overall score · selection"}
+                      value={selectionOverallScore == null ? "—" : fmt(selectionOverallScore)}
+                      sub={isSingle ? "Unit overall score" : "Score from summed selection raws"}
                       accent
                       testId="ov-det-kpi-sel-score"
                       formula={convictionSelectionScoreFormula({
                         isSingle,
                         ...periodCtx,
-                        score: k.selection_overall_score,
+                        score: selectionOverallScore,
                       })}
                     />
                     {selectedUnitCount === 1 && singleUnitRank != null ? (
