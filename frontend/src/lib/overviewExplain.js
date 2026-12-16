@@ -135,31 +135,82 @@ export function buildOverviewGaugeExplain(key, ctx = {}) {
   });
 
   if (key === "disha") {
-    const domainKeys = ["conviction", "timeliness", "emergency112", "hsp", "cybercrime", "training"];
+    const domainKeys = [
+      ["conviction", "Conviction"],
+      ["timeliness", "60-90 Charge Sheet"],
+      ["emergency112", "112"],
+      ["hsp", "HSP"],
+      ["cybercrime", "Cyber"],
+      ["training", "Training"],
+    ];
     const parts = domainKeys
-      .map((k) => {
+      .map(([k, label]) => {
         const v = overview?.[k]?.totals?.avg_overall_score;
-        if (v == null || Number.isNaN(Number(v))) return null;
-        return { k, v: Number(v) };
-      })
-      .filter(Boolean);
-    const sum = parts.reduce((a, p) => a + p.v, 0);
-    const mean = parts.length ? sum / parts.length : null;
-    const partStr = parts.map((p) => `${p.k} ${fmt(p.v)}`).join(", ");
+        if (v == null || Number.isNaN(Number(v))) return { k, label, v: null, scored: overview?.[k]?.totals?.scored_count, units: overview?.[k]?.totals?.unit_count };
+        return {
+          k,
+          label,
+          v: Number(v),
+          scored: overview?.[k]?.totals?.scored_count,
+          units: overview?.[k]?.totals?.unit_count,
+        };
+      });
+    const present = parts.filter((p) => p.v != null);
+    const sum = present.reduce((a, p) => a + p.v, 0);
+    const mean = present.length ? sum / present.length : null;
+    const partStr = present.map((p) => `${p.label} ${fmt(p.v)}`).join(" + ");
+    const missing = parts.filter((p) => p.v == null).map((p) => p.label);
+
+    const parameters = [
+      ...(baseExplain.parameters || []),
+      {
+        name: "Live domain inputs (current filters)",
+        logic:
+          parts.map((p) => {
+            const cohort = (p.scored != null && p.units != null)
+              ? ` · ${fmtInt(p.scored)}/${fmtInt(p.units)} units scored`
+              : "";
+            return p.v == null
+              ? `• ${p.label}: not scored (omitted from DISHA)${cohort}`
+              : `• ${p.label}: ${fmt(p.v)}${cohort}`;
+          }).join("\n")
+          + (missing.length
+            ? `\nOmitted from average: ${missing.join(", ")}.`
+            : "\nAll six domains are present in the average."),
+        formula: mean == null
+          ? "DISHA = — (no domain scores)"
+          : `DISHA = (${partStr}) / ${present.length} = ${fmt(mean)}`,
+      },
+      {
+        name: "Live gauge & badge",
+        logic:
+          score == null
+            ? "Gauge not scored for the current filters."
+            : `Gauge shows ${fmt(score)}${band ? ` · badge “${band}”` : ""}. `
+              + "Footer reads “Average of the 6 domain scores” (N may be less than 6 when domains are omitted).",
+      },
+    ];
+
     return {
       ...baseExplain,
       description:
         `Composite statewide DISHA score under the current Overview filters (${grain}; ${scope}). `
-        + "Equal-weight mean of the six domain gauges that currently have a score.",
+        + "Equal-weight omit-null mean of the six domain gauges (Conviction, 60-90, 112, HSP, Cyber, Training).",
+      parameters,
       example: mean == null
-        ? "No domain scores available for the current filters."
-        : `Live: (${partStr}) ÷ ${parts.length} = ${fmt(mean)}`
+        ? "No domain scores available for the current filters — DISHA cannot be computed until at least one domain gauge has a score."
+        : `Live working: (${partStr}) ÷ ${present.length} = ${fmt(mean)}`
           + (band ? ` · badge ${band}` : "")
           + (score != null ? ` · gauge ${fmt(score)}` : ""),
       steps: [
         ...(baseExplain.steps || []),
         ...liveSteps,
-        "Selecting this card colours the map by each unit’s equal average of the six domain scores.",
+        mean == null
+          ? "No live domain scores — open domain gauges or widen filters until scores appear."
+          : `Live DISHA uses ${present.length} of 6 domains`
+            + (missing.length ? ` (skipped: ${missing.join(", ")})` : "")
+            + `.`,
+        "Selecting this card colours the map by each unit’s equal-weight omit-null average of the six domain scores.",
       ],
     };
   }

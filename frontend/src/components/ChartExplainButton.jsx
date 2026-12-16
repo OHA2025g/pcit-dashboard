@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Info } from "lucide-react";
+import { FileText, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toProperCase } from "@/lib/format";
+import { exportExplainLogic } from "@/lib/exports";
 
 export default function ChartExplainButton({
   explain,
@@ -11,11 +13,33 @@ export default function ChartExplainButton({
   /** sm = very small control for dense gauge cards */
   size = "md",
   className,
+  /** Optional key/value context printed on the PDF (filters, live score, etc.) */
+  pdfContext,
 }) {
   const [open, setOpen] = useState(false);
   if (!explain) return null;
 
   const compact = size === "sm";
+  const dense = Boolean(
+    (explain.parameters && explain.parameters.length > 4)
+    || (explain.expression && String(explain.expression).length > 180)
+    || (explain.steps && explain.steps.length > 4),
+  );
+
+  const downloadPdf = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    exportExplainLogic({
+      title: explain.title ? toProperCase(explain.title) : "Score logic",
+      description: explain.description,
+      expression: explain.expression,
+      parameters: explain.parameters,
+      steps: explain.steps,
+      example: explain.example,
+      eyebrow,
+      context: pdfContext || {},
+    });
+  };
 
   return (
     <>
@@ -37,13 +61,36 @@ export default function ChartExplainButton({
         <Info className={compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} strokeWidth={2.25} />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto rounded-sm" data-testid={testId ? `${testId}-dialog` : "chart-explain-dialog"}>
+        <DialogContent
+          className={cn(
+            "max-h-[85vh] overflow-y-auto rounded-sm",
+            dense ? "max-w-2xl" : "max-w-lg",
+          )}
+          data-testid={testId ? `${testId}-dialog` : "chart-explain-dialog"}
+        >
           <DialogHeader>
-            <div className="text-[11px] tracking-[0.02em] font-semibold text-teal-700">{eyebrow}</div>
-            <DialogTitle className="font-display text-xl leading-snug pr-6">{explain.title ? toProperCase(explain.title) : ""}</DialogTitle>
-            <DialogDescription className="text-sm text-slate-600 leading-relaxed">
-              {explain.description}
-            </DialogDescription>
+            <div className="flex flex-wrap items-start justify-between gap-2 pr-6">
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] tracking-[0.02em] font-semibold text-teal-700">{eyebrow}</div>
+                <DialogTitle className="font-display text-xl leading-snug">
+                  {explain.title ? toProperCase(explain.title) : ""}
+                </DialogTitle>
+                <DialogDescription className="text-sm text-slate-600 leading-relaxed">
+                  {explain.description}
+                </DialogDescription>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-sm shrink-0"
+                onClick={downloadPdf}
+                data-testid={testId ? `${testId}-download-pdf` : "chart-explain-download-pdf"}
+              >
+                <FileText className="h-4 w-4 mr-1.5" />
+                Download PDF
+              </Button>
+            </div>
           </DialogHeader>
 
           {explain.expression && (
@@ -79,7 +126,7 @@ export default function ChartExplainButton({
 
           {Array.isArray(explain.steps) && explain.steps.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Notes</div>
+              <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Calculation steps</div>
               <ol className="list-decimal pl-4 space-y-1.5 text-sm text-slate-700 leading-relaxed">
                 {explain.steps.map((step) => (
                   <li key={step}>{step}</li>
@@ -94,6 +141,20 @@ export default function ChartExplainButton({
               {explain.example}
             </div>
           )}
+
+          <div className="pt-1 flex justify-end border-t border-slate-100">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="rounded-sm"
+              onClick={downloadPdf}
+              data-testid={testId ? `${testId}-download-pdf-footer` : "chart-explain-download-pdf-footer"}
+            >
+              <FileText className="h-4 w-4 mr-1.5" />
+              Download logic as PDF
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>

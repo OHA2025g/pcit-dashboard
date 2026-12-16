@@ -19,34 +19,96 @@ export const OVERVIEW_GAUGE_EXPLAIN = {
   disha: {
     title: "Overall DISHA Score",
     description:
-      "Composite statewide score shown on the leftmost gauge. It summarises the six domain gauges below.",
+      "Composite statewide score on the leftmost Overview gauge. It rolls up the six DISHA domain gauges "
+      + "(Conviction, 60-90 Charge Sheet, 112, HSP, Cyber, Training) under the active period and comparison filters.",
     expression:
-      "DISHA score = average of the six domain scores\n"
-      + "(Conviction, 60-90 Charge Sheet, 112, HSP, Cyber, Training)",
+      "Statewide DISHA (gauge)\n"
+      + "  = mean of available domain statewide scores\n"
+      + "  = (Conviction + 60-90 + 112 + HSP + Cyber + Training) ÷ N\n"
+      + "  where N = count of domains that currently have a score (omit-null)\n"
+      + "\n"
+      + "Each domain statewide score\n"
+      + "  = average of unit overall scores in that domain (scored units only)\n"
+      + "\n"
+      + "Typical unit overall score (Conviction / 60-90 / 112 / HSP / Cyber)\n"
+      + "  = (70% × Performance score) + (30% × Improvement score)\n"
+      + "\n"
+      + "Unit DISHA on the map\n"
+      + "  = equal-weight omit-null mean of that unit’s six domain overall scores",
     parameters: [
       {
-        name: "Gauge value (0–100)",
+        name: "1. What the gauge shows",
         logic:
-          "Equal-weight mean of each domain’s statewide average overall score for the active Overview filters (period grain, base/latest or selected period, and domain-specific type filters when those gauges are active).",
+          "A single 0–100 composite for Maharashtra under the current Overview filters "
+          + "(period type / grain, Base vs Latest or Selected period). "
+          + "It is not a separate dataset — it is derived only from the six domain scores shown on the other gauges.",
       },
       {
-        name: "Performance badge",
+        name: "2. Statewide DISHA formula",
         logic:
-          `Band from the composite score (same absolute score bands as domain gauges):\n${SCORE_BANDS.join("\n")}`,
+          "Take each domain’s statewide average overall score (the number on that domain’s gauge). "
+          + "Average only the domains that have a score; skip domains that are not scored for the active filters. "
+          + "Default policy gives each of the six domains equal weight (1/6); when a domain is missing, weights are renormalised over the remaining domains (omit-null mean).",
+        formula:
+          "DISHA = Σ (domain_score_i) / N\n"
+          + "Domains: Conviction, 60-90 Charge Sheet, 112, HSP, Cyber, Training",
       },
       {
-        name: "Footer — Average of the 6 domain scores",
+        name: "3. How each domain score is built",
         logic:
-          "Confirms the composite definition. Domains with no score are omitted from the average.",
+          "For every domain, each police unit receives an overall score; the domain gauge is the statewide mean of those unit scores (scored units only).\n"
+          + "• Conviction — performance from latest conviction rate (cohort min–max 0–100); improvement from base → latest rate change; overall ≈ 70% performance + 30% improvement. Court type (JMFC / Session / Both) applies when that gauge is selected.\n"
+          + "• 60-90 Charge Sheet — same 70/30 blend using within-time filing rate; case deadline type (60 / 90 / Both) when selected.\n"
+          + "• 112 — performance mixes response-time marks and % closed ≤100 minutes (policy time/pct weights, default ~80%/20%); then 70/30 with improvement when base ≠ latest.\n"
+          + "• HSP — lower accidents/fatalities score better (policy accident vs killed weights inside performance); then 70/30 with improvement.\n"
+          + "• Cyber — performance = Detection 40% + Freeze 40% + Recovery 20% (cohort-scaled); then 70/30 with improvement. Min-cases eligibility and nodal cyber stations excluded from ranking.\n"
+          + "• Training — depends on Training Type filter (Training / Firing / Combined): marks from % trained, firing completion, or blended scores.",
       },
       {
-        name: "Map link",
+        name: "4. Unit overall score (inside each domain)",
         logic:
-          "Selecting this card colours the Maharashtra map by each unit’s equal average of the six domain scores (Overall DISHA map view).",
+          "Unless a domain uses a special model (e.g. Selected period zeroes improvement, or Training mark models), a unit’s overall score is:",
+        formula:
+          "overall = (0.70 × performance_score) + (0.30 × improvement_score)\n"
+          + "performance_score ∈ [0, 100] · improvement_score ∈ [0, 100] (policy may adjust weights)",
+      },
+      {
+        name: "5. Performance badge on this card",
+        logic:
+          `Absolute score bands on the composite DISHA value (same bands as domain Overview gauges):\n${SCORE_BANDS.join("\n")}\n`
+          + "These badge bands are independent of map rank clubbing (Top ≤10, Good ≤20, …).",
+      },
+      {
+        name: "6. Footer — Average of the 6 domain scores",
+        logic:
+          "Caption confirming the composite definition. Live N may be less than 6 if some domains have no score for the current filters.",
+      },
+      {
+        name: "7. Map (Overall DISHA view)",
+        logic:
+          "Selecting this card colours each unit by its own DISHA composite: equal-weight omit-null average of that unit’s Conviction, 60-90, 112, HSP, Training and Cyber overall scores "
+          + "(same six domains as the Combined Index / DISHA alignment; Cyber in, ANTF out). "
+          + "Map legend colours follow rank / category clubbing of those unit composites, not the absolute Excellent/Good badge bands on the gauge card.",
+      },
+      {
+        name: "8. Filters that change the number",
+        logic:
+          "• Period type (Monthly / Quarterly / Half-yearly / Yearly) changes which facts are aggregated.\n"
+          + "• Base vs Latest uses two periods for performance (latest) and improvement (base → latest).\n"
+          + "• Selected period sets base = latest so improvement does not dilute domain scores.\n"
+          + "• Domain-specific type filters (court type, 60/90 case type, training type) apply when those gauges are selected and feed into their domain scores — and therefore into DISHA.",
       },
     ],
+    steps: [
+      "Score each unit in each of the six DISHA domains under the active Overview filters.",
+      "Compute each domain’s statewide score = average of that domain’s unit overall scores (scored units only).",
+      "DISHA gauge = equal-weight mean of the domain scores that exist (omit domains with no score).",
+      "Badge the gauge with absolute score bands (≥90 Excellent … <40 Low).",
+      "On the map, colour each unit by that unit’s omit-null mean of the same six domain scores.",
+    ],
     example:
-      "If the six domain gauges are 40, 50, 60, 55, 45 and 20, DISHA = (40+50+60+55+45+20) ÷ 6 = 45.",
+      "If the six domain gauges are 40, 50, 60, 55, 45 and 20, DISHA = (40+50+60+55+45+20) ÷ 6 = 45. "
+      + "If Cyber is missing, DISHA = (40+50+60+55+45) ÷ 5 = 50.",
   },
 
   conviction: {

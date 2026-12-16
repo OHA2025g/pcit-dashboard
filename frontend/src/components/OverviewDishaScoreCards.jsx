@@ -108,6 +108,7 @@ function ScoreCard({
   selected,
   onSelect,
   explain,
+  pdfContext,
   testId,
 }) {
   const band = performerFromScore(score);
@@ -133,6 +134,7 @@ function ScoreCard({
             size="sm"
             eyebrow="How this gauge works"
             testId={`${testId}-info`}
+            pdfContext={pdfContext}
           />
         </div>
       ) : null}
@@ -275,6 +277,25 @@ export default function OverviewDishaScoreCards({
           band,
           footer: c.footer,
         });
+        const pdfContext = {
+          Gauge: c.meta.title,
+          "Period type": periodType,
+          Comparison: comparison === "selected" ? "Selected period" : "Base vs Latest",
+          Base: base || "—",
+          Latest: latest || "—",
+          ...(c.meta.key === "conviction" || selectedKey === "conviction"
+            ? { "Court type": courtType || "—" }
+            : {}),
+          ...(c.meta.key === "timeliness" || selectedKey === "timeliness"
+            ? { "Case type": caseType || "—" }
+            : {}),
+          ...(c.meta.key === "training" || selectedKey === "training"
+            ? { "Training type": trainingType || "—" }
+            : {}),
+          "Live score": c.score == null ? "—" : fmt(c.score),
+          Badge: band || "Not scored",
+          Footer: c.footer || "—",
+        };
         return (
           <ScoreCard
             key={c.meta.key}
@@ -284,6 +305,7 @@ export default function OverviewDishaScoreCards({
             selected={selectedKey === c.meta.key}
             onSelect={() => onSelect?.(c.meta)}
             explain={explain}
+            pdfContext={pdfContext}
             testId={`overview-score-card-${c.meta.key}`}
           />
         );
