@@ -253,9 +253,11 @@ export default function NewDashboardCharts({
         .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.overall_score ?? -1) - (a.overall_score ?? -1)),
     [filtered],
   );
-  const sliceN = Math.min(5, Math.ceil(ranked.length / 2));
-  const top = ranked.slice(0, sliceN);
-  const bottom = ranked.slice(-sliceN).reverse().filter((r) => !top.some((t) => t.unit === r.unit));
+  // Keep Top and Bottom disjoint: same take on both ends. 1–5 → Top only.
+  const nRanked = ranked.length;
+  const takeTopBottom = nRanked <= 5 ? 0 : Math.min(5, Math.floor(nRanked / 2));
+  const top = nRanked <= 5 ? ranked : ranked.slice(0, takeTopBottom);
+  const bottom = takeTopBottom > 0 ? ranked.slice(nRanked - takeTopBottom).reverse() : [];
 
   const rangeRank = useMemo(
     () => [...rangeAgg]

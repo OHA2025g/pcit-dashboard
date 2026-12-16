@@ -2168,6 +2168,14 @@ async def overview(
                                        if x in ("latest_rate", "base_rate", "improvement", "avg_overall_score", "unit_count")}}
                        for k, v in ranges.items()]
         scored = sorted([r for r in rows if r.get("rank")], key=lambda r: r["rank"])
+        n_scored = len(scored)
+        # Keep Top and Bottom disjoint: same take on both ends. 1–5 → Top only.
+        if n_scored <= 5:
+            top_rows, bottom_rows = scored, []
+        else:
+            take = min(5, n_scored // 2)
+            top_rows = scored[:take]
+            bottom_rows = scored[-take:][::-1]
         cats = categories_for(domain)
         dist = {c: sum(1 for r in rows if r.get("category") == c) for c in cats}
         units_by_category = {
@@ -2176,7 +2184,7 @@ async def overview(
         }
         range_stats = [x for x in range_stats if x["range"] or domain not in ("emergency112", "training", "antf", "hsp", "cybercrime")]
         payload = {"type": type_, "base": b, "latest": l, "totals": totals(domain, rows),
-                   "top": scored[:5], "bottom": scored[-5:][::-1], "distribution": dist,
+                   "top": top_rows, "bottom": bottom_rows, "distribution": dist,
                    "units_by_category": units_by_category,
                    "ranges": sorted(range_stats, key=lambda x: -(x["avg_overall_score"] or 0)),
                    "as_of": ds["uploaded_at"], "scope_range": rng}

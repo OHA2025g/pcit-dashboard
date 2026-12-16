@@ -104,8 +104,22 @@ const DomainBlock = ({ domain, d, compareMode = true }) => {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <Panel title="Top & Bottom Units" subtitle="By Overall Score">
         <div className="space-y-5">
-          <UnitList title="Top 5" icon={TrendingUp} rows={d.top} tone="text-emerald-700" testId={`ov-${domain}-top`} />
-          <UnitList title="Bottom 5" icon={TrendingDown} rows={d.bottom} tone="text-rose-700" testId={`ov-${domain}-bottom`} />
+          <UnitList
+            title={(d.top?.length || 0) >= 5 ? "Top 5" : `Top ${d.top?.length || 0}`}
+            icon={TrendingUp}
+            rows={d.top}
+            tone="text-emerald-700"
+            testId={`ov-${domain}-top`}
+          />
+          {(d.bottom?.length || 0) > 0 && (
+            <UnitList
+              title={(d.bottom?.length || 0) >= 5 ? "Bottom 5" : `Bottom ${d.bottom.length}`}
+              icon={TrendingDown}
+              rows={d.bottom}
+              tone="text-rose-700"
+              testId={`ov-${domain}-bottom`}
+            />
+          )}
         </div>
       </Panel>
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">

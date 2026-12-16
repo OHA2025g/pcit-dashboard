@@ -214,10 +214,14 @@ function rankExtremes(rows) {
     category: r.category,
     rank: useApiRank ? Number(r.rank) : i + 1,
   }));
-  const top = ranked.slice(0, 5);
-  const topUnits = new Set(top.map((r) => r.unit));
-  const bottom = ranked.slice(-5).reverse().filter((r) => !topUnits.has(r.unit));
-  return { top, bottom };
+  // Keep Top and Bottom disjoint: same take on both ends. 1–5 → Top only.
+  const n = ranked.length;
+  if (n <= 5) return { top: ranked, bottom: [] };
+  const take = Math.min(5, Math.floor(n / 2));
+  return {
+    top: ranked.slice(0, take),
+    bottom: ranked.slice(n - take).reverse(),
+  };
 }
 
 const MAP_PANEL_TITLE = "text-sm font-semibold tracking-normal text-slate-700";
@@ -1536,7 +1540,7 @@ export default function MaharashtraMap({
                 {rankLists.top.length > 0 && (
                   <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5">
                     <MapRankList
-                      title="Top 5"
+                      title={rankLists.top.length >= 5 ? "Top 5" : `Top ${rankLists.top.length}`}
                       rows={rankLists.top}
                       testId="map-top-5"
                       selectedUnit={selected?.unit}
@@ -1547,7 +1551,7 @@ export default function MaharashtraMap({
                 {rankLists.bottom.length > 0 && (
                   <div className="min-w-0 rounded-sm border border-slate-200 bg-white px-3 py-2.5 shadow-sm shadow-slate-900/5">
                     <MapRankList
-                      title="Bottom 5"
+                      title={rankLists.bottom.length >= 5 ? "Bottom 5" : `Bottom ${rankLists.bottom.length}`}
                       rows={rankLists.bottom}
                       testId="map-bottom-5"
                       selectedUnit={selected?.unit}

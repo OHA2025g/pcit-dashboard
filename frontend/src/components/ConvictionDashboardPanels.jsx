@@ -105,12 +105,18 @@ function orderedDistribution(rows, { scoredOnly = true } = {}) {
 
 function buildPanels(rows) {
   const scored = [...rows].filter((r) => r.rank != null).sort((a, b) => a.rank - b.rank);
-  // Avoid Top/Bottom overlap when the scored cohort is small (common on Monthly cybercrime).
-  const take = Math.min(5, Math.max(1, Math.floor(scored.length / 2)));
-  const top = scored.slice(0, Math.min(5, scored.length));
-  const bottom = scored.length <= 5
-    ? []
-    : scored.slice(Math.max(take, scored.length - 5)).reverse();
+  const n = scored.length;
+  // Keep Top and Bottom disjoint: same take on both ends. 1–5 → Top only.
+  if (n <= 5) {
+    return {
+      top: scored,
+      bottom: [],
+      dist: orderedDistribution(rows, { scoredOnly: true }),
+    };
+  }
+  const take = Math.min(5, Math.floor(n / 2));
+  const top = scored.slice(0, take);
+  const bottom = scored.slice(n - take).reverse();
   // Match Conviction Category Distribution: ranked units only, Conviction label order.
   const dist = orderedDistribution(rows, { scoredOnly: true });
   return { top, bottom, dist };

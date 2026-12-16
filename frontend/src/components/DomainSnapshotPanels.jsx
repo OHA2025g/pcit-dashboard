@@ -45,8 +45,22 @@ export default function DomainSnapshotPanels({
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" data-testid={`${testIdPrefix}-cohort`}>
       <Panel title="Top & Bottom Units" subtitle="By Overall Score">
         <div className="space-y-5">
-          <UnitList title="Top 5" icon={TrendingUp} rows={snapshot.top} tone="text-emerald-700" testId={`${testIdPrefix}-top`} />
-          <UnitList title="Bottom 5" icon={TrendingDown} rows={snapshot.bottom} tone="text-rose-700" testId={`${testIdPrefix}-bottom`} />
+          <UnitList
+            title={(snapshot.top?.length || 0) >= 5 ? "Top 5" : `Top ${snapshot.top?.length || 0}`}
+            icon={TrendingUp}
+            rows={snapshot.top}
+            tone="text-emerald-700"
+            testId={`${testIdPrefix}-top`}
+          />
+          {(snapshot.bottom?.length || 0) > 0 && (
+            <UnitList
+              title={(snapshot.bottom?.length || 0) >= 5 ? "Bottom 5" : `Bottom ${snapshot.bottom.length}`}
+              icon={TrendingDown}
+              rows={snapshot.bottom}
+              tone="text-rose-700"
+              testId={`${testIdPrefix}-bottom`}
+            />
+          )}
         </div>
       </Panel>
       <Panel title="Category Distribution" subtitle="Units Per Category" bodyClassName="flex items-center justify-center">
