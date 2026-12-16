@@ -130,8 +130,7 @@ function statewideOverallScore(rows) {
 
 function usesLegacyRangeAggregation(domain, chartVariant = null) {
   if (domain === "training") return chartVariant === "training";
-  // Conviction ranges sum raw unit counts, then recompute scores / ranks / categories.
-  return domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
+  return domain === "conviction" || domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
 }
 
 function buildRangeRanking(rows, scoreOpts, legacyRange = false) {
@@ -190,10 +189,8 @@ export default function ConvictionDashboardPanels({
   const unitsByCategory = unitsByCategoryFromRows(
     included.filter((r) => r.rank != null && r.category && r.category !== "Not scored"),
   );
-  // Conviction keeps the mean of unit overall scores so Maharashtra stays aligned with the KPI
-  // and does not jump when a single unit is selected. Other non-legacy domains score the statewide
-  // pool on the range cohort scale.
-  const mahScore = (legacyRange || scoreDomain === "conviction")
+  // Conviction, Charge Sheet, 112, HSP, Cyber Crime, and Training range ranking use the mean of unit overall scores. Combined Training and Firing still score the statewide total on the range scale.
+  const mahScore = legacyRange
     ? statewideOverallScore(rangeRows || rows)
     : scoreStatewideOnRangeScale(rangeSource, allRanges, scoreDomain, scoreOpts)?.overall_score;
   const mahTick = mahScore == null ? null : Math.max(0, Math.min(100, Number(mahScore)));

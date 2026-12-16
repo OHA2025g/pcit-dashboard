@@ -1868,7 +1868,7 @@ def _trend_overlay_series(sel_units, sel_ranges, unit_ranges):
 
 
 def _conviction_selection_overall_from_raws(all_rows, focus_rows, policy):
-    """Sum focus-unit raws, then score on the statewide range cohort (same as range charts).
+    """Sum focus-unit raws, then score on the statewide range cohort.
 
     Performance is min–max of the selection's pooled latest rate among range-level rates.
     Improvement marks follow the conviction policy bands on the pooled pp change.

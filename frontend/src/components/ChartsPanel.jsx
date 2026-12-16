@@ -1137,8 +1137,7 @@ function aggregateByRangeLegacy(rows) {
 
 function usesLegacyRangeAggregation(domain, chartVariant = null) {
   if (domain === "training") return chartVariant === "training";
-  // Conviction ranges sum raw unit counts, then recompute scores / ranks / categories.
-  return domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
+  return domain === "conviction" || domain === "timeliness" || domain === "emergency112" || domain === "hsp" || domain === "cybercrime";
 }
 
 function aggregateByRange(rows, opts = {}) {
@@ -2345,12 +2344,11 @@ function ChartCard({
     if (Number.isFinite(n)) return n;
     return meanUnitAccidents(sourceData);
   })();
-  const rangeStatewide = cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && domain !== "conviction"
+  const rangeStatewide = cardByRange && !usesLegacyRangeAggregation(domain, chartVariant)
     ? scoreStatewideOnRangeScale(rangeRows?.length ? rangeRows : rows, sourceData, domain, scoreOpts)
     : null;
   const mhTick = mhRefTick(mhKind, {
-    // Conviction MH stays on the statewide KPI so unit selection does not change the tick.
-    score: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && domain !== "conviction" && rangeStatewide?.overall_score != null
+    score: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && rangeStatewide?.overall_score != null
       ? rangeStatewide.overall_score
       : maharashtraScore,
     rate: maharashtraRate,
@@ -2360,7 +2358,7 @@ function ChartCard({
     timeImp: maharashtraTimeImprovement,
     freeze: maharashtraFreeze,
     recovery: maharashtraRecovery,
-    scoreDelta: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && domain !== "conviction" && rangeStatewide?.score_delta != null
+    scoreDelta: cardByRange && !usesLegacyRangeAggregation(domain, chartVariant) && rangeStatewide?.score_delta != null
       ? rangeStatewide.score_delta
       : maharashtraScoreDelta,
     perf: maharashtraPerf,
@@ -2542,12 +2540,12 @@ export default function ChartsPanel({
   maharashtraAccidents,
   chartVariant,
   footnote,
-  hideGroupSwitch = false,
+  hideGroupSwitch: _hideGroupSwitch = true,
   includeChartIds,
   compareMode = true,
   testId,
-  groupBy: groupByProp,
-  onGroupByChange,
+  groupBy: _groupByProp,
+  onGroupByChange: _onGroupByChange,
 }) {
   const api = useApi();
   const [policy, setPolicy] = useState(null);
@@ -2558,12 +2556,8 @@ export default function ChartsPanel({
       .catch(() => { if (alive) setPolicy(null); });
     return () => { alive = false; };
   }, [api]);
-  const [internalGroupBy, setInternalGroupBy] = useState(domain === "training" ? "range" : "unit");
-  const groupBy = groupByProp === "range" || groupByProp === "unit" ? groupByProp : internalGroupBy;
-  const setGroupBy = (next) => {
-    if (typeof onGroupByChange === "function") onGroupByChange(next);
-    if (groupByProp !== "range" && groupByProp !== "unit") setInternalGroupBy(next);
-  };
+  // Unit Charts are always by unit; Range | Unit toggle is hidden across domains.
+  const groupBy = "unit";
   const defs = useMemo(() => {
     let list = domain === "training" && chartVariant === "firing"
       ? (CHARTS.firing || [])
@@ -2611,11 +2605,8 @@ export default function ChartsPanel({
     policy,
     compareMode,
   };
-  const note = footnote ?? (byRange
-    ? (usesLegacyRangeAggregation(domain, chartVariant)
-      ? "Values show each range aggregated from its units. Switch to Unit to open a worked score explanation."
-      : "Range scores, ranks, and categories are recalculated from each range's summed raw counts. Switch to Unit to open a worked score explanation.")
-    : "Click a bar or point to open that unit's worked score explanation. The ranking table below is the accessible table equivalent.");
+  const note = footnote
+    ?? "Click a bar or point to open that unit's worked score explanation. The ranking table below is the accessible table equivalent.";
 
   return (
     <div className="space-y-4" data-testid={testId || `chart-panel-${domain}`}>
@@ -2635,21 +2626,8 @@ export default function ChartsPanel({
         <div>
           <div className="text-[11px] uppercase tracking-[0.14em] font-semibold text-slate-500">Unit Charts</div>
           <p className="text-xs text-slate-500 mt-0.5">
-            {unitDefs.length} views · {filterLabel}
-            {byRange ? " · grouped by range" : " · by unit"}
+            {unitDefs.length} views · {filterLabel} · by unit
           </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {hasRanges && !hideGroupSwitch && (
-            <PillSwitch
-              value={groupBy}
-              onChange={setGroupBy}
-              options={[{ id: "range", label: "Range" }, { id: "unit", label: "Unit" }]}
-              testId="chart-group-switch"
-              ariaLabel="Chart grouping"
-              cols={2}
-            />
-          )}
         </div>
       </div>
 

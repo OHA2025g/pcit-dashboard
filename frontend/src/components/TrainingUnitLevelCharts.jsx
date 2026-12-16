@@ -117,7 +117,7 @@ export default function TrainingUnitLevelCharts({
   onToggleUnit,
   onToggleRange,
   chartVariant = "training",
-  groupBy = "range",
+  groupBy = "unit",
 }) {
   const firing = chartVariant === "firing";
   const combined = chartVariant === "combined";

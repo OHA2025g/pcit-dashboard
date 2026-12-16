@@ -175,7 +175,7 @@ export default function TrainingDetailedOverview() {
   const [error, setError] = useState(null);
   const [trendMode, setTrendMode] = useState("cumulative");
   const [trendGran, setTrendGran] = useState("monthly");
-  const [chartGroupBy, setChartGroupBy] = useState("range");
+  const chartGroupBy = "unit";
 
   const onToggleRange = useCallback((rangeName) => {
     setF((prev) => toggleRangeFilter(prev, rangeName, meta));
@@ -1436,7 +1436,6 @@ export default function TrainingDetailedOverview() {
                   testId="training-det-chart-panel"
                   footnote="Click a bar to select or deselect that unit in the filters."
                   groupBy={chartGroupBy}
-                  onGroupByChange={setChartGroupBy}
                 />
               )}
               <TrainingUnitLevelCharts

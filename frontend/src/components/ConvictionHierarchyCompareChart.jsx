@@ -276,8 +276,7 @@ export default function ConvictionHierarchyCompareChart({
     [rows],
   );
   const scoreDomain = scoreDomainProp || inferRangeScoreDomain(included);
-  // Conviction ranges sum raw unit counts, then recompute scores / ranks / categories.
-  const legacyRange = scoreDomain === "timeliness" || scoreDomain === "emergency112" || scoreDomain === "hsp" || scoreDomain === "cybercrime" || (scoreDomain === "training" && chartVariant === "training");
+  const legacyRange = scoreDomain === "conviction" || scoreDomain === "timeliness" || scoreDomain === "emergency112" || scoreDomain === "hsp" || scoreDomain === "cybercrime" || (scoreDomain === "training" && chartVariant === "training");
   const scoreOpts = useMemo(
     () => ({ domain: scoreDomain, compareMode, chartVariant, policy }),
     [scoreDomain, compareMode, chartVariant, policy],
@@ -373,12 +372,9 @@ export default function ConvictionHierarchyCompareChart({
     }
     if (safeMetric === "frozen") return maharashtraFreeze ?? derivedState.frozen;
     if (safeMetric === "recovered") return maharashtraRecovery ?? derivedState.recovered;
-    // Conviction Maharashtra stays on the statewide KPI / unit-mean path so selecting a unit
-    // does not swap the MH bar onto the range-cohort scale.
-    const keepConvictionMah = scoreDomain === "conviction";
     if (safeMetric === "score_delta") {
       const rangeMode = !(selectedUnits || []).length;
-      if (legacyRange || keepConvictionMah) return maharashtraScoreDelta ?? derivedState.score_delta;
+      if (legacyRange) return maharashtraScoreDelta ?? derivedState.score_delta;
       return (rangeMode ? rangeStatewide?.score_delta : null)
         ?? maharashtraScoreDelta
         ?? derivedState.score_delta;
@@ -396,7 +392,7 @@ export default function ConvictionHierarchyCompareChart({
         ?? maharashtraFiringScore
         ?? derivedState.firing_score;
     }
-    if (legacyRange || keepConvictionMah) return maharashtraScore ?? derivedState.score;
+    if (legacyRange) return maharashtraScore ?? derivedState.score;
     if (rangeMode) return rangeStatewide?.overall_score ?? maharashtraScore ?? derivedState.score;
     return maharashtraScore ?? derivedState.score;
   }, [
@@ -418,7 +414,6 @@ export default function ConvictionHierarchyCompareChart({
     rangeStatewide,
     selectedUnits,
     legacyRange,
-    scoreDomain,
   ]);
 
   const unitsSelected = (selectedUnits || []).length > 0;
