@@ -47,7 +47,7 @@ export const TRAINING_RANK_BANDS = [
   { max_rank: 30, label: "Needs Improvement" },
 ];
 
-/** Overall DISHA map colours units by composite score (not rank). */
+/** Absolute score bands for DISHA / domain Overview gauge badges (not map colouring). */
 export const DISHA_SCORE_BANDS = [
   { label: "Top Performer", logic: "≥ 90" },
   { label: "Good Performer", logic: "75–89" },
@@ -66,13 +66,35 @@ export const CYBER_QUINTILE_BANDS = [
 ];
 
 /**
+ * Map overall rank → category label using Admin policy clubbing bands.
+ * Same rule as Combined Index / Conviction (rank ≤ max_rank → label).
+ */
+export function categoryFromOverallRank(rank, bandsOrCfg, rankDefault = DEFAULT_RANK_DEFAULT) {
+  if (rank == null || Number.isNaN(Number(rank))) return "Not scored";
+  const bands = Array.isArray(bandsOrCfg)
+    ? bandsOrCfg
+    : (bandsOrCfg?.bands || DEFAULT_RANK_BANDS);
+  const fallback = (!Array.isArray(bandsOrCfg) && bandsOrCfg?.rankDefault)
+    || rankDefault
+    || DEFAULT_RANK_DEFAULT;
+  const n = Number(rank);
+  const sorted = [...(bands || [])]
+    .filter((b) => b?.label && b.max_rank != null)
+    .sort((a, b) => Number(a.max_rank) - Number(b.max_rank));
+  for (const b of sorted) {
+    if (n <= Number(b.max_rank)) return b.label;
+  }
+  return fallback;
+}
+
+/**
  * Resolve rank_bands + rank_default for an Overview map domain from live /policy.
- * Conviction / Timeliness use top-level policy.rank_bands; 112 / HSP / Training nest under the domain.
+ * DISHA / Conviction / Timeliness use top-level policy.rank_bands; 112 / HSP / Training nest under the domain.
  */
 export function rankBandsForMapDomain(domain, policy) {
-  if (!domain || domain === "disha" || domain === "cybercrime") return null;
-  // Conviction + Charge Sheet share the portal-wide Rank Categories block.
-  if (domain === "conviction" || domain === "timeliness") {
+  if (!domain || domain === "cybercrime") return null;
+  // DISHA + Conviction + Charge Sheet share the portal-wide Rank Categories block.
+  if (domain === "disha" || domain === "conviction" || domain === "timeliness") {
     if (policy?.rank_bands?.length) {
       return {
         bands: policy.rank_bands,
@@ -155,17 +177,9 @@ function withNoDataLegend(items) {
 
 /**
  * Legend rows for the selected Overview gauge: colour + label + clubbing logic.
- * DISHA uses score bands; Cyber uses rank quintiles; others use overall-rank bands from policy.
+ * DISHA / Conviction / etc. use overall-rank bands from policy; Cyber uses rank quintiles.
  */
 export function mapLegendForDomain(domain, policy) {
-  if (domain === "disha") {
-    return withNoDataLegend(DISHA_SCORE_BANDS.map((item) => ({
-      label: item.label,
-      color: MAP_CATEGORY_COLORS[item.label],
-      logic: item.logic,
-      basis: "overall score",
-    })));
-  }
   if (domain === "cybercrime") {
     return withNoDataLegend(CYBER_QUINTILE_BANDS.map((item) => ({
       label: item.label,

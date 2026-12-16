@@ -6,7 +6,11 @@ import {
 } from "recharts";
 import { Panel, CategoryBadge } from "@/components/Primitives";
 import { useApi, errMsg } from "@/lib/api";
-import { fmt, fmtDuration, slug, mapCategoryColor, mapLegendForDomain, toProperCase, MAP_NO_DATA_COLOR, MAP_NO_DATA_LABEL, CATEGORY_STYLES } from "@/lib/format";
+import {
+  fmt, fmtDuration, slug, mapCategoryColor, mapLegendForDomain, toProperCase,
+  MAP_NO_DATA_COLOR, MAP_NO_DATA_LABEL, CATEGORY_STYLES,
+  rankBandsForMapDomain, categoryFromOverallRank,
+} from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
 import { shortPeriod } from "@/lib/periodFilters";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
@@ -145,7 +149,11 @@ function withConvictionUnitNames(rows, convictionRows) {
 }
 
 /** Per-unit equal average of the four domain scores (same definition as Overview DISHA gauge). */
-function buildDishaRows(domainRows) {
+/**
+ * Overall DISHA unit rows: omit-null mean of six domain scores, then rank high→low
+ * and club with Conviction / Combined Index policy rank_bands (not absolute score bands).
+ */
+function buildDishaRows(domainRows, policy) {
   const byUnit = {};
   DOMAIN_OPTIONS.forEach((o) => {
     (domainRows[o.key] || []).forEach((r) => {
@@ -172,7 +180,7 @@ function buildDishaRows(domainRows) {
       }
     });
   });
-  return Object.values(byUnit).map(({ unit, range, scoresByDomain }) => {
+  const rows = Object.values(byUnit).map(({ unit, range, scoresByDomain }) => {
     const scores = Object.values(scoresByDomain);
     const overall_score = scores.length
       ? scores.reduce((a, b) => a + b, 0) / scores.length
@@ -181,9 +189,23 @@ function buildDishaRows(domainRows) {
       unit,
       range: range || "",
       overall_score,
-      category: performerFromScore(overall_score),
+      rank: null,
+      category: "Not scored",
     };
   });
+  const scored = rows
+    .filter((r) => r.overall_score != null && !Number.isNaN(Number(r.overall_score)))
+    .sort((a, b) => {
+      const d = Number(b.overall_score) - Number(a.overall_score);
+      if (d !== 0) return d;
+      return String(a.unit || "").localeCompare(String(b.unit || ""));
+    });
+  const club = rankBandsForMapDomain("disha", policy);
+  scored.forEach((r, i) => {
+    r.rank = i + 1;
+    r.category = categoryFromOverallRank(r.rank, club);
+  });
+  return rows;
 }
 
 /** Best and worst five units by overall score (API rank when every row has one). */
@@ -1244,11 +1266,11 @@ export default function MaharashtraMap({
   }, [api, overview]);
 
   const rows = useMemo(() => {
-    if (domain === "disha") return buildDishaRows(domainRows);
+    if (domain === "disha") return buildDishaRows(domainRows, policy);
     if (domain === "conviction") return domainRows.conviction || [];
     // 60-90 / 112 / HSP: same unit labels as Conviction & Overall DISHA.
     return withConvictionUnitNames(domainRows[domain], domainRows.conviction);
-  }, [domain, domainRows]);
+  }, [domain, domainRows, policy]);
 
   const districtNames = useMemo(
     () => (geo.features || []).map((f) => f.properties.district),

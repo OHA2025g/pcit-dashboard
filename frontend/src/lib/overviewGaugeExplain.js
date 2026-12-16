@@ -86,9 +86,10 @@ export const OVERVIEW_GAUGE_EXPLAIN = {
       {
         name: "7. Map (Overall DISHA view)",
         logic:
-          "Selecting this card colours each unit by its own DISHA composite: equal-weight omit-null average of that unit’s Conviction, 60-90, 112, HSP, Training and Cyber overall scores "
-          + "(same six domains as the Combined Index / DISHA alignment; Cyber in, ANTF out). "
-          + "Map legend colours follow rank / category clubbing of those unit composites, not the absolute Excellent/Good badge bands on the gauge card.",
+          "Selecting this card first computes each unit’s DISHA composite (equal-weight omit-null mean of Conviction, 60-90, 112, HSP, Training and Cyber overall scores). "
+          + "Units are then ranked high → low by that score and coloured with the same Admin Rank Categories as Conviction / Combined Index "
+          + "(default: ranks 1–10 Top Performer, 11–20 Good, 21–30 Moderate, 31–40 Needs Improvement, 41+ Low Performer). "
+          + "Map colours follow rank clubbing — not the absolute Excellent/Good badge bands on this gauge card.",
       },
       {
         name: "8. Filters that change the number",
@@ -104,7 +105,7 @@ export const OVERVIEW_GAUGE_EXPLAIN = {
       "Compute each domain’s statewide score = average of that domain’s unit overall scores (scored units only).",
       "DISHA gauge = equal-weight mean of the domain scores that exist (omit domains with no score).",
       "Badge the gauge with absolute score bands (≥90 Excellent … <40 Low).",
-      "On the map, colour each unit by that unit’s omit-null mean of the same six domain scores.",
+      "On the map: compute each unit’s omit-null DISHA mean, rank units high → low, then colour by policy rank clubbing (same bands as Conviction).",
     ],
     example:
       "If the six domain gauges are 40, 50, 60, 55, 45 and 20, DISHA = (40+50+60+55+45+20) ÷ 6 = 45. "

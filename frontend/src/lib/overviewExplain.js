@@ -210,7 +210,7 @@ export function buildOverviewGaugeExplain(key, ctx = {}) {
           : `Live DISHA uses ${present.length} of 6 domains`
             + (missing.length ? ` (skipped: ${missing.join(", ")})` : "")
             + `.`,
-        "Selecting this card colours the map by each unit’s equal-weight omit-null average of the six domain scores.",
+        "Selecting this card colours the map by ranking each unit’s equal-weight omit-null DISHA average high → low, then applying Conviction / Combined Index rank clubbing bands.",
       ],
     };
   }
