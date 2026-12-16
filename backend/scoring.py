@@ -1867,48 +1867,6 @@ def _trend_overlay_series(sel_units, sel_ranges, unit_ranges):
     return series
 
 
-def _conviction_selection_overall_from_raws(all_rows, focus_rows, policy):
-    """Sum focus-unit raws, then score on the statewide range cohort.
-
-    Performance is min–max of the selection's pooled latest rate among range-level rates.
-    Improvement marks follow the conviction policy bands on the pooled pp change.
-    """
-    if not focus_rows:
-        return None
-    buckets = {}
-    for r in all_rows or []:
-        key = r.get("range") or "Unassigned"
-        b = buckets.get(key)
-        if b is None:
-            b = {"base_den": 0, "base_num": 0, "latest_den": 0, "latest_num": 0}
-            buckets[key] = b
-        b["base_den"] += r.get("base_den") or 0
-        b["base_num"] += r.get("base_num") or 0
-        b["latest_den"] += r.get("latest_den") or 0
-        b["latest_num"] += r.get("latest_num") or 0
-    range_rates = []
-    for b in buckets.values():
-        lr = rate(b["latest_num"], b["latest_den"])
-        if lr is not None:
-            range_rates.append(lr)
-    if not range_rates:
-        return None
-    focus = totals("conviction", focus_rows)
-    latest_rate = focus.get("latest_rate")
-    base_rate = focus.get("base_rate")
-    if latest_rate is None:
-        return None
-    mn = min(range_rates)
-    mx = max(range_rates)
-    performance = 0.0 if mx == mn else (latest_rate - mn) / (mx - mn) * 100.0
-    dp = (policy or {}).get("conviction") or DEFAULT_POLICY["conviction"]
-    w = float(dp.get("perf_weight", 0.7))
-    improvement = (latest_rate - base_rate) if base_rate is not None else 0.0
-    marks = improvement_marks(improvement, dp)
-    improvement_score = marks * 10
-    return w * performance + (1.0 - w) * improvement_score
-
-
 def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_filter="All", category="All"):
     """Unit-level Detailed Dashboard series (Conviction_Performance_Dashboards.xlsm).
 
@@ -2171,9 +2129,9 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
         if mh_overall is not None and r["overall_score"] > mh_overall
     )
     units_improved = len(focus_improved_names) if mh_overall is not None else None
-    selection_overall_score = (
-        overall if single_unit
-        else _conviction_selection_overall_from_raws(rows, focus_rows, policy)
+    selection_avg_score = (
+        None if not scored_focus else
+        sum(r["overall_score"] for r in scored_focus) / len(scored_focus)
     )
 
     score_points = [
@@ -2247,7 +2205,7 @@ def conviction_detailed(data, periods, policy, unit, type_, base, latest, range_
             "performance_score": perf,
             "improvement_score": imp_score,
             "maharashtra_overall_score": mh_overall,
-            "selection_overall_score": selection_overall_score,
+            "selection_overall_score": overall if single_unit else selection_avg_score,
             "units_improved": units_improved,
             "units_improved_names": focus_improved_names,
             "scored_unit_count": len(scored_focus),
