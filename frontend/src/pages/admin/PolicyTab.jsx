@@ -202,7 +202,7 @@ export default function PolicyTab() {
         <Panel title="Rank Categories & Combined Index" subtitle="Map overall rank to a category; weight of each area in the combined index">
           {(() => {
             const equal = 1 / 6;
-            const cw = p.combined_weights || { conviction: equal, timeliness: equal, emergency112: equal, hsp: equal, training: equal, antf: equal };
+            const cw = p.combined_weights || { conviction: equal, timeliness: equal, emergency112: equal, hsp: equal, training: equal, cybercrime: equal };
             const setCw = (key, pct) => {
               const next = { ...cw, [key]: pct / 100 };
               const rest = Object.keys(next).filter((k) => k !== key);
@@ -213,7 +213,7 @@ export default function PolicyTab() {
             };
             return (
               <div className="space-y-3 mb-5">
-                <div className="text-xs font-semibold text-slate-600">Combined index: <span className="font-num text-brand-navy">{Math.round((cw.conviction || 0) * 100)}% conviction</span> · <span className="font-num text-teal-700">{Math.round((cw.timeliness || 0) * 100)}% timeliness</span> · <span className="font-num text-cyan-700">{Math.round((cw.emergency112 || 0) * 100)}% 112</span> · <span className="font-num text-orange-700">{Math.round((cw.hsp || 0) * 100)}% HSP</span> · <span className="font-num text-slate-700">{Math.round((cw.training || 0) * 100)}% training</span> · <span className="font-num text-rose-700">{Math.round((cw.antf || 0) * 100)}% ANTF</span></div>
+                <div className="text-xs font-semibold text-slate-600">Combined index (DISHA six): <span className="font-num text-brand-navy">{Math.round((cw.conviction || 0) * 100)}% conviction</span> · <span className="font-num text-teal-700">{Math.round((cw.timeliness || 0) * 100)}% timeliness</span> · <span className="font-num text-cyan-700">{Math.round((cw.emergency112 || 0) * 100)}% 112</span> · <span className="font-num text-orange-700">{Math.round((cw.hsp || 0) * 100)}% HSP</span> · <span className="font-num text-slate-700">{Math.round((cw.training || 0) * 100)}% training</span> · <span className="font-num text-rose-700">{Math.round((cw.cybercrime || 0) * 100)}% cyber</span></div>
                 <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Conviction share</div>
                 <Slider value={[Math.round((cw.conviction || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("conviction", v)} data-testid="policy-combined-weight" />
                 <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Timeliness share</div>
@@ -224,8 +224,8 @@ export default function PolicyTab() {
                 <Slider value={[Math.round((cw.hsp || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("hsp", v)} data-testid="policy-combined-hsp" />
                 <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Training share</div>
                 <Slider value={[Math.round((cw.training || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("training", v)} data-testid="policy-combined-training" />
-                <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">ANTF share</div>
-                <Slider value={[Math.round((cw.antf || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("antf", v)} data-testid="policy-combined-antf" />
+                <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500">Cyber Crime share</div>
+                <Slider value={[Math.round((cw.cybercrime || 0) * 100)]} min={0} max={100} step={5} onValueChange={([v]) => setCw("cybercrime", v)} data-testid="policy-combined-cybercrime" />
               </div>
             );
           })()}

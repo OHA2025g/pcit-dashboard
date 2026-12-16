@@ -287,8 +287,8 @@ def _merge_policy(stored: dict | None) -> dict:
             policy[key] = val
     _migrate_conviction_improvement_bands(policy)
     _migrate_hsp_rank_categories(policy)
-    if "combined_weights" not in policy:
-        policy["combined_weights"] = combined_weights(policy)
+    # Always normalize to DISHA six (Cyber, not ANTF); migrates older antf-weighted policies.
+    policy["combined_weights"] = combined_weights(policy)
     return policy
 
 
@@ -537,6 +537,11 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
         agg_facts, periods = aggregate_antf_facts(entry["facts"], grain_norm)
         data = {**data, type_: {"facts": agg_facts, "units": entry["units"]}}
 
+    requested_base, requested_latest = base, latest
+    # 60-90: skip trailing months with registrations but no within-time filings (export lag).
+    if domain == "timeliness":
+        base, latest = clamp_timeliness_window(data, type_, periods, base, latest)
+
     if base not in periods or latest not in periods:
         raise HTTPException(status_code=400, detail="Unknown period")
 
@@ -547,6 +552,13 @@ async def compute(domain, type_, base, latest, member, grain: str = "monthly"):
     )
     cohort["period_grain"] = grain_norm
     cohort["periods"] = periods
+    if domain == "timeliness":
+        cohort["requested_base"] = requested_base
+        cohort["requested_latest"] = requested_latest
+        cohort["effective_base"] = base
+        cohort["effective_latest"] = latest
+        if (requested_base, requested_latest) != (base, latest):
+            cohort["window_clamped"] = True
     rng = scope_range(member)
     if rng:
         rows = [r for r in rows if r["range"] == rng]
@@ -1102,6 +1114,22 @@ async def meta(domain: str, member: dict = Depends(viewer)):
                 payload["default_base"] = monthly["default_base"]
             if monthly.get("default_latest"):
                 payload["default_latest"] = monthly["default_latest"]
+            # Hide trailing incomplete months (den>0, within-time num=0) from the period picker.
+            usable = trim_trailing_incomplete_periods(data, type_meta, payload.get("periods") or [])
+            if usable:
+                payload["periods"] = usable
+                for gid, block in (payload.get("period_grains") or {}).items():
+                    block_periods = list((block or {}).get("periods") or [])
+                    trimmed = trim_trailing_incomplete_periods(data, type_meta, block_periods)
+                    if trimmed:
+                        block = dict(block or {})
+                        block["periods"] = trimmed
+                        payload["period_grains"][gid] = block
+                if payload.get("default_latest") not in usable:
+                    payload["default_latest"] = usable[-1]
+                if payload.get("default_base") not in usable:
+                    db, _ = default_timeliness_window(data, type_meta, usable)
+                    payload["default_base"] = db or usable[0]
     elif domain == "hsp":
         source = hsp_source_kind(ds.get("periods") or [])
         grains = grain_meta_payload_hsp(ds["periods"])
@@ -2437,26 +2465,74 @@ async def overview(
 
 @api_router.get("/combined")
 async def combined(member: dict = Depends(viewer)):
+    """Combined index aligned with Overview DISHA (Cyber in, ANTF out; omit-null average)."""
     policy = await get_policy()
     parts = {}
-    for domain in DOMAINS:
+    for domain in ("conviction", "timeliness", "emergency112", "hsp", "training", "cybercrime"):
         try:
             ds = await active_dataset(domain)
         except HTTPException:
             continue
         data = await load_facts(ds)
-        b, l = default_periods(ds)
         type_ = ds["types"][-1]
-        rows, _ = score_units(domain, data[type_]["facts"], data[type_]["units"], b, l, policy)
-        parts[domain] = {"rows": rows, "type": type_, "base": b, "latest": l}
-    needed = ("conviction", "timeliness", "emergency112", "hsp", "training", "antf")
-    if any(d not in parts for d in needed):
-        return {"error": "combined_requires_all_domains", "rows": [], "weight": combined_weights(policy),
+        if domain == "training":
+            type_ = resolve_training_type(None, ds.get("types") or [])
+        periods = list(ds.get("periods") or [])
+        grain = None
+        if domain == "cybercrime":
+            grain = cybercrime_default_grain()
+            periods_view = await _overview_domain_periods(domain, ds, type_, grain)
+            b, l = default_cybercrime_window(periods_view, grain)
+            periods = periods_view
+        elif domain == "timeliness":
+            grain = "monthly" if conviction_is_monthly(periods) else None
+            if grain:
+                data_view, periods_view, _ = aggregate_conviction_data(data, grain)
+                b, l = default_timeliness_window(data_view, type_, periods_view)
+                b, l = clamp_timeliness_window(data_view, type_, periods_view, b or periods_view[0], l or periods_view[-1])
+                periods = periods_view
+            else:
+                b, l = default_timeliness_window(data, type_, periods)
+                b, l = clamp_timeliness_window(data, type_, periods, b or periods[0], l or periods[-1])
+        elif domain in ("conviction", "emergency112", "hsp", "training") and (
+            domain in ("emergency112", "hsp") or conviction_is_monthly(periods)
+        ):
+            grain = "monthly"
+            periods_view = await _overview_domain_periods(domain, ds, type_, grain)
+            b, l = default_grain_window(periods_view, grain)
+            periods = periods_view
+        else:
+            b, l = default_periods(ds)
+        if not b or not l or b not in periods or l not in periods:
+            # Fall back to dataset window when domain-specific defaults miss.
+            b, l = default_periods(ds)
+            grain = "monthly"
+            periods = list(ds.get("periods") or [])
+        if not b or not l:
+            continue
+        try:
+            _ds, _pol, rows, _cohort, _rng = await compute(
+                domain, type_, b, l, member, grain=grain or "monthly",
+            )
+        except HTTPException:
+            # Score without grain aggregation when compute rejects the window.
+            entry = data.get(type_) or {}
+            if not entry.get("facts"):
+                continue
+            rows, _ = score_units(domain, entry["facts"], entry["units"], b, l, policy)
+        parts[domain] = {"rows": rows, "type": type_, "base": b, "latest": l, "grain": grain}
+    if "conviction" not in parts:
+        return {"error": "combined_requires_conviction", "rows": [], "weight": combined_weights(policy),
                 "policy_version": policy.get("version"), "windows": {}}
+    empty = []
     rows, w = combine(
-        parts["conviction"]["rows"], parts["timeliness"]["rows"],
-        parts["emergency112"]["rows"], parts["training"]["rows"], parts["antf"]["rows"], parts["hsp"]["rows"],
-        UNIT_MAP, UNIT_MAP_112, UNIT_MAP_TRAINING, UNIT_MAP_ANTF, UNIT_MAP_HSP, policy,
+        parts["conviction"]["rows"],
+        (parts.get("timeliness") or {}).get("rows") or empty,
+        (parts.get("emergency112") or {}).get("rows") or empty,
+        (parts.get("training") or {}).get("rows") or empty,
+        (parts.get("cybercrime") or {}).get("rows") or empty,
+        (parts.get("hsp") or {}).get("rows") or empty,
+        UNIT_MAP, UNIT_MAP_112, UNIT_MAP_TRAINING, UNIT_MAP_CYBERCRIME, UNIT_MAP_HSP, policy,
     )
     rng = scope_range(member)
     if rng:
@@ -2545,7 +2621,7 @@ class CombinedWeights(BaseModel):
     emergency112: float = Field(ge=0, le=1)
     hsp: float = Field(ge=0, le=1)
     training: float = Field(ge=0, le=1)
-    antf: float = Field(ge=0, le=1)
+    cybercrime: float = Field(ge=0, le=1)
 
 
 class RankingBand(BaseModel):

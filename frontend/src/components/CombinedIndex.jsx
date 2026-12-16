@@ -15,6 +15,8 @@ const AXES = [
   { key: "timeliness_score", label: "60-90 Charge Sheet" },
   { key: "emergency112_score", label: "112" },
   { key: "hsp_score", label: "HSP" },
+  { key: "training_score", label: "Training" },
+  { key: "cybercrime_score", label: "Cyber" },
 ];
 
 const EXPORT_COLS = [
@@ -28,7 +30,9 @@ function weightLabel(weight) {
     const t = Math.round((weight.timeliness ?? 0) * 100);
     const e = Math.round((weight.emergency112 ?? 0) * 100);
     const h = Math.round((weight.hsp ?? 0) * 100);
-    return `${c}% conviction · ${t}% timeliness · ${e}% 112 · ${h}% HSP`;
+    const tr = Math.round((weight.training ?? 0) * 100);
+    const cy = Math.round((weight.cybercrime ?? weight.antf ?? 0) * 100);
+    return `${c}% conviction · ${t}% timeliness · ${e}% 112 · ${h}% HSP · ${tr}% training · ${cy}% cyber`;
   }
   const w = Math.round((weight ?? 0.5) * 100);
   return `${w}% conviction / ${100 - w}% other`;
@@ -83,7 +87,7 @@ export default function CombinedIndex() {
   if (data.error) {
     return (
       <div className="text-sm text-rose-700" data-testid="combined-error">
-        Combined index is unavailable: conviction, timeliness, 112, training, ANTF, and HSP datasets must all be active.
+        Combined index is unavailable: conviction dataset must be active (other DISHA domains score when present).
       </div>
     );
   }
@@ -195,7 +199,7 @@ export default function CombinedIndex() {
             </ResponsiveContainer>
           </div>
           <p className="text-[11px] text-slate-500 text-center mt-1">
-            Scores for Conviction, 60-90 Charge Sheet, 112, and HSP (0–100)
+            DISHA six: Conviction, 60-90, 112, HSP, Training, Cyber (omit-null average)
           </p>
         </div>
       </div>

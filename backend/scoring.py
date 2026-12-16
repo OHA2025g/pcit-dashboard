@@ -183,9 +183,10 @@ DEFAULT_POLICY = {
     ],
     "rank_default": "Low Performer",
     "combined_weight": 0.5,
+    # Same six domains as Overview DISHA gauges (Cyber, not ANTF).
     "combined_weights": {
         "conviction": 1 / 6, "timeliness": 1 / 6, "emergency112": 1 / 6,
-        "hsp": 1 / 6, "training": 1 / 6, "antf": 1 / 6,
+        "hsp": 1 / 6, "training": 1 / 6, "cybercrime": 1 / 6,
     },
 }
 
@@ -1489,16 +1490,20 @@ def enrich(domain, rows, data, types, type_, periods, base, latest, policy, mont
 
 
 def combined_weights(policy):
-    keys = ("conviction", "timeliness", "emergency112", "hsp", "training", "antf")
-    cw = policy.get("combined_weights")
-    if cw and all(k in cw for k in keys):
-        return {k: cw[k] for k in keys}
-    # Legacy weight → split remainder equally across newer domains
-    w = policy.get("combined_weight", 0.5)
-    rem = (1 - w) / 5
+    """Equal-share weights for Overview DISHA domains (includes Cyber, excludes ANTF)."""
+    keys = ("conviction", "timeliness", "emergency112", "hsp", "training", "cybercrime")
+    cw = policy.get("combined_weights") or {}
+    if all(k in cw for k in keys):
+        return {k: float(cw[k]) for k in keys}
+    # Migrate older ANTF-based combined_weights to the DISHA six.
+    if all(k in cw for k in ("conviction", "timeliness", "emergency112", "hsp", "training", "antf")):
+        return {k: 1.0 / 6.0 for k in keys}
+    # Legacy single conviction weight → split remainder equally
+    w = float(policy.get("combined_weight", 0.5))
+    rem = (1.0 - w) / 5.0
     return {
         "conviction": w, "timeliness": rem, "emergency112": rem,
-        "hsp": rem, "training": rem, "antf": rem,
+        "hsp": rem, "training": rem, "cybercrime": rem,
     }
 
 
@@ -1515,9 +1520,13 @@ def _index_by_map(rows, unit_map):
     return idx
 
 
-def combine(conv_rows, tim_rows, e112_rows, training_rows, antf_rows, hsp_rows,
-            unit_map, unit_map_112, unit_map_training, unit_map_antf, unit_map_hsp, policy):
-    """Combined police performance index from each domain's overall score."""
+def combine(conv_rows, tim_rows, e112_rows, training_rows, cyber_rows, hsp_rows,
+            unit_map, unit_map_112, unit_map_training, unit_map_cyber, unit_map_hsp, policy):
+    """Combined index aligned with Overview DISHA (six domains, Cyber instead of ANTF).
+
+    Score is the weighted mean of whichever domain overall scores exist for the unit
+    (omit-null), matching Overview DISHA gauge behaviour.
+    """
     weights = combined_weights(policy)
     tim = _index_by_map(tim_rows, {k: v for k, v in unit_map.items()})
     # timeliness map values are uppercase names already used as lookup
@@ -1528,14 +1537,14 @@ def combine(conv_rows, tim_rows, e112_rows, training_rows, antf_rows, hsp_rows,
             tim[_norm_unit(t_name)] = row
     e112 = _index_by_map(e112_rows, unit_map_112)
     train = _index_by_map(training_rows, unit_map_training)
-    antf = _index_by_map(antf_rows, unit_map_antf)
+    cyber = _index_by_map(cyber_rows, unit_map_cyber)
     hsp = _index_by_map(hsp_rows, unit_map_hsp)
     out = []
     for c in conv_rows:
         t = tim.get(_norm_unit(unit_map.get(c["unit"], c["unit"].upper()))) or tim.get(_norm_unit(c["unit"]))
         e = e112.get(_norm_unit(unit_map_112.get(c["unit"], c["unit"]))) or e112.get(_norm_unit(c["unit"]))
         tr = train.get(_norm_unit(unit_map_training.get(c["unit"], c["unit"]))) or train.get(_norm_unit(c["unit"]))
-        a = antf.get(_norm_unit(unit_map_antf.get(c["unit"], c["unit"]))) or antf.get(_norm_unit(c["unit"]))
+        cy = cyber.get(_norm_unit(unit_map_cyber.get(c["unit"], c["unit"]))) or cyber.get(_norm_unit(c["unit"]))
         h = hsp.get(_norm_unit(unit_map_hsp.get(c["unit"], c["unit"]))) or hsp.get(_norm_unit(c["unit"]))
         row = {
             "unit": c["unit"], "range": c["range"],
@@ -1552,19 +1561,19 @@ def combine(conv_rows, tim_rows, e112_rows, training_rows, antf_rows, hsp_rows,
             "training_unit": tr["unit"] if tr else None,
             "training_score": tr["overall_score"] if tr else None,
             "training_rank": tr["rank"] if tr else None,
-            "antf_unit": a["unit"] if a else None,
-            "antf_score": a["overall_score"] if a else None,
-            "antf_rank": a["rank"] if a else None,
+            "cybercrime_unit": cy["unit"] if cy else None,
+            "cybercrime_score": cy["overall_score"] if cy else None,
+            "cybercrime_rank": cy["rank"] if cy else None,
         }
         parts = []
         for key, score_key in (
             ("conviction", "conviction_score"), ("timeliness", "timeliness_score"),
             ("emergency112", "emergency112_score"), ("hsp", "hsp_score"),
-            ("training", "training_score"), ("antf", "antf_score"),
+            ("training", "training_score"), ("cybercrime", "cybercrime_score"),
         ):
             if row[score_key] is not None:
                 parts.append((weights[key], row[score_key]))
-        if len(parts) == 6:
+        if parts:
             total_w = sum(w for w, _ in parts)
             row["combined_score"] = sum(w * s for w, s in parts) / total_w if total_w else None
         else:
