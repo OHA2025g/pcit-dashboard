@@ -368,6 +368,7 @@ def score_units(domain, facts, units, base, latest, policy):
         return score_cybercrime(facts, units, base, latest, policy)
     dp = policy[domain]
     w = dp["perf_weight"]
+    same_period = base == latest
     rows = []
     for unit, rng in units:
         bd, bn, bb = _period_vals(facts, unit, base)
@@ -382,7 +383,12 @@ def score_units(domain, facts, units, base, latest, policy):
                      base_beyond_rate=rate(bb, bd), latest_beyond_rate=rate(lb, ld))
             r["beyond_change"] = (r["latest_beyond_rate"] - r["base_beyond_rate"]
                                   if r["base_beyond_rate"] is not None and r["latest_beyond_rate"] is not None else None)
-        r["eligible"] = r["base_rate"] is not None and r["latest_rate"] is not None
+        # Selected period: only latest rate required. Base vs Latest needs both.
+        r["eligible"] = (
+            r["latest_rate"] is not None
+            if same_period
+            else (r["base_rate"] is not None and r["latest_rate"] is not None)
+        )
         rows.append(r)
 
     elig = [r for r in rows if r["eligible"]]
@@ -395,11 +401,18 @@ def score_units(domain, facts, units, base, latest, policy):
             r.update(improvement=None, performance_score=None, improvement_marks=None,
                      improvement_score=None, overall_score=None, rank=None, category="Not scored")
             continue
-        r["improvement"] = r["latest_rate"] - r["base_rate"]
         r["performance_score"] = (r["latest_rate"] - mn) / (mx - mn) * 100 if mx > mn else 0.0
-        r["improvement_marks"] = improvement_marks(r["improvement"], dp)
-        r["improvement_score"] = r["improvement_marks"] * 10
-        r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
+        if same_period:
+            # One period only — no improvement component; Overall = Performance.
+            r["improvement"] = None
+            r["improvement_marks"] = None
+            r["improvement_score"] = None
+            r["overall_score"] = r["performance_score"]
+        else:
+            r["improvement"] = r["latest_rate"] - r["base_rate"]
+            r["improvement_marks"] = improvement_marks(r["improvement"], dp)
+            r["improvement_score"] = r["improvement_marks"] * 10
+            r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
     ordered = sorted(elig, key=lambda r: -r["overall_score"])  # stable: ties keep source order
     for i, r in enumerate(ordered, 1):
         r["rank"] = i
@@ -603,9 +616,14 @@ def score_training_combined(train_facts, train_units, fire_facts, fire_units, ba
 
 
 def score_training(facts, units, base, latest, policy):
-    """Training: Ranking marks from % trained. Firing: rank by completion rate, same clubbing."""
+    """Training: Ranking marks from % trained. Firing: rank by completion rate, same clubbing.
+
+    Overall is always performance-only (marks×10 or completion %). Selected period
+    clears the display improvement field; Base vs Latest may still show rate change.
+    """
     dp = policy.get("training") or DEFAULT_POLICY["training"]
     firing = _training_is_firing(facts)
+    same_period = base == latest
     rows = []
     for unit, rng in units:
         bf, lf = facts.get((unit, base)), facts.get((unit, latest))
@@ -633,12 +651,15 @@ def score_training(facts, units, base, latest, policy):
             r["improvement_score"] = None
         elif r["eligible"]:
             r["marks"] = training_marks(r["latest_rate"], dp)
-            r["base_marks"] = training_marks(r["base_rate"], dp) if r["base_rate"] is not None else None
+            r["base_marks"] = (
+                None if same_period
+                else (training_marks(r["base_rate"], dp) if r["base_rate"] is not None else None)
+            )
             r["overall_score"] = r["marks"] * 10
             r["performance_score"] = r["overall_score"]
             r["improvement"] = (
-                r["latest_rate"] - r["base_rate"]
-                if r["base_rate"] is not None else None
+                None if same_period or r["base_rate"] is None
+                else r["latest_rate"] - r["base_rate"]
             )
             r["improvement_marks"] = None
             r["improvement_score"] = None
@@ -1062,13 +1083,18 @@ def antf_detailed(data, periods, policy, unit, type_, base, latest, range_, cate
 
 
 def score_hsp(facts, units, base, latest, policy):
-    """HSP Chart/Explanation: inverted min-max performance on accidents+killed + reduction improvement."""
+    """HSP Chart/Explanation: inverted min-max performance on accidents+killed + reduction improvement.
+
+    Base vs Latest: Overall = perf_weight × Performance + (1 − perf_weight) × Improvement.
+    Selected period (base == latest): no improvement term — Overall = Performance.
+    """
     dp = policy.get("hsp") or DEFAULT_POLICY["hsp"]
     w = float(dp.get("perf_weight", 0.7))
     aw = float(dp.get("accident_perf_weight", 0.3))
     kw = float(dp.get("killed_perf_weight", 0.7))
     aiw = float(dp.get("accident_imp_weight", 0.2))
     kiw = float(dp.get("killed_imp_weight", 0.7))
+    same_period = base == latest
     rows = []
     for unit, rng in units:
         bf, lf = facts.get((unit, base)), facts.get((unit, latest))
@@ -1078,15 +1104,17 @@ def score_hsp(facts, units, base, latest, policy):
         la = (lf.get("accidents") if lf and lf.get("accidents") is not None else (lf.get("den", 0) if lf else 0)) or 0
         lk = (lf.get("killed") if lf and lf.get("killed") is not None else (lf.get("num", 0) if lf else 0)) or 0
         li = (lf.get("injured") if lf and lf.get("injured") is not None else (lf.get("beyond", 0) if lf else 0)) or 0
+        # Selected period only needs latest facts; Base vs Latest needs both.
+        eligible = lf is not None if same_period else (bf is not None and lf is not None)
         r = {
             "unit": unit, "range": _display_range(rng) if rng else "",
             "base_den": ba, "base_num": bk, "latest_den": la, "latest_num": lk,
             "base_accidents": ba, "base_killed": bk, "base_injured": bi,
             "latest_accidents": la, "latest_killed": lk, "latest_injured": li,
             "base_rate": rate(bk, ba), "latest_rate": rate(lk, la),
-            "eligible": bf is not None and lf is not None,
+            "eligible": eligible,
         }
-        if r["eligible"]:
+        if r["eligible"] and not same_period:
             r["accident_reduction_pct"] = None if ba == 0 else 100.0 * (ba - la) / ba
             r["killed_reduction_pct"] = None if bk == 0 else 100.0 * (bk - lk) / bk
             r["accident_improvement_marks"] = hsp_reduction_marks(ba, la)
@@ -1096,6 +1124,14 @@ def score_hsp(facts, units, base, latest, policy):
             )
             r["improvement"] = r["improvement_score"]
             r["improvement_marks"] = r["improvement_score"]
+        elif r["eligible"]:
+            r["accident_reduction_pct"] = None
+            r["killed_reduction_pct"] = None
+            r["accident_improvement_marks"] = None
+            r["killed_improvement_marks"] = None
+            r["improvement_score"] = None
+            r["improvement"] = None
+            r["improvement_marks"] = None
         else:
             r.update(
                 accident_reduction_pct=None, killed_reduction_pct=None,
@@ -1118,7 +1154,10 @@ def score_hsp(facts, units, base, latest, policy):
         r["accident_perf_score"] = 0.0 if amax == amin else 100.0 * (amax - r["latest_accidents"]) / (amax - amin)
         r["killed_perf_score"] = 0.0 if kmax == kmin else 100.0 * (kmax - r["latest_killed"]) / (kmax - kmin)
         r["performance_score"] = r["accident_perf_score"] * aw + r["killed_perf_score"] * kw
-        r["overall_score"] = r["performance_score"] * w + r["improvement_score"] * (1 - w)
+        if same_period:
+            r["overall_score"] = r["performance_score"]
+        else:
+            r["overall_score"] = r["performance_score"] * w + r["improvement_score"] * (1 - w)
 
     ordered = sorted(elig, key=lambda x: (-(x["overall_score"] or 0), x["unit"]))
     for i, r in enumerate(ordered, 1):
@@ -1222,12 +1261,17 @@ def _cyber_rank_category(rank: int, pool_size: int) -> str:
 
 
 def score_cybercrime(facts, units, base, latest, policy):
-    """Financial fraud scoring: Detection/Freeze/Recovery 40/40/20 · overall 70/30."""
+    """Financial fraud scoring: Detection/Freeze/Recovery 40/40/20.
+
+    Base vs Latest: Overall = 70% performance + 30% improvement.
+    Selected period (base == latest): no improvement term — Overall = Performance.
+    """
     dp = policy.get("cybercrime") or DEFAULT_POLICY["cybercrime"]
     w = float(dp.get("perf_weight", 0.7))
     wd = float(dp.get("detection_weight", 0.4))
     wf = float(dp.get("freeze_weight", 0.4))
     wr = float(dp.get("recovery_weight", 0.2))
+    same_period = base == latest
     min_cases = _cyber_effective_min_cases(base, latest, dp)
     rows = []
     for unit, rng in units:
@@ -1240,7 +1284,8 @@ def score_cybercrime(facts, units, base, latest, policy):
         latest_fp = _cyber_cap_pct(lfz, lfr)
         base_rp = _cyber_cap_pct(brc, bfr)
         latest_rp = _cyber_cap_pct(lrc, lfr)
-        has_periods = bf is not None and lf is not None
+        # Selected period only needs latest facts; Base vs Latest needs both.
+        has_periods = lf is not None if same_period else (bf is not None and lf is not None)
         nodal = _cyber_is_nodal(unit)
         rank_eligible = (
             has_periods and not nodal and lr >= min_cases
@@ -1261,10 +1306,16 @@ def score_cybercrime(facts, units, base, latest, policy):
             "nodal": nodal,
         }
         if has_periods:
-            r["detection_pp_change"] = None if base_dp is None or latest_dp is None else latest_dp - base_dp
-            r["freeze_pp_change"] = None if base_fp is None or latest_fp is None else latest_fp - base_fp
-            r["recovery_pp_change"] = None if base_rp is None or latest_rp is None else latest_rp - base_rp
-            r["improvement"] = r["detection_pp_change"]
+            if same_period:
+                r["detection_pp_change"] = None
+                r["freeze_pp_change"] = None
+                r["recovery_pp_change"] = None
+                r["improvement"] = None
+            else:
+                r["detection_pp_change"] = None if base_dp is None or latest_dp is None else latest_dp - base_dp
+                r["freeze_pp_change"] = None if base_fp is None or latest_fp is None else latest_fp - base_fp
+                r["recovery_pp_change"] = None if base_rp is None or latest_rp is None else latest_rp - base_rp
+                r["improvement"] = r["detection_pp_change"]
             # Non-eligible units (nodal / below min cases) stay unscored but must keep rank keys.
             r.setdefault("rank", None)
             r.setdefault("category", "Not scored")
@@ -1315,22 +1366,29 @@ def score_cybercrime(facts, units, base, latest, policy):
             (bfrz_n.get(u), wf),
             (brec_n.get(u), wr),
         ])
-        r["score_delta"] = (
-            None if r["performance_score"] is None or r["base_performance_score"] is None
-            else r["performance_score"] - r["base_performance_score"]
-        )
-        r["improvement_score"] = _cyber_wavg([
-            (ddet_n.get(u), wd),
-            (dfrz_n.get(u), wf),
-            (drec_n.get(u), wr),
-        ])
-        r["improvement_marks"] = r["improvement_score"]
-        if r["performance_score"] is None:
-            r["overall_score"] = None
-        elif r["improvement_score"] is None:
+        if same_period:
+            r["base_performance_score"] = None
+            r["score_delta"] = None
+            r["improvement_score"] = None
+            r["improvement_marks"] = None
             r["overall_score"] = r["performance_score"]
         else:
-            r["overall_score"] = r["performance_score"] * w + r["improvement_score"] * (1.0 - w)
+            r["score_delta"] = (
+                None if r["performance_score"] is None or r["base_performance_score"] is None
+                else r["performance_score"] - r["base_performance_score"]
+            )
+            r["improvement_score"] = _cyber_wavg([
+                (ddet_n.get(u), wd),
+                (dfrz_n.get(u), wf),
+                (drec_n.get(u), wr),
+            ])
+            r["improvement_marks"] = r["improvement_score"]
+            if r["performance_score"] is None:
+                r["overall_score"] = None
+            elif r["improvement_score"] is None:
+                r["overall_score"] = r["performance_score"]
+            else:
+                r["overall_score"] = r["performance_score"] * w + r["improvement_score"] * (1.0 - w)
 
     ordered = sorted(
         [r for r in pool if r.get("overall_score") is not None],
@@ -4020,11 +4078,19 @@ def explain_cybercrime(row, cohort, policy, base, latest):
              f"{f2(row.get('base_performance_score'))} = {f2(row.get('score_delta'))}"
          )},
         {"step": 6, "title": "Improvement (pp change min–max)",
-         "formula": f"Same 40/40/20 on pp change = {f2(row.get('improvement_score'))}"},
+         "formula": (
+             "Selected period: no improvement term"
+             if base == latest or row.get("improvement_score") is None
+             else f"Same 40/40/20 on pp change = {f2(row.get('improvement_score'))}"
+         )},
         {"step": 7, "title": "Overall score",
          "formula": (
-             f"{round(w * 100)}% × {f2(row.get('performance_score'))} + "
-             f"{round((1 - w) * 100)}% × {f2(row.get('improvement_score'))} = {f2(row.get('overall_score'))}"
+             f"Selected period: Overall = Performance = {f2(row.get('overall_score'))}"
+             if base == latest or row.get("improvement_score") is None
+             else (
+                 f"{round(w * 100)}% × {f2(row.get('performance_score'))} + "
+                 f"{round((1 - w) * 100)}% × {f2(row.get('improvement_score'))} = {f2(row.get('overall_score'))}"
+             )
          )},
         {"step": 8, "title": "Rank / category",
          "lines": [["Rank", str(row.get("rank") or "—")], ["Category", row.get("category") or "—"],
@@ -4059,14 +4125,30 @@ def explain(domain, row, cohort, policy, type_, base, latest):
                    [f"Maximum latest {d['rate'].lower()} ({cohort['max_unit']})", f2(cohort["max_rate"]) + "%"]],
          "formula": f"(Latest − Min) ÷ (Max − Min) × 100 = ({f2(row['latest_rate'])} − {f2(cohort['min_rate'])}) ÷ ({f2(cohort['max_rate'])} − {f2(cohort['min_rate'])}) × 100 = {f2(row['performance_score'])}"},
         {"step": 5, "title": "Improvement",
-         "formula": f"Latest rate − Base rate = {f2(row['latest_rate'])} − {f2(row['base_rate'])} = {f2(row['improvement'])} pp"},
+         "formula": (
+             "Selected period: no improvement term"
+             if base == latest or row.get("improvement_score") is None
+             else f"Latest rate − Base rate = {f2(row['latest_rate'])} − {f2(row['base_rate'])} = {f2(row['improvement'])} pp"
+         )},
         {"step": 6, "title": "Improvement marks",
          "table": [[f"Improvement {_band_op_label(b['op'])} {b['value']} pp", b["marks"]] for b in dp["bands"]] + [["Otherwise (> last band)", dp["default_marks"]]],
-         "formula": f"{f2(row['improvement'])} pp → {row['improvement_marks']} marks"},
+         "formula": (
+             "Selected period: not applicable"
+             if base == latest or row.get("improvement_score") is None
+             else f"{f2(row['improvement'])} pp → {row['improvement_marks']} marks"
+         )},
         {"step": 7, "title": "Improvement score",
-         "formula": f"Improvement marks × 10 = {row['improvement_marks']} × 10 = {row['improvement_score']}"},
+         "formula": (
+             "Selected period: not applicable"
+             if base == latest or row.get("improvement_score") is None
+             else f"Improvement marks × 10 = {row['improvement_marks']} × 10 = {row['improvement_score']}"
+         )},
         {"step": 8, "title": "Overall score",
-         "formula": f"({f2(row['performance_score'])} × {round(w*100)}%) + ({row['improvement_score']} × {round((1-w)*100)}%) = {f2(row['overall_score'])}"},
+         "formula": (
+             f"Selected period: Overall = Performance = {f2(row.get('overall_score'))}"
+             if base == latest or row.get("improvement_score") is None
+             else f"({f2(row['performance_score'])} × {round(w*100)}%) + ({row['improvement_score']} × {round((1-w)*100)}%) = {f2(row['overall_score'])}"
+         )},
         {"step": 9, "title": "Rank", "formula": f"Rank {row['rank']} of {cohort['eligible']} score-eligible units (1 = highest overall score)"},
         {"step": 10, "title": "Rank category",
          "table": [[f"Rank ≤ {b['max_rank']}", b["label"]] for b in policy["rank_bands"]] + [["Otherwise", policy["rank_default"]]],
@@ -4267,13 +4349,21 @@ def explain_hsp(row, cohort, policy, base, latest):
          )},
         {"step": 9, "title": "Final improvement",
          "formula": (
-             f"({row.get('accident_improvement_marks')} × {round(aiw * 100)}%) + "
-             f"({row.get('killed_improvement_marks')} × {round(kiw * 100)}%) = {f2(row.get('improvement_score'))}"
+             "Selected period: no improvement term"
+             if base == latest or row.get("improvement_score") is None
+             else (
+                 f"({row.get('accident_improvement_marks')} × {round(aiw * 100)}%) + "
+                 f"({row.get('killed_improvement_marks')} × {round(kiw * 100)}%) = {f2(row.get('improvement_score'))}"
+             )
          )},
         {"step": 10, "title": "Final score",
          "formula": (
-             f"({f2(row.get('performance_score'))} × {round(w * 100)}%) + "
-             f"({f2(row.get('improvement_score'))} × {round((1 - w) * 100)}%) = {f2(row.get('overall_score'))}"
+             f"Selected period: Overall = Performance = {f2(row.get('overall_score'))}"
+             if base == latest or row.get("improvement_score") is None
+             else (
+                 f"({f2(row.get('performance_score'))} × {round(w * 100)}%) + "
+                 f"({f2(row.get('improvement_score'))} × {round((1 - w) * 100)}%) = {f2(row.get('overall_score'))}"
+             )
          )},
         {"step": 11, "title": "Rank",
          "formula": f"Rank {row.get('rank')} of {cohort['eligible']} units by final score (1 = highest)"},

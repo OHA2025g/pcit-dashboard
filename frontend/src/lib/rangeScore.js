@@ -244,6 +244,8 @@ function assignRanks(rows, { scoreKey = "overall_score", tieKeys = [] } = {}, ba
 }
 
 function scoreConvictionLike(rows, domain, policy, compareMode) {
+  // Selected period (!compareMode): Overall = Performance (no improvement term).
+  // Base vs Latest: Overall = 70% performance + 30% improvement.
   const dp = domainPolicy(policy, domain);
   const w = Number(dp.perf_weight ?? 0.7);
   const scored = rows.map((r) => {
@@ -269,8 +271,18 @@ function scoreConvictionLike(rows, domain, policy, compareMode) {
         category: "Not scored",
       };
     }
-    const improvement = compareMode && r.base_rate != null ? r.latest_rate - r.base_rate : 0;
     const performance = mx > mn ? ((r.latest_rate - mn) / (mx - mn)) * 100 : 0;
+    if (!compareMode) {
+      return {
+        ...r,
+        improvement: null,
+        performance_score: performance,
+        improvement_marks: null,
+        improvement_score: null,
+        overall_score: performance,
+      };
+    }
+    const improvement = r.base_rate != null ? r.latest_rate - r.base_rate : 0;
     const marks = improvementMarks(improvement, dp);
     const improvementScore = marks * 10;
     return {
@@ -358,7 +370,9 @@ function score112(rows, policy, compareMode) {
   return assignRanks(withScores, { tieKeys: ["latest_rate"] }, bands.bands, bands.rankDefault);
 }
 
-function scoreHsp(rows, policy) {
+function scoreHsp(rows, policy, compareMode = true) {
+  // Selected period (!compareMode): Overall = Performance (no improvement term).
+  // Base vs Latest: Overall = 70% performance + 30% improvement.
   const dp = domainPolicy(policy, "hsp");
   const w = Number(dp.perf_weight ?? 0.7);
   const aw = Number(dp.accident_perf_weight ?? 0.3);
@@ -371,6 +385,23 @@ function scoreHsp(rows, policy) {
     const la = Number(r.latest_accidents ?? r.latest_den) || 0;
     const lk = Number(r.latest_killed ?? r.latest_num) || 0;
     const eligible = r.eligible !== false && (la > 0 || lk > 0 || ba > 0 || bk > 0);
+    if (!compareMode) {
+      return {
+        ...r,
+        base_accidents: ba,
+        base_killed: bk,
+        latest_accidents: la,
+        latest_killed: lk,
+        eligible,
+        accident_improvement_marks: null,
+        killed_improvement_marks: null,
+        improvement_score: null,
+        improvement: null,
+        improvement_marks: null,
+        accident_reduction_pct: null,
+        killed_reduction_pct: null,
+      };
+    }
     const accMarks = hspReductionMarks(ba, la);
     const killMarks = hspReductionMarks(bk, lk);
     return {
@@ -404,7 +435,9 @@ function scoreHsp(rows, policy) {
       accident_perf_score: accPerf,
       killed_perf_score: killPerf,
       performance_score: performance,
-      overall_score: performance * w + (r.improvement_score || 0) * (1 - w),
+      overall_score: compareMode
+        ? performance * w + (r.improvement_score || 0) * (1 - w)
+        : performance,
     };
   });
   const bands = rankBandsForMapDomain("hsp", policy);
@@ -482,7 +515,9 @@ function scoreCyber(rows, policy, compareMode) {
     const drecS = r.recovery_pp_change == null ? null : minmaxScore(r.recovery_pp_change, drec.mn, drec.mx);
     const iparts = [[ddetS, wd], [dfrzS, wf], [drecS, wr]].filter(([s, wt]) => s != null && wt);
     const itw = iparts.reduce((s, [, wt]) => s + wt, 0);
-    const improvementScore = itw ? iparts.reduce((s, [sc, wt]) => s + sc * wt, 0) / itw : null;
+    const improvementScore = compareMode
+      ? (itw ? iparts.reduce((s, [sc, wt]) => s + sc * wt, 0) / itw : null)
+      : null;
     let overall = performance;
     if (performance != null && compareMode && improvementScore != null) {
       overall = performance * w + improvementScore * (1 - w);
@@ -493,8 +528,8 @@ function scoreCyber(rows, policy, compareMode) {
       freeze_perf_score: frzS,
       recovery_perf_score: recS,
       performance_score: performance,
-      base_performance_score: basePerf,
-      score_delta: performance != null && basePerf != null ? performance - basePerf : null,
+      base_performance_score: compareMode ? basePerf : null,
+      score_delta: compareMode && performance != null && basePerf != null ? performance - basePerf : null,
       improvement_score: improvementScore,
       improvement_marks: improvementScore,
       overall_score: overall,
@@ -512,7 +547,9 @@ function scoreCyber(rows, policy, compareMode) {
   });
 }
 
-function scoreTraining(rows, policy, chartVariant) {
+function scoreTraining(rows, policy, chartVariant, compareMode = true) {
+  // Overall is always performance-only (marks×10 / completion % / 50–50 Combined).
+  // Selected period clears the display improvement field.
   const dp = domainPolicy(policy, "training");
   const firing = chartVariant === "firing" || rows.some((r) => r.score_model === "firing");
   const combined = chartVariant === "combined"
@@ -524,6 +561,7 @@ function scoreTraining(rows, policy, chartVariant) {
     if (!eligible) {
       return { ...r, latest_rate: latestRate, base_rate: baseRate, eligible: false, overall_score: null, rank: null, category: "Not scored" };
     }
+    const improvement = compareMode && baseRate != null ? latestRate - baseRate : null;
     if (combined) {
       const tRate = r.training_rate ?? latestRate;
       const fRate = r.firing_rate;
@@ -542,7 +580,7 @@ function scoreTraining(rows, policy, chartVariant) {
         marks: tMarks,
         performance_score: overall,
         overall_score: overall,
-        improvement: baseRate != null ? latestRate - baseRate : null,
+        improvement,
       };
     }
     if (firing) {
@@ -566,7 +604,7 @@ function scoreTraining(rows, policy, chartVariant) {
       marks,
       overall_score: marks * 10,
       performance_score: marks * 10,
-      improvement: baseRate != null ? latestRate - baseRate : null,
+      improvement,
     };
   });
   const bands = rankBandsForMapDomain("training", policy);
@@ -638,13 +676,13 @@ export function scoreRangeRows(domain, rows, opts = {}) {
       scored = score112(rows, policy, compareMode);
       break;
     case "hsp":
-      scored = scoreHsp(rows, policy);
+      scored = scoreHsp(rows, policy, compareMode);
       break;
     case "cybercrime":
       scored = scoreCyber(rows, policy, compareMode);
       break;
     case "training":
-      scored = scoreTraining(rows, policy, opts.chartVariant);
+      scored = scoreTraining(rows, policy, opts.chartVariant, compareMode);
       break;
     case "antf":
       scored = scoreAntf(rows, policy);
@@ -780,6 +818,16 @@ function scorePooledOnRangeCohort(pooled, rangeRows, domain, opts = {}) {
     const accPerf = acc.mx === acc.mn ? 0 : (100 * (acc.mx - la)) / (acc.mx - acc.mn);
     const killPerf = kill.mx === kill.mn ? 0 : (100 * (kill.mx - lk)) / (kill.mx - kill.mn);
     const performance = clampScore(accPerf) * aw + clampScore(killPerf) * kw;
+    if (!compareMode) {
+      return {
+        ...pooled,
+        latest_accidents: la,
+        latest_killed: lk,
+        performance_score: performance,
+        improvement_score: null,
+        overall_score: performance,
+      };
+    }
     const accMarks = hspReductionMarks(ba, la);
     const killMarks = hspReductionMarks(bk, lk);
     const improvementScore = accMarks * aiw + killMarks * kiw;
@@ -831,7 +879,9 @@ function scorePooledOnRangeCohort(pooled, rangeRows, domain, opts = {}) {
     const drecS = latestRp != null && baseRp != null ? minmaxScore(latestRp - baseRp, drec.mn, drec.mx) : null;
     const iparts = [[ddetS, wd], [dfrzS, wf], [drecS, wr]].filter(([s, wt]) => s != null && wt);
     const itw = iparts.reduce((s, [, wt]) => s + wt, 0);
-    const improvementScore = itw ? iparts.reduce((s, [sc, wt]) => s + sc * wt, 0) / itw : null;
+    const improvementScore = compareMode
+      ? (itw ? iparts.reduce((s, [sc, wt]) => s + sc * wt, 0) / itw : null)
+      : null;
     let overall = performance;
     if (performance != null && compareMode && improvementScore != null) {
       overall = performance * w + improvementScore * (1 - w);
@@ -845,8 +895,8 @@ function scorePooledOnRangeCohort(pooled, rangeRows, domain, opts = {}) {
       base_freeze_pct: baseFp,
       base_recovery_pct: baseRp,
       performance_score: performance,
-      base_performance_score: basePerf,
-      score_delta: performance != null && basePerf != null ? performance - basePerf : null,
+      base_performance_score: compareMode ? basePerf : null,
+      score_delta: compareMode && performance != null && basePerf != null ? performance - basePerf : null,
       improvement_score: improvementScore,
       overall_score: overall,
     };
@@ -857,7 +907,19 @@ function scorePooledOnRangeCohort(pooled, rangeRows, domain, opts = {}) {
   const latestRate = pooled.latest_rate ?? rate(pooled.latest_num, pooled.latest_den);
   const baseRate = pooled.base_rate ?? rate(pooled.base_num, pooled.base_den);
   const performance = latestRate == null ? null : clampScore(mx > mn ? ((latestRate - mn) / (mx - mn)) * 100 : 0);
-  const improvement = compareMode && baseRate != null && latestRate != null ? latestRate - baseRate : 0;
+  if (!compareMode) {
+    return {
+      ...pooled,
+      latest_rate: latestRate,
+      base_rate: baseRate,
+      improvement: null,
+      performance_score: performance,
+      improvement_marks: null,
+      improvement_score: null,
+      overall_score: performance,
+    };
+  }
+  const improvement = baseRate != null && latestRate != null ? latestRate - baseRate : 0;
   const marks = improvementMarks(improvement, dp);
   const improvementScore = marks * 10;
   return {

@@ -134,24 +134,24 @@ export default function DomainDashboard({ domain }) {
         : domain === "cybercrime"
           ? [
             "Financial fraud: Detection % = detected ÷ registered; Freeze % / Recovery % = amount ÷ fraud ₹ (capped at 100).",
-            "Performance = cohort min–max of Detection 40% + Freeze 40% + Recovery 20%. Improvement uses the same weights on percentage-point change. Overall = 70% performance + 30% improvement. Rank eligibility scales the ≥10 registered rule by period type (Monthly ≥1 · Quarterly ≥3 · Half-yearly ≥5 · YTD/Yearly ≥10); Nodal Cyber PS is excluded. Categories are quintiles of the ranked pool.",
+            `Performance = cohort min–max of Detection 40% + Freeze 40% + Recovery 20%. Base vs Latest: Overall = ${w}% performance + ${100 - w}% improvement (same weights on pp change). Selected period: Overall = Performance (no improvement). Rank eligibility scales the ≥10 registered rule by period type (Monthly ≥1 · Quarterly ≥3 · Half-yearly ≥5 · YTD/Yearly ≥10); Nodal Cyber PS is excluded. Categories are quintiles of the ranked pool.`,
             `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
           ]
         : domain === "hsp"
           ? [
             "Lower accident and fatality counts score better. Performance = inverted min–max on latest accidents (30%) and fatalities (70%).",
-            `Improvement from reduction % bands (Excel Chart). Final score = ${w}% performance + ${100 - w}% improvement (accidents 20% / fatalities 70%). Category by rank (Conviction bands): Top ≤10 · Good ≤20 · Moderate ≤30 · Needs ≤40 · else Low.`,
+            `Improvement from reduction % bands (Excel Chart). Base vs Latest: Overall = ${w}% performance + ${100 - w}% improvement (accidents 20% / fatalities 70%). Selected period: Overall = Performance (no improvement). Category by rank (Conviction bands): Top ≤10 · Good ≤20 · Moderate ≤30 · Needs ≤40 · else Low.`,
             `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
           ]
         : domain === "conviction"
           ? [
             `Rate = 100 × ${labels.num} ÷ ${labels.den}. Improvement = latest − base (pp). Marks: ≤0→0, ≤1→2, ≤3→4, ≤5→6, ≤8→8, else→10; improvement score = marks × 10.`,
-            `Performance score = (unit latest rate − cohort min) ÷ (cohort max − cohort min) × 100. Overall = ${w}% performance + ${100 - w}% improvement score.`,
+            `Performance score = (unit latest rate − cohort min) ÷ (cohort max − cohort min) × 100. Base vs Latest: Overall = ${w}% performance + ${100 - w}% improvement score. Selected period: Overall = Performance (no improvement).`,
             `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
           ]
         : [
           `Rate = 100 × ${labels.num} ÷ ${labels.den}. Improvement = latest rate − base rate (percentage points).`,
-          `Performance score = (unit latest rate − cohort min) ÷ (cohort max − cohort min) × 100. Overall = ${w}% performance + ${100 - w}% improvement score.`,
+          `Performance score = (unit latest rate − cohort min) ÷ (cohort max − cohort min) × 100. Base vs Latest: Overall = ${w}% performance + ${100 - w}% improvement score. Selected period: Overall = Performance (no improvement).`,
           `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
         ];
 
