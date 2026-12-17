@@ -33,8 +33,8 @@ const DEFAULT_POLICY = {
   },
   emergency112: {
     perf_weight: 0.7,
-    time_weight: 0.8,
-    pct_weight: 0.2,
+    time_weight: 0.7,
+    pct_weight: 0.3,
     bands: [
       { op: "<=", value: 0, marks: 0 },
       { op: "<", value: 1, marks: 2 },
@@ -290,16 +290,24 @@ function scoreConvictionLike(rows, domain, policy, compareMode) {
 }
 
 function score112(rows, policy, compareMode) {
+  // Excel 112 Performance Explanation: min–max time/%, 70/30 blends, overall always 70/30.
   const dp = domainPolicy(policy, "emergency112");
   const w = Number(dp.perf_weight ?? 0.7);
-  const tw = Number(dp.time_weight ?? 0.8);
-  const pw = Number(dp.pct_weight ?? 0.2);
+  const tw = Number(dp.time_weight ?? 0.7);
+  const pw = Number(dp.pct_weight ?? 0.3);
   const scored = rows.map((r) => {
     const latestOk = r.latest_total_sec != null && Number.isFinite(Number(r.latest_total_sec));
     const baseOk = r.base_total_sec != null && Number.isFinite(Number(r.base_total_sec));
     const eligible = compareMode ? latestOk && baseOk : latestOk;
     return { ...r, eligible };
   });
+  const elig = scored.filter((r) => r.eligible);
+  const secs = elig.map((r) => Number(r.latest_total_sec)).filter((n) => Number.isFinite(n));
+  const pcts = elig.map((r) => Number(r.latest_rate)).filter((n) => Number.isFinite(n));
+  const mnSec = secs.length ? Math.min(...secs) : 0;
+  const mxSec = secs.length ? Math.max(...secs) : 0;
+  const mnPct = pcts.length ? Math.min(...pcts) : 0;
+  const mxPct = pcts.length ? Math.max(...pcts) : 0;
   const withScores = scored.map((r) => {
     if (!r.eligible) {
       return {
@@ -311,24 +319,29 @@ function score112(rows, policy, compareMode) {
         category: "Not scored",
       };
     }
-    const perfTime = timeMarks112(r.latest_total_sec);
-    const perfPct = pctMarks112(r.latest_rate);
+    const sec = Number(r.latest_total_sec);
+    const pct = Number(r.latest_rate);
+    const perfTime = mxSec !== mnSec ? ((mxSec - sec) / (mxSec - mnSec)) * 100 : 0;
+    const perfPct = mxPct !== mnPct && Number.isFinite(pct) ? ((pct - mnPct) / (mxPct - mnPct)) * 100 : 0;
     const performance = tw * perfTime + pw * perfPct;
-    const timeImp = r.base_total_sec ? ((r.base_total_sec - r.latest_total_sec) / r.base_total_sec) * 100 : 0;
-    const pctImp = r.base_rate != null && r.latest_rate != null ? r.latest_rate - r.base_rate : 0;
-    const improvementScore = tw * (improvementMarks(timeImp, dp) * 10) + pw * (improvementMarks(pctImp, dp) * 10);
-    const overall = compareMode
-      ? w * performance + (1 - w) * improvementScore
-      : performance;
+    let improvementScore = 0;
+    let timeImp = 0;
+    let pctImp = 0;
+    if (compareMode) {
+      timeImp = r.base_total_sec ? ((r.base_total_sec - r.latest_total_sec) / r.base_total_sec) * 100 : 0;
+      pctImp = r.base_rate != null && r.latest_rate != null ? r.latest_rate - r.base_rate : 0;
+      improvementScore = tw * (improvementMarks(timeImp, dp) * 10) + pw * (improvementMarks(pctImp, dp) * 10);
+    }
+    const overall = w * performance + (1 - w) * improvementScore;
     return {
       ...r,
       perf_time_score: perfTime,
       perf_pct_score: perfPct,
       performance_score: performance,
-      time_improvement_pct: compareMode ? timeImp : null,
-      pct_improvement: compareMode ? pctImp : null,
-      improvement: compareMode ? pctImp : null,
-      improvement_score: compareMode ? improvementScore : null,
+      time_improvement_pct: compareMode ? timeImp : 0,
+      pct_improvement: compareMode ? pctImp : 0,
+      improvement: compareMode ? pctImp : 0,
+      improvement_score: improvementScore,
       overall_score: overall,
     };
   });

@@ -103,8 +103,8 @@ export default function DomainDashboard({ domain }) {
   const w = Math.round((data?.weight ?? 0.7) * 100);
   const notes = domain === "emergency112"
     ? [
-      "Period performance = 80% response-time Scale score (latest A+B+C) + 20% %≤100m Scale score.",
-      `Time improvement % = (base − latest) ÷ base × 100. Final score = ${w}% period performance + ${100 - w}% final improvement (80% time / 20% %≤100m bands). Category from score thresholds (Excellent ≥90 …).`,
+      "Final Performance = 70% min–max response-time score (latest A+B+C) + 30% min–max %≤100m score (Excel Explanation).",
+      `Time improvement % = (base − latest) ÷ base × 100. Final / Overall = ${w}% Final Performance + ${100 - w}% Final Improvement (Selected period uses improvement = 0). Category from overall rank clubbing.`,
       `Scoring policy v${data?.policy_version ?? "-"} · dataset ${meta.dataset.filename} (${meta.dataset.source}) · as of ${fmtDate(meta.dataset.uploaded_at)}`,
     ]
     : domain === "training"

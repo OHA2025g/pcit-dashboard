@@ -93,8 +93,9 @@ DEFAULT_POLICY = {
     },
     "emergency112": {
         "perf_weight": 0.70,
-        "time_weight": 0.80,
-        "pct_weight": 0.20,
+        # Excel 112 Performance Explanation: Final Performance / Improvement = 70% time + 30% %≤100m
+        "time_weight": 0.70,
+        "pct_weight": 0.30,
         # Improvement marks × 10 = Excel improvement score (0–100)
         "bands": [
             {"op": "<=", "value": 0, "marks": 0},
@@ -409,12 +410,16 @@ def score_units(domain, facts, units, base, latest, policy):
 
 
 def score_emergency112(facts, units, base, latest, policy):
-    """Excel Explanation Data / Scale parity for Emergency 112."""
+    """Excel 112 Performance Explanation parity.
+
+    Performance of response time and %≤100m are cohort min–max scores (latest period).
+    Final Performance / Final Improvement blend time vs % with policy weights (Excel 70/30).
+    Overall = perf_weight × Final Performance + (1 − perf_weight) × Final Improvement
+    (Selected period uses improvement = 0, matching the Excel explanation sheet).
+    """
     dp = policy["emergency112"]
-    w = dp["perf_weight"]
-    tw, pw = dp.get("time_weight", 0.8), dp.get("pct_weight", 0.2)
-    # Selected Period uses base == latest; improvement is undefined (always 0) and must
-    # not zero out (1 - perf_weight) of the score or absolute category bands collapse.
+    w = float(dp.get("perf_weight", 0.7))
+    tw, pw = float(dp.get("time_weight", 0.7)), float(dp.get("pct_weight", 0.3))
     same_period = base == latest
     rows = []
     for unit, rng in units:
@@ -445,10 +450,14 @@ def score_emergency112(facts, units, base, latest, policy):
         rows.append(r)
 
     elig = [r for r in rows if r["eligible"]]
+    lsecs = [r["latest_total_sec"] for r in elig if r["latest_total_sec"] is not None]
     lrates = [r["latest_rate"] for r in elig if r["latest_rate"] is not None]
-    mn, mx = (min(lrates), max(lrates)) if lrates else (0, 0)
-    min_unit = next((r["unit"] for r in elig if r["latest_rate"] == mn), None)
-    max_unit = next((r["unit"] for r in elig if r["latest_rate"] == mx), None)
+    mn_sec, mx_sec = (min(lsecs), max(lsecs)) if lsecs else (0, 0)
+    mn_pct, mx_pct = (min(lrates), max(lrates)) if lrates else (0, 0)
+    min_sec_unit = next((r["unit"] for r in elig if r["latest_total_sec"] == mn_sec), None)
+    max_sec_unit = next((r["unit"] for r in elig if r["latest_total_sec"] == mx_sec), None)
+    min_unit = next((r["unit"] for r in elig if r["latest_rate"] == mn_pct), None)
+    max_unit = next((r["unit"] for r in elig if r["latest_rate"] == mx_pct), None)
 
     for r in rows:
         if not r["eligible"]:
@@ -461,35 +470,49 @@ def score_emergency112(facts, units, base, latest, policy):
             )
             continue
         base_sec, latest_sec = r["base_total_sec"], r["latest_total_sec"]
-        r["perf_time_score"] = _112_time_marks(latest_sec)
-        r["perf_pct_score"] = _112_pct_marks(r["latest_rate"])
-        r["performance_score"] = tw * r["perf_time_score"] + pw * r["perf_pct_score"]
-        r["time_improvement_pct"] = ((base_sec - latest_sec) / base_sec * 100) if base_sec else 0.0
-        r["pct_improvement"] = (
-            r["latest_rate"] - r["base_rate"]
-            if r["base_rate"] is not None and r["latest_rate"] is not None else 0.0
-        )
-        r["improvement"] = None if same_period else r["pct_improvement"]
-        r["time_improvement_score"] = improvement_marks(r["time_improvement_pct"], dp) * 10
-        r["pct_improvement_score"] = improvement_marks(r["pct_improvement"], dp) * 10
-        r["improvement_marks"] = None
-        r["improvement_score"] = tw * r["time_improvement_score"] + pw * r["pct_improvement_score"]
-        if same_period:
-            r["time_improvement_pct"] = None
-            r["pct_improvement"] = None
-            r["time_improvement_score"] = None
-            r["pct_improvement_score"] = None
-            r["improvement_score"] = None
-            r["overall_score"] = r["performance_score"]
+        # Excel Step 5: (Max − Unit) / (Max − Min) × 100 — lower response time is better
+        if mx_sec != mn_sec and latest_sec is not None:
+            r["perf_time_score"] = (mx_sec - latest_sec) / (mx_sec - mn_sec) * 100
         else:
-            r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
+            r["perf_time_score"] = 0.0
+        # Excel Step 6: (Unit − Min) / (Max − Min) × 100 — higher % ≤100m is better
+        if mx_pct != mn_pct and r["latest_rate"] is not None:
+            r["perf_pct_score"] = (r["latest_rate"] - mn_pct) / (mx_pct - mn_pct) * 100
+        else:
+            r["perf_pct_score"] = 0.0
+        # Excel Step 7: Final Performance
+        r["performance_score"] = tw * r["perf_time_score"] + pw * r["perf_pct_score"]
+        if same_period:
+            # Excel Steps 8–12: same month → improvement metrics are 0
+            r["time_improvement_pct"] = 0.0
+            r["pct_improvement"] = 0.0
+            r["improvement"] = 0.0
+            r["time_improvement_score"] = 0.0
+            r["pct_improvement_score"] = 0.0
+            r["improvement_marks"] = 0
+            r["improvement_score"] = 0.0
+        else:
+            r["time_improvement_pct"] = ((base_sec - latest_sec) / base_sec * 100) if base_sec else 0.0
+            r["pct_improvement"] = (
+                r["latest_rate"] - r["base_rate"]
+                if r["base_rate"] is not None and r["latest_rate"] is not None else 0.0
+            )
+            r["improvement"] = r["pct_improvement"]
+            r["time_improvement_score"] = improvement_marks(r["time_improvement_pct"], dp) * 10
+            r["pct_improvement_score"] = improvement_marks(r["pct_improvement"], dp) * 10
+            r["improvement_marks"] = None
+            r["improvement_score"] = tw * r["time_improvement_score"] + pw * r["pct_improvement_score"]
+        # Excel Step 13: Final Score (Selected period still applies 70/30 with improvement 0)
+        r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
 
     ordered = sorted(elig, key=lambda x: -x["overall_score"])
     for i, r in enumerate(ordered, 1):
         r["rank"] = i
         r["category"] = emergency112_rank_category(i, dp, policy)
     cohort = {
-        "min_rate": mn, "max_rate": mx, "min_unit": min_unit, "max_unit": max_unit,
+        "min_rate": mn_pct, "max_rate": mx_pct, "min_unit": min_unit, "max_unit": max_unit,
+        "min_sec": mn_sec, "max_sec": mx_sec,
+        "min_sec_unit": min_sec_unit, "max_sec_unit": max_sec_unit,
         "eligible": len(elig), "covered": len(rows), "weight": w,
         "time_weight": tw, "pct_weight": pw,
     }
@@ -3028,8 +3051,8 @@ def emergency112_detailed(data, periods, policy, unit, type_, base, latest, rang
 
     dp = policy.get("emergency112") or DEFAULT_POLICY["emergency112"]
     w = float(dp.get("perf_weight", 0.7))
-    tw = float(dp.get("time_weight", 0.8))
-    pw = float(dp.get("pct_weight", 0.2))
+    tw = float(dp.get("time_weight", 0.7))
+    pw = float(dp.get("pct_weight", 0.3))
 
     if single_unit and row:
         latest_mean = row.get("latest_total_sec")
@@ -4139,8 +4162,8 @@ def explain_antf(row, cohort, policy, base, latest):
 
 def explain_emergency112(row, cohort, policy, base, latest):
     dp = policy["emergency112"]
-    w = dp["perf_weight"]
-    tw, pw = dp.get("time_weight", 0.8), dp.get("pct_weight", 0.2)
+    w = float(dp.get("perf_weight", 0.7))
+    tw, pw = float(dp.get("time_weight", 0.7)), float(dp.get("pct_weight", 0.3))
     f2 = lambda v: "—" if v is None else f"{v:.2f}"
     steps = [
         {"step": 1, "title": "Selection", "lines": [["Unit", row["unit"]], ["Base period", base], ["Latest period", latest]]},
@@ -4153,9 +4176,24 @@ def explain_emergency112(row, cohort, policy, base, latest):
                    ["% closed ≤100m (D)", f2(row.get("latest_rate")) + "%"],
                    ["Actionable calls", row.get("latest_den")], ["Responded calls", row.get("latest_responded")]]},
         {"step": 4, "title": "Performance score of A+B+C (latest response time)",
-         "formula": f"Scale band for {fmt_duration(row.get('latest_total_sec'))} → {row.get('perf_time_score')}"},
+         "lines": [
+             ["Minimum latest response (fastest)", f"{fmt_duration(cohort.get('min_sec'))} · {cohort.get('min_sec_unit') or '—'}"],
+             ["Maximum latest response (slowest)", f"{fmt_duration(cohort.get('max_sec'))} · {cohort.get('max_sec_unit') or '—'}"],
+         ],
+         "formula": (
+             f"(Max − Unit) ÷ (Max − Min) × 100 = ({fmt_duration(cohort.get('max_sec'))} − "
+             f"{fmt_duration(row.get('latest_total_sec'))}) ÷ ({fmt_duration(cohort.get('max_sec'))} − "
+             f"{fmt_duration(cohort.get('min_sec'))}) × 100 = {f2(row.get('perf_time_score'))}"
+         )},
         {"step": 5, "title": "Performance score of D (% ≤100m)",
-         "formula": f"Scale band for {f2(row.get('latest_rate'))}% → {row.get('perf_pct_score')}"},
+         "lines": [
+             ["Minimum % ≤100m", f"{f2(cohort.get('min_rate'))}% · {cohort.get('min_unit') or '—'}"],
+             ["Maximum % ≤100m", f"{f2(cohort.get('max_rate'))}% · {cohort.get('max_unit') or '—'}"],
+         ],
+         "formula": (
+             f"(Unit − Min) ÷ (Max − Min) × 100 = ({f2(row.get('latest_rate'))} − {f2(cohort.get('min_rate'))}) ÷ "
+             f"({f2(cohort.get('max_rate'))} − {f2(cohort.get('min_rate'))}) × 100 = {f2(row.get('perf_pct_score'))}"
+         )},
         {"step": 6, "title": "Final performance score",
          "formula": f"({f2(row.get('perf_time_score'))} × {round(tw*100)}%) + ({f2(row.get('perf_pct_score'))} × {round(pw*100)}%) = {f2(row.get('performance_score'))}"},
         {"step": 7, "title": "Time improvement %",

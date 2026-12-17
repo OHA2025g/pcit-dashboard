@@ -274,6 +274,20 @@ def _migrate_hsp_rank_categories(policy: dict) -> bool:
     return True
 
 
+def _migrate_emergency112_excel_weights(policy: dict) -> bool:
+    """Move legacy Scale-band 80/20 time/pct weights to Excel Explanation 70/30."""
+    e112 = policy.get("emergency112")
+    if not isinstance(e112, dict):
+        return False
+    tw = float(e112.get("time_weight", 0.7))
+    pw = float(e112.get("pct_weight", 0.3))
+    if abs(tw - 0.8) > 1e-9 or abs(pw - 0.2) > 1e-9:
+        return False
+    e112["time_weight"] = 0.7
+    e112["pct_weight"] = 0.3
+    return True
+
+
 def _merge_policy(stored: dict | None) -> dict:
     policy = copy.deepcopy(DEFAULT_POLICY)
     if not stored:
@@ -287,6 +301,7 @@ def _merge_policy(stored: dict | None) -> dict:
             policy[key] = val
     _migrate_conviction_improvement_bands(policy)
     _migrate_hsp_rank_categories(policy)
+    _migrate_emergency112_excel_weights(policy)
     # Always normalize to DISHA six (Cyber, not ANTF); migrates older antf-weighted policies.
     policy["combined_weights"] = combined_weights(policy)
     return policy

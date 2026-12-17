@@ -133,7 +133,7 @@ const EXPLAIN = {
     ],
   ),
   perf: explain(
-    "Period performance score combining the domain’s performance components (for example 112: 80% time + 20% %≤100m).",
+    "Period performance score combining the domain’s performance components (for example 112: 70% min–max time + 30% min–max %≤100m).",
     "performance_score = weighted mix of component scores (0–100)",
   ),
   marks: explain(
