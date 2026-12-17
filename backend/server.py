@@ -718,6 +718,39 @@ def apply_timeliness_grain_defaults(grain_block: dict, data: dict, type_: str) -
     return updated
 
 
+def apply_timeliness_usable_periods(data: dict, type_: str, periods: list, grain_block: dict | None = None):
+    """Drop trailing incomplete months (e.g. Aug with den>0, within-time=0) from picker lists.
+
+    Keeps Score Sheet / Executive / Detailed dropdowns aligned with /meta so users cannot
+    select a month that clamp_timeliness_window would silently rewrite.
+    """
+    usable = trim_trailing_incomplete_periods(data, type_, periods)
+    if not usable:
+        return list(periods or []), grain_block
+    block_out = grain_block
+    if grain_block:
+        block_out = dict(grain_block)
+        grains = dict(block_out.get("period_grains") or {})
+        for gid, block in list(grains.items()):
+            block = dict(block or {})
+            trimmed = trim_trailing_incomplete_periods(data, type_, list(block.get("periods") or []))
+            if trimmed:
+                block["periods"] = trimmed
+                if block.get("default_latest") not in trimmed:
+                    block["default_latest"] = trimmed[-1]
+                if block.get("default_base") not in trimmed:
+                    db, _ = default_timeliness_window(data, type_, trimmed)
+                    block["default_base"] = db or trimmed[0]
+            grains[gid] = block
+        block_out["period_grains"] = grains
+        monthly = grains.get("monthly") or {}
+        if monthly.get("default_base"):
+            block_out["default_base"] = monthly["default_base"]
+        if monthly.get("default_latest"):
+            block_out["default_latest"] = monthly["default_latest"]
+    return usable, block_out
+
+
 # ---------------- Endpoints ----------------
 @api_router.get("/")
 async def root():
@@ -1130,21 +1163,20 @@ async def meta(domain: str, member: dict = Depends(viewer)):
             if monthly.get("default_latest"):
                 payload["default_latest"] = monthly["default_latest"]
             # Hide trailing incomplete months (den>0, within-time num=0) from the period picker.
-            usable = trim_trailing_incomplete_periods(data, type_meta, payload.get("periods") or [])
+            usable, grain_patched = apply_timeliness_usable_periods(
+                data,
+                type_meta,
+                payload.get("periods") or [],
+                {"period_grains": payload.get("period_grains") or {}},
+            )
             if usable:
                 payload["periods"] = usable
-                for gid, block in (payload.get("period_grains") or {}).items():
-                    block_periods = list((block or {}).get("periods") or [])
-                    trimmed = trim_trailing_incomplete_periods(data, type_meta, block_periods)
-                    if trimmed:
-                        block = dict(block or {})
-                        block["periods"] = trimmed
-                        payload["period_grains"][gid] = block
-                if payload.get("default_latest") not in usable:
-                    payload["default_latest"] = usable[-1]
-                if payload.get("default_base") not in usable:
-                    db, _ = default_timeliness_window(data, type_meta, usable)
-                    payload["default_base"] = db or usable[0]
+            if grain_patched:
+                payload["period_grains"] = grain_patched.get("period_grains") or payload.get("period_grains")
+                if grain_patched.get("default_base"):
+                    payload["default_base"] = grain_patched["default_base"]
+                if grain_patched.get("default_latest"):
+                    payload["default_latest"] = grain_patched["default_latest"]
     elif domain == "hsp":
         source = hsp_source_kind(ds.get("periods") or [])
         grains = grain_meta_payload_hsp(ds["periods"])
@@ -1477,16 +1509,19 @@ async def timeliness_executive_view(
         b = base
     if latest:
         l = latest
-    if not base or not latest:
-        b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
+    # Always snap off incomplete trailing months (even when client sends both ends).
+    b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
     if b not in periods_view or l not in periods_view:
         raise HTTPException(status_code=400, detail="Unknown period")
     _, _, rows, _, rng = await compute("timeliness", type_, b, l, member, grain=grain_norm)
+    picker_periods, grain_block = apply_timeliness_usable_periods(
+        data_view, type_, periods_view, grain_block or None,
+    )
     out = {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
-        "periods": periods_view,
+        "periods": picker_periods,
         "deadline_options": [{"value": t, "label": t} for t in ds["types"]],
         "executive": timeliness_executive(data_view, rows, periods_view, b, l, type_),
     }
@@ -1527,8 +1562,7 @@ async def timeliness_detailed_view(
         b = base
     if latest:
         l = latest
-    if not base or not latest:
-        b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
+    b, l = clamp_timeliness_window(data_view, type_, periods_view, b, l)
     if b not in periods_view or l not in periods_view:
         b, l = default_timeliness_window(data_view, type_, periods_view)
         b = b or default_base
@@ -1547,11 +1581,14 @@ async def timeliness_detailed_view(
         data_view, periods_view, policy, unit_param, type_, b, l, range_param, cat_param,
     )
     rng = scope_range(member)
+    picker_periods, grain_block = apply_timeliness_usable_periods(
+        data_view, type_, periods_view, grain_block or None,
+    )
     out = {
         "as_of": ds["uploaded_at"],
         "scope_range": rng,
         "types": ds["types"],
-        "periods": periods_view,
+        "periods": picker_periods,
         "deadline_options": [{"value": t, "label": t} for t in ds["types"]],
         "detailed": detailed,
     }
