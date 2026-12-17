@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi } from "@/lib/api";
 import { fmt } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
+import useMediaQuery from "@/hooks/useMediaQuery";
 
 const AXES = [
   { key: "conviction_score", label: "Conviction" },
@@ -44,6 +45,7 @@ function scoreOrZero(v) {
 
 export default function CombinedIndex() {
   const api = useApi();
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [data, setData] = useState(null);
   const [unit, setUnit] = useState("");
 
@@ -172,7 +174,13 @@ export default function CombinedIndex() {
         <div className="min-w-0">
           <div className="h-[340px] w-full" data-testid="combined-radar-chart">
             <ResponsiveContainer>
-              <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="72%">
+              <RadarChart
+                key={activeUnit || "combined-radar"}
+                data={radarData}
+                cx="50%"
+                cy="50%"
+                outerRadius="72%"
+              >
                 <PolarGrid stroke={CHART.grid} />
                 <PolarAngleAxis
                   dataKey="subject"
@@ -192,8 +200,10 @@ export default function CombinedIndex() {
                   fill={CHART.navy}
                   fillOpacity={0.28}
                   strokeWidth={2}
-                  isAnimationActive
-                  animationDuration={CHART.animationDuration}
+                  isAnimationActive={!reduceMotion}
+                  animationBegin={reduceMotion ? 0 : CHART.radarAnimationBegin}
+                  animationDuration={reduceMotion ? 0 : CHART.radarAnimationDuration}
+                  animationEasing={CHART.radarAnimationEasing}
                 />
               </RadarChart>
             </ResponsiveContainer>

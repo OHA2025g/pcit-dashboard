@@ -48,6 +48,10 @@ export const CHART = {
   tooltipBg: "#0B1220",
   dual: ["#94A3B8", "#0F3D5E"],
   animationDuration: 600,
+  /** Overview / Combined domain radar — longer grow-in so the polygon is easy to notice. */
+  radarAnimationDuration: 1100,
+  radarAnimationBegin: 100,
+  radarAnimationEasing: "ease-out",
 };
 
 /**

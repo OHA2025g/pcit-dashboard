@@ -12,6 +12,7 @@ import {
   rankBandsForMapDomain, categoryFromOverallRank,
 } from "@/lib/format";
 import { CHART, TipBox } from "@/lib/chartTheme";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import { shortPeriod } from "@/lib/periodFilters";
 import { performerFromScore } from "@/components/OverviewDishaScoreCards";
 import OverviewStateTrend from "@/components/OverviewStateTrend";
@@ -903,7 +904,8 @@ function DomainSnapshotCard({
   );
 }
 
-function UnitDomainRadar({ snapshots }) {
+function UnitDomainRadar({ snapshots, replayKey = "state" }) {
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const data = (snapshots || []).map((d) => ({
     subject: DOMAIN_CARD_META[d.key]?.label || d.key,
     score: d.row?.overall_score == null || Number.isNaN(Number(d.row.overall_score))
@@ -915,10 +917,18 @@ function UnitDomainRadar({ snapshots }) {
   if (!hasAny) {
     return <div className="text-xs text-slate-400 py-6 text-center">No domain scores for this unit</div>;
   }
+  // Fingerprint scores so filter/period changes also replay the grow-in.
+  const scoreSig = data.map((d) => `${d.subject}:${d.score}`).join("|");
   return (
     <div className="h-[200px] w-full min-w-0" data-testid="map-unit-radar">
       <ResponsiveContainer width="100%" height={200}>
-        <RadarChart data={data} cx="50%" cy="52%" outerRadius="58%">
+        <RadarChart
+          key={`${replayKey}|${scoreSig}`}
+          data={data}
+          cx="50%"
+          cy="52%"
+          outerRadius="58%"
+        >
           <PolarGrid stroke={CHART.grid} />
           <PolarAngleAxis
             dataKey="subject"
@@ -938,8 +948,10 @@ function UnitDomainRadar({ snapshots }) {
             fill={CHART.navy}
             fillOpacity={0.28}
             strokeWidth={2}
-            isAnimationActive
-            animationDuration={CHART.animationDuration}
+            isAnimationActive={!reduceMotion}
+            animationBegin={reduceMotion ? 0 : CHART.radarAnimationBegin}
+            animationDuration={reduceMotion ? 0 : CHART.radarAnimationDuration}
+            animationEasing={CHART.radarAnimationEasing}
           />
         </RadarChart>
       </ResponsiveContainer>
@@ -1716,7 +1728,10 @@ export default function MaharashtraMap({
               <div className="text-[11px] tracking-[0.02em] font-bold text-slate-500 px-2.5 pt-1.5">
                 {toProperCase("Domain radar")}
               </div>
-              <UnitDomainRadar snapshots={domainSnapshots} />
+              <UnitDomainRadar
+                snapshots={domainSnapshots}
+                replayKey={detailMode === "unit" ? selectedInfo.unit : "maharashtra"}
+              />
             </div>
 
           </div>
