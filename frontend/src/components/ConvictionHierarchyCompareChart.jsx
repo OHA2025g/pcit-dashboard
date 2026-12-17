@@ -149,17 +149,27 @@ function yDomain(metric, rows, keys) {
 }
 
 function ValueLabel(props) {
-  const { x, y, width, value, metric } = props;
+  const { x, y, width, height, value, metric } = props;
   if (value == null || Number.isNaN(Number(value))) return null;
-  const cx = Number(x) + Number(width) / 2;
+  const n = Number(value);
+  const cx = Number(x) + Number(width || 0) / 2;
+  const top = Number(y) || 0;
+  const h = Number(height) || 0;
+  // Recharts may use signed height for below-baseline bars (y at the tip).
+  // Always put the label outside the bar so dark navy/orange fills never cover it.
+  const barTop = h >= 0 ? top : top + h;
+  const barBottom = h >= 0 ? top + h : top;
+  const above = n >= 0;
+  const labelY = above ? barTop - 6 : barBottom + 11;
   return (
     <text
       x={cx}
-      y={y}
-      dy={-6}
+      y={labelY}
       textAnchor="middle"
-      className="fill-slate-700 font-num"
-      style={{ fontSize: 11, fontWeight: 700 }}
+      dominantBaseline={above ? "auto" : "hanging"}
+      fill="#334155"
+      className="font-num"
+      style={{ fontSize: 10, fontWeight: 700 }}
     >
       {formatMetric(value, metric)}
     </text>
@@ -537,7 +547,13 @@ export default function ConvictionHierarchyCompareChart({
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartRows}
-              margin={{ top: 22, right: 12, left: 0, bottom: 8 }}
+              margin={{
+                top: 22,
+                right: 12,
+                left: 0,
+                // Extra room under negative Change (pp) tips so outside labels are not clipped.
+                bottom: isSignedMetric(safeMetric) ? 22 : 8,
+              }}
               barCategoryGap="18%"
               barGap={3}
             >
