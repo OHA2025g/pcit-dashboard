@@ -582,7 +582,7 @@ export function buildTrainingHierarchyExplain({
   mode,
   compareMode,
   periodLabel,
-  rateMetricLabel = "% trained",
+  rateMetricLabel = "% Trained",
   maharashtraScore,
   maharashtraRate,
   maharashtraChange,

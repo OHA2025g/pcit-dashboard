@@ -1219,7 +1219,7 @@ export const UAT_CASES = [
     area: "Hierarchy",
     title: "Hierarchy % trained / Completion % / Combined scores",
     steps: "Screenshot Training then Firing hierarchy. Switch Type = Combined and open Range Vs Maharashtra toggles.",
-    expected: "Training shows Overall Score and Change, with % trained hidden. Firing uses Completion %. Combined adds Training Score and Firing Score after Overall Score, and hides % trained.",
+    expected: "Training shows Overall Score | % Trained | Change. Firing uses Completion %. Combined adds Training Score and Firing Score after Overall Score, and hides % trained.",
     href: "/training",
   }),
   graphCase({
@@ -1237,7 +1237,7 @@ export const UAT_CASES = [
     area: "Headcount club",
     title: "% Trained (first) | People Trained | Headcount",
     steps: "Comparison = Base vs Latest. Confirm % Trained is first/default. Title is “Training % Trained vs Target by Range · {period}” (Ranges default). Screenshot all three tabs. Then set Comparison = Selected period (Training type).",
-    expected: "% Trained first; vs-target period title; People Trained and Headcount still available. Selected period + Training: headcount/% club hidden. Combined + Selected period: club still shown.",
+    expected: "% Trained first; vs-target period title; People Trained and Headcount still available. Selected period + Training: headcount/% club hidden. Combined (any comparison): % Trained | People Trained | Headcount club hidden.",
     href: "/training",
   }),
   graphCase({

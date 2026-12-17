@@ -1218,14 +1218,15 @@ export default function TrainingDetailedOverview() {
               includeTrainingCombinedScores={combined}
               compareMode={showBaseCompare && !firing && f.base !== f.latest}
               periodLabel={firing ? (f.latest || "") : (showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || ""))}
-              hideRateMetric={!firing}
-              rateMetricLabel={firing ? "Completion %" : "% trained"}
-              rateAxisLabel={firing ? "Completion %" : "% trained"}
+              // Training: Overall Score | % Trained | Change. Firing: … | Completion %. Combined: hide rate (score split instead).
+              hideRateMetric={combined}
+              rateMetricLabel={firing ? "Completion %" : "% Trained"}
+              rateAxisLabel={firing ? "Completion %" : "% Trained"}
               onToggleUnit={onToggleUnit}
               onToggleRange={onToggleRange}
               buildExplain={(ctx) => buildTrainingHierarchyExplain({
                 ...ctx,
-                rateMetricLabel: firing ? "Completion %" : "% trained",
+                rateMetricLabel: firing ? "Completion %" : "% Trained",
                 maharashtraScore: sk.maharashtra_overall_score ?? k.maharashtra_overall_score,
                 maharashtraRate: sk.latest_rate ?? k.latest_rate,
                 maharashtraChange: firing ? null : (k.improvement ?? sk.improvement),
@@ -1418,18 +1419,16 @@ export default function TrainingDetailedOverview() {
           {includedRows(dashRows).length > 0 && (
             <div className="mt-4 space-y-5" data-testid="training-det-unit-charts">
               {/* Headcount / % Trained (and Firing completion) are base-vs-latest clubs —
-                  hide in Selected Period for Training & Firing; keep for Combined. */}
-              {(showBaseCompare || combined) && (
+                  hide in Selected Period for Training & Firing; hide entirely for Combined. */}
+              {showBaseCompare && !combined && (
                 <ChartsPanel
                   domain="training"
                   rows={includedRows(dashRows)}
-                  chartVariant={firing ? "firing" : combined ? "combined" : "training"}
+                  chartVariant={firing ? "firing" : "training"}
                   onSelectUnit={onToggleUnit}
                   filterLabel={firing
                     ? `Firing · ${f.latest}`
-                    : combined
-                      ? `Combined · ${showBaseCompare ? `${f.base} → ${f.latest}` : (f.latest || f.base || "")}`
-                      : `Training · ${f.base} → ${f.latest}`}
+                    : `Training · ${f.base} → ${f.latest}`}
                   maharashtraScore={sk.maharashtra_overall_score ?? k.maharashtra_overall_score}
                   maharashtraRate={sk.latest_rate ?? k.latest_rate}
                   compareMode={showBaseCompare}
