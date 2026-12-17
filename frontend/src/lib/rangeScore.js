@@ -290,7 +290,9 @@ function scoreConvictionLike(rows, domain, policy, compareMode) {
 }
 
 function score112(rows, policy, compareMode) {
-  // Excel 112 Performance Explanation: min–max time/%, 70/30 blends, overall always 70/30.
+  // Excel 112: min–max time/%, 70/30 Final Performance.
+  // Selected period (no compare): Overall = Final Performance (no improvement term).
+  // Base vs Latest: Overall = 70% performance + 30% improvement.
   const dp = domainPolicy(policy, "emergency112");
   const w = Number(dp.perf_weight ?? 0.7);
   const tw = Number(dp.time_weight ?? 0.7);
@@ -324,25 +326,32 @@ function score112(rows, policy, compareMode) {
     const perfTime = mxSec !== mnSec ? ((mxSec - sec) / (mxSec - mnSec)) * 100 : 0;
     const perfPct = mxPct !== mnPct && Number.isFinite(pct) ? ((pct - mnPct) / (mxPct - mnPct)) * 100 : 0;
     const performance = tw * perfTime + pw * perfPct;
-    let improvementScore = 0;
-    let timeImp = 0;
-    let pctImp = 0;
-    if (compareMode) {
-      timeImp = r.base_total_sec ? ((r.base_total_sec - r.latest_total_sec) / r.base_total_sec) * 100 : 0;
-      pctImp = r.base_rate != null && r.latest_rate != null ? r.latest_rate - r.base_rate : 0;
-      improvementScore = tw * (improvementMarks(timeImp, dp) * 10) + pw * (improvementMarks(pctImp, dp) * 10);
+    if (!compareMode) {
+      return {
+        ...r,
+        perf_time_score: perfTime,
+        perf_pct_score: perfPct,
+        performance_score: performance,
+        time_improvement_pct: null,
+        pct_improvement: null,
+        improvement: null,
+        improvement_score: null,
+        overall_score: performance,
+      };
     }
-    const overall = w * performance + (1 - w) * improvementScore;
+    const timeImp = r.base_total_sec ? ((r.base_total_sec - r.latest_total_sec) / r.base_total_sec) * 100 : 0;
+    const pctImp = r.base_rate != null && r.latest_rate != null ? r.latest_rate - r.base_rate : 0;
+    const improvementScore = tw * (improvementMarks(timeImp, dp) * 10) + pw * (improvementMarks(pctImp, dp) * 10);
     return {
       ...r,
       perf_time_score: perfTime,
       perf_pct_score: perfPct,
       performance_score: performance,
-      time_improvement_pct: compareMode ? timeImp : 0,
-      pct_improvement: compareMode ? pctImp : 0,
-      improvement: compareMode ? pctImp : 0,
+      time_improvement_pct: timeImp,
+      pct_improvement: pctImp,
+      improvement: pctImp,
       improvement_score: improvementScore,
-      overall_score: overall,
+      overall_score: w * performance + (1 - w) * improvementScore,
     };
   });
   const bands = rankBandsForMapDomain("emergency112", policy);

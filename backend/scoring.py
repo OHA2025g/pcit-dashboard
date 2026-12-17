@@ -414,8 +414,8 @@ def score_emergency112(facts, units, base, latest, policy):
 
     Performance of response time and %≤100m are cohort min–max scores (latest period).
     Final Performance / Final Improvement blend time vs % with policy weights (Excel 70/30).
-    Overall = perf_weight × Final Performance + (1 − perf_weight) × Final Improvement
-    (Selected period uses improvement = 0, matching the Excel explanation sheet).
+    Base vs Latest: Overall = perf_weight × Final Performance + (1 − perf_weight) × Final Improvement.
+    Selected period (base == latest): no improvement term — Overall = Final Performance.
     """
     dp = policy["emergency112"]
     w = float(dp.get("perf_weight", 0.7))
@@ -483,14 +483,15 @@ def score_emergency112(facts, units, base, latest, policy):
         # Excel Step 7: Final Performance
         r["performance_score"] = tw * r["perf_time_score"] + pw * r["perf_pct_score"]
         if same_period:
-            # Excel Steps 8–12: same month → improvement metrics are 0
-            r["time_improvement_pct"] = 0.0
-            r["pct_improvement"] = 0.0
-            r["improvement"] = 0.0
-            r["time_improvement_score"] = 0.0
-            r["pct_improvement_score"] = 0.0
-            r["improvement_marks"] = 0
-            r["improvement_score"] = 0.0
+            # One period only — no improvement component; Overall = Final Performance.
+            r["time_improvement_pct"] = None
+            r["pct_improvement"] = None
+            r["improvement"] = None
+            r["time_improvement_score"] = None
+            r["pct_improvement_score"] = None
+            r["improvement_marks"] = None
+            r["improvement_score"] = None
+            r["overall_score"] = r["performance_score"]
         else:
             r["time_improvement_pct"] = ((base_sec - latest_sec) / base_sec * 100) if base_sec else 0.0
             r["pct_improvement"] = (
@@ -502,8 +503,7 @@ def score_emergency112(facts, units, base, latest, policy):
             r["pct_improvement_score"] = improvement_marks(r["pct_improvement"], dp) * 10
             r["improvement_marks"] = None
             r["improvement_score"] = tw * r["time_improvement_score"] + pw * r["pct_improvement_score"]
-        # Excel Step 13: Final Score (Selected period still applies 70/30 with improvement 0)
-        r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
+            r["overall_score"] = w * r["performance_score"] + (1 - w) * r["improvement_score"]
 
     ordered = sorted(elig, key=lambda x: -x["overall_score"])
     for i, r in enumerate(ordered, 1):
@@ -4203,7 +4203,11 @@ def explain_emergency112(row, cohort, policy, base, latest):
         {"step": 9, "title": "Final improvement",
          "formula": f"({f2(row.get('time_improvement_score'))} × {round(tw*100)}%) + ({f2(row.get('pct_improvement_score'))} × {round(pw*100)}%) = {f2(row.get('improvement_score'))}"},
         {"step": 10, "title": "Final score",
-         "formula": f"({f2(row.get('performance_score'))} × {round(w*100)}%) + ({f2(row.get('improvement_score'))} × {round((1-w)*100)}%) = {f2(row.get('overall_score'))}"},
+         "formula": (
+             f"Selected period: Overall = Final Performance = {f2(row.get('overall_score'))}"
+             if base == latest or row.get("improvement_score") is None
+             else f"({f2(row.get('performance_score'))} × {round(w*100)}%) + ({f2(row.get('improvement_score'))} × {round((1-w)*100)}%) = {f2(row.get('overall_score'))}"
+         )},
         {"step": 11, "title": "Rank", "formula": f"Rank {row.get('rank')} of {cohort['eligible']} scored districts"},
         {"step": 12, "title": "Category (overall rank)",
          "table": [[f"Rank ≤ {b['max_rank']}", b["label"]] for b in (dp.get("rank_bands") or DEFAULT_POLICY["emergency112"]["rank_bands"])]

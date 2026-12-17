@@ -59,7 +59,7 @@ export const OVERVIEW_GAUGE_EXPLAIN = {
           "For every domain, each police unit receives an overall score; the domain gauge is the statewide mean of those unit scores (scored units only).\n"
           + "• Conviction — performance from latest conviction rate (cohort min–max 0–100); improvement from base → latest rate change; overall ≈ 70% performance + 30% improvement. Court type (JMFC / Session / Both) applies when that gauge is selected.\n"
           + "• 60-90 Charge Sheet — same 70/30 blend using within-time filing rate; case deadline type (60 / 90 / Both) when selected.\n"
-          + "• 112 — Excel Explanation: min–max response-time and %≤100m scores blended 70/30 into Final Performance; Overall = 70% performance + 30% improvement (Selected period uses improvement = 0).\n"
+          + "• 112 — Excel Explanation: min–max response-time and %≤100m scores blended 70/30 into Final Performance; Base vs Latest Overall = 70% performance + 30% improvement; Selected period Overall = Final Performance only.\n"
           + "• HSP — lower accidents/fatalities score better (policy accident vs killed weights inside performance); then 70/30 with improvement.\n"
           + "• Cyber — performance = Detection 40% + Freeze 40% + Recovery 20% (cohort-scaled); then 70/30 with improvement. Min-cases eligibility and nodal cyber stations excluded from ranking.\n"
           + "• Training — depends on Training Type filter (Training / Firing / Combined): marks from % trained, firing completion, or blended scores.",
@@ -188,7 +188,7 @@ export const OVERVIEW_GAUGE_EXPLAIN = {
       {
         name: "Domain score (gauge)",
         logic:
-          "Statewide average of unit overall scores. Performance is Excel-style min–max of latest response time (lower better) and % closed ≤100m, blended 70/30. Overall = 70% Final Performance + 30% Final Improvement; Selected period sets improvement to 0 so Overall = 70% of Final Performance.",
+          "Statewide average of unit overall scores. Performance is Excel-style min–max of latest response time (lower better) and % closed ≤100m, blended 70/30. Base vs Latest: Overall = 70% Final Performance + 30% Final Improvement. Selected period: Overall = Final Performance (no improvement term).",
       },
       {
         name: "Footer — Calls attended in target time",
