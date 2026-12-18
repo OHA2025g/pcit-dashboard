@@ -36,7 +36,7 @@ export default function SignInPage() {
       <div>
         <h1 className="font-display text-xl sm:text-2xl font-semibold text-slate-900">Sign In</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Authorised personnel only. New accounts can sign in after admin approval.
+          Authorised personnel only. Sign in with your <b>email</b> or <b>username</b> and password.
           {nextPath !== "/" && (
             <> After sign-in you will continue to <span className="font-medium text-slate-700">{nextPath}</span>.</>
           )}

@@ -259,7 +259,7 @@ async def login(body: LoginIn):
         {"_id": 0},
     )
     if not user or not user.get("password_hash") or not verify_password(body.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        raise HTTPException(status_code=401, detail="Invalid email, username, or password")
     if not _is_approved(user.get("role")):
         raise HTTPException(
             status_code=403,
