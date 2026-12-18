@@ -27,7 +27,10 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 try:
-    from backend.auth import auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password
+    from backend.auth import (
+        auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password,
+        _validate_email, _validate_mobile, _validate_password, _USERNAME_RE,
+    )
     from backend.uat import (
         UAT_STATUSES,
         add_case_screenshot,
@@ -65,7 +68,10 @@ try:
         PORTAL_TIMELINESS_DEFAULT_LATEST_LABEL,
     )
 except ModuleNotFoundError:
-    from auth import auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password
+    from auth import (
+        auth_router, bind_auth, bootstrap_admin, require_user, hash_password, verify_password,
+        _validate_email, _validate_mobile, _validate_password, _USERNAME_RE,
+    )
     from uat import (
         UAT_STATUSES,
         add_case_screenshot,
@@ -2914,14 +2920,37 @@ async def list_users(member: dict = Depends(admin_only)):
             ds = await active_dataset(d)
             data = await load_facts(ds)
             ranges |= {r for _, r in data[ds["types"][0]]["units"]}
-    return {"roles": [r for r in ROLES if RANK[r] <= RANK[member["role"]]],
-            "ranges": sorted(ranges),
-            "users": [{**p, "role": effective_role(p.get("role"))} for p in people]}
+    directory = {"units": []}
+    with suppress(HTTPException):
+        directory = await conviction_signup_directory()
+    unit_pairs = directory.get("units") or []
+    for item in unit_pairs:
+        if item.get("range"):
+            ranges.add(item["range"])
+    return {
+        "roles": [r for r in ROLES if RANK[r] <= RANK[member["role"]]],
+        "ranges": sorted(ranges),
+        "units": unit_pairs,
+        "users": [{**p, "role": effective_role(p.get("role"))} for p in people],
+    }
 
 
 class RoleIn(BaseModel):
     role: str
     range: Optional[str] = None
+
+
+class UserUpdateIn(BaseModel):
+    """Admin can update any profile field. Omit password to leave it unchanged."""
+    name: Optional[str] = None
+    email: Optional[str] = None
+    username: Optional[str] = None
+    mobile: Optional[str] = None
+    role: Optional[str] = None
+    range: Optional[str] = None
+    org_range: Optional[str] = None
+    org_unit: Optional[str] = None
+    password: Optional[str] = None
 
 
 @api_router.patch("/users/{user_id}/role")
@@ -2945,6 +2974,105 @@ async def set_role(user_id: str, body: RoleIn, member: dict = Depends(admin_only
     await db.users.update_one({"user_id": user_id}, {"$set": {"role": body.role, "range": rng}})
     await audit("role_changed", member, {"target": target.get("email"), "role": body.role, "range": rng})
     return {"user_id": user_id, "role": body.role, "range": rng}
+
+
+@api_router.patch("/users/{user_id}")
+async def update_user(user_id: str, body: UserUpdateIn, member: dict = Depends(admin_only)):
+    """Full admin edit of a user profile (identity, org scope, role, optional password)."""
+    target = await db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
+    if target is None:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    updates: dict = {}
+    if body.name is not None:
+        updates["name"] = (body.name or "").strip() or target.get("email") or "User"
+
+    if body.email is not None:
+        email = _validate_email(body.email)
+        clash = await db.users.find_one({"email": email, "user_id": {"$ne": user_id}})
+        if clash:
+            raise HTTPException(status_code=409, detail="Another account already uses this email")
+        updates["email"] = email
+
+    if body.username is not None:
+        username = (body.username or "").strip().lower()
+        if username:
+            if not _USERNAME_RE.match(username):
+                raise HTTPException(status_code=400, detail="Username must be 3–64 letters, digits, dots, _ or -")
+            clash = await db.users.find_one({"username": username, "user_id": {"$ne": user_id}})
+            if clash:
+                raise HTTPException(status_code=409, detail="Another account already uses this username")
+            updates["username"] = username
+        else:
+            updates["username"] = None
+
+    if body.mobile is not None:
+        mobile_raw = (body.mobile or "").strip()
+        if mobile_raw:
+            mobile = _validate_mobile(mobile_raw)
+            clash = await db.users.find_one({"mobile": mobile, "user_id": {"$ne": user_id}})
+            if clash:
+                raise HTTPException(status_code=409, detail="Another account already uses this mobile number")
+            updates["mobile"] = mobile
+        else:
+            updates["mobile"] = None
+
+    new_role = body.role if body.role is not None else effective_role(target.get("role"))
+    if body.role is not None:
+        if body.role not in ROLES or RANK[body.role] > RANK[member["role"]]:
+            raise HTTPException(status_code=403, detail="Not allowed")
+        if (effective_role(target.get("role")) == "admin" and body.role != "admin"
+                and await db.users.count_documents({"role": "admin", **IN_ENV}) <= 1):
+            raise HTTPException(status_code=409, detail="Keep at least one admin")
+        updates["role"] = body.role
+
+    org_range = body.org_range if body.org_range is not None else target.get("org_range")
+    org_unit = body.org_unit if body.org_unit is not None else target.get("org_unit")
+    if body.org_range is not None:
+        updates["org_range"] = (body.org_range or "").strip() or None
+        org_range = updates["org_range"]
+    if body.org_unit is not None:
+        updates["org_unit"] = (body.org_unit or "").strip() or None
+        org_unit = updates["org_unit"]
+
+    if org_range and org_unit:
+        with suppress(HTTPException):
+            directory = await conviction_signup_directory()
+            allowed = {(item.get("unit"), item.get("range")) for item in (directory.get("units") or [])}
+            if allowed and (org_unit, org_range) not in allowed:
+                raise HTTPException(status_code=400, detail="Unit must belong to the selected range")
+
+    if new_role == "unit_editor" and not (org_unit and org_range):
+        raise HTTPException(status_code=422, detail="Unit form fillers need both unit and range")
+
+    if new_role == "range_viewer":
+        rng = (body.range if body.range is not None else target.get("range") or org_range or "").strip()
+        if not rng:
+            raise HTTPException(status_code=422, detail="Range viewers need a range")
+        updates["range"] = _normalize_range(rng)
+    elif body.role is not None or body.range is not None:
+        # Non–range-viewer roles do not keep a dashboard range scope.
+        updates["range"] = None
+
+    if body.password is not None and str(body.password).strip():
+        _validate_password(body.password)
+        updates["password_hash"] = hash_password(body.password)
+
+    if not updates:
+        return {k: target.get(k) for k in ("user_id", "email", "name", "username", "mobile", "role", "range", "org_range", "org_unit")}
+
+    await db.users.update_one({"user_id": user_id}, {"$set": updates})
+    await audit(
+        "user_updated",
+        member,
+        {
+            "target": target.get("email"),
+            "fields": [k for k in updates if k != "password_hash"] + (["password"] if "password_hash" in updates else []),
+        },
+    )
+    refreshed = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    refreshed["role"] = effective_role(refreshed.get("role"))
+    return refreshed
 
 
 @api_router.post("/users/seed-nodal")
