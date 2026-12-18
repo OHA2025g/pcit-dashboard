@@ -104,7 +104,13 @@ except ModuleNotFoundError:
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+sandbox_db = client[os.environ.get("SANDBOX_DB_NAME") or "police_dashboard_sandbox"]
 logger = logging.getLogger(__name__)
+
+try:
+    from etl import get_pipeline
+except ImportError:  # pragma: no cover
+    from backend.etl import get_pipeline
 
 INDEXES: dict[str, list[IndexModel]] = {
     "users": [
@@ -151,6 +157,21 @@ INDEXES: dict[str, list[IndexModel]] = {
     ],
 }
 
+SANDBOX_INDEXES: dict[str, list[IndexModel]] = {
+    "ingest_runs": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("source_id", ASCENDING), ("created_at", DESCENDING)], name="source_created"),
+        IndexModel([("domain", ASCENDING), ("status", ASCENDING)], name="domain_status"),
+        IndexModel([("created_at", DESCENDING)], name="created_desc"),
+    ],
+    "raw_records": [
+        IndexModel([("run_id", ASCENDING)], name="run_id"),
+    ],
+    "transformed_facts": [
+        IndexModel([("run_id", ASCENDING)], name="run_id"),
+    ],
+}
+
 
 async def ensure_indexes() -> None:
     for collection, models in INDEXES.items():
@@ -159,6 +180,17 @@ async def ensure_indexes() -> None:
                 await db[collection].create_indexes([model])
             except Exception as exc:
                 logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
+    for collection, models in SANDBOX_INDEXES.items():
+        for model in models:
+            try:
+                await sandbox_db[collection].create_indexes([model])
+            except Exception as exc:
+                logger.error(
+                    "ensure_indexes(sandbox.%s.%s): %s",
+                    collection,
+                    model.document["name"],
+                    exc,
+                )
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -3074,7 +3106,158 @@ async def update_source_schedule(source_id: str, body: ScheduleIn, member: dict 
     return {"ok": True}
 
 
+async def _sandbox_store_raw(run_id: str, payload: dict) -> None:
+    recs = payload.get("records") if isinstance(payload, dict) else None
+    await sandbox_db.raw_records.insert_one({
+        "id": str(uuid.uuid4()),
+        "run_id": run_id,
+        "periods": payload.get("periods") if isinstance(payload, dict) else None,
+        "records": recs if isinstance(recs, list) else [],
+        "created_at": now_iso(),
+    })
+
+
+async def _sandbox_store_transformed(run_id: str, facts: list) -> None:
+    if not facts:
+        return
+    await sandbox_db.transformed_facts.insert_many([{**f, "run_id": run_id} for f in facts])
+
+
+async def _run_source_etl(s: dict, action: str, member: Optional[dict], pipeline) -> dict:
+    """Sandbox ingest → transform → validate; sync auto-promotes to live only when valid."""
+    try:
+        payload = await run_in_threadpool(_fetch_source, s)
+    except (requests.RequestException, ValueError) as e:
+        status = f"failed: {str(e)[:200]}"
+        await db.api_sources.update_one({"id": s["id"]}, {"$set": {"last_status": status, "last_run": now_iso()}})
+        await audit(f"source_{action}_failed", member, {"name": s["name"], "error": status})
+        raise HTTPException(status_code=502, detail=status)
+
+    run_id = str(uuid.uuid4())
+    created = now_iso()
+    raw_hash = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+    run_doc = {
+        "id": run_id,
+        "source_id": s["id"],
+        "domain": s["domain"],
+        "action": action,
+        "status": "ingested",
+        "created_at": created,
+        "updated_at": created,
+        "raw_hash": raw_hash,
+        "error": None,
+        "report": None,
+        "live_dataset_id": None,
+    }
+
+    if action == "sync":
+        await sandbox_db.ingest_runs.insert_one(run_doc)
+        try:
+            await _sandbox_store_raw(run_id, payload if isinstance(payload, dict) else {})
+        except Exception as exc:
+            await sandbox_db.ingest_runs.update_one(
+                {"id": run_id},
+                {"$set": {"status": "failed", "error": f"raw store: {exc}"[:300], "updated_at": now_iso()}},
+            )
+            raise
+
+    try:
+        transformed = pipeline.transform(payload)
+    except WorkbookError as e:
+        status = f"failed: {str(e)[:200]}"
+        if action == "sync":
+            await sandbox_db.ingest_runs.update_one(
+                {"id": run_id},
+                {"$set": {"status": "failed", "error": status, "updated_at": now_iso()}},
+            )
+        await db.api_sources.update_one({"id": s["id"]}, {"$set": {"last_status": status, "last_run": now_iso()}})
+        await audit(f"source_{action}_etl_failed", member, {"name": s["name"], "error": status, "run_id": run_id})
+        raise HTTPException(status_code=502, detail=status)
+
+    facts = transformed["facts"]
+    report = pipeline.validate(facts, transformed.get("meta"))
+    result = {
+        "records": report.record_count,
+        "units": report.unit_count,
+        "periods": transformed.get("periods") or [],
+        "etl": report.summary(),
+        "run_id": run_id if action == "sync" else None,
+        "sandbox": True,
+    }
+
+    if action == "test":
+        if not report.ok:
+            status = f"test failed · {report.short_status()}"
+            await db.api_sources.update_one({"id": s["id"]}, {"$set": {"last_status": status, "last_run": now_iso()}})
+            await audit("source_test_etl_failed", member, {"name": s["name"], **result})
+            raise HTTPException(status_code=502, detail=status)
+        update = {
+            "last_run": now_iso(),
+            "last_status": f"test ok · ETL · {report.record_count} records · {report.unit_count} units",
+        }
+        await db.api_sources.update_one({"id": s["id"]}, {"$set": update})
+        await audit("source_test", member, {"name": s["name"], **result})
+        return result
+
+    # sync: persist transformed facts, then promote or hold
+    await sandbox_db.ingest_runs.update_one(
+        {"id": run_id},
+        {"$set": {"status": "transformed", "updated_at": now_iso()}},
+    )
+    await _sandbox_store_transformed(run_id, facts)
+    await sandbox_db.ingest_runs.update_one(
+        {"id": run_id},
+        {"$set": {"status": "validated" if report.ok else "failed", "report": report.summary(),
+                  "error": None if report.ok else report.short_status(), "updated_at": now_iso()}},
+    )
+
+    if not report.ok:
+        status = f"sync failed · ETL · {report.short_status()}"
+        await db.api_sources.update_one({"id": s["id"]}, {"$set": {"last_status": status, "last_run": now_iso()}})
+        await audit("source_sync_etl_failed", member, {"name": s["name"], **result})
+        raise HTTPException(status_code=502, detail=status)
+
+    digest = hashlib.sha256(json.dumps(facts, sort_keys=True, default=str).encode()).hexdigest()
+    update = {"last_run": now_iso()}
+    if digest == s.get("last_hash"):
+        result["unchanged"] = True
+        await sandbox_db.ingest_runs.update_one(
+            {"id": run_id},
+            {"$set": {"status": "promoted", "error": "unchanged", "updated_at": now_iso()}},
+        )
+        update["last_status"] = (
+            f"sync ok · ETL · {report.record_count} records · no changes"
+        )
+    else:
+        parsed = {
+            "domain": transformed["domain"],
+            "periods": transformed["periods"],
+            "types": transformed["types"],
+            "facts": facts,
+            "unit_count": transformed["unit_count"],
+            "issues": list(report.soft_issues)[:50],
+        }
+        ds = await store_dataset(parsed, s["name"], f"api:{s['name']}", member)
+        result["dataset_id"] = ds["id"]
+        update["last_hash"] = digest
+        update["last_status"] = (
+            f"sync ok · ETL promoted · {report.record_count} records · {report.unit_count} units"
+        )
+        await sandbox_db.ingest_runs.update_one(
+            {"id": run_id},
+            {"$set": {"status": "promoted", "live_dataset_id": ds["id"], "updated_at": now_iso()}},
+        )
+
+    await db.api_sources.update_one({"id": s["id"]}, {"$set": update})
+    await audit("source_sync", member, {"name": s["name"], **result})
+    return result
+
+
 async def _run_source(s: dict, action: str, member: Optional[dict]) -> dict:
+    pipeline = get_pipeline(s.get("domain") or "")
+    if pipeline is not None:
+        return await _run_source_etl(s, action, member, pipeline)
+
     try:
         payload = await run_in_threadpool(_fetch_source, s)
         parsed = _parse_api_payload(payload, s["domain"])
@@ -3097,6 +3280,19 @@ async def _run_source(s: dict, action: str, member: Optional[dict]) -> dict:
     await db.api_sources.update_one({"id": s["id"]}, {"$set": update})
     await audit(f"source_{action}", member, {"name": s["name"], **result})
     return result
+
+
+@api_router.get("/sources/{source_id}/last-ingest")
+async def source_last_ingest(source_id: str, member: dict = Depends(admin_only)):
+    s = await db.api_sources.find_one({"id": source_id}, {"_id": 0, "id": 1, "domain": 1, "name": 1})
+    if not s:
+        raise HTTPException(status_code=404, detail="Not found")
+    run = await sandbox_db.ingest_runs.find_one(
+        {"source_id": source_id},
+        {"_id": 0},
+        sort=[("created_at", DESCENDING)],
+    )
+    return {"source": s, "ingest": run}
 
 
 @api_router.post("/sources/{source_id}/{action}")

@@ -234,11 +234,24 @@ After the 112 API is live, configure PCIT **Admin → API Sources**:
 
 - [ ] Egress IP `117.217.108.117` allowlisted on 112 side  
 - [ ] Token endpoint reachable from PCIT server  
-- [ ] Data endpoint returns non-empty `records`  
-- [ ] **Test** in Sources succeeds (PCIT obtains a **fresh** token, then GETs data)  
-- [ ] **Sync now** creates a new dataset version  
-- [ ] Activate dataset (if required by process) and confirm Overview → **112** gauges populate  
+- [ ] Data endpoint returns non-empty `records` with **§3B** fields (at least `total_sec`)  
+- [ ] **Test** in Sources succeeds (fresh token → GET → sandbox ETL validate)  
+- [ ] **Sync now** writes raw + transformed facts to sandbox DB, then **auto-promotes** to live when validation passes  
+- [ ] Failed ETL leaves live 112 dataset unchanged; Sources shows sandbox failure status  
+- [ ] Overview → **112** gauges populate after a successful promote  
 - [ ] Daily cron (`/api/cron/daily-sync` + `WEBHOOK_CRON_SECRET`) enabled on host  
+
+**Sandbox + ETL (PCIT consumer)**
+
+| Step | Where | Notes |
+|------|--------|--------|
+| Fetch | Live PCIT backend | OAuth Client Credentials / static header |
+| Store raw | Mongo `SANDBOX_DB_NAME` (`police_dashboard_sandbox`) · `ingest_runs` + `raw_records` | Untouched API JSON |
+| Transform | `backend/etl/emergency112.py` | §3A+§3B → Mastersheet fact shape (`den`/`num`/`total_sec`/…) |
+| Validate | Same pipeline | Hard fail if fewer than 2 periods or any row missing `total_sec` |
+| Promote | Live `DB_NAME` via `store_dataset` | **Only when validation passes** (auto) |
+
+The same sandbox DB + registry pattern is used for **HSP** (`backend/etl/hsp.py`): records should include `accidents` / `killed` / `injured` (or `denominator` / `numerator` / `beyond`); auto-promote requires ≥2 periods and non-negative counts.
 
 **Auth note for Client Credentials:**  
 PCIT Admin → Sources supports **OAuth 2.0 Client Credentials**. Before every Test, Sync, and daily cron run, the backend `POST`s `grant_type=client_credentials` to the token URL, then calls the data URL with `Authorization: Bearer <access_token>`. No redirect/callback URLs. Static header auth remains available as a fallback.
@@ -259,10 +272,11 @@ Those apply to interactive apps, not to PCIT’s unattended feed.
 ## 7. Acceptance test ( jointly )
 
 1. From PCIT server: obtain token via Client Credentials (or use agreed static Bearer).  
-2. `GET` data API → HTTP 200 + `records.length > 0`.  
-3. PCIT Sources **Test** → “Connection OK”.  
-4. PCIT Sources **Sync** → dataset with expected unit/period counts.  
-5. Dashboard **112** domain shows scores for latest vs previous month.
+2. `GET` data API → HTTP 200 + `records.length > 0` including `total_sec`.  
+3. PCIT Sources **Test** → “Connection OK” (ETL validation passes; nothing written to live).  
+4. PCIT Sources **Sync** → sandbox run `promoted` + live active `emergency112` dataset with §3B fields.  
+5. Sync a deliberately invalid payload (e.g. missing `total_sec`) → sandbox `failed`, live dataset unchanged.  
+6. Dashboard **112** domain shows scores for latest vs previous month.
 
 ---
 
@@ -274,7 +288,7 @@ Those apply to interactive apps, not to PCIT’s unattended feed.
 | Whitelist `117.217.108.117` | 112 / network team |
 | Confirm period label format (`Apr 2025` vs `2025-04`) | Joint |
 | Confirm unit name master list | Joint |
-| PCIT parser support for `total_sec` / `responded` / `pct_100m` on API sync | PCIT (if §3B used) |
+| §3B fields on every sync (`total_sec` required for auto-promote) | 112 team |
 
 ---
 

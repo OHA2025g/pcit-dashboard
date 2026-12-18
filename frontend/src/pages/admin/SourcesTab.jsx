@@ -21,13 +21,36 @@ const EMPTY = {
   schedule: "daily",
 };
 
-const SAMPLE = `{
+const SAMPLE_GENERIC = `{
   "periods": ["Jul-Dec 2025", "Jan-Jun 2026"],
   "records": [
     { "unit": "Akola", "range": "Amravati Range", "type": "JMFC",
       "period": "Jan-Jun 2026", "denominator": 2860, "numerator": 1977, "beyond": 0 }
   ]
 }`;
+
+const SAMPLE_112 = `{
+  "periods": ["May 2025", "Jun 2025"],
+  "records": [
+    { "unit": "Akola", "type": "All", "period": "Jun 2025",
+      "denominator": 1250, "numerator": 980, "beyond": 0,
+      "responded": 1200, "total_sec": 842, "pct_100m": 81.67 }
+  ]
+}`;
+
+const SAMPLE_HSP = `{
+  "periods": ["May 2025", "Jun 2025"],
+  "records": [
+    { "unit": "Akola", "type": "All", "period": "Jun 2025",
+      "accidents": 42, "killed": 11, "injured": 28 }
+  ]
+}`;
+
+function sampleForDomain(domain) {
+  if (domain === "emergency112") return SAMPLE_112;
+  if (domain === "hsp") return SAMPLE_HSP;
+  return SAMPLE_GENERIC;
+}
 
 function authModeLabel(mode) {
   if (mode === "client_credentials") return "OAuth Client Credentials";
@@ -40,8 +63,30 @@ export default function SourcesTab() {
   const [list, setList] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(null);
+  const [ingestBySource, setIngestBySource] = useState({});
   const load = useCallback(() => api("get", "/sources").then(setList), [api]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const ids = list.filter((s) => s.domain === "emergency112" || s.domain === "hsp").map((s) => s.id);
+    if (!ids.length) {
+      setIngestBySource({});
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const next = {};
+      await Promise.all(ids.map(async (id) => {
+        try {
+          const r = await api("get", `/sources/${id}/last-ingest`);
+          if (r?.ingest) next[id] = r.ingest;
+        } catch {
+          /* ignore — source may never have synced */
+        }
+      }));
+      if (!cancelled) setIngestBySource(next);
+    })();
+    return () => { cancelled = true; };
+  }, [api, list]);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const create = async () => {
@@ -58,8 +103,15 @@ export default function SourcesTab() {
     setBusy(`${s.id}-${action}`);
     try {
       const r = await api("post", `/sources/${s.id}/${action}`);
+      const etlBit = r.sandbox
+        ? (action === "sync" && r.dataset_id
+          ? " · ETL promoted to live"
+          : r.unchanged
+            ? " · ETL · no changes"
+            : " · ETL validated")
+        : "";
       toast.success(`${action === "sync" ? "Synced" : "Connection OK"}`, {
-        description: `${r.records} records · ${r.units} units`,
+        description: `${r.records} records · ${r.units} units${etlBit}`,
       });
     } catch (e) {
       toast.error(`${action} failed`, { description: errMsg(e) });
@@ -81,7 +133,10 @@ export default function SourcesTab() {
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,380px)_1fr] gap-5">
-      <Panel title="Connect An Authorised Source API" subtitle="Read-only JSON endpoint; Sync creates a new dataset version">
+      <Panel
+        title="Connect An Authorised Source API"
+        subtitle="Read-only JSON endpoint. 112 / HSP: Sync → sandbox ETL → auto-promote when valid. Other domains: Sync creates a live dataset version immediately."
+      >
         <div className="space-y-3">
           <Input placeholder="Source name (e.g. CCTNS aggregate feed)" value={form.name} onChange={set("name")} className="rounded-sm" data-testid="source-name-input" />
           <Input placeholder="https://source.example.gov/api/conviction" value={form.url} onChange={set("url")} className="rounded-sm" data-testid="source-url-input" />
@@ -168,8 +223,14 @@ export default function SourcesTab() {
           </Button>
         </div>
         <div className="mt-5 text-[11px] tracking-[0.02em] font-bold text-slate-500 mb-1.5">Expected response format</div>
-        <pre className="text-[11px] bg-brand-chrome text-teal-200 p-3 rounded-sm overflow-x-auto font-num">{SAMPLE}</pre>
-        <p className="text-[11px] text-slate-500 mt-2">denominator = trial / registered cases · numerator = convicted / within-time · beyond = beyond-time (timeliness only).</p>
+        <pre className="text-[11px] bg-brand-chrome text-teal-200 p-3 rounded-sm overflow-x-auto font-num">{sampleForDomain(form.domain)}</pre>
+        <p className="text-[11px] text-slate-500 mt-2">
+          {form.domain === "hsp"
+            ? "HSP: accidents / killed / injured (or denominator / numerator / beyond). Sandbox ETL auto-promotes when ≥2 periods and all counts are valid."
+            : form.domain === "emergency112"
+              ? "112: denominator / numerator plus total_sec (required for auto-promote). Prefer responded / pct_100m / time splits."
+              : "denominator = trial / registered cases · numerator = convicted / within-time · beyond = beyond-time (timeliness only)."}
+        </p>
       </Panel>
       <Panel title="Configured Sources" subtitle={`${list.length} source(s)`}>
         {list.length === 0 && <div className="text-sm text-slate-500 py-8 text-center" data-testid="sources-empty">No API sources yet. Data currently comes from uploaded workbooks.</div>}
@@ -191,6 +252,16 @@ export default function SourcesTab() {
                   {s.last_status}{" "}
                   {s.last_run && <span className="text-slate-400">· {fmtDate(s.last_run)}</span>}
                 </div>
+                {(s.domain === "emergency112" || s.domain === "hsp") && ingestBySource[s.id] ? (
+                  <div className="text-[11px] text-slate-500 mt-0.5" data-testid={`source-ingest-${s.id}`}>
+                    Sandbox: {ingestBySource[s.id].status}
+                    {ingestBySource[s.id].live_dataset_id ? " · promoted" : ""}
+                    {ingestBySource[s.id].report?.error_count
+                      ? ` · ${ingestBySource[s.id].report.error_count} hard error(s)`
+                      : ""}
+                    {ingestBySource[s.id].error ? ` · ${ingestBySource[s.id].error}` : ""}
+                  </div>
+                ) : null}
               </div>
               <select value={s.schedule || "manual"} onChange={(e) => setSchedule(s, e.target.value)} className="h-8 border rounded-sm px-2 text-xs bg-white" data-testid={`source-row-schedule-${s.id}`}>
                 <option value="daily">Daily auto-sync</option>

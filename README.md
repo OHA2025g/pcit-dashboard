@@ -51,10 +51,11 @@ Report emails use Emergent's managed email service (`EMERGENT_EMAIL_KEY`), which
 - Run the Docker setup on a Linux VM and put HTTPS in front of port 8200 (e.g. Caddy or nginx with Let's Encrypt).
 - Use a strong unique `AUTH_JWT_SECRET` and `ADMIN_PASSWORD` in production; never commit real secrets.
 - Back up the `mongo_data` volume regularly (`mongodump`).
+- Emergency 112 and HSP API syncs land in a second Mongo database (`SANDBOX_DB_NAME`, default `police_dashboard_sandbox`) for ETL; valid runs auto-promote into the live `DB_NAME`.
 
 ## Project layout
 ```
-backend/   server.py (API), scoring.py (KPI engine), workbook.py (Excel import),
+backend/   server.py (API), etl/ (sandbox pipelines), scoring.py (KPI engine), workbook.py (Excel import),
            reports.py (PDF), emailer.py, auth.py, seed/*.xlsm
 frontend/  src/pages (Overview, dashboards, Trends, Reports, Approvals, Admin), src/components
 ```
