@@ -13,16 +13,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsMobileNav } from "@/hooks/useMediaQuery";
 
+const DASHBOARD_ROLES = ["admin", "approver", "state_viewer", "range_viewer"];
 const NAV_HIDDEN = new Set(["/antf"]);
 const NAV_ALL = [
-  { to: "/", label: "Overview", icon: LayoutGrid, end: true, id: "nav-overview" },
-  { to: "/conviction", label: "Conviction", icon: Scale, id: "nav-conviction" },
-  { to: "/timeliness", label: "60-90 Days Charge Sheet", title: "60-90 Days Charge Sheet", icon: Timer, id: "nav-timeliness" },
-  { to: "/112", label: "112", title: "112 Performance", icon: PhoneCall, id: "nav-112" },
-  { to: "/hsp", label: "HSP", title: "HSP Performance", icon: CarFront, id: "nav-hsp" },
-  { to: "/cybercrime", label: "Cyber Crime", title: "Cyber Crime Performance", icon: ShieldAlert, id: "nav-cybercrime" },
-  { to: "/training", label: "Training", title: "Training Performance", icon: GraduationCap, id: "nav-training" },
-  { to: "/antf", label: "ANTF", title: "ANTF Meetings", icon: Users, id: "nav-antf" },
+  { to: "/", label: "Overview", icon: LayoutGrid, end: true, id: "nav-overview", roles: DASHBOARD_ROLES },
+  { to: "/conviction", label: "Conviction", icon: Scale, id: "nav-conviction", roles: DASHBOARD_ROLES },
+  { to: "/timeliness", label: "60-90 Days Charge Sheet", title: "60-90 Days Charge Sheet", icon: Timer, id: "nav-timeliness", roles: DASHBOARD_ROLES },
+  { to: "/112", label: "112", title: "112 Performance", icon: PhoneCall, id: "nav-112", roles: DASHBOARD_ROLES },
+  { to: "/hsp", label: "HSP", title: "HSP Performance", icon: CarFront, id: "nav-hsp", roles: DASHBOARD_ROLES },
+  { to: "/cybercrime", label: "Cyber Crime", title: "Cyber Crime Performance", icon: ShieldAlert, id: "nav-cybercrime", roles: DASHBOARD_ROLES },
+  { to: "/training", label: "Training", title: "Training Performance", icon: GraduationCap, id: "nav-training", roles: DASHBOARD_ROLES },
+  { to: "/antf", label: "ANTF", title: "ANTF Meetings", icon: Users, id: "nav-antf", roles: DASHBOARD_ROLES },
   { to: "/reports", label: "Reports", icon: Mail, id: "nav-reports", roles: ["admin", "approver", "state_viewer"] },
   { to: "/approvals", label: "Approvals", icon: Stamp, id: "nav-approvals", roles: ["admin", "approver"] },
   { to: "/admin", label: "Admin", icon: Settings2, id: "nav-admin", roles: ["admin"] },
@@ -119,6 +120,14 @@ export default function AppShell() {
   useEffect(() => {
     if (location.pathname.startsWith("/forms")) setFormsOpen(true);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!me || me.role !== "unit_editor") return;
+    // Unit form fillers only use Forms — redirect away from dashboard routes.
+    if (!location.pathname.startsWith("/forms") && location.pathname !== "/uat") {
+      navigate("/forms/conviction", { replace: true });
+    }
+  }, [me, location.pathname, navigate]);
 
   const onLogout = async () => {
     await logout();
@@ -229,10 +238,10 @@ export default function AppShell() {
         {me && (isMobile || drawerOpen) && (
           <div className="px-0.5 space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] border border-teal-500/40 text-teal-300 px-1.5 py-0.5 rounded-sm bg-teal-500/5">
-              {ROLE_LABELS[me.role]}{me.range ? ` · ${me.range}` : ""}
+              {ROLE_LABELS[me.role]}{me.org_unit ? ` · ${me.org_unit}` : me.range ? ` · ${me.range}` : ""}
             </div>
-            <div className="text-[11px] text-slate-400 truncate" title={me.email}>
-              {me.email}
+            <div className="text-[11px] text-slate-400 truncate" title={me.username || me.email}>
+              {me.username || me.email}
             </div>
           </div>
         )}
@@ -290,12 +299,12 @@ export default function AppShell() {
                 className="hidden sm:inline-flex items-center gap-2 text-xs border border-teal-500/40 text-teal-300 px-2.5 py-1 rounded-sm bg-teal-500/5"
                 data-testid="role-badge"
               >
-                {ROLE_LABELS[me.role]}{me.range ? ` · ${me.range}` : ""}
+                {ROLE_LABELS[me.role]}{me.org_unit ? ` · ${me.org_unit}` : me.range ? ` · ${me.range}` : ""}
               </span>
             )}
             {me && (
-              <span className="hidden lg:inline text-xs text-slate-400 max-w-[160px] truncate" data-testid="user-email" title={me.email}>
-                {me.email}
+              <span className="hidden lg:inline text-xs text-slate-400 max-w-[160px] truncate" data-testid="user-email" title={me.username || me.email}>
+                {me.username || me.email}
               </span>
             )}
             <Button

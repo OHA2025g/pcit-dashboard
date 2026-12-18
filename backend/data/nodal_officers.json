@@ -1,0 +1,443 @@
+[
+  {
+    "username": "mh.akola.sp",
+    "password": "vgQ9kRpAX#",
+    "email": "readersp.akola@mahapolice.gov.in",
+    "name": "API SANGITA RAGHUNATH KADAM",
+    "org_range": "Amravati Range",
+    "org_unit": "Akola",
+    "mobile": "7387500709"
+  },
+  {
+    "username": "mh.amravati.sp",
+    "password": "VZchzD5Ld*",
+    "email": "sp.amravatir@mahapolice.gov.in",
+    "name": "API Srikant Kadu",
+    "org_range": "Amravati Range",
+    "org_unit": "Amravati (R)",
+    "mobile": "9766827384"
+  },
+  {
+    "username": "mh.buldhana.sp",
+    "password": "3zXh@hnjDP",
+    "email": "sp.buldhana@mahapolice.gov.in",
+    "name": "API Dipak Kinkar Dhomane",
+    "org_range": "Amravati Range",
+    "org_unit": "Buldhana",
+    "mobile": "9421016272"
+  },
+  {
+    "username": "mh.washim.sp",
+    "password": "4&BMG66Zke",
+    "email": "readerspwashim@gmail.com",
+    "name": "PI Kiran dandge (Reader)",
+    "org_range": "Amravati Range",
+    "org_unit": "Washim",
+    "mobile": "7847900900"
+  },
+  {
+    "username": "mh.yavatmal.sp",
+    "password": "rX@Q2xmutv",
+    "email": "sp.reader-yavatmal@mahapolice.gov.in",
+    "name": "PI Purushattam Aherkar",
+    "org_range": "Amravati Range",
+    "org_unit": "Yavatmal",
+    "mobile": "9049986712"
+  },
+  {
+    "username": "mh.beed.sp",
+    "password": "VjfhE86&VP",
+    "email": "asp.beed.mh@gmail.com",
+    "name": "Add. S.P. Samir Najir Shaikh",
+    "org_range": "Chh. Sambhaji N. Range",
+    "org_unit": "Beed",
+    "mobile": "8007070801"
+  },
+  {
+    "username": "mh.sambhajinagar.sp",
+    "password": "uCZ*2ABRC5",
+    "email": "hqhome.abdr@mahapolice.gov.in",
+    "name": "Home Dysp Sucheta Khokale",
+    "org_range": "Chh. Sambhaji N. Range",
+    "org_unit": "Chh. Sambhaji N. (R)",
+    "mobile": "9923100944"
+  },
+  {
+    "username": "mh.dharashiv.sp",
+    "password": "eJiY#m6ekj",
+    "email": "iswar.kokare1986@mahapolice.gov.in",
+    "name": "API Ishwar Vitthal Kokare",
+    "org_range": "Chh. Sambhaji N. Range",
+    "org_unit": "Dharashiv",
+    "mobile": "9850050718"
+  },
+  {
+    "username": "mh.jalna.sp",
+    "password": "Uu*sv6FdKA",
+    "email": "aspofficejalna@gmail.com",
+    "name": "Add. SP Dr Viram Sali",
+    "org_range": "Chh. Sambhaji N. Range",
+    "org_unit": "Jalna",
+    "mobile": "8888813148"
+  },
+  {
+    "username": "mh.amravati.cp",
+    "password": "Z3p4Dx&Fg2",
+    "email": "cp.amravati@mahapolice.gov.in",
+    "name": "DCP (HQ) - Pranjali Sonvane",
+    "org_range": "Commissionerates",
+    "org_unit": "Amravati (C)",
+    "mobile": "9922641132"
+  },
+  {
+    "username": "mh.sambhajinagar.cp",
+    "password": "v3afxdM$HB",
+    "email": "gajanan.kalyankar78@gov.in",
+    "name": "PI Gajanan Kamajirao Kalyankar",
+    "org_range": "Commissionerates",
+    "org_unit": "Chh. Sambhaji N. (C)",
+    "mobile": "9881157978"
+  },
+  {
+    "username": "mh.mbvv.cp",
+    "password": "K*uWTa92k8",
+    "email": "pi.mob.mb-vv@mahapolice.gov.in",
+    "name": "PI - Rushikesh Sampat Pawal",
+    "org_range": "Commissionerates",
+    "org_unit": "Mira Bhyander V.V. (C)",
+    "mobile": "8425840421"
+  },
+  {
+    "username": "mh.mumbai.cp",
+    "password": "z7q&wcmUd7",
+    "email": "mh.mumbai.cp@nodal.pcit.local",
+    "name": "Mumbai (C)",
+    "org_range": "Commissionerates",
+    "org_unit": "Mumbai (C)",
+    "mobile": null
+  },
+  {
+    "username": "mh.nagpur.cp",
+    "password": "nXrhvf*GT5",
+    "email": "vinayakkoli3@gmail.com",
+    "name": "PI Vinayak Balasaheb Koli (Reader)",
+    "org_range": "Commissionerates",
+    "org_unit": "Nagpur (C)",
+    "mobile": "9834076047"
+  },
+  {
+    "username": "mh.nashik.cp",
+    "password": "S48f85%6Lt",
+    "email": "dcpcrime.nashikcp@mahapolice.gov.in",
+    "name": "DCP Kirankumar Chavan",
+    "org_range": "Commissionerates",
+    "org_unit": "Nasik (C)",
+    "mobile": "9764347062"
+  },
+  {
+    "username": "mh.navimumbai.cp",
+    "password": "fZ4#KVcjLz",
+    "email": "mh.navimumbai.cp@nodal.pcit.local",
+    "name": "Navi Mumbai (C)",
+    "org_range": "Commissionerates",
+    "org_unit": "Navi Mumbai (C)",
+    "mobile": null
+  },
+  {
+    "username": "mh.pcmc.cp",
+    "password": "k6Afzb%42u",
+    "email": "santosh.gaikwad85@gov.in",
+    "name": "ACP Santosh Bapurao Gaikwad",
+    "org_range": "Commissionerates",
+    "org_unit": "Pimpri Chinchwad (C)",
+    "mobile": "8308195933"
+  },
+  {
+    "username": "mh.pune.cp",
+    "password": "3#hhXjBj56",
+    "email": "mh.pune.cp@nodal.pcit.local",
+    "name": "PI Sachin Likhande",
+    "org_range": "Commissionerates",
+    "org_unit": "Pune (C)",
+    "mobile": "9823622029"
+  },
+  {
+    "username": "mh.solapur.cp",
+    "password": "t%qK696iew",
+    "email": "pireadercp.cpsol@mahapolice.gov.in",
+    "name": "API N.B. Sawant",
+    "org_range": "Commissionerates",
+    "org_unit": "Solapur (C)",
+    "mobile": "8830363290"
+  },
+  {
+    "username": "mh.thane.cp",
+    "password": "NcPKX#yuL7",
+    "email": "cp.thane.acpcrime2@mahapolice.gov.in",
+    "name": "ACP Madan Ballal (Crime Branch)",
+    "org_range": "Commissionerates",
+    "org_unit": "Thane (C)",
+    "mobile": "8108411919"
+  },
+  {
+    "username": "mh.gadchiroli.sp",
+    "password": "4A3s$UKzAM",
+    "email": "sp.gadchiroli@mahapolice.gov.in",
+    "name": "Add. SP Harshvardhan B.(IPS)",
+    "org_range": "Gadchiroli Range",
+    "org_unit": "Gadchiroli",
+    "mobile": "9742953523"
+  },
+  {
+    "username": "mh.gondia.sp",
+    "password": "Px#p8WZQbn",
+    "email": "sp.gondia@mahapolice.gov.in",
+    "name": "API Pranil Arun Patil",
+    "org_range": "Gadchiroli Range",
+    "org_unit": "Gondia",
+    "mobile": "9175140678"
+  },
+  {
+    "username": "mh.palghar.sp",
+    "password": "d94Ft@Femr",
+    "email": "sp.palghar@mahapolice.gov.in",
+    "name": "API Ankur Shelar",
+    "org_range": "Kokan Range",
+    "org_unit": "Palghar",
+    "mobile": "8888930768"
+  },
+  {
+    "username": "mh.raigad.sp",
+    "password": "CWej9*9JWW",
+    "email": "addlsp.rd@mahapolice.gov.in",
+    "name": "Add. SP Abhijeet Suresh Shivthare",
+    "org_range": "Kokan Range",
+    "org_unit": "Raigad",
+    "mobile": "9766703296"
+  },
+  {
+    "username": "mh.ratnagiri.sp",
+    "password": "t%yHwC2yJA",
+    "email": "icb.ratna@mahapolice.gov.in",
+    "name": "PI Nitin Dattray Dhere",
+    "org_range": "Kokan Range",
+    "org_unit": "Ratnagiri",
+    "mobile": "9923100177"
+  },
+  {
+    "username": "mh.sindhudurg.sp",
+    "password": "HYix$mwfQ3",
+    "email": "pkolhe122@gmail.com",
+    "name": "PI Pravin kolhe",
+    "org_range": "Kokan Range",
+    "org_unit": "Sindhudurg",
+    "mobile": "9767700501"
+  },
+  {
+    "username": "mh.thane.sp",
+    "password": "Rwv%qBsWA2",
+    "email": "reader.thane.r@mahapolice.gov.in",
+    "name": "API Govind Patil (Reader)",
+    "org_range": "Kokan Range",
+    "org_unit": "Thane (R)",
+    "mobile": "8422999477"
+  },
+  {
+    "username": "mh.kolhapur.sp",
+    "password": "Phj7R8jGS&",
+    "email": "addlsp.kop@mahapolice.gov.in",
+    "name": "Add. S.P. Annasaheb Jadhav",
+    "org_range": "Kolhapur Range",
+    "org_unit": "Kolhapur",
+    "mobile": "9922712100"
+  },
+  {
+    "username": "mh.pune.sp",
+    "password": "T%4FnGfjqE",
+    "email": "addlsppune.pnr@mahapolice.gov.in",
+    "name": "Shubham Kumar",
+    "org_range": "Kolhapur Range",
+    "org_unit": "Pune (R)",
+    "mobile": "7986843048"
+  },
+  {
+    "username": "mh.sangli.sp",
+    "password": "w6Q2&vFKUW",
+    "email": "raviraj.phadnis86@mahapolice.gov.in",
+    "name": "Raviraj Anil Phadnis",
+    "org_range": "Kolhapur Range",
+    "org_unit": "Sangli",
+    "mobile": "9975666999"
+  },
+  {
+    "username": "mh.satara.sp",
+    "password": "KZdDp59du@",
+    "email": "spreader.satara@mahapolice.gov.in",
+    "name": "API Rohini Sonawale (Reader)",
+    "org_range": "Kolhapur Range",
+    "org_unit": "Satara",
+    "mobile": "8805327300"
+  },
+  {
+    "username": "mh.solapur.sp",
+    "password": "p9m6LvP&gS",
+    "email": "sangalleltr@gmail.com",
+    "name": "API Anil sangalle",
+    "org_range": "Kolhapur Range",
+    "org_unit": "Solapur (R)",
+    "mobile": "9823864058"
+  },
+  {
+    "username": "mh.bhandara.sp",
+    "password": "3Aqu#3taHL",
+    "email": "sanjaygaikwad1970@gmail.com",
+    "name": "PI Sanjay Laxman Gaikwad",
+    "org_range": "Nagpur Range",
+    "org_unit": "Bhandara",
+    "mobile": "9870407435"
+  },
+  {
+    "username": "mh.chandrapur.sp",
+    "password": "SN7@UKy7xG",
+    "email": "pratapkumarbala@gmail.com",
+    "name": "PSI Pratapkumar Bala",
+    "org_range": "Nagpur Range",
+    "org_unit": "Chandrapur",
+    "mobile": "9923871945"
+  },
+  {
+    "username": "mh.nagpur.sp",
+    "password": "t5vTV5&hJW",
+    "email": "asp-ngp.r@mahapolice.gov.in",
+    "name": "Add. SP Ramdas Mhaske",
+    "org_range": "Nagpur Range",
+    "org_unit": "Nagpur (R)",
+    "mobile": "9011911799"
+  },
+  {
+    "username": "mh.wardha.sp",
+    "password": "WzmB*9U4yg",
+    "email": "addl-sp.wardha@mahapolice.gov.in",
+    "name": "Add. SP. Sadashiv sharnappa Waghmare",
+    "org_range": "Nagpur Range",
+    "org_unit": "Wardha",
+    "mobile": "9922212780"
+  },
+  {
+    "username": "mh.hingoli.sp",
+    "password": "3RB55&dyUh",
+    "email": "sp.hingoli@mahapolice.gov.in",
+    "name": "Add. SP kamlesh Mina",
+    "org_range": "Nanded Range",
+    "org_unit": "Hingoli",
+    "mobile": null
+  },
+  {
+    "username": "mh.latur.sp",
+    "password": "B7cEAJ*wUv",
+    "email": "readerbranch405@gmail.com",
+    "name": "API Pramod Mohaanrao Bondle (Reader)",
+    "org_range": "Nanded Range",
+    "org_unit": "Latur",
+    "mobile": "9421644972"
+  },
+  {
+    "username": "mh.nanded.sp",
+    "password": "3W&E9LBqg3",
+    "email": "sp.nanded@mahapolice.gov.in",
+    "name": "API Riyaz Munir Shaikh (Reader)",
+    "org_range": "Nanded Range",
+    "org_unit": "Nanded",
+    "mobile": "8605057788"
+  },
+  {
+    "username": "mh.parbhani.sp",
+    "password": "VfV@G8bLfv",
+    "email": "addlsppbn@gmail.com",
+    "name": "Add. SP. Tanaji chikhale",
+    "org_range": "Nanded Range",
+    "org_unit": "Parbhani",
+    "mobile": "8956834901"
+  },
+  {
+    "username": "mh.ahilyanagar.sp",
+    "password": "HmLs5&Lxeu",
+    "email": "rattum89@gmail.com",
+    "name": "API Remeez Hajarat Mulani",
+    "org_range": "Nasik Range",
+    "org_unit": "Ahilyanagar",
+    "mobile": "7030698404"
+  },
+  {
+    "username": "mh.dhule.sp",
+    "password": "du#9xnXXYj",
+    "email": "dyspphqdhule@gmail.com",
+    "name": "DY SP (Home) Dnyawshar Jadhav",
+    "org_range": "Nasik Range",
+    "org_unit": "Dhule",
+    "mobile": "7276622432"
+  },
+  {
+    "username": "mh.jalgaon.sp",
+    "password": "8B$5HxJM63",
+    "email": "reader.jalgaon@gmail.com",
+    "name": "API Vishal Patil",
+    "org_range": "Nasik Range",
+    "org_unit": "Jalgaon",
+    "mobile": "9850449461"
+  },
+  {
+    "username": "mh.nandurbar.sp",
+    "password": "G#4pE3c724",
+    "email": "pi.lcbnandurbar@mahapolice.gov.in",
+    "name": "PI Abhishekh Patil",
+    "org_range": "Nasik Range",
+    "org_unit": "Nandurbar",
+    "mobile": "7631195666"
+  },
+  {
+    "username": "mh.nashik.sp",
+    "password": "6Cc7#RzQRX",
+    "email": "cybercrime.nr@mahapolice.gov.in",
+    "name": "PI Nagesh Mohite",
+    "org_range": "Nasik Range",
+    "org_unit": "Nasik (R)",
+    "mobile": "8010455219"
+  },
+  {
+    "username": "mh.sambhajinagar.rly",
+    "password": "LSm%vhTc3Z",
+    "email": "spreaderrlyaurangabad@gmail.com",
+    "name": "PI Vanita Choudhari",
+    "org_range": "Railway Range",
+    "org_unit": "Chh. Sambhaji N. Rly",
+    "mobile": "9834810745"
+  },
+  {
+    "username": "mh.mumbai.rly",
+    "password": "dbLm2$FvBi",
+    "email": "rdr-mumrly@mahapolice.gov.in",
+    "name": "PI Walmik Dnynishwar",
+    "org_range": "Railway Range",
+    "org_unit": "Mumbai Rly",
+    "mobile": "9823009649"
+  },
+  {
+    "username": "mh.nagpur.rly",
+    "password": "DX8@y9nMrx",
+    "email": "dysphomerly@gmail.com",
+    "name": "DYSP - RAVINDRA SHINDE (HOME)",
+    "org_range": "Railway Range",
+    "org_unit": "Nagpur Rly",
+    "mobile": "8698355883"
+  },
+  {
+    "username": "mh.pune.rly",
+    "password": "T9GD7f@XXj",
+    "email": "dysphq.prly@gmail.com",
+    "name": "DYSP(HQ) Anna Manyaba Pawar",
+    "org_range": "Railway Range",
+    "org_unit": "Pune Rly",
+    "mobile": "9664904545"
+  }
+]

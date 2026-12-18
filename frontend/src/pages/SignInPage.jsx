@@ -48,15 +48,16 @@ export default function SignInPage() {
         </div>
       )}
       <div className="space-y-2">
-        <Label htmlFor="sign-in-email">Email</Label>
+        <Label htmlFor="sign-in-email">Email or username</Label>
         <Input
           id="sign-in-email"
-          type="email"
-          autoComplete="email"
+          type="text"
+          autoComplete="username"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="rounded-sm"
+          placeholder="you@example.com or mh.akola.sp"
           data-testid={LOGIN.emailInput}
         />
       </div>

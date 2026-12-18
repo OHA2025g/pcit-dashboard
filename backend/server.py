@@ -43,6 +43,7 @@ try:
         roster_public,
         tester_id_of,
     )
+    from backend.nodal_users import bootstrap_nodal_users
     from backend.scoring import (
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
@@ -80,6 +81,7 @@ except ModuleNotFoundError:
         roster_public,
         tester_id_of,
     )
+    from nodal_users import bootstrap_nodal_users
     from emailer import send_email
     from reports import build_section, render_pdf, render_email, render_explain_email
     from scoring import (
@@ -201,7 +203,7 @@ def now_iso():
 
 
 # ---------------- Roles ----------------
-ROLES = ["admin", "approver", "state_viewer", "range_viewer", "pending"]
+ROLES = ["admin", "approver", "state_viewer", "range_viewer", "unit_editor", "pending"]
 DEFAULT_ROLE = "pending"
 RETIRED_ROLES = {}
 RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
@@ -248,7 +250,10 @@ def require_role(*roles: str):
     return check
 
 
+# Dashboards / statewide analytics — unit form fillers stay out.
 viewer = require_role("admin", "approver", "state_viewer", "range_viewer")
+# Forms + unit lists used by form pages.
+form_access = require_role("admin", "approver", "state_viewer", "range_viewer", "unit_editor")
 statewide = require_role("admin", "approver", "state_viewer")
 admin_only = require_role("admin")
 approver_only = require_role("approver")
@@ -259,7 +264,21 @@ def scope_range(member: dict) -> Optional[str]:
         if not member.get("range"):
             raise HTTPException(status_code=403, detail="No range assigned to your account yet")
         return _normalize_range(member["range"])
+    if member["role"] == "unit_editor":
+        rng = (member.get("org_range") or "").strip()
+        if not rng:
+            raise HTTPException(status_code=403, detail="No range assigned to your account yet")
+        return _normalize_range(rng)
     return None
+
+
+def assigned_unit(member: dict) -> Optional[str]:
+    if member["role"] != "unit_editor":
+        return None
+    unit = (member.get("org_unit") or "").strip()
+    if not unit:
+        raise HTTPException(status_code=403, detail="No unit assigned to your account yet")
+    return unit
 
 
 # ---------------- Data access ----------------
@@ -856,7 +875,7 @@ class FormSubmissionIn(BaseModel):
 
 
 @api_router.post("/forms/submissions")
-async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(viewer)):
+async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(form_access)):
     form_id = (body.form_id or "").strip()
     if form_id not in FORM_IDS:
         raise HTTPException(status_code=400, detail="Unknown form_id")
@@ -865,6 +884,9 @@ async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(
     month = _validate_form_month(body.month)
     if not unit or not rng:
         raise HTTPException(status_code=400, detail="unit and range are required")
+    locked_unit = assigned_unit(member)
+    if locked_unit and unit != locked_unit:
+        raise HTTPException(status_code=403, detail="You can only submit for your assigned unit")
     scoped = scope_range(member)
     if scoped and _normalize_range(rng) != scoped:
         raise HTTPException(status_code=403, detail="Unit is outside your assigned range")
@@ -910,7 +932,7 @@ async def delete_form_submission(
 @api_router.get("/forms/compliance")
 async def form_compliance(
     month: Optional[str] = Query(None),
-    member: dict = Depends(viewer),
+    member: dict = Depends(form_access),
 ):
     month = _validate_form_month(month or _current_form_month())
     try:
@@ -967,9 +989,13 @@ async def form_compliance(
 
 @api_router.get("/me")
 async def me(member: dict = Depends(current_member)):
-    out = {k: member.get(k) for k in ("user_id", "email", "name", "role", "range")}
+    out = {k: member.get(k) for k in (
+        "user_id", "email", "name", "role", "range", "username", "org_range", "org_unit",
+    )}
     if out.get("range"):
         out["range"] = _normalize_range(out["range"])
+    if out.get("org_range"):
+        out["org_range"] = _normalize_range(out["org_range"])
     tid = tester_id_of(member)
     if tid:
         out["uat_tester_id"] = tid
@@ -1149,7 +1175,7 @@ async def uat_clear_case_evidence(case_id: str, member: dict = Depends(viewer)):
 
 
 @api_router.get("/meta")
-async def meta(domain: str, member: dict = Depends(viewer)):
+async def meta(domain: str, member: dict = Depends(form_access)):
     ds = await active_dataset(domain)
     data = await load_facts(ds)
     rng = scope_range(member)
@@ -2907,6 +2933,11 @@ async def set_role(user_id: str, body: RoleIn, member: dict = Depends(admin_only
     target = await db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
     if target is None:
         raise HTTPException(status_code=404, detail="Not found")
+    if body.role == "unit_editor" and not (target.get("org_unit") and target.get("org_range")):
+        raise HTTPException(
+            status_code=422,
+            detail="Unit editors need org_unit and org_range (seed from nodal Excel or set on the account)",
+        )
     if (effective_role(target.get("role")) == "admin" and body.role != "admin"
             and await db.users.count_documents({"role": "admin", **IN_ENV}) <= 1):
         raise HTTPException(status_code=409, detail="Keep at least one admin")
@@ -2914,6 +2945,36 @@ async def set_role(user_id: str, body: RoleIn, member: dict = Depends(admin_only
     await db.users.update_one({"user_id": user_id}, {"$set": {"role": body.role, "range": rng}})
     await audit("role_changed", member, {"target": target.get("email"), "role": body.role, "range": rng})
     return {"user_id": user_id, "role": body.role, "range": rng}
+
+
+@api_router.post("/users/seed-nodal")
+async def seed_nodal_users(
+    reset_passwords: bool = Query(False),
+    member: dict = Depends(admin_only),
+):
+    """Create/update unit_editor accounts from New Data/Nodal officers - Unit Wise.xlsx."""
+    result = await bootstrap_nodal_users(
+        db=db,
+        env=ENV,
+        now_iso=now_iso,
+        hash_password=hash_password,
+        verify_password=verify_password,
+        backend_root=ROOT_DIR,
+        reset_passwords=reset_passwords,
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail=result.get("error") or "Nodal Excel not found")
+    await audit(
+        "seed_nodal_users",
+        member,
+        {
+            "created": result.get("created"),
+            "updated": result.get("updated"),
+            "accounts": result.get("accounts"),
+            "reset_passwords": reset_passwords,
+        },
+    )
+    return {k: v for k, v in result.items() if k != "user_ids"}
 
 
 # ---------- Audit ----------
@@ -3847,6 +3908,27 @@ async def startup():
             logger.info("Bootstrapped %d UAT tester account(s)", len(uat_ids))
     except Exception as exc:
         logger.error("UAT tester bootstrap failed: %s", exc)
+    try:
+        nodal = await bootstrap_nodal_users(
+            db=db,
+            env=ENV,
+            now_iso=now_iso,
+            hash_password=hash_password,
+            verify_password=verify_password,
+            backend_root=ROOT_DIR,
+            reset_passwords=os.environ.get("NODAL_RESET_PASSWORDS", "").strip().lower() in {"1", "true", "yes"},
+        )
+        if nodal.get("ok"):
+            logger.info(
+                "Bootstrapped nodal unit editors: created=%s updated=%s (from %s)",
+                nodal.get("created"),
+                nodal.get("updated"),
+                nodal.get("path"),
+            )
+        else:
+            logger.warning("Nodal user bootstrap skipped: %s", nodal.get("error"))
+    except Exception as exc:
+        logger.error("Nodal user bootstrap failed: %s", exc)
     await seed_datasets()
     await ensure_conviction_monthly_dataset()
     await ensure_timeliness_monthly_dataset()

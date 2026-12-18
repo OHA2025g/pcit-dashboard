@@ -276,4 +276,11 @@ export function toProperCase(text) {
     .join("");
 }
 
-export const ROLE_LABELS = { admin: "Admin", approver: "Approver", state_viewer: "State viewer", range_viewer: "Range viewer", pending: "Pending approval" };
+export const ROLE_LABELS = {
+  admin: "Admin",
+  approver: "Approver",
+  state_viewer: "State viewer",
+  range_viewer: "Range viewer",
+  unit_editor: "Unit form filler",
+  pending: "Pending approval",
+};

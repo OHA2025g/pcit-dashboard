@@ -20,6 +20,7 @@ import {
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
+import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const Field = ({ label, id, hint, children, required = true, stretchLabel = false }) => (
@@ -269,6 +270,7 @@ export default function DeradicalizationFormPage() {
   );
 
   const [selectionKey, setSelectionKey] = useState(0);
+  const { scopeLocked } = useAssignedFormScope(me, { setRange, setUnit });
 
   const { clearUserDraft, draftTimes } = useFormDraft({
     formId: FORM_ID,
@@ -313,6 +315,7 @@ export default function DeradicalizationFormPage() {
   }, [month, yearMode]);
 
   const onRangeChange = (v) => {
+    if (scopeLocked) return;
     setRange(v);
     setUnit("");
     setNums(EMPTY_NUMS);
@@ -327,6 +330,7 @@ export default function DeradicalizationFormPage() {
   };
 
   const onUnitChange = (v) => {
+    if (scopeLocked) return;
     setUnit(v);
     loadMonth(v, month);
   };
@@ -366,8 +370,10 @@ export default function DeradicalizationFormPage() {
   const onClear = () => {
     if (locked) return;
     clearUserDraft("", "");
-    setRange("");
-    setUnit("");
+    if (!scopeLocked) {
+      setRange("");
+      setUnit("");
+    }
     setMonth("");
     setEntryDate("");
     setNums(EMPTY_NUMS);
@@ -560,7 +566,7 @@ export default function DeradicalizationFormPage() {
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="dr-range">
-              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
+              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange} disabled={scopeLocked}>
                 <SelectTrigger className="text-base h-9 rounded-sm" data-testid="derad-form-range">
                   <SelectValue placeholder="Select range" />
                 </SelectTrigger>
@@ -572,7 +578,7 @@ export default function DeradicalizationFormPage() {
               </Select>
             </Field>
             <Field label="Unit" id="dr-unit">
-              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={scopeLocked || !range}>
                 <SelectTrigger className="text-base h-9 rounded-sm" data-testid="derad-form-unit">
                   <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                 </SelectTrigger>

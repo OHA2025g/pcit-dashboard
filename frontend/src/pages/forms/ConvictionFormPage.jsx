@@ -17,6 +17,7 @@ import {
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
+import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
@@ -127,6 +128,7 @@ export default function ConvictionFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectionKey, setSelectionKey] = useState(0);
+  const { scopeLocked } = useAssignedFormScope(me, { setRange, setUnit });
 
   const maxMonth = currentYm();
 
@@ -265,6 +267,7 @@ export default function ConvictionFormPage() {
   }, [month, yearMode]);
 
   const onRangeChange = (v) => {
+    if (scopeLocked) return;
     setRange(v);
     setUnit("");
     setNums(EMPTY_NUMS);
@@ -273,6 +276,7 @@ export default function ConvictionFormPage() {
   };
 
   const onUnitChange = (v) => {
+    if (scopeLocked) return;
     setUnit(v);
     loadMonth(v, month);
   };
@@ -293,8 +297,10 @@ export default function ConvictionFormPage() {
   const onClear = () => {
     if (locked) return;
     clearUserDraft("", "");
-    setRange("");
-    setUnit("");
+    if (!scopeLocked) {
+      setRange("");
+      setUnit("");
+    }
     setMonth("");
     setEntryDate("");
     setNums(EMPTY_NUMS);
@@ -471,7 +477,7 @@ export default function ConvictionFormPage() {
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <Field label="Range" id="conv-range">
-              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
+              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange} disabled={scopeLocked}>
                 <SelectTrigger className="text-base h-9 rounded-sm" data-testid="conviction-form-range">
                   <SelectValue placeholder="Select range" />
                 </SelectTrigger>
@@ -483,7 +489,7 @@ export default function ConvictionFormPage() {
               </Select>
             </Field>
             <Field label="Unit" id="conv-unit">
-              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={!range}>
+              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={scopeLocked || !range}>
                 <SelectTrigger className="text-base h-9 rounded-sm" data-testid="conviction-form-unit">
                   <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
                 </SelectTrigger>
@@ -506,7 +512,12 @@ export default function ConvictionFormPage() {
               />
             </Field>
           </div>
-          {usingSample && (
+          {scopeLocked && (
+            <p className="mt-3 text-[13px] text-slate-600 bg-sky-50 border border-sky-200 rounded-sm px-3 py-2" data-testid="conviction-form-scope-locked">
+              Range and unit are fixed for your account. Enter the month and figures below, then Submit.
+            </p>
+          )}
+          {usingSample && !scopeLocked && (
             <p className="mt-3 text-[13px] text-slate-500">
               Range and unit lists are a sample until the official list is added.
             </p>

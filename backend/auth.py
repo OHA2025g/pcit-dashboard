@@ -105,6 +105,7 @@ def _validate_password(password: str) -> None:
 
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$", re.I)
 
 
 def _validate_email(email: str) -> str:
@@ -112,6 +113,16 @@ def _validate_email(email: str) -> str:
     if not email or not _EMAIL_RE.match(email):
         raise HTTPException(status_code=400, detail="Valid email is required")
     return email
+
+
+def _validate_login_identity(raw: str) -> str:
+    """Accept either an email or a nodal username (e.g. mh.akola.sp)."""
+    identity = (raw or "").strip().lower()
+    if not identity:
+        raise HTTPException(status_code=400, detail="Email or username is required")
+    if _EMAIL_RE.match(identity) or _USERNAME_RE.match(identity):
+        return identity
+    raise HTTPException(status_code=400, detail="Enter a valid email or username")
 
 
 _MOBILE_RE = re.compile(r"^[6-9]\d{9}$")
@@ -242,8 +253,11 @@ async def register(body: RegisterIn):
 
 @auth_router.post("/login")
 async def login(body: LoginIn):
-    email = _validate_email(body.email)
-    user = await _db.users.find_one({"email": email}, {"_id": 0})
+    identity = _validate_login_identity(body.email)
+    user = await _db.users.find_one(
+        {"$or": [{"email": identity}, {"username": identity}]},
+        {"_id": 0},
+    )
     if not user or not user.get("password_hash") or not verify_password(body.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if not _is_approved(user.get("role")):
