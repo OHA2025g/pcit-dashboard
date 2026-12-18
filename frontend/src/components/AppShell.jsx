@@ -238,10 +238,10 @@ export default function AppShell() {
         {me && (isMobile || drawerOpen) && (
           <div className="px-0.5 space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] border border-teal-500/40 text-teal-300 px-1.5 py-0.5 rounded-sm bg-teal-500/5">
-              {ROLE_LABELS[me.role]}{me.org_unit ? ` · ${me.org_unit}` : me.range ? ` · ${me.range}` : ""}
+              {ROLE_LABELS[me.role]}{me.org_range ? ` · ${me.org_range}` : me.range ? ` · ${me.range}` : ""}
             </div>
-            <div className="text-[11px] text-slate-400 truncate" title={me.username || me.email}>
-              {me.username || me.email}
+            <div className="text-[11px] text-slate-400 truncate" title={me.org_unit || me.name || me.email}>
+              {me.org_unit || me.name || me.email}
             </div>
           </div>
         )}
@@ -299,12 +299,12 @@ export default function AppShell() {
                 className="hidden sm:inline-flex items-center gap-2 text-xs border border-teal-500/40 text-teal-300 px-2.5 py-1 rounded-sm bg-teal-500/5"
                 data-testid="role-badge"
               >
-                {ROLE_LABELS[me.role]}{me.org_unit ? ` · ${me.org_unit}` : me.range ? ` · ${me.range}` : ""}
+                {ROLE_LABELS[me.role]}{me.org_range ? ` · ${me.org_range}` : me.range ? ` · ${me.range}` : ""}
               </span>
             )}
             {me && (
-              <span className="hidden lg:inline text-xs text-slate-400 max-w-[160px] truncate" data-testid="user-email" title={me.username || me.email}>
-                {me.username || me.email}
+              <span className="hidden lg:inline text-xs text-slate-400 max-w-[160px] truncate" data-testid="user-email" title={me.org_unit || me.name || me.email}>
+                {me.org_unit || me.name || me.email}
               </span>
             )}
             <Button

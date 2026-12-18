@@ -164,14 +164,14 @@ export default function TrainingFormPage() {
 
   const { scopeLocked, range, unit, setRange, setUnit } = useAssignedFormScope(me);
   // Start blank so the form loads in reset mode until the user picks scope.
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  const [month, setMonth] = useState(() => currentYm());
+  const [entryDate, setEntryDate] = useState(() => currentYm());
   const [nums, setNums] = useState(EMPTY_NUMS);
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
   const [records, setRecords] = useState({});
   const [yearMode, setYearMode] = useState("FY");
-  const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
+  const [year, setYear] = useState(() => yearOf(currentYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const maxMonth = currentYm();
@@ -283,6 +283,11 @@ export default function TrainingFormPage() {
     setEntryDate(ymFromDate(r?.date) || (nextMonth && nextMonth <= currentYm() ? nextMonth : ""));
   }, [records]);
 
+  useEffect(() => {
+    if (!userId || !unit || !month) return;
+    loadMonth(unit, month, loadRecords(userId));
+  }, [userId, unit, month, loadMonth]);
+
   const draftSnapshot = useMemo(
     () => ({ range, unit, month, entryDate, nums }),
     [range, unit, month, entryDate, nums],
@@ -361,8 +366,9 @@ export default function TrainingFormPage() {
       setRange("");
       setUnit("");
     }
-    setMonth("");
-    setEntryDate("");
+    const ymNow = currentYm();
+    setMonth(ymNow);
+    setEntryDate(ymNow);
     setNums(EMPTY_NUMS);
     setLocked(false);
     setEditingKey(null);

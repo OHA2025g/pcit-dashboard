@@ -107,8 +107,8 @@ export default function AntiNarcoticsFormPage() {
 
   const { scopeLocked, range, unit, setRange, setUnit } = useAssignedFormScope(me);
   // Start blank so the form loads in reset mode until the user picks scope.
-  const [month, setMonth] = useState("");
-  const [entryDate, setEntryDate] = useState("");
+  const [month, setMonth] = useState(() => currentYm());
+  const [entryDate, setEntryDate] = useState(() => currentYm());
   const [mtg, setMtg] = useState("");
   const [mDate, setMDate] = useState("");
   const [mom, setMom] = useState("");
@@ -117,7 +117,7 @@ export default function AntiNarcoticsFormPage() {
   const [editingKey, setEditingKey] = useState(null);
   const [records, setRecords] = useState({});
   const [yearMode, setYearMode] = useState("FY");
-  const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
+  const [year, setYear] = useState(() => yearOf(currentYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectionKey, setSelectionKey] = useState(0);
 
@@ -246,6 +246,11 @@ export default function AntiNarcoticsFormPage() {
     setEntryDate(ymFromDate(r?.date) || (nextMonth && nextMonth <= currentYm() ? nextMonth : ""));
   }, [records]);
 
+  useEffect(() => {
+    if (!userId || !unit || !month) return;
+    loadMonth(unit, month, loadRecords(userId));
+  }, [userId, unit, month, loadMonth]);
+
   const draftSnapshot = useMemo(
     () => ({ range, unit, month, entryDate, mtg, mDate, mom, uDate }),
     [range, unit, month, entryDate, mtg, mDate, mom, uDate],
@@ -344,8 +349,9 @@ export default function AntiNarcoticsFormPage() {
       setRange("");
       setUnit("");
     }
-    setMonth("");
-    setEntryDate("");
+    const ymNow = currentYm();
+    setMonth(ymNow);
+    setEntryDate(ymNow);
     setMtg("");
     setMom("");
     setMDate("");
