@@ -20,6 +20,7 @@ import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
 import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
+import FormScopePickers from "@/components/forms/FormScopePickers";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const Field = ({ label, id, hint, children, required = true, stretchLabel = false }) => (
@@ -195,8 +196,7 @@ export default function ChargesheetFormPage() {
   const [metaLoading, setMetaLoading] = useState(true);
   const [usingSample, setUsingSample] = useState(true);
 
-  const [range, setRange] = useState("");
-  const [unit, setUnit] = useState("");
+  const { scopeLocked, range, unit, setRange, setUnit } = useAssignedFormScope(me);
   // Start blank so the form loads in reset mode until the user picks scope.
   const [month, setMonth] = useState("");
   const [entryDate, setEntryDate] = useState("");
@@ -208,7 +208,6 @@ export default function ChargesheetFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectionKey, setSelectionKey] = useState(0);
-  const { scopeLocked } = useAssignedFormScope(me, { setRange, setUnit });
 
   const maxMonth = currentYm();
 
@@ -576,30 +575,20 @@ export default function ChargesheetFormPage() {
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-            <Field label="Range" id="cs-range">
-              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange} disabled={scopeLocked}>
-                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="chargesheet-form-range">
-                  <SelectValue placeholder="Select range" />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm max-h-72">
-                  {rangeOptions.map((r) => (
-                    <SelectItem className="text-base" key={r} value={r}>{r}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Unit" id="cs-unit">
-              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={scopeLocked || !range}>
-                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="chargesheet-form-unit">
-                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm max-h-72">
-                  {unitOptions.map((u) => (
-                    <SelectItem className="text-base" key={u} value={u}>{u}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <FormScopePickers
+              scopeLocked={scopeLocked}
+              range={range}
+              unit={unit}
+              rangeOptions={rangeOptions}
+              unitOptions={unitOptions}
+              onRangeChange={onRangeChange}
+              onUnitChange={onUnitChange}
+              selectionKey={selectionKey}
+              rangeId="cs-range"
+              unitId="cs-unit"
+              rangeTestId="chargesheet-form-range"
+              unitTestId="chargesheet-form-unit"
+            />
             <Field label="Month / Year" id="cs-date">
               <Input
                 id="cs-date"

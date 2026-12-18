@@ -19,6 +19,7 @@ import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
+import FormScopePickers from "@/components/forms/FormScopePickers";
 
 const EMPTY_NUMS = Object.fromEntries(NUM_FIELDS.map((k) => [k, ""]));
 
@@ -115,9 +116,9 @@ export default function ConvictionFormPage() {
   const [metaLoading, setMetaLoading] = useState(true);
   const [usingSample, setUsingSample] = useState(true);
 
-  const [range, setRange] = useState("");
-  const [unit, setUnit] = useState("");
-  // Start blank so the form loads in reset mode until the user picks scope.
+  // Start blank so the form loads in reset mode until the user picks scope
+  // (unit editors get range/unit from their account immediately via the hook).
+  const { scopeLocked, range, unit, setRange, setUnit } = useAssignedFormScope(me);
   const [month, setMonth] = useState("");
   const [entryDate, setEntryDate] = useState("");
   const [nums, setNums] = useState(EMPTY_NUMS);
@@ -128,7 +129,6 @@ export default function ConvictionFormPage() {
   const [year, setYear] = useState(() => yearOf(previousYm(), "FY"));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectionKey, setSelectionKey] = useState(0);
-  const { scopeLocked } = useAssignedFormScope(me, { setRange, setUnit });
 
   const maxMonth = currentYm();
 
@@ -476,30 +476,20 @@ export default function ConvictionFormPage() {
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-            <Field label="Range" id="conv-range">
-              <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange} disabled={scopeLocked}>
-                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="conviction-form-range">
-                  <SelectValue placeholder="Select range" />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm max-h-72">
-                  {rangeOptions.map((r) => (
-                    <SelectItem className="text-base" key={r} value={r}>{r}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Unit" id="conv-unit">
-              <Select key={`unit-${selectionKey}-${range || "none"}`} value={unit || undefined} onValueChange={onUnitChange} disabled={scopeLocked || !range}>
-                <SelectTrigger className="text-base h-9 rounded-sm" data-testid="conviction-form-unit">
-                  <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
-                </SelectTrigger>
-                <SelectContent className="rounded-sm max-h-72">
-                  {unitOptions.map((u) => (
-                    <SelectItem className="text-base" key={u} value={u}>{u}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <FormScopePickers
+              scopeLocked={scopeLocked}
+              range={range}
+              unit={unit}
+              rangeOptions={rangeOptions}
+              unitOptions={unitOptions}
+              onRangeChange={onRangeChange}
+              onUnitChange={onUnitChange}
+              selectionKey={selectionKey}
+              rangeId="conv-range"
+              unitId="conv-unit"
+              rangeTestId="conviction-form-range"
+              unitTestId="conviction-form-unit"
+            />
             <Field label="Month / Year" id="conv-date" hint="Data for the completed month.">
               <Input
                 id="conv-date"
