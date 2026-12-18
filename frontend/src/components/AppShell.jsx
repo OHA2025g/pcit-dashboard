@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutGrid, Scale, Timer, PhoneCall, GraduationCap, Users, CarFront,
-  Settings2, Loader2, Clock, Stamp, Mail, LogOut, X, ClipboardList, ChevronDown, ShieldAlert, Pill, Shield,
+  Settings2, Loader2, Clock, Stamp, Mail, LogOut, X, ClipboardList, ChevronDown, ShieldAlert, Pill, Shield, UserRound,
 } from "lucide-react";
 import { useMe } from "@/lib/api";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -42,6 +42,7 @@ const FORMS_SECTION = {
     { to: "/forms/anti-narcotics", label: "Anti-Narcotics", icon: Pill, id: "nav-forms-anti-narcotics" },
     { to: "/forms/training", label: "Training & Firing", title: "Training & Firing", icon: GraduationCap, id: "nav-forms-training" },
     { to: "/forms/deradicalization", label: "Deradicalization ATS", title: "Deradicalization - ATS", icon: Shield, id: "nav-forms-deradicalization" },
+    { to: "/forms/nodal-contacts", label: "Nodal Officers", title: "Nodal & Asst. Nodal Officer details", icon: UserRound, id: "nav-forms-nodal", roles: ["unit_editor"] },
   ],
 };
 

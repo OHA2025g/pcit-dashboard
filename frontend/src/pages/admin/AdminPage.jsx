@@ -5,12 +5,14 @@ import PolicyTab from "./PolicyTab";
 import UsersTab from "./UsersTab";
 import AuditTab from "./AuditTab";
 import SourcesTab from "./SourcesTab";
+import NodalContactsTab from "./NodalContactsTab";
 import ProjectDownload from "./ProjectDownload";
 
 const TABS = [
   ["data", "Data & Uploads", DataTab],
   ["policy", "Scoring Rules", PolicyTab],
   ["users", "Users & Roles", UsersTab],
+  ["nodal", "Nodal Officers", NodalContactsTab],
   ["sources", "API Sources", SourcesTab],
   ["audit", "Audit Log", AuditTab],
 ];
@@ -26,7 +28,7 @@ export default function AdminPage() {
         <ProjectDownload />
       </div>
       <Tabs defaultValue="data">
-        <TabsList className="rounded-sm bg-white border h-auto p-1 w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1">
+        <TabsList className="rounded-sm bg-white border h-auto p-1 w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1">
           {TABS.map(([v, l]) => <TabsTrigger key={v} value={v} className="rounded-sm text-xs sm:text-sm data-[state=active]:bg-slate-900 data-[state=active]:text-white" data-testid={`admin-tab-${v}`}>{l}</TabsTrigger>)}
         </TabsList>
         {TABS.map(([v, , C]) => <TabsContent key={v} value={v} className="mt-5"><C /></TabsContent>)}

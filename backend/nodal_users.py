@@ -14,16 +14,28 @@ UNIT_EDITOR_ROLE = "unit_editor"
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$", re.I)
 
-# Columns in "Nodal officers - Unit Wise.xlsx" (1-indexed headers on row 1).
+# Columns in "Nodal officers - Unit Wise.xlsx" (0-indexed from header row).
 _COL = {
     "range": 1,
     "unit": 2,
     "nodal_name": 4,
     "nodal_mobile": 5,
     "nodal_email": 6,
+    "asst_name": 7,
+    "asst_mobile": 8,
+    "asst_email": 9,
     "username": 10,
     "password": 11,
 }
+
+CONTACT_FIELDS = (
+    "nodal_name",
+    "nodal_mobile",
+    "nodal_email",
+    "asst_name",
+    "asst_mobile",
+    "asst_email",
+)
 
 
 def default_nodal_xlsx_path(root: Path) -> Path:
@@ -75,15 +87,17 @@ def _synthetic_email(username: str) -> str:
     return f"{username}@nodal.pcit.local"
 
 
-def _pick_email(nodal_email: str, username: str) -> str:
+def _pick_email(nodal_email: str, username: str = "") -> str:
     email = (nodal_email or "").strip().lower()
     if not _is_pending(email) and _EMAIL_RE.match(email):
         return email
-    return _synthetic_email(username)
+    if username:
+        return _synthetic_email(username)
+    return ""
 
 
 def _pick_mobile(raw: str) -> Optional[str]:
-    digits = re.sub(r"\D", "", raw or "")
+    digits = re.sub(r"\D", "", str(raw or ""))
     if digits.startswith("91") and len(digits) == 12:
         digits = digits[2:]
     if digits.startswith("0") and len(digits) == 11:
@@ -93,8 +107,20 @@ def _pick_mobile(raw: str) -> Optional[str]:
     return None
 
 
+def contact_payload_from_account(spec: dict) -> dict[str, Optional[str]]:
+    """Normalize roster contact fields from an account/spec dict."""
+    return {
+        "nodal_name": (spec.get("nodal_name") or spec.get("name") or "").strip() or None,
+        "nodal_mobile": _pick_mobile(spec.get("nodal_mobile") or spec.get("mobile") or "") or None,
+        "nodal_email": (_pick_email(spec.get("nodal_email") or spec.get("email") or "", spec.get("username") or "") or None),
+        "asst_name": (spec.get("asst_name") or "").strip() or None,
+        "asst_mobile": _pick_mobile(spec.get("asst_mobile") or "") or None,
+        "asst_email": (_pick_email(spec.get("asst_email") or "") or None),
+    }
+
+
 def parse_nodal_workbook(path: Path) -> list[dict]:
-    """Return one account dict per unit row with username + temporary password."""
+    """Return one account dict per unit row with username + temporary password + asst contacts."""
     wb = load_workbook(path, data_only=True, read_only=True)
     ws = wb[wb.sheetnames[0]]
     rows = list(ws.iter_rows(values_only=True))
@@ -121,6 +147,11 @@ def parse_nodal_workbook(path: Path) -> list[dict]:
             name = org_unit
         email = _pick_email(_cell(row, _COL["nodal_email"]), username)
         mobile = _pick_mobile(_cell(row, _COL["nodal_mobile"]))
+        asst_name = _cell(row, _COL["asst_name"])
+        if _is_pending(asst_name):
+            asst_name = ""
+        asst_mobile = _pick_mobile(_cell(row, _COL["asst_mobile"]))
+        asst_email = _pick_email(_cell(row, _COL["asst_email"]))
         out.append({
             "username": username,
             "password": password,
@@ -129,8 +160,51 @@ def parse_nodal_workbook(path: Path) -> list[dict]:
             "org_range": org_range,
             "org_unit": org_unit,
             "mobile": mobile,
+            "nodal_name": name,
+            "nodal_mobile": mobile,
+            "nodal_email": email,
+            "asst_name": asst_name or None,
+            "asst_mobile": asst_mobile,
+            "asst_email": asst_email or None,
         })
     return out
+
+
+async def upsert_unit_contact(
+    *,
+    db,
+    env: str,
+    org_range: str,
+    org_unit: str,
+    contacts: dict,
+    now_iso,
+    source: str = "seed",
+) -> str:
+    """Upsert live unit nodal/asst contact card. Returns contact id."""
+    payload = {k: (contacts.get(k) or None) for k in CONTACT_FIELDS}
+    existing = await db.unit_nodal_contacts.find_one({
+        "env": env,
+        "org_range": org_range,
+        "org_unit": org_unit,
+    })
+    if existing:
+        await db.unit_nodal_contacts.update_one(
+            {"id": existing["id"]},
+            {"$set": {**payload, "updated_at": now_iso(), "source": source}},
+        )
+        return existing["id"]
+    contact_id = str(uuid.uuid4())
+    await db.unit_nodal_contacts.insert_one({
+        "id": contact_id,
+        "env": env,
+        "org_range": org_range,
+        "org_unit": org_unit,
+        **payload,
+        "created_at": now_iso(),
+        "updated_at": now_iso(),
+        "source": source,
+    })
+    return contact_id
 
 
 async def bootstrap_nodal_users(
@@ -144,7 +218,7 @@ async def bootstrap_nodal_users(
     path: Optional[Path] = None,
     reset_passwords: bool = False,
 ) -> dict[str, Any]:
-    """Upsert unit_editor accounts from the nodal Excel/JSON. Returns create/update counts."""
+    """Upsert unit_editor accounts + unit contact cards from the nodal Excel/JSON."""
     accounts, source = load_nodal_accounts(backend_root=backend_root, xlsx_path=path)
     if not accounts:
         return {
@@ -153,10 +227,11 @@ async def bootstrap_nodal_users(
             "created": 0,
             "updated": 0,
             "skipped": 0,
+            "contacts_upserted": 0,
             "path": source,
         }
 
-    created = updated = skipped = 0
+    created = updated = skipped = contacts_upserted = 0
     touched: list[str] = []
 
     for spec in accounts:
@@ -203,30 +278,40 @@ async def bootstrap_nodal_users(
             await db.users.update_one({"user_id": existing["user_id"]}, {"$set": updates})
             updated += 1
             touched.append(existing["user_id"])
-            continue
+        else:
+            mobile = spec.get("mobile")
+            if mobile and await db.users.find_one({"mobile": mobile}):
+                mobile = None
+            user_id = str(uuid.uuid4())
+            doc = {
+                "user_id": user_id,
+                "email": spec["email"],
+                "username": username,
+                "name": spec["name"],
+                "password_hash": hash_password(password),
+                "role": UNIT_EDITOR_ROLE,
+                "range": None,
+                "org_range": spec["org_range"],
+                "org_unit": spec["org_unit"],
+                "created_at": now_iso(),
+                "env": env,
+            }
+            if mobile:
+                doc["mobile"] = mobile
+            await db.users.insert_one(doc)
+            created += 1
+            touched.append(user_id)
 
-        mobile = spec.get("mobile")
-        if mobile and await db.users.find_one({"mobile": mobile}):
-            mobile = None
-        user_id = str(uuid.uuid4())
-        doc = {
-            "user_id": user_id,
-            "email": spec["email"],
-            "username": username,
-            "name": spec["name"],
-            "password_hash": hash_password(password),
-            "role": UNIT_EDITOR_ROLE,
-            "range": None,
-            "org_range": spec["org_range"],
-            "org_unit": spec["org_unit"],
-            "created_at": now_iso(),
-            "env": env,
-        }
-        if mobile:
-            doc["mobile"] = mobile
-        await db.users.insert_one(doc)
-        created += 1
-        touched.append(user_id)
+        await upsert_unit_contact(
+            db=db,
+            env=env,
+            org_range=spec["org_range"],
+            org_unit=spec["org_unit"],
+            contacts=contact_payload_from_account(spec),
+            now_iso=now_iso,
+            source="seed",
+        )
+        contacts_upserted += 1
 
     return {
         "ok": True,
@@ -235,5 +320,6 @@ async def bootstrap_nodal_users(
         "created": created,
         "updated": updated,
         "skipped": skipped,
+        "contacts_upserted": contacts_upserted,
         "user_ids": touched,
     }

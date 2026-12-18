@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ClipboardList, Scale, ShieldAlert, Timer, Pill, GraduationCap, Shield, ArrowRight } from "lucide-react";
+import { ClipboardList, Scale, ShieldAlert, Timer, Pill, GraduationCap, Shield, ArrowRight, UserRound } from "lucide-react";
 
 const FORMS = [
   {
@@ -43,6 +43,13 @@ const FORMS = [
     description: "Monthly NATGRID authorised-user access counts and ATC / ATB meeting details for your unit.",
     icon: Shield,
     testId: "forms-card-deradicalization",
+  },
+  {
+    to: "/forms/nodal-contacts",
+    title: "Nodal Officers",
+    description: "Request updates to Nodal and Asst. Nodal Officer details after a transfer — published after admin approval.",
+    icon: UserRound,
+    testId: "forms-card-nodal-contacts",
   },
 ];
 

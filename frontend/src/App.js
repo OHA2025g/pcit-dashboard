@@ -21,6 +21,7 @@ import ChargesheetFormPage from "@/pages/forms/ChargesheetFormPage";
 import AntiNarcoticsFormPage from "@/pages/forms/AntiNarcoticsFormPage";
 import TrainingFormPage from "@/pages/forms/TrainingFormPage";
 import DeradicalizationFormPage from "@/pages/forms/DeradicalizationFormPage";
+import NodalContactsPage from "@/pages/forms/NodalContactsPage";
 import UatPage from "@/pages/UatPage";
 
 const Protected = () => {
@@ -78,6 +79,7 @@ function App() {
                 <Route path="forms/anti-narcotics" element={<AntiNarcoticsFormPage />} />
                 <Route path="forms/training" element={<TrainingFormPage />} />
                 <Route path="forms/deradicalization" element={<DeradicalizationFormPage />} />
+                <Route path="forms/nodal-contacts" element={<NodalContactsPage />} />
                 {/* Link-only UAT page — intentionally omitted from AppShell nav */}
                 <Route path="uat" element={<UatPage />} />
               </Route>

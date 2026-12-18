@@ -6,7 +6,13 @@
     "name": "API SANGITA RAGHUNATH KADAM",
     "org_range": "Amravati Range",
     "org_unit": "Akola",
-    "mobile": "7387500709"
+    "mobile": "7387500709",
+    "nodal_name": "API SANGITA RAGHUNATH KADAM",
+    "nodal_mobile": "7387500709",
+    "nodal_email": "readersp.akola@mahapolice.gov.in",
+    "asst_name": "API SAGAR GAJANAN FERAN",
+    "asst_mobile": "9665654930",
+    "asst_email": "asp.akola@mahapolice.gov.in"
   },
   {
     "username": "mh.amravati.sp",
@@ -15,7 +21,13 @@
     "name": "API Srikant Kadu",
     "org_range": "Amravati Range",
     "org_unit": "Amravati (R)",
-    "mobile": "9766827384"
+    "mobile": "9766827384",
+    "nodal_name": "API Srikant Kadu",
+    "nodal_mobile": "9766827384",
+    "nodal_email": "sp.amravatir@mahapolice.gov.in",
+    "asst_name": "API Ravindra Tale",
+    "asst_mobile": "8485898447",
+    "asst_email": "sp.amravatir@mahapolice.gov.in"
   },
   {
     "username": "mh.buldhana.sp",
@@ -24,7 +36,13 @@
     "name": "API Dipak Kinkar Dhomane",
     "org_range": "Amravati Range",
     "org_unit": "Buldhana",
-    "mobile": "9421016272"
+    "mobile": "9421016272",
+    "nodal_name": "API Dipak Kinkar Dhomane",
+    "nodal_mobile": "9421016272",
+    "nodal_email": "sp.buldhana@mahapolice.gov.in",
+    "asst_name": "API Vaibhav Dnyneshwar Mahangre",
+    "asst_mobile": "9545525112",
+    "asst_email": null
   },
   {
     "username": "mh.washim.sp",
@@ -33,7 +51,13 @@
     "name": "PI Kiran dandge (Reader)",
     "org_range": "Amravati Range",
     "org_unit": "Washim",
-    "mobile": "7847900900"
+    "mobile": "7847900900",
+    "nodal_name": "PI Kiran dandge (Reader)",
+    "nodal_mobile": "7847900900",
+    "nodal_email": "readerspwashim@gmail.com",
+    "asst_name": "API Kishor khandar",
+    "asst_mobile": "9730427008",
+    "asst_email": "readeraddspwashim@gmail.com"
   },
   {
     "username": "mh.yavatmal.sp",
@@ -42,7 +66,13 @@
     "name": "PI Purushattam Aherkar",
     "org_range": "Amravati Range",
     "org_unit": "Yavatmal",
-    "mobile": "9049986712"
+    "mobile": "9049986712",
+    "nodal_name": "PI Purushattam Aherkar",
+    "nodal_mobile": "9049986712",
+    "nodal_email": "sp.reader-yavatmal@mahapolice.gov.in",
+    "asst_name": "API Anil kurundkar",
+    "asst_mobile": "8308447545",
+    "asst_email": "sp.reader-yavatmal@mahapolice.gov.in"
   },
   {
     "username": "mh.beed.sp",
@@ -51,7 +81,13 @@
     "name": "Add. S.P. Samir Najir Shaikh",
     "org_range": "Chh. Sambhaji N. Range",
     "org_unit": "Beed",
-    "mobile": "8007070801"
+    "mobile": "8007070801",
+    "nodal_name": "Add. S.P. Samir Najir Shaikh",
+    "nodal_mobile": "8007070801",
+    "nodal_email": "asp.beed.mh@gmail.com",
+    "asst_name": "DySP Rajiv Navale",
+    "asst_mobile": "9860158263",
+    "asst_email": "dysphp.beed@mahapolice.gov.in"
   },
   {
     "username": "mh.sambhajinagar.sp",
@@ -60,7 +96,13 @@
     "name": "Home Dysp Sucheta Khokale",
     "org_range": "Chh. Sambhaji N. Range",
     "org_unit": "Chh. Sambhaji N. (R)",
-    "mobile": "9923100944"
+    "mobile": "9923100944",
+    "nodal_name": "Home Dysp Sucheta Khokale",
+    "nodal_mobile": "9923100944",
+    "nodal_email": "hqhome.abdr@mahapolice.gov.in",
+    "asst_name": "API Shivaji Nagve",
+    "asst_mobile": "7972774724",
+    "asst_email": "asp.abdr@mahapolice.gov.in"
   },
   {
     "username": "mh.dharashiv.sp",
@@ -69,7 +111,13 @@
     "name": "API Ishwar Vitthal Kokare",
     "org_range": "Chh. Sambhaji N. Range",
     "org_unit": "Dharashiv",
-    "mobile": "9850050718"
+    "mobile": "9850050718",
+    "nodal_name": "API Ishwar Vitthal Kokare",
+    "nodal_mobile": "9850050718",
+    "nodal_email": "iswar.kokare1986@mahapolice.gov.in",
+    "asst_name": "HC Swapnadeep Udhavrow Bhojgude",
+    "asst_mobile": "8888371888",
+    "asst_email": "sbhojgude8@gmail.com"
   },
   {
     "username": "mh.jalna.sp",
@@ -78,7 +126,13 @@
     "name": "Add. SP Dr Viram Sali",
     "org_range": "Chh. Sambhaji N. Range",
     "org_unit": "Jalna",
-    "mobile": "8888813148"
+    "mobile": "8888813148",
+    "nodal_name": "Add. SP Dr Viram Sali",
+    "nodal_mobile": "8888813148",
+    "nodal_email": "aspofficejalna@gmail.com",
+    "asst_name": "API Sajid ahemad Rashid",
+    "asst_mobile": "8668602403",
+    "asst_email": "spreaderbranch21@gmail.com"
   },
   {
     "username": "mh.amravati.cp",
@@ -87,7 +141,13 @@
     "name": "DCP (HQ) - Pranjali Sonvane",
     "org_range": "Commissionerates",
     "org_unit": "Amravati (C)",
-    "mobile": "9922641132"
+    "mobile": "9922641132",
+    "nodal_name": "DCP (HQ) - Pranjali Sonvane",
+    "nodal_mobile": "9922641132",
+    "nodal_email": "cp.amravati@mahapolice.gov.in",
+    "asst_name": "API - Aniket Kasar",
+    "asst_mobile": "9673466048",
+    "asst_email": "cybercell.cpamt@mahapolice.gov.in"
   },
   {
     "username": "mh.sambhajinagar.cp",
@@ -96,7 +156,13 @@
     "name": "PI Gajanan Kamajirao Kalyankar",
     "org_range": "Commissionerates",
     "org_unit": "Chh. Sambhaji N. (C)",
-    "mobile": "9881157978"
+    "mobile": "9881157978",
+    "nodal_name": "PI Gajanan Kamajirao Kalyankar",
+    "nodal_mobile": "9881157978",
+    "nodal_email": "gajanan.kalyankar78@gov.in",
+    "asst_name": "API Kashinath dagdu mahandule",
+    "asst_mobile": "9923151603",
+    "asst_email": "kashinathmahandule@gmail.com"
   },
   {
     "username": "mh.mbvv.cp",
@@ -105,7 +171,13 @@
     "name": "PI - Rushikesh Sampat Pawal",
     "org_range": "Commissionerates",
     "org_unit": "Mira Bhyander V.V. (C)",
-    "mobile": "8425840421"
+    "mobile": "8425840421",
+    "nodal_name": "PI - Rushikesh Sampat Pawal",
+    "nodal_mobile": "8425840421",
+    "nodal_email": "pi.mob.mb-vv@mahapolice.gov.in",
+    "asst_name": "API/ MAHESH PANDURANG MANORE",
+    "asst_mobile": "9422974495",
+    "asst_email": "addlcpoffice.mbvv@mahapolice.gov.in"
   },
   {
     "username": "mh.mumbai.cp",
@@ -114,7 +186,13 @@
     "name": "Mumbai (C)",
     "org_range": "Commissionerates",
     "org_unit": "Mumbai (C)",
-    "mobile": null
+    "mobile": null,
+    "nodal_name": "Mumbai (C)",
+    "nodal_mobile": null,
+    "nodal_email": "mh.mumbai.cp@nodal.pcit.local",
+    "asst_name": null,
+    "asst_mobile": null,
+    "asst_email": null
   },
   {
     "username": "mh.nagpur.cp",
@@ -123,7 +201,13 @@
     "name": "PI Vinayak Balasaheb Koli (Reader)",
     "org_range": "Commissionerates",
     "org_unit": "Nagpur (C)",
-    "mobile": "9834076047"
+    "mobile": "9834076047",
+    "nodal_name": "PI Vinayak Balasaheb Koli (Reader)",
+    "nodal_mobile": "9834076047",
+    "nodal_email": "vinayakkoli3@gmail.com",
+    "asst_name": "API Sandip Madhukar Jadhav",
+    "asst_mobile": "9623100905",
+    "asst_email": "sandippsi.1990@gmail.com"
   },
   {
     "username": "mh.nashik.cp",
@@ -132,7 +216,13 @@
     "name": "DCP Kirankumar Chavan",
     "org_range": "Commissionerates",
     "org_unit": "Nasik (C)",
-    "mobile": "9764347062"
+    "mobile": "9764347062",
+    "nodal_name": "DCP Kirankumar Chavan",
+    "nodal_mobile": "9764347062",
+    "nodal_email": "dcpcrime.nashikcp@mahapolice.gov.in",
+    "asst_name": "PSI Reader sachin waklekar",
+    "asst_mobile": "8830576669",
+    "asst_email": "cpreader.nashikcp@mahapolice.gov.in"
   },
   {
     "username": "mh.navimumbai.cp",
@@ -141,7 +231,13 @@
     "name": "Navi Mumbai (C)",
     "org_range": "Commissionerates",
     "org_unit": "Navi Mumbai (C)",
-    "mobile": null
+    "mobile": null,
+    "nodal_name": "Navi Mumbai (C)",
+    "nodal_mobile": null,
+    "nodal_email": "mh.navimumbai.cp@nodal.pcit.local",
+    "asst_name": null,
+    "asst_mobile": null,
+    "asst_email": null
   },
   {
     "username": "mh.pcmc.cp",
@@ -150,7 +246,13 @@
     "name": "ACP Santosh Bapurao Gaikwad",
     "org_range": "Commissionerates",
     "org_unit": "Pimpri Chinchwad (C)",
-    "mobile": "8308195933"
+    "mobile": "8308195933",
+    "nodal_name": "ACP Santosh Bapurao Gaikwad",
+    "nodal_mobile": "8308195933",
+    "nodal_email": "santosh.gaikwad85@gov.in",
+    "asst_name": "PI Surekha Sharad Gharge",
+    "asst_mobile": "9359891781",
+    "asst_email": "surekhagharge11@gmail.com"
   },
   {
     "username": "mh.pune.cp",
@@ -159,7 +261,13 @@
     "name": "PI Sachin Likhande",
     "org_range": "Commissionerates",
     "org_unit": "Pune (C)",
-    "mobile": "9823622029"
+    "mobile": "9823622029",
+    "nodal_name": "PI Sachin Likhande",
+    "nodal_mobile": "9823622029",
+    "nodal_email": "mh.pune.cp@nodal.pcit.local",
+    "asst_name": "API Sambhaji Jadhav",
+    "asst_mobile": "9594945344",
+    "asst_email": null
   },
   {
     "username": "mh.solapur.cp",
@@ -168,7 +276,13 @@
     "name": "API N.B. Sawant",
     "org_range": "Commissionerates",
     "org_unit": "Solapur (C)",
-    "mobile": "8830363290"
+    "mobile": "8830363290",
+    "nodal_name": "API N.B. Sawant",
+    "nodal_mobile": "8830363290",
+    "nodal_email": "pireadercp.cpsol@mahapolice.gov.in",
+    "asst_name": "API K.R. Kanade",
+    "asst_mobile": "9923311826",
+    "asst_email": "pisb.cpsol@mahapolice.gov.in"
   },
   {
     "username": "mh.thane.cp",
@@ -177,7 +291,13 @@
     "name": "ACP Madan Ballal (Crime Branch)",
     "org_range": "Commissionerates",
     "org_unit": "Thane (C)",
-    "mobile": "8108411919"
+    "mobile": "8108411919",
+    "nodal_name": "ACP Madan Ballal (Crime Branch)",
+    "nodal_mobile": "8108411919",
+    "nodal_email": "cp.thane.acpcrime2@mahapolice.gov.in",
+    "asst_name": "PI Salil Bhosale",
+    "asst_mobile": "9004398137",
+    "asst_email": "cp.thane.mob@mahapolice.gov.in"
   },
   {
     "username": "mh.gadchiroli.sp",
@@ -186,7 +306,13 @@
     "name": "Add. SP Harshvardhan B.(IPS)",
     "org_range": "Gadchiroli Range",
     "org_unit": "Gadchiroli",
-    "mobile": "9742953523"
+    "mobile": "9742953523",
+    "nodal_name": "Add. SP Harshvardhan B.(IPS)",
+    "nodal_mobile": "9742953523",
+    "nodal_email": "sp.gadchiroli@mahapolice.gov.in",
+    "asst_name": "API Vidhya suryavnshi (Reader)",
+    "asst_mobile": "8108155516",
+    "asst_email": "sp.gadchiroli@mahapolice.gov.in"
   },
   {
     "username": "mh.gondia.sp",
@@ -195,7 +321,13 @@
     "name": "API Pranil Arun Patil",
     "org_range": "Gadchiroli Range",
     "org_unit": "Gondia",
-    "mobile": "9175140678"
+    "mobile": "9175140678",
+    "nodal_name": "API Pranil Arun Patil",
+    "nodal_mobile": "9175140678",
+    "nodal_email": "sp.gondia@mahapolice.gov.in",
+    "asst_name": "API Dattatray Kale",
+    "asst_mobile": "9923464729",
+    "asst_email": "sp.gondia@mahapolice.gov.in"
   },
   {
     "username": "mh.palghar.sp",
@@ -204,7 +336,13 @@
     "name": "API Ankur Shelar",
     "org_range": "Kokan Range",
     "org_unit": "Palghar",
-    "mobile": "8888930768"
+    "mobile": "8888930768",
+    "nodal_name": "API Ankur Shelar",
+    "nodal_mobile": "8888930768",
+    "nodal_email": "sp.palghar@mahapolice.gov.in",
+    "asst_name": "PSI Samir Bhosale",
+    "asst_mobile": "8425887880",
+    "asst_email": "sp.palghar@mahapolice.gov.in"
   },
   {
     "username": "mh.raigad.sp",
@@ -213,7 +351,13 @@
     "name": "Add. SP Abhijeet Suresh Shivthare",
     "org_range": "Kokan Range",
     "org_unit": "Raigad",
-    "mobile": "9766703296"
+    "mobile": "9766703296",
+    "nodal_name": "Add. SP Abhijeet Suresh Shivthare",
+    "nodal_mobile": "9766703296",
+    "nodal_email": "addlsp.rd@mahapolice.gov.in",
+    "asst_name": "PI Maruti Irappa Patil",
+    "asst_mobile": "9870063787",
+    "asst_email": "maruti.patil1972@gov.in"
   },
   {
     "username": "mh.ratnagiri.sp",
@@ -222,7 +366,13 @@
     "name": "PI Nitin Dattray Dhere",
     "org_range": "Kokan Range",
     "org_unit": "Ratnagiri",
-    "mobile": "9923100177"
+    "mobile": "9923100177",
+    "nodal_name": "PI Nitin Dattray Dhere",
+    "nodal_mobile": "9923100177",
+    "nodal_email": "icb.ratna@mahapolice.gov.in",
+    "asst_name": "API Tejasweeni Rajaram Patil",
+    "asst_mobile": "8422060555",
+    "asst_email": "reader.ratna@mahapolice.gov.in"
   },
   {
     "username": "mh.sindhudurg.sp",
@@ -231,7 +381,13 @@
     "name": "PI Pravin kolhe",
     "org_range": "Kokan Range",
     "org_unit": "Sindhudurg",
-    "mobile": "9767700501"
+    "mobile": "9767700501",
+    "nodal_name": "PI Pravin kolhe",
+    "nodal_mobile": "9767700501",
+    "nodal_email": "pkolhe122@gmail.com",
+    "asst_name": "API Manoj Kolhe (Reader)",
+    "asst_mobile": "9513555711",
+    "asst_email": "manvsbhosal@gmail.com"
   },
   {
     "username": "mh.thane.sp",
@@ -240,7 +396,13 @@
     "name": "API Govind Patil (Reader)",
     "org_range": "Kokan Range",
     "org_unit": "Thane (R)",
-    "mobile": "8422999477"
+    "mobile": "8422999477",
+    "nodal_name": "API Govind Patil (Reader)",
+    "nodal_mobile": "8422999477",
+    "nodal_email": "reader.thane.r@mahapolice.gov.in",
+    "asst_name": "PSI mayur Shevale",
+    "asst_mobile": "8898869138",
+    "asst_email": "addlsp.thane.r@mahapolice.gov.in"
   },
   {
     "username": "mh.kolhapur.sp",
@@ -249,7 +411,13 @@
     "name": "Add. S.P. Annasaheb Jadhav",
     "org_range": "Kolhapur Range",
     "org_unit": "Kolhapur",
-    "mobile": "9922712100"
+    "mobile": "9922712100",
+    "nodal_name": "Add. S.P. Annasaheb Jadhav",
+    "nodal_mobile": "9922712100",
+    "nodal_email": "addlsp.kop@mahapolice.gov.in",
+    "asst_name": "API Pramod Jadhav (Reader)",
+    "asst_mobile": "9422329454",
+    "asst_email": "reader.branch@yahoo.in"
   },
   {
     "username": "mh.pune.sp",
@@ -258,7 +426,13 @@
     "name": "Shubham Kumar",
     "org_range": "Kolhapur Range",
     "org_unit": "Pune (R)",
-    "mobile": "7986843048"
+    "mobile": "7986843048",
+    "nodal_name": "Shubham Kumar",
+    "nodal_mobile": "7986843048",
+    "nodal_email": "addlsppune.pnr@mahapolice.gov.in",
+    "asst_name": "Avinash shilimkar",
+    "asst_mobile": "9823214500",
+    "asst_email": "dysphqpunerural@gmail.com"
   },
   {
     "username": "mh.sangli.sp",
@@ -267,7 +441,13 @@
     "name": "Raviraj Anil Phadnis",
     "org_range": "Kolhapur Range",
     "org_unit": "Sangli",
-    "mobile": "9975666999"
+    "mobile": "9975666999",
+    "nodal_name": "Raviraj Anil Phadnis",
+    "nodal_mobile": "9975666999",
+    "nodal_email": "raviraj.phadnis86@mahapolice.gov.in",
+    "asst_name": "Sunil Shivaji Gurav",
+    "asst_mobile": "9403442042",
+    "asst_email": "sunil.gurav85@mahapolice.gov.in"
   },
   {
     "username": "mh.satara.sp",
@@ -276,7 +456,13 @@
     "name": "API Rohini Sonawale (Reader)",
     "org_range": "Kolhapur Range",
     "org_unit": "Satara",
-    "mobile": "8805327300"
+    "mobile": "8805327300",
+    "nodal_name": "API Rohini Sonawale (Reader)",
+    "nodal_mobile": "8805327300",
+    "nodal_email": "spreader.satara@mahapolice.gov.in",
+    "asst_name": "API Netaji Bandgar",
+    "asst_mobile": "9881545246",
+    "asst_email": null
   },
   {
     "username": "mh.solapur.sp",
@@ -285,7 +471,13 @@
     "name": "API Anil sangalle",
     "org_range": "Kolhapur Range",
     "org_unit": "Solapur (R)",
-    "mobile": "9823864058"
+    "mobile": "9823864058",
+    "nodal_name": "API Anil sangalle",
+    "nodal_mobile": "9823864058",
+    "nodal_email": "sangalleltr@gmail.com",
+    "asst_name": "Mahaesh Mane",
+    "asst_mobile": "8149729865",
+    "asst_email": "maheshmane25.agri@gmail.com"
   },
   {
     "username": "mh.bhandara.sp",
@@ -294,7 +486,13 @@
     "name": "PI Sanjay Laxman Gaikwad",
     "org_range": "Nagpur Range",
     "org_unit": "Bhandara",
-    "mobile": "9870407435"
+    "mobile": "9870407435",
+    "nodal_name": "PI Sanjay Laxman Gaikwad",
+    "nodal_mobile": "9870407435",
+    "nodal_email": "sanjaygaikwad1970@gmail.com",
+    "asst_name": "API kishorkumar wairagade",
+    "asst_mobile": "9923795086",
+    "asst_email": "kishor.wr@gmail.com"
   },
   {
     "username": "mh.chandrapur.sp",
@@ -303,7 +501,13 @@
     "name": "PSI Pratapkumar Bala",
     "org_range": "Nagpur Range",
     "org_unit": "Chandrapur",
-    "mobile": "9923871945"
+    "mobile": "9923871945",
+    "nodal_name": "PSI Pratapkumar Bala",
+    "nodal_mobile": "9923871945",
+    "nodal_email": "pratapkumarbala@gmail.com",
+    "asst_name": "PSI Anil Puppalwar",
+    "asst_mobile": "9527788847",
+    "asst_email": "puppalwaranil1@gmaill.com"
   },
   {
     "username": "mh.nagpur.sp",
@@ -312,7 +516,13 @@
     "name": "Add. SP Ramdas Mhaske",
     "org_range": "Nagpur Range",
     "org_unit": "Nagpur (R)",
-    "mobile": "9011911799"
+    "mobile": "9011911799",
+    "nodal_name": "Add. SP Ramdas Mhaske",
+    "nodal_mobile": "9011911799",
+    "nodal_email": "asp-ngp.r@mahapolice.gov.in",
+    "asst_name": "PSI Bansi Manohar",
+    "asst_mobile": "9823435105",
+    "asst_email": "spreader-ngp.r@mahapolice.gov.in"
   },
   {
     "username": "mh.wardha.sp",
@@ -321,7 +531,13 @@
     "name": "Add. SP. Sadashiv sharnappa Waghmare",
     "org_range": "Nagpur Range",
     "org_unit": "Wardha",
-    "mobile": "9922212780"
+    "mobile": "9922212780",
+    "nodal_name": "Add. SP. Sadashiv sharnappa Waghmare",
+    "nodal_mobile": "9922212780",
+    "nodal_email": "addl-sp.wardha@mahapolice.gov.in",
+    "asst_name": "Pi suresh Deoman Dambare (Reader)",
+    "asst_mobile": "9923795695",
+    "asst_email": "reader.wardha@mahapolice.gov.in"
   },
   {
     "username": "mh.hingoli.sp",
@@ -330,7 +546,13 @@
     "name": "Add. SP kamlesh Mina",
     "org_range": "Nanded Range",
     "org_unit": "Hingoli",
-    "mobile": null
+    "mobile": null,
+    "nodal_name": "Add. SP kamlesh Mina",
+    "nodal_mobile": null,
+    "nodal_email": "sp.hingoli@mahapolice.gov.in",
+    "asst_name": "PI Mohan Bhosale",
+    "asst_mobile": "7038833358",
+    "asst_email": "sp.hingoli@mahapolice.gov.in"
   },
   {
     "username": "mh.latur.sp",
@@ -339,7 +561,13 @@
     "name": "API Pramod Mohaanrao Bondle (Reader)",
     "org_range": "Nanded Range",
     "org_unit": "Latur",
-    "mobile": "9421644972"
+    "mobile": "9421644972",
+    "nodal_name": "API Pramod Mohaanrao Bondle (Reader)",
+    "nodal_mobile": "9421644972",
+    "nodal_email": "readerbranch405@gmail.com",
+    "asst_name": "API Nanasaheb Deepak Linge",
+    "asst_mobile": "9881518180",
+    "asst_email": "addlsplatur405@gmail.com"
   },
   {
     "username": "mh.nanded.sp",
@@ -348,7 +576,13 @@
     "name": "API Riyaz Munir Shaikh (Reader)",
     "org_range": "Nanded Range",
     "org_unit": "Nanded",
-    "mobile": "8605057788"
+    "mobile": "8605057788",
+    "nodal_name": "API Riyaz Munir Shaikh (Reader)",
+    "nodal_mobile": "8605057788",
+    "nodal_email": "sp.nanded@mahapolice.gov.in",
+    "asst_name": "API Gajanan Shankarrao Bodke",
+    "asst_mobile": "9423239899",
+    "asst_email": "add.s.p.reader20@gmail.com"
   },
   {
     "username": "mh.parbhani.sp",
@@ -357,7 +591,13 @@
     "name": "Add. SP. Tanaji chikhale",
     "org_range": "Nanded Range",
     "org_unit": "Parbhani",
-    "mobile": "8956834901"
+    "mobile": "8956834901",
+    "nodal_name": "Add. SP. Tanaji chikhale",
+    "nodal_mobile": "8956834901",
+    "nodal_email": "addlsppbn@gmail.com",
+    "asst_name": "API Umaji Kadam",
+    "asst_mobile": "8805886945",
+    "asst_email": "umajikadam28@gmail.com"
   },
   {
     "username": "mh.ahilyanagar.sp",
@@ -366,7 +606,13 @@
     "name": "API Remeez Hajarat Mulani",
     "org_range": "Nasik Range",
     "org_unit": "Ahilyanagar",
-    "mobile": "7030698404"
+    "mobile": "7030698404",
+    "nodal_name": "API Remeez Hajarat Mulani",
+    "nodal_mobile": "7030698404",
+    "nodal_email": "rattum89@gmail.com",
+    "asst_name": "LPSI Archana Bhanudas Todmal",
+    "asst_mobile": "9850122284",
+    "asst_email": "archanatodmal1992@gmail.com"
   },
   {
     "username": "mh.dhule.sp",
@@ -375,7 +621,13 @@
     "name": "DY SP (Home) Dnyawshar Jadhav",
     "org_range": "Nasik Range",
     "org_unit": "Dhule",
-    "mobile": "7276622432"
+    "mobile": "7276622432",
+    "nodal_name": "DY SP (Home) Dnyawshar Jadhav",
+    "nodal_mobile": "7276622432",
+    "nodal_email": "dyspphqdhule@gmail.com",
+    "asst_name": "API Prakash Kale",
+    "asst_mobile": "9604045764",
+    "asst_email": "sp.dhule@mahapolice.gov.in"
   },
   {
     "username": "mh.jalgaon.sp",
@@ -384,7 +636,13 @@
     "name": "API Vishal Patil",
     "org_range": "Nasik Range",
     "org_unit": "Jalgaon",
-    "mobile": "9850449461"
+    "mobile": "9850449461",
+    "nodal_name": "API Vishal Patil",
+    "nodal_mobile": "9850449461",
+    "nodal_email": "reader.jalgaon@gmail.com",
+    "asst_name": "PSI Shrikrushna Patwardhan",
+    "asst_mobile": "9822307617",
+    "asst_email": "jalgaonasp@gmail.com"
   },
   {
     "username": "mh.nandurbar.sp",
@@ -393,7 +651,13 @@
     "name": "PI Abhishekh Patil",
     "org_range": "Nasik Range",
     "org_unit": "Nandurbar",
-    "mobile": "7631195666"
+    "mobile": "7631195666",
+    "nodal_name": "PI Abhishekh Patil",
+    "nodal_mobile": "7631195666",
+    "nodal_email": "pi.lcbnandurbar@mahapolice.gov.in",
+    "asst_name": "API Narendra Gopal Sable",
+    "asst_mobile": "9011646010",
+    "asst_email": "readertosp.nandurbar@mahapolice.gov.in"
   },
   {
     "username": "mh.nashik.sp",
@@ -402,7 +666,13 @@
     "name": "PI Nagesh Mohite",
     "org_range": "Nasik Range",
     "org_unit": "Nasik (R)",
-    "mobile": "8010455219"
+    "mobile": "8010455219",
+    "nodal_name": "PI Nagesh Mohite",
+    "nodal_mobile": "8010455219",
+    "nodal_email": "cybercrime.nr@mahapolice.gov.in",
+    "asst_name": "API Sunil Patil(Reader)",
+    "asst_mobile": "9029055999",
+    "asst_email": "sp.nskreader@mahapolice.gov.in"
   },
   {
     "username": "mh.sambhajinagar.rly",
@@ -411,7 +681,13 @@
     "name": "PI Vanita Choudhari",
     "org_range": "Railway Range",
     "org_unit": "Chh. Sambhaji N. Rly",
-    "mobile": "9834810745"
+    "mobile": "9834810745",
+    "nodal_name": "PI Vanita Choudhari",
+    "nodal_mobile": "9834810745",
+    "nodal_email": "spreaderrlyaurangabad@gmail.com",
+    "asst_name": "API Vijay Gaikwad",
+    "asst_mobile": "8888838555",
+    "asst_email": "dsbrailwayaurangabad@gmail.com"
   },
   {
     "username": "mh.mumbai.rly",
@@ -420,7 +696,13 @@
     "name": "PI Walmik Dnynishwar",
     "org_range": "Railway Range",
     "org_unit": "Mumbai Rly",
-    "mobile": "9823009649"
+    "mobile": "9823009649",
+    "nodal_name": "PI Walmik Dnynishwar",
+    "nodal_mobile": "9823009649",
+    "nodal_email": "rdr-mumrly@mahapolice.gov.in",
+    "asst_name": "PI Ramchandra Karpe",
+    "asst_mobile": "9881725100",
+    "asst_email": null
   },
   {
     "username": "mh.nagpur.rly",
@@ -429,7 +711,13 @@
     "name": "DYSP - RAVINDRA SHINDE (HOME)",
     "org_range": "Railway Range",
     "org_unit": "Nagpur Rly",
-    "mobile": "8698355883"
+    "mobile": "8698355883",
+    "nodal_name": "DYSP - RAVINDRA SHINDE (HOME)",
+    "nodal_mobile": "8698355883",
+    "nodal_email": "dysphomerly@gmail.com",
+    "asst_name": "SHRI PANKAJ DHOKE, API, LCB",
+    "asst_mobile": "8830333574",
+    "asst_email": "icbrailwaynagpur@gmail.com"
   },
   {
     "username": "mh.pune.rly",
@@ -438,6 +726,12 @@
     "name": "DYSP(HQ) Anna Manyaba Pawar",
     "org_range": "Railway Range",
     "org_unit": "Pune Rly",
-    "mobile": "9664904545"
+    "mobile": "9664904545",
+    "nodal_name": "DYSP(HQ) Anna Manyaba Pawar",
+    "nodal_mobile": "9664904545",
+    "nodal_email": "dysphq.prly@gmail.com",
+    "asst_name": "PSI Shital Patil",
+    "asst_mobile": "8999669636",
+    "asst_email": "rdrpune.railway@gmail.com"
   }
 ]

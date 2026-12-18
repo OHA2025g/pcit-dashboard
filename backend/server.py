@@ -46,7 +46,12 @@ try:
         roster_public,
         tester_id_of,
     )
-    from backend.nodal_users import bootstrap_nodal_users
+    from backend.nodal_users import (
+        CONTACT_FIELDS,
+        bootstrap_nodal_users,
+        contact_payload_from_account,
+        upsert_unit_contact,
+    )
     from backend.scoring import (
         DOMAINS, DEFAULT_POLICY, CATEGORIES, categories_for, score_units, score_training_combined, totals, explain, enrich, combine,
         combined_weights, _norm_unit, conviction_executive, conviction_detailed,
@@ -87,7 +92,12 @@ except ModuleNotFoundError:
         roster_public,
         tester_id_of,
     )
-    from nodal_users import bootstrap_nodal_users
+    from nodal_users import (
+        CONTACT_FIELDS,
+        bootstrap_nodal_users,
+        contact_payload_from_account,
+        upsert_unit_contact,
+    )
     from emailer import send_email
     from reports import build_section, render_pdf, render_email, render_explain_email
     from scoring import (
@@ -135,6 +145,22 @@ INDEXES: dict[str, list[IndexModel]] = {
     "cron_runs": [IndexModel([("run_id", ASCENDING)], name="run_id", unique=True)],
     "reports": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("created_at", DESCENDING)], name="created_desc")],
     "policy_proposals": [IndexModel([("id", ASCENDING)], name="id", unique=True)],
+    "unit_nodal_contacts": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel(
+            [("env", ASCENDING), ("org_range", ASCENDING), ("org_unit", ASCENDING)],
+            name="env_range_unit",
+            unique=True,
+        ),
+    ],
+    "nodal_change_requests": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("env", ASCENDING), ("status", ASCENDING), ("proposed_at", DESCENDING)], name="env_status_proposed"),
+        IndexModel(
+            [("env", ASCENDING), ("org_range", ASCENDING), ("org_unit", ASCENDING), ("status", ASCENDING)],
+            name="env_unit_status",
+        ),
+    ],
     "form_submissions": [
         IndexModel(
             [("env", ASCENDING), ("form_id", ASCENDING), ("unit", ASCENDING), ("month", ASCENDING)],
@@ -996,7 +1022,7 @@ async def form_compliance(
 @api_router.get("/me")
 async def me(member: dict = Depends(current_member)):
     out = {k: member.get(k) for k in (
-        "user_id", "email", "name", "role", "range", "username", "org_range", "org_unit",
+        "user_id", "email", "name", "role", "range", "username", "org_range", "org_unit", "mobile",
     )}
     if out.get("range"):
         out["range"] = _normalize_range(out["range"])
@@ -3103,6 +3129,330 @@ async def seed_nodal_users(
         },
     )
     return {k: v for k, v in result.items() if k != "user_ids"}
+
+
+# ---------- Nodal / Asst. Nodal contacts (transfer change requests) ----------
+unit_editor_only = require_role("unit_editor")
+
+
+def _blank_to_none(value: Optional[str]) -> Optional[str]:
+    text = (value or "").strip()
+    return text or None
+
+
+def _normalize_contact_fields(raw: dict) -> dict:
+    """Validate and normalize nodal + asst contact fields for storage / proposals."""
+    out: dict[str, Optional[str]] = {}
+    for key in CONTACT_FIELDS:
+        value = _blank_to_none(raw.get(key) if isinstance(raw, dict) else None)
+        if key.endswith("_email") and value:
+            try:
+                value = _validate_email(value)
+            except HTTPException:
+                raise HTTPException(status_code=400, detail=f"Invalid {key.replace('_', ' ')}")
+        if key.endswith("_mobile") and value:
+            try:
+                value = _validate_mobile(value)
+            except HTTPException:
+                raise HTTPException(status_code=400, detail=f"Invalid {key.replace('_', ' ')}")
+        out[key] = value
+    if not out.get("nodal_name"):
+        raise HTTPException(status_code=422, detail="Nodal officer name is required")
+    return out
+
+
+def _public_contact(doc: Optional[dict]) -> Optional[dict]:
+    if not doc:
+        return None
+    return {
+        "id": doc.get("id"),
+        "org_range": doc.get("org_range"),
+        "org_unit": doc.get("org_unit"),
+        **{k: doc.get(k) for k in CONTACT_FIELDS},
+        "updated_at": doc.get("updated_at"),
+        "source": doc.get("source"),
+    }
+
+
+def _public_change_request(doc: dict) -> dict:
+    return {
+        "id": doc.get("id"),
+        "org_range": doc.get("org_range"),
+        "org_unit": doc.get("org_unit"),
+        "status": doc.get("status"),
+        "note": doc.get("note") or "",
+        "current": doc.get("current") or {},
+        "proposed": doc.get("proposed") or {},
+        "proposed_by": doc.get("proposed_by"),
+        "proposed_by_id": doc.get("proposed_by_id"),
+        "proposed_at": doc.get("proposed_at"),
+        "decided_by": doc.get("decided_by"),
+        "decided_at": doc.get("decided_at"),
+        "reason": doc.get("reason") or "",
+    }
+
+
+async def _ensure_unit_contact(org_range: str, org_unit: str, member: Optional[dict] = None) -> dict:
+    """Return live contact card for a unit, creating a stub from the unit editor if missing."""
+    doc = await db.unit_nodal_contacts.find_one(
+        {"env": ENV, "org_range": org_range, "org_unit": org_unit},
+        {"_id": 0},
+    )
+    if doc:
+        return doc
+    seed = {
+        "nodal_name": (member or {}).get("name"),
+        "nodal_mobile": (member or {}).get("mobile"),
+        "nodal_email": (member or {}).get("email"),
+        "asst_name": None,
+        "asst_mobile": None,
+        "asst_email": None,
+    }
+    contact_id = await upsert_unit_contact(
+        db=db,
+        env=ENV,
+        org_range=org_range,
+        org_unit=org_unit,
+        contacts=contact_payload_from_account(seed),
+        now_iso=now_iso,
+        source="auto",
+    )
+    return await db.unit_nodal_contacts.find_one({"id": contact_id}, {"_id": 0})
+
+
+async def _apply_approved_contacts(org_range: str, org_unit: str, proposed: dict) -> dict:
+    """Write approved contacts to the roster and sync the unit_editor login profile."""
+    contact_id = await upsert_unit_contact(
+        db=db,
+        env=ENV,
+        org_range=org_range,
+        org_unit=org_unit,
+        contacts=proposed,
+        now_iso=now_iso,
+        source="approved_change",
+    )
+    editor = await db.users.find_one(
+        {"role": "unit_editor", "org_range": org_range, "org_unit": org_unit, **IN_ENV},
+        {"_id": 0},
+    )
+    if editor:
+        user_updates: dict = {}
+        if proposed.get("nodal_name"):
+            user_updates["name"] = proposed["nodal_name"]
+        if proposed.get("nodal_email"):
+            email = proposed["nodal_email"]
+            clash = await db.users.find_one({"email": email, "user_id": {"$ne": editor["user_id"]}})
+            if not clash:
+                user_updates["email"] = email
+        if "nodal_mobile" in proposed:
+            mobile = proposed.get("nodal_mobile")
+            if mobile:
+                clash = await db.users.find_one({"mobile": mobile, "user_id": {"$ne": editor["user_id"]}})
+                if not clash:
+                    user_updates["mobile"] = mobile
+            else:
+                user_updates["mobile"] = None
+        if user_updates:
+            await db.users.update_one({"user_id": editor["user_id"]}, {"$set": user_updates})
+    return await db.unit_nodal_contacts.find_one({"id": contact_id}, {"_id": 0})
+
+
+class NodalContactChangeIn(BaseModel):
+    nodal_name: str
+    nodal_mobile: Optional[str] = None
+    nodal_email: Optional[str] = None
+    asst_name: Optional[str] = None
+    asst_mobile: Optional[str] = None
+    asst_email: Optional[str] = None
+    note: str = ""
+
+
+class NodalDecisionIn(BaseModel):
+    reason: str = ""
+
+
+@api_router.get("/nodal-contacts/mine")
+async def my_nodal_contacts(member: dict = Depends(unit_editor_only)):
+    """Unit editors see live Nodal / Asst. Nodal details for their locked unit."""
+    org_range = (member.get("org_range") or "").strip()
+    org_unit = (member.get("org_unit") or "").strip()
+    if not org_range or not org_unit:
+        raise HTTPException(status_code=422, detail="Your account is missing unit / range scope")
+    contact = await _ensure_unit_contact(org_range, org_unit, member)
+    pending = await db.nodal_change_requests.find_one(
+        {"env": ENV, "org_range": org_range, "org_unit": org_unit, "status": "pending"},
+        {"_id": 0},
+    )
+    history = await db.nodal_change_requests.find(
+        {"env": ENV, "org_range": org_range, "org_unit": org_unit},
+        {"_id": 0},
+    ).sort("proposed_at", -1).to_list(10)
+    return {
+        "contact": _public_contact(contact),
+        "pending": _public_change_request(pending) if pending else None,
+        "history": [_public_change_request(h) for h in history],
+    }
+
+
+@api_router.post("/nodal-contacts/change-requests")
+async def propose_nodal_contact_change(body: NodalContactChangeIn, member: dict = Depends(unit_editor_only)):
+    """Nodal officers request updates after transfer; changes apply only after admin approval."""
+    org_range = (member.get("org_range") or "").strip()
+    org_unit = (member.get("org_unit") or "").strip()
+    if not org_range or not org_unit:
+        raise HTTPException(status_code=422, detail="Your account is missing unit / range scope")
+    proposed = _normalize_contact_fields(body.model_dump())
+    contact = await _ensure_unit_contact(org_range, org_unit, member)
+    current = {k: contact.get(k) for k in CONTACT_FIELDS}
+    if current == proposed:
+        raise HTTPException(status_code=422, detail="No changes from the live details")
+    existing = await db.nodal_change_requests.find_one(
+        {"env": ENV, "org_range": org_range, "org_unit": org_unit, "status": "pending"},
+    )
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="A change request is already awaiting approval for this unit",
+        )
+    req = {
+        "id": str(uuid.uuid4()),
+        "env": ENV,
+        "org_range": org_range,
+        "org_unit": org_unit,
+        "status": "pending",
+        "note": (body.note or "").strip(),
+        "current": current,
+        "proposed": proposed,
+        "proposed_by": member.get("email") or member.get("username"),
+        "proposed_by_id": member.get("user_id"),
+        "proposed_at": now_iso(),
+        "decided_by": None,
+        "decided_at": None,
+        "reason": "",
+    }
+    await db.nodal_change_requests.insert_one({**req})
+    await audit(
+        "nodal_change_proposed",
+        member,
+        {"request_id": req["id"], "org_unit": org_unit, "org_range": org_range},
+    )
+    return _public_change_request(req)
+
+
+@api_router.get("/nodal-contacts")
+async def list_nodal_contacts(member: dict = Depends(admin_only)):
+    """Admin directory of live unit nodal / asst. nodal contacts."""
+    rows = await db.unit_nodal_contacts.find({"env": ENV}, {"_id": 0}).sort(
+        [("org_range", 1), ("org_unit", 1)]
+    ).to_list(500)
+    return {"contacts": [_public_contact(r) for r in rows]}
+
+
+@api_router.get("/nodal-contacts/change-requests")
+async def list_nodal_change_requests(
+    status: str = Query("pending"),
+    member: dict = Depends(admin_only),
+):
+    """Admin queue of nodal contact change requests."""
+    query: dict = {"env": ENV}
+    if status and status.lower() != "all":
+        query["status"] = status.lower()
+    rows = await db.nodal_change_requests.find(query, {"_id": 0}).sort("proposed_at", -1).to_list(100)
+    return {"requests": [_public_change_request(r) for r in rows]}
+
+
+@api_router.post("/nodal-contacts/change-requests/{request_id}/approve")
+async def approve_nodal_change_request(
+    request_id: str,
+    member: dict = Depends(admin_only),
+    body: Optional[NodalDecisionIn] = None,
+):
+    prop = await db.nodal_change_requests.find_one({"id": request_id, "env": ENV}, {"_id": 0})
+    if prop is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if prop.get("status") != "pending":
+        raise HTTPException(status_code=409, detail=f"Request is already {prop.get('status')}")
+    contact = await _apply_approved_contacts(prop["org_range"], prop["org_unit"], prop.get("proposed") or {})
+    await db.nodal_change_requests.update_one(
+        {"id": request_id},
+        {
+            "$set": {
+                "status": "approved",
+                "decided_by": member.get("email"),
+                "decided_at": now_iso(),
+                "reason": ((body.reason if body else "") or "").strip(),
+            }
+        },
+    )
+    await audit(
+        "nodal_change_approved",
+        member,
+        {
+            "request_id": request_id,
+            "org_unit": prop.get("org_unit"),
+            "org_range": prop.get("org_range"),
+            "proposed_by": prop.get("proposed_by"),
+        },
+    )
+    refreshed = await db.nodal_change_requests.find_one({"id": request_id}, {"_id": 0})
+    return {"request": _public_change_request(refreshed), "contact": _public_contact(contact)}
+
+
+@api_router.post("/nodal-contacts/change-requests/{request_id}/reject")
+async def reject_nodal_change_request(
+    request_id: str,
+    body: NodalDecisionIn,
+    member: dict = Depends(admin_only),
+):
+    if not (body.reason or "").strip():
+        raise HTTPException(status_code=422, detail="Give a reason for rejecting")
+    prop = await db.nodal_change_requests.find_one({"id": request_id, "env": ENV}, {"_id": 0})
+    if prop is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if prop.get("status") != "pending":
+        raise HTTPException(status_code=409, detail=f"Request is already {prop.get('status')}")
+    await db.nodal_change_requests.update_one(
+        {"id": request_id},
+        {
+            "$set": {
+                "status": "rejected",
+                "decided_by": member.get("email"),
+                "decided_at": now_iso(),
+                "reason": body.reason.strip(),
+            }
+        },
+    )
+    await audit(
+        "nodal_change_rejected",
+        member,
+        {"request_id": request_id, "org_unit": prop.get("org_unit"), "reason": body.reason.strip()},
+    )
+    refreshed = await db.nodal_change_requests.find_one({"id": request_id}, {"_id": 0})
+    return {"request": _public_change_request(refreshed)}
+
+
+@api_router.post("/nodal-contacts/change-requests/{request_id}/withdraw")
+async def withdraw_nodal_change_request(request_id: str, member: dict = Depends(unit_editor_only)):
+    prop = await db.nodal_change_requests.find_one({"id": request_id, "env": ENV}, {"_id": 0})
+    if prop is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if prop.get("proposed_by_id") != member.get("user_id"):
+        raise HTTPException(status_code=403, detail="You can only withdraw your own request")
+    if prop.get("status") != "pending":
+        raise HTTPException(status_code=409, detail=f"Request is already {prop.get('status')}")
+    await db.nodal_change_requests.update_one(
+        {"id": request_id},
+        {
+            "$set": {
+                "status": "withdrawn",
+                "decided_by": member.get("email") or member.get("username"),
+                "decided_at": now_iso(),
+            }
+        },
+    )
+    await audit("nodal_change_withdrawn", member, {"request_id": request_id})
+    refreshed = await db.nodal_change_requests.find_one({"id": request_id}, {"_id": 0})
+    return {"request": _public_change_request(refreshed)}
 
 
 # ---------- Audit ----------
