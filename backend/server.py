@@ -2905,18 +2905,56 @@ async def list_audit(action: str = "All", limit: int = Query(200, ge=1, le=1000)
 
 
 # ---------- API data sources (admin) ----------
+SOURCE_SECRET_KEYS = ("auth_value", "oauth_client_secret")
+
+
 class SourceIn(BaseModel):
     name: str = Field(min_length=1)
     url: str = Field(pattern="^https?://")
     domain: str = Field(pattern="^(conviction|timeliness|emergency112|training|antf|hsp|cybercrime)$")
+    # none = no auth · static = auth_header/auth_value · client_credentials = OAuth2 token before each sync
+    auth_mode: str = Field(default="none", pattern="^(none|static|client_credentials)$")
     auth_header: str = ""
     auth_value: str = ""
+    oauth_token_url: str = ""
+    oauth_client_id: str = ""
+    oauth_client_secret: str = ""
+    oauth_scope: str = ""
     schedule: str = Field(default="manual", pattern="^(manual|daily)$")
     enabled: bool = True
 
 
+def _source_auth_mode(s: dict) -> str:
+    mode = (s.get("auth_mode") or "").strip().lower()
+    if mode in ("none", "static", "client_credentials"):
+        return mode
+    # Legacy rows (pre auth_mode): infer from stored fields.
+    if (s.get("oauth_token_url") or "").strip() and (s.get("oauth_client_id") or "").strip() and (s.get("oauth_client_secret") or "").strip():
+        return "client_credentials"
+    if (s.get("auth_header") or "").strip() and (s.get("auth_value") or "").strip():
+        return "static"
+    return "none"
+
+
 def _public_source(s):
-    return {**{k: v for k, v in s.items() if k != "auth_value"}, "has_secret": bool(s.get("auth_value"))}
+    out = {k: v for k, v in s.items() if k not in SOURCE_SECRET_KEYS}
+    out["auth_mode"] = _source_auth_mode(s)
+    out["has_secret"] = bool(s.get("auth_value"))
+    out["has_oauth_secret"] = bool(s.get("oauth_client_secret"))
+    return out
+
+
+def _validate_source_auth(body: SourceIn) -> None:
+    mode = body.auth_mode
+    if mode == "static":
+        if not (body.auth_header or "").strip() or not (body.auth_value or "").strip():
+            raise HTTPException(status_code=400, detail="Static auth requires auth_header and auth_value")
+    elif mode == "client_credentials":
+        token_url = (body.oauth_token_url or "").strip()
+        if not token_url.startswith(("http://", "https://")):
+            raise HTTPException(status_code=400, detail="OAuth token URL must be http(s)")
+        if not (body.oauth_client_id or "").strip() or not (body.oauth_client_secret or "").strip():
+            raise HTTPException(status_code=400, detail="Client Credentials requires client id and client secret")
 
 
 @api_router.get("/sources")
@@ -2926,9 +2964,10 @@ async def list_sources(member: dict = Depends(admin_only)):
 
 @api_router.post("/sources")
 async def create_source(body: SourceIn, member: dict = Depends(admin_only)):
+    _validate_source_auth(body)
     doc = {**body.model_dump(), "id": str(uuid.uuid4()), "created_at": now_iso(), "last_status": "never synced"}
     await db.api_sources.insert_one({**doc})
-    await audit("source_created", member, {"name": body.name, "domain": body.domain})
+    await audit("source_created", member, {"name": body.name, "domain": body.domain, "auth_mode": body.auth_mode})
     return _public_source(doc)
 
 
@@ -2940,10 +2979,53 @@ async def delete_source(source_id: str, member: dict = Depends(admin_only)):
     return {"ok": True}
 
 
+def _obtain_client_credentials_token(s: dict) -> str:
+    """OAuth 2.0 Client Credentials → Authorization header value (fresh token each call)."""
+    token_url = (s.get("oauth_token_url") or "").strip()
+    client_id = (s.get("oauth_client_id") or "").strip()
+    client_secret = (s.get("oauth_client_secret") or "").strip()
+    if not token_url or not client_id or not client_secret:
+        raise ValueError("OAuth Client Credentials requires token URL, client id, and client secret")
+    data = {
+        "grant_type": "client_credentials",
+        "client_id": client_id,
+        "client_secret": client_secret,
+    }
+    scope = (s.get("oauth_scope") or "").strip()
+    if scope:
+        data["scope"] = scope
+    r = requests.post(
+        token_url,
+        data=data,
+        headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
+        timeout=20,
+    )
+    r.raise_for_status()
+    try:
+        body = r.json()
+    except ValueError as exc:
+        raise ValueError("OAuth token response is not JSON") from exc
+    token = body.get("access_token")
+    if not token:
+        raise ValueError("OAuth token response missing access_token")
+    token_type = str(body.get("token_type") or "Bearer").strip() or "Bearer"
+    if token_type.lower() == "bearer":
+        token_type = "Bearer"
+    return f"{token_type} {token}"
+
+
 def _fetch_source(s):
+    """GET source JSON. For client_credentials, obtains a fresh access token before each call."""
     headers = {"Accept": "application/json"}
-    if s.get("auth_header") and s.get("auth_value"):
-        headers[s["auth_header"]] = s["auth_value"]
+    mode = _source_auth_mode(s)
+    if mode == "client_credentials":
+        headers["Authorization"] = _obtain_client_credentials_token(s)
+    elif mode == "static":
+        header = (s.get("auth_header") or "").strip()
+        value = s.get("auth_value") or ""
+        if not header or not value:
+            raise ValueError("Static auth requires auth_header and auth_value")
+        headers[header] = value
     r = requests.get(s["url"], headers=headers, timeout=20)
     r.raise_for_status()
     return r.json()
