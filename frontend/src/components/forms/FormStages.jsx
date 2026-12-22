@@ -46,7 +46,7 @@ function CircleProgress({ value = 0, testId }) {
           className="transition-[stroke-dashoffset] duration-300 ease-out"
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-num text-[11px] font-bold text-brand-navy leading-none">
+      <span className="absolute inset-0 flex items-center justify-center font-num text-[13px] font-bold text-brand-navy leading-none">
         {pct}
       </span>
     </div>
@@ -98,7 +98,7 @@ export default function FormStages({
                   onClick={() => { if (unlocked) onSelect(i); }}
                   data-testid={`${testId}-tab-${s.id}`}
                   className={cn(
-                    "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-sm text-xs font-semibold transition-colors border",
+                    "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-sm text-sm font-semibold transition-colors border",
                     active && "bg-brand-chrome text-white border-brand-chrome",
                     !active && unlocked && "bg-white text-brand-navy border-slate-200 hover:border-brand-navy/40",
                     !unlocked && "bg-slate-50 text-slate-400 border-slate-100 cursor-not-allowed",
@@ -106,7 +106,7 @@ export default function FormStages({
                 >
                   <span
                     className={cn(
-                      "inline-flex h-5 w-5 items-center justify-center rounded-sm text-[11px] font-bold",
+                      "inline-flex h-5 w-5 items-center justify-center rounded-sm text-[13px] font-bold",
                       active && "bg-white/20 text-white",
                       !active && unlocked && "bg-slate-100 text-brand-navy",
                       !unlocked && "bg-slate-100 text-slate-400",
@@ -125,7 +125,7 @@ export default function FormStages({
             {statusLabel && (
               <span
                 className={cn(
-                  "text-[11px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
+                  "text-[13px] uppercase tracking-[0.12em] font-semibold px-2 py-0.5 rounded-sm border",
                   statusOk
                     ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                     : "bg-slate-50 text-slate-600 border-slate-200",
@@ -149,7 +149,7 @@ export default function FormStages({
 
       <div className="sticky bottom-0 z-30 border border-slate-200 rounded-sm bg-white/95 backdrop-blur-sm shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)]">
         <div className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
-          <div className="text-sm text-slate-600" data-testid={`${testId}-note`}>{note}</div>
+          <div className="text-base text-slate-600" data-testid={`${testId}-note`}>{note}</div>
           <div className="flex items-center gap-2 justify-end flex-wrap">{actions}</div>
         </div>
       </div>

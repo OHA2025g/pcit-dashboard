@@ -28,14 +28,14 @@ const Field = ({ label, id, children, hint, required = true, stretchLabel = fals
     <label
       htmlFor={id}
       className={cn(
-        "block text-[13px] font-semibold text-slate-600 mb-1.5",
+        "block text-[15px] font-semibold text-slate-600 mb-1.5",
         stretchLabel && "flex-1",
       )}
     >
       {label}{required && <span className="text-rose-600"> *</span>}
     </label>
     {children}
-    {hint && <p className="mt-1 text-[13px] text-slate-500">{hint}</p>}
+    {hint && <p className="mt-1 text-[15px] text-slate-500">{hint}</p>}
   </div>
 );
 
@@ -52,7 +52,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
     onChange={(e) => onChange(e.target.value)}
     data-testid={testId}
     className={cn(
-      "text-lg md:text-base font-num text-right h-9 rounded-sm",
+      "text-xl md:text-lg font-num text-right h-10 rounded-sm",
       error && "border-rose-500 focus-visible:ring-rose-500/40",
       disabled && "bg-slate-50 opacity-100 border-dashed",
     )}
@@ -63,10 +63,10 @@ const RateCard = ({ title, formula, pctVal, barClass, testId }) => (
   <div className="mt-4 rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5" data-testid={testId}>
     <div className="flex items-end justify-between gap-3">
       <div>
-        <div className="text-[13px] font-semibold text-slate-600">{title}</div>
-        <div className="text-[13px] text-slate-500 mt-0.5">{formula}</div>
+        <div className="text-[15px] font-semibold text-slate-600">{title}</div>
+        <div className="text-[15px] text-slate-500 mt-0.5">{formula}</div>
       </div>
-      <div className="font-num text-[22px] font-bold text-brand-navy leading-none">{fmtPct(pctVal)}</div>
+      <div className="font-num text-[26px] font-bold text-brand-navy leading-none">{fmtPct(pctVal)}</div>
     </div>
     <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
       <div
@@ -79,16 +79,16 @@ const RateCard = ({ title, formula, pctVal, barClass, testId }) => (
 
 const CalcBox = ({ title, formula, value, testId }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2.5" data-testid={testId}>
-    <div className="font-num text-[28px] font-bold text-brand-navy leading-none">
+    <div className="font-num text-[32px] font-bold text-brand-navy leading-none">
       {value == null ? "—" : value}
     </div>
-    <div className="text-[13px] font-semibold text-slate-600 mt-1.5">{title}</div>
-    <div className="text-[13px] text-slate-500 mt-0.5">{formula}</div>
+    <div className="text-[15px] font-semibold text-slate-600 mt-1.5">{title}</div>
+    <div className="text-[15px] text-slate-500 mt-0.5">{formula}</div>
   </div>
 );
 
 const SubHead = ({ children }) => (
-  <h3 className="text-[14px] font-semibold text-brand-navy mt-4 mb-2 first:mt-0">{children}</h3>
+  <h3 className="text-base font-semibold text-brand-navy mt-4 mb-2 first:mt-0">{children}</h3>
 );
 
 function fieldProgress(flags) {
@@ -417,7 +417,7 @@ export default function ConvictionFormPage() {
 
   if (metaLoading) {
     return (
-      <div className="flex items-center gap-2 text-lg text-slate-500 mt-16 justify-center" data-testid="conviction-form-loading">
+      <div className="flex items-center gap-2 text-xl text-slate-500 mt-16 justify-center" data-testid="conviction-form-loading">
         <Loader2 className="h-5 w-5 animate-spin" /> Loading form…
       </div>
     );
@@ -433,13 +433,13 @@ export default function ConvictionFormPage() {
         <div className="relative flex items-start gap-3">
           <Scale className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[13px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[15px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
-            <h1 className="font-display text-lg sm:text-xl lg:text-2xl font-bold tracking-tight leading-tight mt-1">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight leading-tight mt-1">
               Conviction
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[13px] md:text-sm leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[15px] md:text-base leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -451,10 +451,10 @@ export default function ConvictionFormPage() {
           className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="conviction-form-lock"
         >
-          <p className="text-base text-slate-800">
+          <p className="text-lg text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="text-sm rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="conviction-form-lock-edit">
+          <Button type="button" size="sm" className="text-base rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="conviction-form-lock-edit">
             Edit
           </Button>
         </div>
@@ -462,11 +462,11 @@ export default function ConvictionFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-base font-semibold text-brand-navy">1. Range, Unit and Month</h2>
+          <h2 className="font-display text-lg font-semibold text-brand-navy">1. Range, Unit and Month</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[15px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -475,7 +475,7 @@ export default function ConvictionFormPage() {
             >
               {statusLabel}
             </span>
-            <span className="text-[13px] text-slate-500" data-testid="conviction-form-progress">
+            <span className="text-[15px] text-slate-500" data-testid="conviction-form-progress">
               {progressPct}% complete
             </span>
           </div>
@@ -503,18 +503,18 @@ export default function ConvictionFormPage() {
                 max={currentYm()}
                 value={ymFromDate(entryDate) || month}
                 onChange={(e) => onDateChange(e.target.value)}
-                className="text-lg md:text-base h-9 rounded-sm"
+                className="text-xl md:text-lg h-10 rounded-sm"
                 data-testid="conviction-form-month"
               />
             </Field>
           </div>
           {scopeLocked && (
-            <p className="mt-3 text-[13px] text-slate-600 bg-sky-50 border border-sky-200 rounded-sm px-3 py-2" data-testid="conviction-form-scope-locked">
+            <p className="mt-3 text-[15px] text-slate-600 bg-sky-50 border border-sky-200 rounded-sm px-3 py-2" data-testid="conviction-form-scope-locked">
               Range and unit are fixed for your account. Enter the month and figures below, then Submit.
             </p>
           )}
           {usingSample && !scopeLocked && (
-            <p className="mt-3 text-[13px] text-slate-500">
+            <p className="mt-3 text-[15px] text-slate-500">
               Range and unit lists are a sample until the official list is added.
             </p>
           )}
@@ -523,8 +523,8 @@ export default function ConvictionFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-jmfc">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-base font-semibold text-brand-navy">2. JMFC Court</h2>
-          <span className="text-[13px] text-slate-500">Judicial Magistrate First Class</span>
+          <h2 className="font-display text-lg font-semibold text-brand-navy">2. JMFC Court</h2>
+          <span className="text-[15px] text-slate-500">Judicial Magistrate First Class</span>
         </div>
         <div className="p-3 md:p-4">
           <SubHead>Total Cases</SubHead>
@@ -538,7 +538,7 @@ export default function ConvictionFormPage() {
           </div>
 
           <SubHead>Unfined Cases – Excluding Below Sections</SubHead>
-          <div className="mb-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-[14px] text-amber-950" data-testid="conviction-form-exclusions">
+          <div className="mb-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-base text-amber-950" data-testid="conviction-form-exclusions">
             <p className="font-semibold">Exclude these sections:</p>
             <ul className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 list-disc pl-4">
               {JMFC_EXCLUSIONS.map((section) => (
@@ -580,10 +580,10 @@ export default function ConvictionFormPage() {
           />
           <div className="mt-2 space-y-1" data-testid="conviction-form-jMsg">
             {validation.errors.jmfc.map((m) => (
-              <div key={m} className="text-[14px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-base text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
             ))}
             {validation.warnings.jmfc.map((m) => (
-              <div key={m} className="text-[14px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-base text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
             ))}
           </div>
         </div>
@@ -591,7 +591,7 @@ export default function ConvictionFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-sessions">
         <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-base font-semibold text-brand-navy">3. Sessions Court</h2>
+          <h2 className="font-display text-lg font-semibold text-brand-navy">3. Sessions Court</h2>
         </div>
         <div className="p-3 md:p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
@@ -611,7 +611,7 @@ export default function ConvictionFormPage() {
           />
           <div className="mt-2 space-y-1" data-testid="conviction-form-sMsg">
             {validation.errors.sessions.map((m) => (
-              <div key={m} className="text-[14px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+              <div key={m} className="text-base text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
             ))}
           </div>
         </div>
@@ -620,8 +620,8 @@ export default function ConvictionFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="conviction-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-base font-semibold text-brand-navy">Submitted Months</h2>
-            <p className="text-[13px] text-slate-500 mt-0.5" data-testid="conviction-form-log-sub">
+            <h2 className="font-display text-lg font-semibold text-brand-navy">Submitted Months</h2>
+            <p className="text-[15px] text-slate-500 mt-0.5" data-testid="conviction-form-log-sub">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
           </div>
@@ -630,7 +630,7 @@ export default function ConvictionFormPage() {
               <button
                 type="button"
                 className={cn(
-                  "h-7 px-2.5 rounded-sm text-sm",
+                  "h-7 px-2.5 rounded-sm text-base",
                   yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600",
                 )}
                 onClick={() => setYearMode("FY")}
@@ -641,7 +641,7 @@ export default function ConvictionFormPage() {
               <button
                 type="button"
                 className={cn(
-                  "h-7 px-2.5 rounded-sm text-sm",
+                  "h-7 px-2.5 rounded-sm text-base",
                   yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600",
                 )}
                 onClick={() => setYearMode("CY")}
@@ -651,19 +651,19 @@ export default function ConvictionFormPage() {
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="h-8 w-[140px] rounded-sm text-sm" data-testid="conviction-form-year">
+              <SelectTrigger className="h-8 w-[140px] rounded-sm text-base" data-testid="conviction-form-year">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-sm">
                 {yearOptions.map((y) => (
-                  <SelectItem className="text-base" key={y} value={String(y)}>
+                  <SelectItem className="text-lg" key={y} value={String(y)}>
                     {yearMode === "FY" ? `FY ${y}-${String(y + 1).slice(2)}` : `CY ${y}`}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {unit && (
-              <span className="text-[13px] text-slate-500" data-testid="conviction-form-count">
+              <span className="text-[15px] text-slate-500" data-testid="conviction-form-count">
                 {logStats.done} of {logStats.due} due month{logStats.due === 1 ? "" : "s"} submitted
               </span>
             )}
@@ -671,14 +671,14 @@ export default function ConvictionFormPage() {
         </div>
 
         {!unit ? (
-          <div className="p-6 text-center text-base text-slate-500">Select a range and unit above to see its months.</div>
+          <div className="p-6 text-center text-lg text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <>
-            <p className="sm:hidden text-[13px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
+            <p className="sm:hidden text-[15px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
             <div className="table-scroll">
-            <table className="w-full text-sm min-w-[1180px]">
+            <table className="w-full text-base min-w-[1180px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[13px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[15px]">
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Month</th>
                   <th rowSpan={2} className="text-left font-semibold px-3 py-2 align-bottom">Status</th>
                   <FormTimestampHeaders rowSpan={2} />
@@ -686,7 +686,7 @@ export default function ConvictionFormPage() {
                   <th colSpan={3} className="text-center font-semibold px-3 py-1.5 border-b border-slate-200 text-brand-navy">Sessions</th>
                   <th rowSpan={2} className="px-3 py-2" />
                 </tr>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[13px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[15px]">
                   <th className="text-right font-semibold px-2 py-2">Total tried</th>
                   <th className="text-right font-semibold px-2 py-2">Total convicted</th>
                   <th className="text-right font-semibold px-2 py-2">Trial excl. sections (Unfined)</th>
@@ -738,7 +738,7 @@ export default function ConvictionFormPage() {
                               type="button"
                               variant={r ? "outline" : "default"}
                               size="sm"
-                              className={cn("h-7 rounded-sm text-sm", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
+                              className={cn("h-7 rounded-sm text-base", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
                               onClick={() => openMonth(m)}
                             >
                               {r ? "Open" : "Fill"}
@@ -749,7 +749,7 @@ export default function ConvictionFormPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-7 rounded-sm text-sm text-rose-700 border-rose-200 hover:bg-rose-50"
+                              className="h-7 rounded-sm text-base text-rose-700 border-rose-200 hover:bg-rose-50"
                               onClick={() => onDeleteEntry(m)}
                               aria-label={`Delete ${monthLabel(m)}`}
                             >
@@ -789,7 +789,7 @@ export default function ConvictionFormPage() {
         )}
       </section>
 
-      <p className="text-[13px] text-slate-500">
+      <p className="text-[15px] text-slate-500">
         Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
 
@@ -798,16 +798,16 @@ export default function ConvictionFormPage() {
         data-testid="conviction-form-action-bar"
       >
         <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
-          <p className="text-[14px] text-slate-500 flex-1 min-w-[12rem]" data-testid="conviction-form-note">
+          <p className="text-base text-slate-500 flex-1 min-w-[12rem]" data-testid="conviction-form-note">
             {noteText}
           </p>
-          <Button type="button" variant="ghost" className="text-base rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="conviction-form-clear">
+          <Button type="button" variant="ghost" className="text-lg rounded-sm h-10" disabled={locked} onClick={onClear} data-testid="conviction-form-clear">
             Clear
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="text-base rounded-sm h-9"
+            className="text-lg rounded-sm h-10"
             disabled={!(existing && locked) || editingKey === recKey}
             onClick={onEdit}
             data-testid="conviction-form-edit"
@@ -816,7 +816,7 @@ export default function ConvictionFormPage() {
           </Button>
           <Button
             type="button"
-            className="text-base rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            className="text-lg rounded-sm h-10 bg-brand-chrome hover:bg-brand-chrome/90"
             disabled={locked}
             onClick={onSubmitClick}
             data-testid="conviction-form-submit"
@@ -829,12 +829,12 @@ export default function ConvictionFormPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="conviction-form-confirm">
           <DialogHeader>
-            <DialogTitle className="text-xl">Confirm submission</DialogTitle>
-            <DialogDescription className="text-base">
+            <DialogTitle className="text-2xl">Confirm submission</DialogTitle>
+            <DialogDescription className="text-lg">
               {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-base">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-lg">
             {[
               ["JMFC – total cases, judgement delivered", validation.values.jTot],
               ["JMFC – total convicted", validation.values.jTotConv],
@@ -854,10 +854,10 @@ export default function ConvictionFormPage() {
             ))}
           </dl>
           <DialogFooter>
-            <Button type="button" variant="outline" className="text-base rounded-sm" onClick={() => setConfirmOpen(false)}>
+            <Button type="button" variant="outline" className="text-lg rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go back
             </Button>
-            <Button type="button" className="text-base rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="conviction-form-confirm-yes">
+            <Button type="button" className="text-lg rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="conviction-form-confirm-yes">
               Confirm &amp; submit
             </Button>
           </DialogFooter>

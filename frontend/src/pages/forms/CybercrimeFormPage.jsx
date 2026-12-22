@@ -27,11 +27,11 @@ import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } fr
 
 const Field = ({ label, id, required = true, hint, children }) => (
   <div className="min-w-0">
-    <label htmlFor={id} className="block text-[13px] font-semibold text-slate-600 mb-1.5">
+    <label htmlFor={id} className="block text-[15px] font-semibold text-slate-600 mb-1.5">
       {label}{required && <span className="text-rose-600"> *</span>}
     </label>
     {children}
-    {hint && <p className="mt-1 text-[13px] text-slate-500">{hint}</p>}
+    {hint && <p className="mt-1 text-[15px] text-slate-500">{hint}</p>}
   </div>
 );
 
@@ -48,7 +48,7 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
     onChange={(e) => onChange(e.target.value)}
     data-testid={testId}
     className={cn(
-      "text-lg md:text-base font-num text-right",
+      "text-xl md:text-lg font-num text-right",
       error && "border-rose-500 focus-visible:ring-rose-500/40",
       disabled && "bg-slate-50 opacity-100",
     )}
@@ -57,8 +57,8 @@ const NumInput = ({ id, value, onChange, disabled, error, testId }) => (
 
 const StatBox = ({ label, value }) => (
   <div className="rounded-sm border border-slate-200 bg-slate-50 px-3 py-2">
-    <div className="text-[13px] font-semibold text-slate-600">{label}</div>
-    <div className="font-num text-xl font-bold text-brand-navy mt-0.5 leading-tight">{value}</div>
+    <div className="text-[15px] font-semibold text-slate-600">{label}</div>
+    <div className="font-num text-2xl font-bold text-brand-navy mt-0.5 leading-tight">{value}</div>
   </div>
 );
 
@@ -449,7 +449,7 @@ export default function CybercrimeFormPage() {
 
   if (metaLoading) {
     return (
-      <div className="flex items-center gap-2 text-lg text-slate-500 mt-16 justify-center" data-testid="cybercrime-form-loading">
+      <div className="flex items-center gap-2 text-xl text-slate-500 mt-16 justify-center" data-testid="cybercrime-form-loading">
         <Loader2 className="h-5 w-5 animate-spin" /> Loading form…
       </div>
     );
@@ -465,13 +465,13 @@ export default function CybercrimeFormPage() {
         <div className="relative flex items-start gap-3">
           <ShieldAlert className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
           <div>
-            <div className="text-[13px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
+            <div className="text-[15px] uppercase tracking-[0.16em] font-semibold text-teal-300/90">
               DISHA · Unit monthly data entry
             </div>
-            <h1 className="font-display text-lg sm:text-xl lg:text-2xl font-bold tracking-tight leading-tight mt-1">
+            <h1 className="font-display text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight leading-tight mt-1">
               Cybercrime
             </h1>
-            <p className="text-slate-400 mt-1 max-w-2xl text-[13px] md:text-sm leading-snug">
+            <p className="text-slate-400 mt-1 max-w-2xl text-[15px] md:text-base leading-snug">
               Fill once a month for your unit. Grey boxes calculate on their own. Check the figures, then Submit. You can Edit a submitted month later.
             </p>
           </div>
@@ -483,10 +483,10 @@ export default function CybercrimeFormPage() {
           className="rounded-sm px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between border border-sky-300 bg-sky-50"
           data-testid="cybercrime-form-lock"
         >
-          <p className="text-base text-slate-800">
+          <p className="text-lg text-slate-800">
             This month is already submitted, so the numbers are locked. Click <b>Edit</b> to change them, or pick another month.
           </p>
-          <Button type="button" size="sm" className="text-sm rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="cybercrime-form-lock-edit">
+          <Button type="button" size="sm" className="text-base rounded-sm bg-brand-chrome hover:bg-brand-chrome/90 shrink-0" onClick={onEdit} data-testid="cybercrime-form-lock-edit">
             Edit
           </Button>
         </div>
@@ -494,11 +494,11 @@ export default function CybercrimeFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-scope">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-base font-semibold text-brand-navy">1. Range, Unit And Month</h2>
+          <h2 className="font-display text-lg font-semibold text-brand-navy">1. Range, Unit And Month</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold border",
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[15px] font-semibold border",
                 existing && locked
                   ? "bg-emerald-50 text-emerald-800 border-emerald-100"
                   : "bg-slate-50 text-slate-600 border-slate-200",
@@ -507,7 +507,7 @@ export default function CybercrimeFormPage() {
             >
               {statusLabel}
             </span>
-            <span className="text-[13px] text-slate-500" data-testid="cybercrime-form-progress">
+            <span className="text-[15px] text-slate-500" data-testid="cybercrime-form-progress">
               {progressPct}% complete
             </span>
           </div>
@@ -535,12 +535,12 @@ export default function CybercrimeFormPage() {
                 max={currentYm()}
                 value={ymFromDate(entryDate) || month}
                 onChange={(e) => onDateChange(e.target.value)}
-                className="text-lg md:text-base h-9 rounded-sm"
+                className="text-xl md:text-lg h-10 rounded-sm"
                 data-testid="cybercrime-form-month"
               />
             </Field>
           </div>
-          <p className="mt-3 text-[13px] text-slate-500">
+          <p className="mt-3 text-[15px] text-slate-500">
             {usingSample
               ? "Enter data for the completed month. Range and unit lists are a sample until the official list is added."
               : "Enter data for the completed month."}
@@ -550,7 +550,7 @@ export default function CybercrimeFormPage() {
 
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-fraud">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-base font-semibold text-brand-navy">2. Cyber Fraud Cases</h2>
+          <h2 className="font-display text-lg font-semibold text-brand-navy">2. Cyber Fraud Cases</h2>
         </div>
         <div className="p-3 md:p-4 space-y-3">
           {rows.map((row, idx) => {
@@ -573,12 +573,12 @@ export default function CybercrimeFormPage() {
                       onValueChange={(v) => onTypeChange(row.id, v)}
                       disabled={locked}
                     >
-                      <SelectTrigger className="text-base h-9 rounded-sm min-w-[220px] bg-white" data-testid={`cybercrime-type-${idx}`}>
+                      <SelectTrigger className="text-lg h-10 rounded-sm min-w-[220px] bg-white" data-testid={`cybercrime-type-${idx}`}>
                         <SelectValue placeholder="Select Type Of Fraud" />
                       </SelectTrigger>
                       <SelectContent className="rounded-sm">
                         {FRAUD_TYPES.map((t) => (
-                          <SelectItem className="text-base"
+                          <SelectItem className="text-lg"
                             key={t}
                             value={t}
                             disabled={usedTypes.includes(t) && row.type !== t}
@@ -594,7 +594,7 @@ export default function CybercrimeFormPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="text-sm rounded-sm h-9 text-slate-500"
+                      className="text-base rounded-sm h-10 text-slate-500"
                       onClick={() => removeRow(row.id)}
                       aria-label="Remove this fraud type"
                     >
@@ -604,7 +604,7 @@ export default function CybercrimeFormPage() {
                 </div>
 
                 {!row.type ? (
-                  <p className="text-[14px] text-slate-500 m-0">Select the type of fraud to see its questions.</p>
+                  <p className="text-base text-slate-500 m-0">Select the type of fraud to see its questions.</p>
                 ) : (
                   <>
                     <div className={cn(
@@ -663,10 +663,10 @@ export default function CybercrimeFormPage() {
 
                 <div className="space-y-1">
                   {result.errors.map((m) => (
-                    <div key={m} className="text-[14px] text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
+                    <div key={m} className="text-base text-rose-700 bg-rose-50 border border-rose-100 rounded-sm px-2 py-1">{m}</div>
                   ))}
                   {result.warnings.map((m) => (
-                    <div key={m} className="text-[14px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
+                    <div key={m} className="text-base text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">{m}</div>
                   ))}
                 </div>
               </div>
@@ -676,7 +676,7 @@ export default function CybercrimeFormPage() {
           <Button
             type="button"
             variant="outline"
-            className="text-base w-full rounded-sm h-9 border-dashed"
+            className="text-lg w-full rounded-sm h-10 border-dashed"
             disabled={locked || rows.length >= FRAUD_TYPES.length}
             onClick={addRow}
             data-testid="cybercrime-add-row"
@@ -684,13 +684,13 @@ export default function CybercrimeFormPage() {
             <Plus className="h-4 w-4 mr-1.5" /> Add Fraud Type
           </Button>
 
-          <p className="text-[13px] text-slate-500 leading-snug">
+          <p className="text-[15px] text-slate-500 leading-snug">
             Detection % = Detected ÷ Registered × 100. Freeze amount % = Freeze / Hold / Lien amount ÷ Fraudulent amount × 100. Recovered amount % = Recovered amount ÷ Fraudulent amount × 100. Arrested % (Non financial fraud) = No. of arrested ÷ Registered cases × 100. Amounts in whole rupees.
           </p>
 
           <div className="space-y-1" data-testid="cybercrime-form-cMsg">
             {rows.length === 0 && (
-              <div className="text-[14px] text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
+              <div className="text-base text-amber-900 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
                 Add at least one type of fraud.
               </div>
             )}
@@ -701,8 +701,8 @@ export default function CybercrimeFormPage() {
       <section className="surface-panel rounded-sm overflow-hidden" data-testid="cybercrime-form-section-log">
         <div className="px-3 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div>
-            <h2 className="font-display text-base font-semibold text-brand-navy">Submitted Months</h2>
-            <p className="text-[13px] text-slate-500 mt-0.5">
+            <h2 className="font-display text-lg font-semibold text-brand-navy">Submitted Months</h2>
+            <p className="text-[15px] text-slate-500 mt-0.5">
               {unit ? `${unit}, ${range}` : "Select range and unit"}
             </p>
           </div>
@@ -710,33 +710,33 @@ export default function CybercrimeFormPage() {
             <div className="inline-flex h-8 items-center rounded-sm border border-slate-200 bg-white p-0.5">
               <button
                 type="button"
-                className={cn("h-7 px-2.5 rounded-sm text-sm", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
+                className={cn("h-7 px-2.5 rounded-sm text-base", yearMode === "FY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("FY")}
               >
                 Financial Year
               </button>
               <button
                 type="button"
-                className={cn("h-7 px-2.5 rounded-sm text-sm", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
+                className={cn("h-7 px-2.5 rounded-sm text-base", yearMode === "CY" ? "bg-brand-chrome text-white font-semibold" : "text-slate-600")}
                 onClick={() => setYearMode("CY")}
               >
                 Calendar Year
               </button>
             </div>
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="h-8 w-[140px] rounded-sm text-sm">
+              <SelectTrigger className="h-8 w-[140px] rounded-sm text-base">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-sm">
                 {yearOptions.map((y) => (
-                  <SelectItem className="text-base" key={y} value={String(y)}>
+                  <SelectItem className="text-lg" key={y} value={String(y)}>
                     {yearMode === "FY" ? `FY ${y}-${String(y + 1).slice(2)}` : `CY ${y}`}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {unit && (
-              <span className="text-[13px] text-slate-500">
+              <span className="text-[15px] text-slate-500">
                 {logStats.done} of {logStats.due} due month{logStats.due === 1 ? "" : "s"} submitted
               </span>
             )}
@@ -744,14 +744,14 @@ export default function CybercrimeFormPage() {
         </div>
 
         {!unit ? (
-          <div className="p-6 text-center text-base text-slate-500">Select a range and unit above to see its months.</div>
+          <div className="p-6 text-center text-lg text-slate-500">Select a range and unit above to see its months.</div>
         ) : (
           <>
-            <p className="sm:hidden text-[13px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
+            <p className="sm:hidden text-[15px] text-slate-500 mb-2">Swipe horizontally to see all columns.</p>
             <div className="table-scroll">
-            <table className="w-full text-sm min-w-[1360px]">
+            <table className="w-full text-base min-w-[1360px]">
               <thead>
-                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[13px]">
+                <tr className="bg-slate-50 text-slate-600 tracking-[0.02em] text-[15px]">
                   <th className="text-left font-semibold px-3 py-2">Month</th>
                   <th className="text-left font-semibold px-3 py-2">Status</th>
                   <FormTimestampHeaders />
@@ -806,7 +806,7 @@ export default function CybercrimeFormPage() {
                               type="button"
                               variant={r ? "outline" : "default"}
                               size="sm"
-                              className={cn("h-7 rounded-sm text-sm", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
+                              className={cn("h-7 rounded-sm text-base", !r && "bg-brand-chrome hover:bg-brand-chrome/90")}
                               onClick={() => { setMonth(m); setEntryDate(ymFromDate(records[`${unit}|${m}`]?.date) || defaultDateForMonth(m)); loadMonth(unit, m); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                             >
                               {r ? "Open" : "Fill"}
@@ -817,7 +817,7 @@ export default function CybercrimeFormPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-7 rounded-sm text-sm text-rose-700 border-rose-200 hover:bg-rose-50"
+                              className="h-7 rounded-sm text-base text-rose-700 border-rose-200 hover:bg-rose-50"
                               onClick={() => onDeleteEntry(m)}
                               aria-label={`Delete ${monthLabel(m)}`}
                             >
@@ -857,7 +857,7 @@ export default function CybercrimeFormPage() {
         )}
       </section>
 
-      <p className="text-[13px] text-slate-500">
+      <p className="text-[15px] text-slate-500">
         Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
       </p>
 
@@ -866,16 +866,16 @@ export default function CybercrimeFormPage() {
         data-testid="cybercrime-form-action-bar"
       >
         <div className="w-[90%] mx-auto flex flex-wrap items-center gap-2">
-          <p className="text-[14px] text-slate-500 flex-1 min-w-[12rem]" data-testid="cybercrime-form-note">
+          <p className="text-base text-slate-500 flex-1 min-w-[12rem]" data-testid="cybercrime-form-note">
             {noteText}
           </p>
-          <Button type="button" variant="ghost" className="text-base rounded-sm h-9" disabled={locked} onClick={onClear} data-testid="cybercrime-form-clear">
+          <Button type="button" variant="ghost" className="text-lg rounded-sm h-10" disabled={locked} onClick={onClear} data-testid="cybercrime-form-clear">
             Clear
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="text-base rounded-sm h-9"
+            className="text-lg rounded-sm h-10"
             disabled={!(existing && locked) || editingKey === recKey}
             onClick={onEdit}
             data-testid="cybercrime-form-edit"
@@ -884,7 +884,7 @@ export default function CybercrimeFormPage() {
           </Button>
           <Button
             type="button"
-            className="text-base rounded-sm h-9 bg-brand-chrome hover:bg-brand-chrome/90"
+            className="text-lg rounded-sm h-10 bg-brand-chrome hover:bg-brand-chrome/90"
             disabled={locked}
             onClick={onSubmitClick}
             data-testid="cybercrime-form-submit"
@@ -897,12 +897,12 @@ export default function CybercrimeFormPage() {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="rounded-sm sm:max-w-md" data-testid="cybercrime-form-confirm">
           <DialogHeader>
-            <DialogTitle className="text-xl">Confirm Submission</DialogTitle>
-            <DialogDescription className="text-base">
+            <DialogTitle className="text-2xl">Confirm Submission</DialogTitle>
+            <DialogDescription className="text-lg">
               {range} · {unit} · {dateLabel(entryDate || month)}
             </DialogDescription>
           </DialogHeader>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-base max-h-72 overflow-y-auto">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-lg max-h-72 overflow-y-auto">
             {confirmLines.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-slate-500">{k}</dt>
@@ -911,10 +911,10 @@ export default function CybercrimeFormPage() {
             ))}
           </dl>
           <DialogFooter>
-            <Button type="button" variant="outline" className="text-base rounded-sm" onClick={() => setConfirmOpen(false)}>
+            <Button type="button" variant="outline" className="text-lg rounded-sm" onClick={() => setConfirmOpen(false)}>
               Go Back
             </Button>
-            <Button type="button" className="text-base rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="cybercrime-form-confirm-yes">
+            <Button type="button" className="text-lg rounded-sm bg-brand-chrome hover:bg-brand-chrome/90" onClick={onConfirmSubmit} data-testid="cybercrime-form-confirm-yes">
               Confirm &amp; Submit
             </Button>
           </DialogFooter>

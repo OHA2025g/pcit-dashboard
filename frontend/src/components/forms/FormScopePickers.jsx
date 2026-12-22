@@ -2,7 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const Label = ({ htmlFor, children }) => (
-  <label htmlFor={htmlFor} className="block text-[13px] font-semibold text-slate-600 mb-1.5">
+  <label htmlFor={htmlFor} className="block text-[15px] font-semibold text-slate-600 mb-1.5">
     {children}<span className="text-rose-600"> *</span>
   </label>
 );
@@ -34,7 +34,7 @@ export default function FormScopePickers({
             id={rangeId}
             readOnly
             value={range || ""}
-            className="text-base h-9 rounded-sm bg-slate-50 border-dashed"
+            className="text-lg h-10 rounded-sm bg-slate-50 border-dashed"
             data-testid={rangeTestId}
           />
         </div>
@@ -44,7 +44,7 @@ export default function FormScopePickers({
             id={unitId}
             readOnly
             value={unit || ""}
-            className="text-base h-9 rounded-sm bg-slate-50 border-dashed"
+            className="text-lg h-10 rounded-sm bg-slate-50 border-dashed"
             data-testid={unitTestId}
           />
         </div>
@@ -57,12 +57,12 @@ export default function FormScopePickers({
       <div className="min-w-0">
         <Label htmlFor={rangeId}>Range</Label>
         <Select key={`range-${selectionKey}`} value={range || undefined} onValueChange={onRangeChange}>
-          <SelectTrigger id={rangeId} className="text-base h-9 rounded-sm" data-testid={rangeTestId}>
+          <SelectTrigger id={rangeId} className="text-lg h-10 rounded-sm" data-testid={rangeTestId}>
             <SelectValue placeholder="Select range" />
           </SelectTrigger>
           <SelectContent className="rounded-sm max-h-72">
             {rangeOptions.map((r) => (
-              <SelectItem className="text-base" key={r} value={r}>{r}</SelectItem>
+              <SelectItem className="text-lg" key={r} value={r}>{r}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -75,12 +75,12 @@ export default function FormScopePickers({
           onValueChange={onUnitChange}
           disabled={!range}
         >
-          <SelectTrigger id={unitId} className="text-base h-9 rounded-sm" data-testid={unitTestId}>
+          <SelectTrigger id={unitId} className="text-lg h-10 rounded-sm" data-testid={unitTestId}>
             <SelectValue placeholder={range ? "Select unit" : "Select range first"} />
           </SelectTrigger>
           <SelectContent className="rounded-sm max-h-72">
             {unitOptions.map((u) => (
-              <SelectItem className="text-base" key={u} value={u}>{u}</SelectItem>
+              <SelectItem className="text-lg" key={u} value={u}>{u}</SelectItem>
             ))}
           </SelectContent>
         </Select>
