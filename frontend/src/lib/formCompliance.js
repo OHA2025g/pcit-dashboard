@@ -20,6 +20,7 @@ const LOCAL_FORM_STORES = [
   { formId: "antinarcotics", storageKey: "pcit-antinarcotics-form-v2" },
   { formId: "training", storageKey: "pcit-training-firing-form-v1" },
   { formId: "deradicalization", storageKey: "pcit-deradicalization-ats-form-v2" },
+  { formId: "meeting_training_feedback", storageKey: "pcit-meeting-training-feedback-v1" },
 ];
 
 function recordHasPayload(rec) {

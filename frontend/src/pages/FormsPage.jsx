@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ClipboardList, Scale, ShieldAlert, Timer, Pill, GraduationCap, Shield, ArrowRight, UserRound } from "lucide-react";
+import { ClipboardList, Scale, ShieldAlert, Timer, Pill, GraduationCap, Shield, ArrowRight, UserRound, MessageSquare } from "lucide-react";
 
 const FORMS = [
   {
@@ -36,6 +36,13 @@ const FORMS = [
     description: "Monthly refresher training and firing completion with year-to-date and target %.",
     icon: GraduationCap,
     testId: "forms-card-training",
+  },
+  {
+    to: "/forms/meeting-training-feedback",
+    title: "Meeting & Training Feedback",
+    description: "Separate monthly feedback for meetings and training conducted — ratings, attendance, and suggestions.",
+    icon: MessageSquare,
+    testId: "forms-card-feedback",
   },
   {
     to: "/forms/deradicalization",

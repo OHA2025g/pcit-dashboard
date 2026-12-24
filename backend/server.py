@@ -872,6 +872,8 @@ FORM_IDS = (
     "training",
     "deradicalization",
 )
+FEEDBACK_FORM_ID = "meeting_training_feedback"
+SUBMISSION_FORM_IDS = FORM_IDS + (FEEDBACK_FORM_ID,)
 EXPECTED_FORM_COUNT = len(FORM_IDS)
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
@@ -950,7 +952,7 @@ async def list_form_submissions(
 ):
     """Return submitted month records for a unit so admin can view nodal officer entries."""
     form_id = (form_id or "").strip()
-    if form_id not in FORM_IDS:
+    if form_id not in SUBMISSION_FORM_IDS:
         raise HTTPException(status_code=400, detail="Unknown form_id")
     unit = (unit or "").strip()
     if not unit:
@@ -976,7 +978,7 @@ async def list_form_submissions(
 @api_router.post("/forms/submissions")
 async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(form_access)):
     form_id = (body.form_id or "").strip()
-    if form_id not in FORM_IDS:
+    if form_id not in SUBMISSION_FORM_IDS:
         raise HTTPException(status_code=400, detail="Unknown form_id")
     unit = (body.unit or "").strip()
     rng = (body.range or "").strip()
@@ -1013,7 +1015,7 @@ async def delete_form_submission(
     member: dict = Depends(admin_only),
 ):
     form_id = (form_id or "").strip()
-    if form_id not in FORM_IDS:
+    if form_id not in SUBMISSION_FORM_IDS:
         raise HTTPException(status_code=400, detail="Unknown form_id")
     unit = (unit or "").strip()
     month = _validate_form_month(month)
