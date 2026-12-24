@@ -15,7 +15,7 @@ import {
   ymFromDate, dateLabel,
 } from "@/lib/convictionForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
-import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
+import { deleteFormSubmission, fetchUnitFormRecords, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
 import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
@@ -133,9 +133,24 @@ export default function ConvictionFormPage() {
   const maxMonth = currentYm();
 
   useEffect(() => {
-    if (!userId) return;
-    setRecords(loadRecords(userId));
-  }, [userId]);
+    if (!userId || !unit) {
+      setRecords({});
+      return undefined;
+    }
+    let cancelled = false;
+    fetchUnitFormRecords(api, {
+      formId: FORM_ID,
+      unit,
+      range,
+      userId,
+      loadRecords,
+      saveRecords,
+      canMigrate: me?.role === "unit_editor",
+    })
+      .then((recs) => { if (!cancelled) setRecords(recs); })
+      .catch((e) => { if (!cancelled) toast.error(errMsg(e) || "Could not load submitted months"); });
+    return () => { cancelled = true; };
+  }, [api, userId, unit, range, me?.role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -227,7 +242,7 @@ export default function ConvictionFormPage() {
 
   useEffect(() => {
     if (!userId || !unit || !month) return;
-    loadMonth(unit, month, loadRecords(userId));
+    loadMonth(unit, month);
   }, [userId, unit, month, loadMonth]);
 
   const draftSnapshot = useMemo(
@@ -245,7 +260,7 @@ export default function ConvictionFormPage() {
     onRestore: (d) => {
       const ymVal = d.month || "";
       const u = d.unit || "";
-      const recs = loadRecords(userId);
+      const recs = records;
       const k = recordKey(u, ymVal);
       setRecords(recs);
       if (k && recs[k]) {
@@ -360,7 +375,7 @@ export default function ConvictionFormPage() {
     setEditingKey(null);
     setLocked(true);
     toast.success(was ? "Month updated." : "Month submitted.");
-    const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month });
+    const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month, payload: next[k] });
     if (!synced) toast.error("Saved locally, but server sync failed.");
   };
 

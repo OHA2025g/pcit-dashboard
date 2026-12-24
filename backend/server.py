@@ -904,6 +904,73 @@ class FormSubmissionIn(BaseModel):
     unit: str
     range: str
     month: str
+    payload: Optional[dict] = None
+
+
+def _clean_form_payload(payload: Optional[dict]) -> Optional[dict]:
+    if payload is None:
+        return None
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="payload must be an object")
+    try:
+        raw = json.dumps(payload, default=str)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="payload is not serializable")
+    if len(raw) > 200_000:
+        raise HTTPException(status_code=400, detail="payload is too large")
+    return payload
+
+
+def _assert_form_scope(member: dict, unit: str, rng: Optional[str] = None) -> None:
+    locked_unit = assigned_unit(member)
+    if locked_unit and unit != locked_unit:
+        raise HTTPException(status_code=403, detail="You can only access your assigned unit")
+    scoped = scope_range(member)
+    if scoped and rng and _normalize_range(rng) != scoped:
+        raise HTTPException(status_code=403, detail="Unit is outside your assigned range")
+
+
+def _record_from_submission(doc: dict) -> dict:
+    payload = doc.get("payload") if isinstance(doc.get("payload"), dict) else {}
+    rec = {**payload}
+    rec["unit"] = doc.get("unit") or rec.get("unit")
+    rec["month"] = doc.get("month") or rec.get("month")
+    rec["range"] = doc.get("range") or rec.get("range")
+    rec["has_payload"] = bool(payload)
+    if doc.get("submitted_at"):
+        rec["server_submitted_at"] = doc.get("submitted_at")
+    return rec
+
+
+@api_router.get("/forms/submissions")
+async def list_form_submissions(
+    form_id: str = Query(...),
+    unit: str = Query(...),
+    member: dict = Depends(form_access),
+):
+    """Return submitted month records for a unit so admin can view nodal officer entries."""
+    form_id = (form_id or "").strip()
+    if form_id not in FORM_IDS:
+        raise HTTPException(status_code=400, detail="Unknown form_id")
+    unit = (unit or "").strip()
+    if not unit:
+        raise HTTPException(status_code=400, detail="unit is required")
+    _assert_form_scope(member, unit)
+    docs = await db.form_submissions.find(
+        {"env": ENV, "form_id": form_id, "unit": unit},
+        {"_id": 0},
+    ).to_list(500)
+    scoped = scope_range(member)
+    records = {}
+    for doc in docs:
+        rng = doc.get("range") or ""
+        if scoped and rng and _normalize_range(rng) != scoped:
+            continue
+        month = doc.get("month")
+        if not month:
+            continue
+        records[f"{unit}|{month}"] = _record_from_submission(doc)
+    return {"form_id": form_id, "unit": unit, "records": records}
 
 
 @api_router.post("/forms/submissions")
@@ -916,12 +983,8 @@ async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(
     month = _validate_form_month(body.month)
     if not unit or not rng:
         raise HTTPException(status_code=400, detail="unit and range are required")
-    locked_unit = assigned_unit(member)
-    if locked_unit and unit != locked_unit:
-        raise HTTPException(status_code=403, detail="You can only submit for your assigned unit")
-    scoped = scope_range(member)
-    if scoped and _normalize_range(rng) != scoped:
-        raise HTTPException(status_code=403, detail="Unit is outside your assigned range")
+    _assert_form_scope(member, unit, rng)
+    payload = _clean_form_payload(body.payload)
     doc = {
         "env": ENV,
         "form_id": form_id,
@@ -931,6 +994,8 @@ async def upsert_form_submission(body: FormSubmissionIn, member: dict = Depends(
         "submitted_by": member.get("user_id"),
         "submitted_at": now_iso(),
     }
+    if payload is not None:
+        doc["payload"] = payload
     await db.form_submissions.update_one(
         {"env": ENV, "form_id": form_id, "unit": unit, "month": month},
         {"$set": doc, "$setOnInsert": {"id": str(uuid.uuid4())}},

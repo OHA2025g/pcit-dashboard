@@ -19,7 +19,7 @@ import {
   validateCybercrime, fmtPct, fmtInr, fmtNum, sumTotals, parseNum, pct,
 } from "@/lib/cybercrimeForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
-import { deleteFormSubmission, syncFormSubmission } from "@/lib/formCompliance";
+import { deleteFormSubmission, fetchUnitFormRecords, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
 import FormScopePickers from "@/components/forms/FormScopePickers";
@@ -130,9 +130,24 @@ export default function CybercrimeFormPage() {
   const maxMonth = currentYm();
 
   useEffect(() => {
-    if (!userId) return;
-    setRecords(loadRecords(userId));
-  }, [userId]);
+    if (!userId || !unit) {
+      setRecords({});
+      return undefined;
+    }
+    let cancelled = false;
+    fetchUnitFormRecords(api, {
+      formId: FORM_ID,
+      unit,
+      range,
+      userId,
+      loadRecords,
+      saveRecords,
+      canMigrate: me?.role === "unit_editor",
+    })
+      .then((recs) => { if (!cancelled) setRecords(recs); })
+      .catch((e) => { if (!cancelled) toast.error(errMsg(e) || "Could not load submitted months"); });
+    return () => { cancelled = true; };
+  }, [api, userId, unit, range, me?.role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -225,7 +240,7 @@ export default function CybercrimeFormPage() {
 
   useEffect(() => {
     if (!userId || !unit || !month) return;
-    loadMonth(unit, month, loadRecords(userId));
+    loadMonth(unit, month);
   }, [userId, unit, month, loadMonth]);
 
   const draftSnapshot = useMemo(
@@ -245,7 +260,7 @@ export default function CybercrimeFormPage() {
     onRestore: (d) => {
       const ym = d.month || "";
       const u = d.unit || "";
-      const recs = loadRecords(userId);
+      const recs = records;
       const k = recordKey(u, ym);
       setRecords(recs);
       if (k && recs[k]) {
@@ -381,7 +396,7 @@ export default function CybercrimeFormPage() {
     setEditingKey(null);
     setLocked(true);
     toast.success(was ? "Month updated." : "Month submitted.");
-    const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month });
+    const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month, payload: next[k] });
     if (!synced) toast.error("Saved locally, but server sync failed.");
   };
 

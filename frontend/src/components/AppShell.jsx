@@ -5,7 +5,8 @@ import {
   LayoutGrid, Scale, Timer, PhoneCall, GraduationCap, Users, CarFront,
   Settings2, Loader2, Clock, Stamp, Mail, LogOut, X, ClipboardList, ChevronDown, ShieldAlert, Pill, Shield, UserRound,
 } from "lucide-react";
-import { useMe } from "@/lib/api";
+import { useApi, useMe } from "@/lib/api";
+import { migrateLocalFormRecords } from "@/lib/formCompliance";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ROLE_LABELS } from "@/lib/format";
 import { LOGOUT } from "@/constants/testIds/auth";
@@ -97,6 +98,7 @@ function NavItem({ item, expanded, onNavigate }) {
 
 export default function AppShell() {
   const { me, error } = useMe();
+  const api = useApi();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -129,6 +131,12 @@ export default function AppShell() {
       navigate("/forms/conviction", { replace: true });
     }
   }, [me, location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!me?.user_id || me.role !== "unit_editor") return undefined;
+    migrateLocalFormRecords(api, me.user_id).catch(() => {});
+    return undefined;
+  }, [api, me?.user_id, me?.role]);
 
   const onLogout = async () => {
     await logout();
