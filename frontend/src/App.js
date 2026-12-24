@@ -81,6 +81,7 @@ function App() {
                 <Route path="forms/training" element={<TrainingFormPage />} />
                 <Route path="forms/deradicalization" element={<DeradicalizationFormPage />} />
                 <Route path="forms/nodal-contacts" element={<NodalContactsPage />} />
+                {/* Link-only feedback form — intentionally omitted from AppShell nav */}
                 <Route path="forms/meeting-training-feedback" element={<MeetingTrainingFeedbackFormPage />} />
                 {/* Link-only UAT page — intentionally omitted from AppShell nav */}
                 <Route path="uat" element={<UatPage />} />

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutGrid, Scale, Timer, PhoneCall, GraduationCap, Users, CarFront,
-  Settings2, Loader2, Clock, Stamp, Mail, LogOut, X, ClipboardList, ChevronDown, ShieldAlert, Pill, Shield, UserRound, MessageSquare,
+  Settings2, Loader2, Clock, Stamp, Mail, LogOut, X, ClipboardList, ChevronDown, ShieldAlert, Pill, Shield, UserRound,
 } from "lucide-react";
 import { useApi, useMe } from "@/lib/api";
 import { migrateLocalFormRecords } from "@/lib/formCompliance";
@@ -42,7 +42,6 @@ const FORMS_SECTION = {
     { to: "/forms/cybercrime", label: "Cyber Crime", icon: ShieldAlert, id: "nav-forms-cybercrime" },
     { to: "/forms/anti-narcotics", label: "Anti-Narcotics", icon: Pill, id: "nav-forms-anti-narcotics" },
     { to: "/forms/training", label: "Training & Firing", title: "Training & Firing", icon: GraduationCap, id: "nav-forms-training" },
-    { to: "/forms/meeting-training-feedback", label: "Meeting & Training Feedback", title: "Meeting & Training Conducted Feedback", icon: MessageSquare, id: "nav-forms-feedback" },
     { to: "/forms/deradicalization", label: "Deradicalization ATS", title: "Deradicalization - ATS", icon: Shield, id: "nav-forms-deradicalization" },
     { to: "/forms/nodal-contacts", label: "Nodal Officers", title: "Nodal & Asst. Nodal Officer details", icon: UserRound, id: "nav-forms-nodal", roles: ["unit_editor"] },
   ],
