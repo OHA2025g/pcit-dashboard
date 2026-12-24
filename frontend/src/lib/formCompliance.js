@@ -57,6 +57,15 @@ export async function deleteFormSubmission(api, { formId, unit, month }) {
   }
 }
 
+/** Load every scoped submission for a form, used to list units that have filled it. */
+export async function fetchFormSubmissions(api, { formId, month } = {}) {
+  if (!api || !formId) return {};
+  const params = { form_id: formId };
+  if (month) params.month = month;
+  const data = await api("get", "/forms/submissions", { params });
+  return data?.records || {};
+}
+
 /** Load server records for one unit, migrating this officer's browser-only entries once. */
 export async function fetchUnitFormRecords(api, {
   formId,

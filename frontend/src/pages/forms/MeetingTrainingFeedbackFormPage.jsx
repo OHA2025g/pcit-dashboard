@@ -11,18 +11,17 @@ import {
 import { useApi, useMe, errMsg } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
-  SAMPLE_RANGES, currentYm, monthLabel, yearOf, monthsInYear, rangesFromMeta,
+  SAMPLE_RANGES, currentYm, monthLabel, rangesFromMeta,
   ymFromDate, dateLabel,
 } from "@/lib/convictionForm";
 import {
   FORM_ID, FORM_PATH, EMPTY_FEEDBACK, MEETING_TYPES, loadRecords, saveRecords, recordKey, validateFeedback,
 } from "@/lib/meetingTrainingFeedbackForm";
 import { buildSubmitTimestamps, clearDraft, loadDraft } from "@/lib/formDraft";
-import { deleteFormSubmission, fetchUnitFormRecords, syncFormSubmission } from "@/lib/formCompliance";
+import { deleteFormSubmission, fetchFormSubmissions, fetchUnitFormRecords, syncFormSubmission } from "@/lib/formCompliance";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAssignedFormScope } from "@/hooks/useAssignedFormScope";
 import FormScopePickers from "@/components/forms/FormScopePickers";
-import { FormTimestampCells, FormTimestampFooterCells, FormTimestampHeaders } from "@/components/forms/FormTimestampColumns";
 
 const Field = ({ label, id, children, required = true, hint }) => (
   <div className="min-w-0">
@@ -100,14 +99,13 @@ export default function MeetingTrainingFeedbackFormPage() {
   const [locked, setLocked] = useState(false);
   const [editingKey, setEditingKey] = useState(null);
   const [records, setRecords] = useState({});
-  const [yearMode, setYearMode] = useState("FY");
-  const [year, setYear] = useState(() => yearOf(currentYm(), "FY"));
+  const [filledRecords, setFilledRecords] = useState({});
+  const [filledLoading, setFilledLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectionKey, setSelectionKey] = useState(0);
 
   const maxMonth = currentYm();
   const meetingOn = fields.meetingConducted === "Yes";
-  const trainingOn = fields.trainingConducted === "Yes";
 
   useEffect(() => {
     if (!userId || !unit) {
@@ -128,6 +126,22 @@ export default function MeetingTrainingFeedbackFormPage() {
       .catch((e) => { if (!cancelled) toast.error(errMsg(e) || "Could not load submitted months"); });
     return () => { cancelled = true; };
   }, [api, userId, unit, range, me?.role]);
+
+  const refreshFilled = useCallback(() => {
+    if (!userId) {
+      setFilledRecords({});
+      return Promise.resolve();
+    }
+    setFilledLoading(true);
+    return fetchFormSubmissions(api, { formId: FORM_ID })
+      .then((recs) => { setFilledRecords(recs || {}); })
+      .catch((e) => { toast.error(errMsg(e) || "Could not load units that filled this form"); })
+      .finally(() => { setFilledLoading(false); });
+  }, [api, userId]);
+
+  useEffect(() => {
+    refreshFilled();
+  }, [refreshFilled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -207,10 +221,6 @@ export default function MeetingTrainingFeedbackFormPage() {
     },
   });
 
-  useEffect(() => {
-    if (month) setYear(yearOf(month, yearMode));
-  }, [month, yearMode]);
-
   const onRangeChange = (v) => {
     if (scopeLocked) return;
     setRange(v);
@@ -283,38 +293,45 @@ export default function MeetingTrainingFeedbackFormPage() {
     toast.success(was ? "Feedback updated." : "Feedback submitted.");
     const synced = await syncFormSubmission(api, { formId: FORM_ID, unit, range, month, payload: next[k] });
     if (!synced) toast.error("Saved locally, but server sync failed.");
+    await refreshFilled();
   };
 
-  const onDeleteEntry = async (m) => {
-    if (!isAdmin) return;
-    const k = recordKey(unit, m);
-    if (!k || !records[k]) return;
-    if (!window.confirm(`Delete the feedback for ${monthLabel(m)}? This cannot be undone.`)) return;
-    const next = { ...records };
-    delete next[k];
-    setRecords(next);
-    saveRecords(next, userId);
-    if (month === m) loadMonth(unit, m, next);
-    toast.success(`Deleted ${monthLabel(m)}.`);
-    await deleteFormSubmission(api, { formId: FORM_ID, unit, month: m });
+  const onDeleteEntry = async (rec) => {
+    if (!isAdmin || !rec?.unit || !rec?.month) return;
+    if (!window.confirm(`Delete the feedback for ${rec.unit}, ${monthLabel(rec.month)}? This cannot be undone.`)) return;
+    if (unit === rec.unit) {
+      const k = recordKey(rec.unit, rec.month);
+      const next = { ...records };
+      delete next[k];
+      setRecords(next);
+      saveRecords(next, userId);
+      if (month === rec.month) loadMonth(rec.unit, rec.month, next);
+    }
+    toast.success(`Deleted ${rec.unit}, ${monthLabel(rec.month)}.`);
+    await deleteFormSubmission(api, { formId: FORM_ID, unit: rec.unit, month: rec.month });
+    await refreshFilled();
   };
 
-  const openMonth = (m) => {
-    setMonth(m);
-    setEntryDate(m);
-    loadMonth(unit, m);
+  const openFilled = (rec) => {
+    if (!rec?.unit || !rec?.month) return;
+    if (!scopeLocked) {
+      setRange(rec.range || "");
+      setUnit(rec.unit);
+    }
+    setMonth(rec.month);
+    setEntryDate(rec.month);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const yearOptions = useMemo(() => {
-    const now = new Date();
-    const last = now.getFullYear() - (yearMode === "FY" && now.getMonth() < 3 ? 1 : 0);
-    const opts = [];
-    for (let y = last; y >= 2024; y -= 1) opts.push(y);
-    return opts;
-  }, [yearMode]);
-
-  const logMonths = useMemo(() => (unit ? monthsInYear(year, yearMode) : []), [unit, year, yearMode]);
+  const filledRows = useMemo(() => (
+    Object.values(filledRecords || {})
+      .filter((r) => r?.unit && r?.month)
+      .sort((a, b) => (
+        String(a.range || "").localeCompare(String(b.range || ""))
+        || String(a.unit || "").localeCompare(String(b.unit || ""))
+        || String(a.month || "").localeCompare(String(b.month || ""))
+      ))
+  ), [filledRecords]);
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}${FORM_PATH}` : FORM_PATH;
 
   const copyLink = async () => {
@@ -339,10 +356,10 @@ export default function MeetingTrainingFeedbackFormPage() {
             <MessageSquare className="h-5 w-5 text-teal-300 shrink-0 mt-0.5" aria-hidden />
             <div>
               <h1 className="font-display text-base sm:text-lg lg:text-xl font-bold tracking-tight leading-tight">
-                Meeting & Training Feedback
+                Meeting Feedback
               </h1>
               <p className="text-slate-400 mt-1 max-w-2xl text-[11px] md:text-xs leading-snug">
-                Separate monthly feedback return for meetings and training conducted by the unit.
+                Separate monthly feedback return for meetings conducted by the unit.
               </p>
             </div>
           </div>
@@ -406,7 +423,7 @@ export default function MeetingTrainingFeedbackFormPage() {
               </Field>
               <Field label="Meeting type" id="fb-mtg-type">
                 <Select value={fields.meetingType || undefined} onValueChange={(v) => setField("meetingType", v)} disabled={locked}>
-                  <SelectTrigger className="h-10 rounded-sm"><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectTrigger className="h-10 rounded-sm text-left"><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>{MEETING_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                 </Select>
               </Field>
@@ -442,133 +459,50 @@ export default function MeetingTrainingFeedbackFormPage() {
         </div>
       </section>
 
-      <section className="surface-panel rounded-sm overflow-hidden" data-testid="feedback-training-section">
+      <section className="surface-panel rounded-sm overflow-hidden" data-testid="feedback-filled-units">
         <div className="px-3 py-2.5 border-b border-slate-100">
-          <h2 className="font-display text-lg font-semibold text-brand-navy">3. Training conducted</h2>
-        </div>
-        <div className="p-3 md:p-4 space-y-4">
-          <div>
-            <div className="text-[15px] font-semibold text-slate-600 mb-1.5">Training conducted this month? <span className="text-rose-600">*</span></div>
-            <YesNo name="Training conducted" value={fields.trainingConducted} onChange={(v) => setField("trainingConducted", v)} disabled={locked} testId="feedback-training-conducted" />
-          </div>
-          {fields.trainingConducted === "No" && (
-            <Field label="Reason training was not conducted" id="fb-trn-reason">
-              <Textarea id="fb-trn-reason" value={fields.trainingNotHeldReason} disabled={locked} onChange={(e) => setField("trainingNotHeldReason", e.target.value)} className="rounded-sm min-h-[80px]" />
-            </Field>
-          )}
-          {trainingOn && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Date of training" id="fb-trn-date">
-                <Input id="fb-trn-date" type="date" value={fields.trainingDate} disabled={locked} onChange={(e) => setField("trainingDate", e.target.value)} className="h-10 rounded-sm" />
-              </Field>
-              <Field label="Training title / subject" id="fb-trn-title">
-                <Input id="fb-trn-title" value={fields.trainingTitle} disabled={locked} onChange={(e) => setField("trainingTitle", e.target.value)} className="h-10 rounded-sm" />
-              </Field>
-              <Field label="Trainer / faculty" id="fb-trn-fac">
-                <Input id="fb-trn-fac" value={fields.trainingFaculty} disabled={locked} onChange={(e) => setField("trainingFaculty", e.target.value)} className="h-10 rounded-sm" />
-              </Field>
-              <Field label="Venue" id="fb-trn-venue" required={false}>
-                <Input id="fb-trn-venue" value={fields.trainingVenue} disabled={locked} onChange={(e) => setField("trainingVenue", e.target.value)} className="h-10 rounded-sm" />
-              </Field>
-              <Field label="Personnel trained" id="fb-trn-att">
-                <Input id="fb-trn-att" type="number" min={0} value={fields.trainingAttendees} disabled={locked} onChange={(e) => setField("trainingAttendees", e.target.value)} className="h-10 rounded-sm" />
-              </Field>
-              <Field label="Duration (hours)" id="fb-trn-hrs">
-                <Input id="fb-trn-hrs" type="number" min={0} step="0.5" value={fields.trainingHours} disabled={locked} onChange={(e) => setField("trainingHours", e.target.value)} className="h-10 rounded-sm" />
-              </Field>
-              <Field label="Overall training rating (1–5)" id="fb-trn-rating">
-                <Rating value={fields.trainingRating} onChange={(v) => setField("trainingRating", v)} disabled={locked} testId="feedback-training-rating" />
-              </Field>
-              <Field label="Usefulness rating (1–5)" id="fb-trn-use">
-                <Rating value={fields.trainingUsefulness} onChange={(v) => setField("trainingUsefulness", v)} disabled={locked} testId="feedback-training-usefulness" />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Feedback — what went well" id="fb-trn-well">
-                  <Textarea id="fb-trn-well" value={fields.trainingWentWell} disabled={locked} onChange={(e) => setField("trainingWentWell", e.target.value)} className="rounded-sm min-h-[80px]" />
-                </Field>
-              </div>
-              <div className="sm:col-span-2">
-                <Field label="Suggestions for improvement" id="fb-trn-sug" required={false}>
-                  <Textarea id="fb-trn-sug" value={fields.trainingSuggestions} disabled={locked} onChange={(e) => setField("trainingSuggestions", e.target.value)} className="rounded-sm min-h-[80px]" />
-                </Field>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="surface-panel rounded-sm overflow-hidden">
-        <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-brand-navy">Submitted months</h2>
-            <p className="text-[15px] text-slate-500">{unit ? `${unit}, ${range}` : "Select range and unit"}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant={yearMode === "FY" ? "default" : "outline"} className="rounded-sm" onClick={() => setYearMode("FY")}>Financial year</Button>
-            <Button type="button" size="sm" variant={yearMode === "CY" ? "default" : "outline"} className="rounded-sm" onClick={() => setYearMode("CY")}>Calendar year</Button>
-            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-              <SelectTrigger className="h-8 w-[120px] rounded-sm"><SelectValue /></SelectTrigger>
-              <SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{yearMode === "FY" ? `FY ${y}-${String(y + 1).slice(-2)}` : y}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
+          <h2 className="font-display text-lg font-semibold text-brand-navy">Units that filled this form</h2>
+          <p className="text-[15px] text-slate-500">
+            {filledLoading ? "Loading filled units…" : filledRows.length ? `${filledRows.length} unit${filledRows.length === 1 ? "" : "s"} filled` : "No unit has filled this form yet."}
+          </p>
         </div>
         <div className="table-scroll">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-[11px] text-slate-500">
               <tr>
+                <th className="text-left px-3 py-2">Range</th>
+                <th className="text-left px-3 py-2">Unit</th>
                 <th className="text-left px-3 py-2">Month</th>
-                <th className="text-left px-3 py-2">Status</th>
-                <FormTimestampHeaders />
-                <th className="text-left px-3 py-2">Meeting</th>
-                <th className="text-left px-3 py-2">Training</th>
-                <th className="text-right px-3 py-2">Meeting rating</th>
-                <th className="text-right px-3 py-2">Training rating</th>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
-              {logMonths.map((m) => {
-                const rowKey = `${unit}|${m}`;
-                const r = records[rowKey];
-                const notDue = m > maxMonth;
-                return (
-                  <tr key={m} className={cn("border-t border-slate-100", m === month && "bg-teal-50/40")}>
-                    <td className="px-3 py-2 font-medium whitespace-nowrap">{monthLabel(m)}</td>
-                    <td className="px-3 py-2">
-                      {r ? <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-emerald-50 text-emerald-800 border border-emerald-100">Submitted</span>
-                        : notDue ? <span className="text-slate-400">Not due</span>
-                          : <span className="inline-flex px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-900 border border-amber-100">Pending</span>}
-                    </td>
-                    <FormTimestampCells record={r} draftAutoSavedAt={draftTimes[rowKey]} />
-                    <td className="px-3 py-2">{r ? r.meetingConducted : "—"}</td>
-                    <td className="px-3 py-2">{r ? r.trainingConducted : "—"}</td>
-                    <td className="px-3 py-2 text-right font-num">{r?.meetingConducted === "Yes" ? r.meetingRating : "—"}</td>
-                    <td className="px-3 py-2 text-right font-num">{r?.trainingConducted === "Yes" ? r.trainingRating : "—"}</td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="inline-flex gap-1.5">
-                        {(r || !notDue) && (
-                          <Button type="button" size="sm" variant={r ? "outline" : "default"} className="h-7 rounded-sm" onClick={() => openMonth(m)}>
-                            {r ? "Open" : "Fill"}
-                          </Button>
-                        )}
-                        {r && isAdmin && (
-                          <Button type="button" size="sm" variant="outline" className="h-7 rounded-sm text-rose-700 border-rose-200" onClick={() => onDeleteEntry(m)}>
-                            <Trash2 className="h-3.5 w-3.5 mr-1" />Delete
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filledRows.length === 0 ? (
+                <tr className="border-t border-slate-100">
+                  <td className="px-3 py-4 text-slate-500" colSpan={4}>
+                    {filledLoading ? "Loading…" : "No unit has filled this form yet."}
+                  </td>
+                </tr>
+              ) : filledRows.map((r) => (
+                <tr key={`${r.unit}|${r.month}`} className={cn("border-t border-slate-100", r.unit === unit && r.month === month && "bg-teal-50/40")}>
+                  <td className="px-3 py-2">{r.range || "—"}</td>
+                  <td className="px-3 py-2 font-medium">{r.unit}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{monthLabel(r.month)}</td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="inline-flex gap-1.5">
+                      <Button type="button" size="sm" variant="outline" className="h-7 rounded-sm" onClick={() => openFilled(r)}>
+                        Open
+                      </Button>
+                      {isAdmin && (
+                        <Button type="button" size="sm" variant="outline" className="h-7 rounded-sm text-rose-700 border-rose-200" onClick={() => onDeleteEntry(r)}>
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />Delete
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
-            <tfoot>
-              <tr>
-                <td /><td />
-                <FormTimestampFooterCells />
-                <td colSpan={5} />
-              </tr>
-            </tfoot>
           </table>
         </div>
       </section>
@@ -598,7 +532,7 @@ export default function MeetingTrainingFeedbackFormPage() {
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-slate-500">Meeting conducted</dt><dd className="text-right font-semibold">{fields.meetingConducted}</dd>
-            <dt className="text-slate-500">Training conducted</dt><dd className="text-right font-semibold">{fields.trainingConducted}</dd>
+            <dt className="text-slate-500">Meeting date</dt><dd className="text-right font-semibold">{fields.meetingDate || "—"}</dd>
           </dl>
           <DialogFooter>
             <Button type="button" variant="outline" className="rounded-sm" onClick={() => setConfirmOpen(false)}>Go back</Button>

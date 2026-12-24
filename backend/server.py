@@ -947,32 +947,39 @@ def _record_from_submission(doc: dict) -> dict:
 @api_router.get("/forms/submissions")
 async def list_form_submissions(
     form_id: str = Query(...),
-    unit: str = Query(...),
+    unit: Optional[str] = Query(None),
+    month: Optional[str] = Query(None),
     member: dict = Depends(form_access),
 ):
-    """Return submitted month records for a unit so admin can view nodal officer entries."""
+    """Return submitted records. Pass unit for one unit; omit unit to list every scoped submission."""
     form_id = (form_id or "").strip()
     if form_id not in SUBMISSION_FORM_IDS:
         raise HTTPException(status_code=400, detail="Unknown form_id")
-    unit = (unit or "").strip()
-    if not unit:
-        raise HTTPException(status_code=400, detail="unit is required")
-    _assert_form_scope(member, unit)
-    docs = await db.form_submissions.find(
-        {"env": ENV, "form_id": form_id, "unit": unit},
-        {"_id": 0},
-    ).to_list(500)
+    unit = (unit or "").strip() or None
+    month = _validate_form_month(month) if (month or "").strip() else None
+    if unit:
+        _assert_form_scope(member, unit)
+    locked_unit = assigned_unit(member)
+    query = {"env": ENV, "form_id": form_id}
+    if unit:
+        query["unit"] = unit
+    elif locked_unit:
+        query["unit"] = locked_unit
+    if month:
+        query["month"] = month
+    docs = await db.form_submissions.find(query, {"_id": 0}).to_list(5000)
     scoped = scope_range(member)
     records = {}
     for doc in docs:
         rng = doc.get("range") or ""
         if scoped and rng and _normalize_range(rng) != scoped:
             continue
-        month = doc.get("month")
-        if not month:
+        doc_unit = (doc.get("unit") or "").strip()
+        doc_month = doc.get("month")
+        if not doc_unit or not doc_month:
             continue
-        records[f"{unit}|{month}"] = _record_from_submission(doc)
-    return {"form_id": form_id, "unit": unit, "records": records}
+        records[f"{doc_unit}|{doc_month}"] = _record_from_submission(doc)
+    return {"form_id": form_id, "unit": unit, "month": month, "records": records}
 
 
 @api_router.post("/forms/submissions")
