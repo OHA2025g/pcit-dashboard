@@ -840,7 +840,7 @@ export default function AntiNarcoticsFormPage() {
       </section>
 
       <p className="text-[15px] text-slate-500">
-        Prototype: submissions are kept in this browser only. In DISHA they will be saved to the central database.
+        Submissions are saved to the central database. Admins can view, edit, and delete any unit.
       </p>
 
       <div
